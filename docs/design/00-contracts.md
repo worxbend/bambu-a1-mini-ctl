@@ -59,7 +59,8 @@ not yet written as code.
 | `FileGuard`, `HeaterWatch` | core . `core.session` | §8 | prose |
 | `TuiLauncher`, `CommandRunner`, `Ticker`, `JpegDecoder`, `UiStateStore`, `UiPrefs`, `UiSettings`, `LaunchOptions`, `LogRingSource`, `TuiDeps` | uikit . `uikit` | §3.1 | stub (`uikit/Seams.scala` compiles against Glyphora 0.20.0) |
 | `Cli`, `AppContext`, `GlobalOpts`, `OutputFormat`; `CommandDef`, `Invocation`, `SpecBuilder`, `Conv` (`cli.dsl`) | cli . `cli` | 20-cli §9 | code |
-| `Tty`, `Rendered` | cli . `cli` | 20-cli §3.3, §9.2 | prose |
+| `Rendered`, `Output`, `Errors`, `OpenResources`, `SessionProvider`, `OpenSession`, `SimulatedSessions` | cli . `cli` | 20-cli §9.2 | code |
+| `Tty` | cli . `cli` | 20-cli §3.3 | prose |
 | `Glyphs` | uikit . `uikit` | 20-cli §3.4 | code |
 | `BambuTheme`, `Palette` | uikit . `uikit` | 30-tui §1.2 | code |
 | `Fmt`; `StatusView`, `Banner` | uikit . `uikit`, `uikit.views` | 20-cli §8.3.1, §7.1 | code |
@@ -68,7 +69,7 @@ not yet written as code.
 | `AppPaths`, `Settings`, `Profile`, `Credentials`, `StateStore` | config . `config` | 10-arch §14 | prose |
 | `SimPrinter`, `SimConnector`, `SimClock`, `Scenarios`, `Recording`, `Recorder`, `Replay` | sim . `sim` | 10-arch §13 | code |
 | `SimServer` | sim . `sim` | 10-arch §13.3 | prose |
-| `Main`, `Wiring`, `Platform` | app . `app` | 10-arch §3.1, §17 | prose |
+| `Main`, `Wiring`, `Platform` | app . `app` | 10-arch §3.1, §17 | code |
 | `JvmMain`, `ImageIoJpegDecoder` | desktop . `desktop` | 10-arch §3.1 | prose |
 
 The send path, once, because three versions of it used to exist:

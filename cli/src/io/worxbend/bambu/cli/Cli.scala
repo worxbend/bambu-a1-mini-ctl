@@ -15,13 +15,12 @@ import io.worxbend.bambu.core.AppInfo
 import io.worxbend.bambu.uikit.TuiLauncher
 import io.worxbend.bambu.uikit.views.Banner
 import io.worxbend.tui.dsl.Console
-import io.worxbend.tui.terminal.ColorDepth
 
 import scala.jdk.CollectionConverters.ListHasAsScala
 
 import picocli.CommandLine
-import picocli.CommandLine.Help
 import picocli.CommandLine.ParameterException
+import picocli.CommandLine.ParseResult
 import picocli.CommandLine.UnmatchedArgumentException
 
 /** The `bambu` command tree. */
@@ -55,7 +54,7 @@ object Cli:
     val line = CommandLine(root)
       .setOut(ctx.out)
       .setErr(ctx.err)
-      .setColorScheme(HelpText.colorScheme(ansi(ctx)))
+      .setColorScheme(HelpText.colorScheme(Errors.ansi(ctx)))
       .setUsageHelpWidth(math.max(ctx.width, MinimumHelpWidth))
       .setUsageHelpLongOptionsMaxWidth(LongOptionWidth)
       .setAbbreviatedSubcommandsAllowed(true)
@@ -63,7 +62,7 @@ object Cli:
       .setOverwrittenOptionsAllowed(true)
       .setUseSimplifiedAtFiles(true)
       .setParameterExceptionHandler((error, _) => usageError(ctx, error))
-      .setExecutionExceptionHandler((error, _, _) => crash(ctx, error))
+      .setExecutionExceptionHandler((error, _, parsed) => crash(ctx, error, parsed))
     HelpText.install(line, commands, ctx.width, banner(ctx))
     line
 
@@ -78,21 +77,18 @@ object Cli:
         ctx.theme.glyphora,
       )
 
-  private def ansi(ctx: AppContext): Help.Ansi =
-    if ctx.colors == ColorDepth.NoColor then Help.Ansi.OFF else Help.Ansi.ON
-
   private def rootCommand(children: Seq[CommandDef]): CommandDef = new PlainCommand:
     val name: String                          = AppInfo.Binary
     val summary: String                       = AppInfo.Description
     override val subcommands: Seq[CommandDef] = children
-    val run: Invocation                       = bare(_, children)
+    val run: Invocation                       = Invocation.exiting(bare(_, children))
 
   /** `bambu` with no command: help for a person at a terminal, a usage error for a script. */
   private def bare(ctx: AppContext, children: Seq[CommandDef]): Int =
     if ctx.interactive then
       commandLine(ctx, children).usage(ctx.out)
       ExitCodes.Ok
-    else report(ctx, ExitCodes.Usage, "no command given", s"try '${AppInfo.Binary} --help'")
+    else Errors.usage(ctx, "no command given", s"try '${AppInfo.Binary} --help'")
 
   private def usageError(ctx: AppContext, error: ParameterException): Int =
     val message     = Option(error.getMessage).getOrElse("invalid arguments").linesIterator.nextOption().getOrElse("")
@@ -101,20 +97,9 @@ object Cli:
       case _                                     => Nil
     val didYouMean  = Option.when(suggestions.nonEmpty)(s"did you mean ${suggestions.mkString("'", "' or '", "'")}?")
     val help        = s"try '${error.getCommandLine.getCommandSpec.qualifiedName()} --help'"
-    report(ctx, ExitCodes.Usage, lowerFirst(message), didYouMean.toSeq :+ help*)
+    Errors.usage(ctx, lowerFirst(message), didYouMean.toSeq :+ help*)
 
-  private def crash(ctx: AppContext, error: Throwable): Int = report(
-    ctx,
-    ExitCodes.Internal,
-    s"unexpected failure: $error",
-    s"this is a bug, please report it: ${AppInfo.Repository}/issues",
-  )
-
-  /** Prints an error in the shape of 20-cli section 6 and returns `exit`. */
-  private def report(ctx: AppContext, exit: Int, message: String, hints: String*): Int =
-    val style = ansi(ctx)
-    ctx.err.println(s"${style.string("@|bold,fg(203) error:|@")} $message")
-    hints.foreach(hint => ctx.err.println(s"${style.string(s"@|faint ${ctx.glyphs.pointer}|@")} $hint"))
-    exit
+  private def crash(ctx: AppContext, error: Throwable, parsed: ParseResult): Int =
+    Errors.crash(ctx.copy(globals = GlobalOpts.read(parsed)), error)
 
   private def lowerFirst(text: String): String = text.headOption.fold(text)(first => s"${first.toLower}${text.drop(1)}")

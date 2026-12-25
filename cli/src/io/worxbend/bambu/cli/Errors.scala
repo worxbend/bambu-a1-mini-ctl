@@ -1,0 +1,276 @@
+package io.worxbend.bambu.cli
+
+import io.worxbend.bambu.core.AppInfo
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.error.Channel
+import io.worxbend.bambu.core.error.GuardViolation
+import io.worxbend.bambu.core.model.PrinterModel
+import io.worxbend.bambu.core.report.Redactor
+import io.worxbend.bambu.uikit.Fmt
+import io.worxbend.tui.terminal.ColorDepth
+
+import java.util.Locale
+
+import scala.concurrent.duration.FiniteDuration
+
+import picocli.CommandLine.Help.Ansi
+
+/**
+ * An error as the user sees it (20-cli section 6).
+ *
+ * @param code
+ *   the stable name for scripts
+ * @param context
+ *   lines with more about what happened
+ * @param hints
+ *   what to do next, one step each
+ * @param details
+ *   the facts of the message as data
+ */
+final private[cli] case class ErrorReport(
+    code: String,
+    exit: Int,
+    message: String,
+    hints: Vector[String] = Vector.empty,
+    context: Vector[String] = Vector.empty,
+    details: ujson.Obj = ujson.Obj(),
+):
+  def json: ujson.Obj = ujson.Obj(
+    "schemaVersion" -> 1,
+    "kind"          -> "Error",
+    "code"          -> code,
+    "exit"          -> exit,
+    "message"       -> (message +: context).mkString("; "),
+    "hint"          -> (if hints.isEmpty then ujson.Null else ujson.Str(hints.mkString("; "))),
+    "details"       -> details,
+  )
+
+object Errors:
+
+  def ansi(ctx: AppContext): Ansi = if ctx.colors == ColorDepth.NoColor then Ansi.OFF else Ansi.ON
+
+  /** Prints `error` in the form that `-o` asks for and returns its exit code. */
+  def print(ctx: AppContext, error: BambuError): Int =
+    val report = describe(error, ctx.globals.connection.printer)
+    val clean  = if ctx.globals.output.redact then Redactor.empty.text(_) else identity[String]
+    ctx.globals.output.format match
+      case Some(OutputFormat.Json | OutputFormat.Ndjson) => ctx.err.println(clean(ujson.write(report.json)))
+      case _                                             => print(ctx, clean(report.message), report.context.map(clean), report.hints.map(clean))
+    trace(ctx, error)
+    report.exit
+
+  /** Prints a message about the command line itself. */
+  def usage(ctx: AppContext, message: String, hints: String*): Int =
+    print(ctx, message, Vector.empty, hints.toVector)
+    ExitCodes.Usage
+
+  /** Prints an uncaught exception, which is always a bug. */
+  def crash(ctx: AppContext, error: Throwable): Int =
+    print(
+      ctx,
+      s"unexpected failure: $error",
+      Vector.empty,
+      Vector(s"this is a bug, please report it: ${AppInfo.Repository}/issues"),
+    )
+    if ctx.globals.output.traces then error.printStackTrace(ctx.err)
+    ExitCodes.Internal
+
+  private def print(ctx: AppContext, message: String, context: Vector[String], hints: Vector[String]): Unit =
+    val style                       = ansi(ctx)
+    def shown(text: String): String =
+      if ctx.ascii then text.replace("→", "->").replace("°", ctx.glyphs.degree) else text
+    ctx.err.println(s"${style.string("@|bold,fg(203) error:|@")} ${shown(message)}")
+    context.foreach(line => ctx.err.println(s"  ${shown(line)}"))
+    if !ctx.globals.output.quiet then
+      hints.foreach(hint => ctx.err.println(s"${style.string(s"@|faint ${ctx.glyphs.pointer}|@")} ${shown(hint)}"))
+
+  private def trace(ctx: AppContext, error: BambuError): Unit = error match
+    case BambuError.Unexpected(_, cause) if ctx.globals.output.traces => cause.printStackTrace(ctx.err)
+    case _                                                            => ()
+
+  /** The catalogue of 20-cli section 6. `printer` is the profile the user named, if any. */
+  private[cli] def describe(error: BambuError, printer: Option[String] = None): ErrorReport =
+    import BambuError.*
+    val setCode                                                                                = s"bambu profile set-code${printer.fold("")(name => s" $name")}"
+    def report(code: String, message: String, hints: String*)(details: (String, ujson.Value)*) =
+      ErrorReport(code, error.kind.exitCode, message, hints.toVector, details = ujson.Obj.from(details))
+    // where the words of `core` are good enough
+    def plain(code: String)(details: (String, ujson.Value)*)                                   = report(code, error.message, error.hint.toSeq*)(details*)
+    error match
+      case WrongUsage(_, _)                       => plain("usage")()
+      case ConfigInvalid(source, _)               => plain("config_invalid")("source" -> source)
+      case ProfileNotFound("", Vector())          => report(
+          "no_profile",
+          "no printer configured",
+          "run 'bambu setup' to find and add your printer",
+          "or pass --host, --serial and an access code source",
+        )()
+      case ProfileNotFound(name, known)           => plain("no_profile")("name" -> name, "known" -> ujson.Arr.from(known))
+      case SecretUnavailable(source, _, _)        =>
+        val code = if source == "keyring" then "keyring_unavailable" else "no_access_code"
+        plain(code)("source" -> source)
+      case InsecurePermissions(path, mode)        =>
+        report("insecure_permissions", s"$path is readable by others (mode $mode)", s"chmod 600 $path")(
+          "path" -> path,
+          "mode" -> mode,
+        )
+      case Unreachable(channel, endpoint, detail) => report(
+          "unreachable",
+          s"cannot reach $endpoint ($detail)",
+          (Reach :+ "the address may have changed: 'bambu discover'")*,
+        )(
+          "channel"  -> name(channel),
+          "endpoint" -> endpoint,
+        )
+      case Timeout(operation, after)              =>
+        report("unreachable", s"$operation timed out after ${span(after)}", Reach*)("afterMs" -> millis(after))
+      case ConnectionLost(channel, detail)        =>
+        report("connection_lost", s"the connection to the printer was lost ($detail)", Reach.head)(
+          "channel" -> name(channel),
+        )
+      case Busy(channel, detail)                  => report(
+          "busy",
+          s"printer refused the connection: $detail",
+          "close Bambu Studio / other LAN clients and retry",
+        )("channel" -> name(channel))
+      case AuthRejected(channel)                  => report(
+          "auth",
+          "access code rejected by the printer",
+          s"read the current code on the printer: $LanScreen",
+          setCode,
+        )("channel" -> name(channel))
+      case TrustRejected(_, sha256)               =>
+        plain("tls_untrusted")("sha256" -> sha256.fold[ujson.Value](ujson.Null)(ujson.Str(_)))
+      case SerialMismatch(expected, actual)       => plain("serial_mismatch")("expected" -> expected, "actual" -> actual)
+      case Denied(violation, command)             => denied(violation, words(command), error.kind.exitCode, setCode)
+      case CommandRejected(command, reason, code) => ErrorReport(
+          "printer_rejected",
+          error.kind.exitCode,
+          s"printer rejected '${words(command)}': $reason",
+          context = code.map(number => s"err_code $number").toVector,
+          details = ujson.Obj(
+            "command" -> words(command),
+            "errCode" -> code.fold[ujson.Value](ujson.Null)(number => ujson.Num(number.toDouble)),
+          ),
+        )
+      case Throttled(what, retryIn)               =>
+        report("throttled", s"$what is rate limited", s"try again in ${span(retryIn)}")("retryInMs" -> millis(retryIn))
+      case Unsupported(feature, why)              =>
+        report("unsupported", s"${words(feature)} is not available: $why")("feature" -> words(feature))
+      case NotConfirmedByPrinter(command, waited) => report(
+          "sent_unconfirmed",
+          s"${words(command)} was sent but the printer did not confirm it within ${span(waited)}",
+          "check the printer: bambu status",
+        )("command" -> words(command), "waitedMs" -> millis(waited))
+      case ConfirmationRequired(action)           => report(
+          "needs_confirmation",
+          s"'$action' needs confirmation and no terminal is available",
+          "re-run with --yes",
+        )("command" -> action)
+      case TerminalRequired(_)                    => plain("needs_terminal")()
+      case ConfirmationDeclined                   => plain("cancelled")()
+      case FileFailure(path, _, replyCode)        =>
+        plain("file")("path" -> path, "ftpCode" -> replyCode.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
+      case ProtocolViolation(channel, _)          => plain("protocol")("channel" -> name(channel))
+      case JobEnded(job, outcome)                 => plain("job_failed")("job" -> job, "outcome" -> outcome)
+      case DeadlineExceeded(operation, after)     =>
+        report("deadline", s"$operation did not finish within ${span(after)}")("afterMs" -> millis(after))
+      case PartialFailure(succeeded, failed)      =>
+        plain("partial")("succeeded" -> succeeded, "failed" -> ujson.Arr.from(failed))
+      case Unexpected(where, _)                   =>
+        report("internal", error.message, s"this is a bug, please report it: ${AppInfo.Repository}/issues")(
+          "where" -> where,
+        )
+
+  private def denied(violation: GuardViolation, command: String, exit: Int, setCode: String): ErrorReport =
+    import GuardViolation.*
+    def report(code: String, message: String, hints: String*)(details: (String, ujson.Value)*) = ErrorReport(
+      code,
+      exit,
+      message,
+      hints.toVector,
+      details = ujson.Obj.from(("command" -> ujson.Str(command)) +: details),
+    )
+    violation match
+      case DeveloperModeOff                    => report(
+          "developer_mode_required",
+          "this printer only accepts control commands in Developer Mode",
+          s"on the printer: $LanScreen: on, then power-cycle",
+          "same screen → Developer Mode: on",
+          s"re-read the access code there (it changes when LAN Only Mode is toggled), then: $setCode",
+          "note: LAN Only Mode disconnects Bambu Handy and the cloud until you switch it off again",
+          "to keep the cloud and only watch: nothing to do, 'bambu status', 'bambu tui' and the light work as they are",
+        )().copy(context = Vector("Authorization Control is active. Status, camera and the light still work."))
+      case PrinterBusy("jog in flight")        =>
+        report("jog_rate", "a jog is still in flight", "wait for the previous move")()
+      case PrinterBusy(state)                  => report(
+          "wrong_state",
+          s"cannot $command while the printer is $state",
+          "this is only possible when no job is active; wait for the job or stop it",
+        )("state" -> state)
+      case NothingToControl(state)             =>
+        report("wrong_state", s"cannot $command: the printer is $state", "see what it is doing: bambu status")(
+          "state" -> state,
+        )
+      case ColdExtrusion(nozzle, minimum)      => report(
+          "cold_nozzle",
+          s"nozzle is ${Fmt.number(nozzle)} °C; extruding needs at least ${Fmt.number(minimum)} °C",
+          "bambu temp set --nozzle 220",
+        )("nozzle" -> nozzle, "minimum" -> minimum)
+      case OverLimit(what, requested, limit)   =>
+        val side      = if requested < limit then "below" else "above"
+        report("limit", s"$what ${Fmt.number(requested)} is $side the limit of ${Fmt.number(limit)}")(
+          "what"      -> what,
+          "requested" -> (if requested.isNaN || requested.isInfinite then ujson.Null else ujson.Num(requested)),
+          "limit"     -> limit,
+        )
+      case BlockedGcode(line, reason)          =>
+        report("blocked", s"'$line' is blocked: $reason")("line" -> line, "reason" -> reason)
+      case StaleState(age)                     => report(
+          "stale_state",
+          s"cannot $command: the last status of the printer is ${span(age)} old",
+          "check the connection: bambu status",
+        )("ageMs" -> millis(age))
+      case NotOnline                           => report("unreachable", s"cannot $command: not connected to the printer", Reach*)()
+      case SdCardMissing                       => report("no_sd_card", "no usable SD card")()
+      case WrongPrinterModel(expected, actual) =>
+        report("model_mismatch", s"file was sliced for ${model(actual)}, this printer is ${model(expected)}")(
+          "expected" -> expected,
+          "actual"   -> actual,
+        )
+      case FileInUse(path)                     =>
+        report("file_in_use", s"$path belongs to the running job", "wait until the job has ended")("path" -> path)
+      case NotHomed(axes)                      =>
+        val named = if axes.length == 1 then s"the $axes axis is" else s"the ${list(axes.map(_.toString))} axes are"
+        report(
+          "not_homed",
+          s"cannot $command: $named not homed",
+          "bambu home   (the nozzle probes the bed: clear the plate first)",
+        )("axes" -> axes)
+
+  private val LanScreen = "Settings → WLAN → LAN Only Mode"
+
+  private val Reach = Seq("is the printer on and on this network? try 'bambu doctor'")
+
+  /** `N1 (A1 mini)` */
+  private def model(code: String): String = PrinterModel.fromCode(code) match
+    case PrinterModel.Other(other) => other
+    case known                     => s"$code (${known.label.stripPrefix("Bambu Lab ")})"
+
+  /** `SetNozzleTemp` is "set nozzle temp"; a name as on the wire or in the shell stays as it is. */
+  private def words(command: String): String =
+    if command.contains(' ') then command
+    else command.replaceAll("(?<=[a-z0-9])(?=[A-Z])", " ").toLowerCase(Locale.ROOT)
+
+  private def list(items: Seq[String]): String =
+    if items.size < 2 then items.mkString else s"${items.init.mkString(", ")} and ${items.last}"
+
+  private def name(channel: Channel): String = channel.toString.toLowerCase(Locale.ROOT)
+
+  private def millis(time: FiniteDuration): ujson.Num = ujson.Num(time.toMillis.toDouble)
+
+  /** Exact below a minute, where [[Fmt.duration]] would hide what was asked for. */
+  private def span(time: FiniteDuration): String =
+    if time.toMillis % 1000 != 0 && time.toSeconds < 10 then s"${time.toMillis} ms"
+    else if time.toSeconds < 120 then s"${time.toSeconds} s"
+    else Fmt.duration(time)

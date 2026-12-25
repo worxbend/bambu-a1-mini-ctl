@@ -1,5 +1,8 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.core.port.Clock
+import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Glyphs
 import io.worxbend.bambu.uikit.JpegDecoder
@@ -10,6 +13,9 @@ import io.worxbend.tui.terminal.StandardOutput
 import java.io.OutputStream
 import java.io.PrintWriter
 import java.nio.charset.StandardCharsets
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 /**
  * Everything one invocation may touch outside its own arguments. Commands write only to `out` and `err`, so a test
@@ -25,10 +31,20 @@ import java.nio.charset.StandardCharsets
  *   the one colour decision shared by picocli and Glyphora
  * @param ascii
  *   whether to draw with ASCII characters only
- * @param interactive
- *   whether a person is at a terminal: both standard input and standard output are one
+ * @param inputIsTerminal
+ *   whether somebody can type on standard input
+ * @param outputIsTerminal
+ *   whether somebody reads standard output on a screen
  * @param jpeg
  *   the camera frame decoder of this build, if it has one
+ * @param sessions
+ *   the way to the printer
+ * @param clock
+ *   the time of the user, which is not that of a simulated printer
+ * @param zone
+ *   the time zone to show times in
+ * @param resources
+ *   what to close when the process is interrupted
  * @param globals
  *   the global options of the command line; the defaults until it is parsed
  */
@@ -38,8 +54,13 @@ final case class AppContext(
     env: Map[String, String],
     width: Int,
     colors: ColorDepth,
-    interactive: Boolean,
+    inputIsTerminal: Boolean,
+    outputIsTerminal: Boolean,
     jpeg: Option[JpegDecoder],
+    sessions: SessionProvider,
+    clock: Clock = AppContext.SystemClock,
+    zone: ZoneId = ZoneId.systemDefault,
+    resources: OpenResources = OpenResources(),
     ascii: Boolean = false,
     globals: GlobalOpts = GlobalOpts(),
 ):
@@ -48,7 +69,29 @@ final case class AppContext(
 
   def glyphs: Glyphs = theme.glyphs
 
+  /** Whether a person is at a terminal that can be drawn on and typed in. */
+  def interactive: Boolean = inputIsTerminal && outputIsTerminal
+
+  /** `at` as the user's calendar and clock show it. */
+  def local(at: Instant): ZonedDateTime = at.atZone(zone)
+
+  /** Hands over a session that is connected and knows the state of the printer, and closes it afterwards. */
+  def withPrinter[A](mode: SessionMode)(use: OpenSession => Result[A]): Result[A] = sessions
+    .open(globals, mode, clock)
+    .flatMap: opened =>
+      resources.using(opened): opened =>
+        opened.session
+          .awaitOnline(opened.onlineWithin)
+          .flatMap: _ =>
+            opened.whenOnline()
+            use(opened)
+
 object AppContext:
+
+  /** The clock of the machine. */
+  object SystemClock extends Clock:
+    def now(): Instant   = Instant.now()
+    def nanoTime(): Long = System.nanoTime()
 
   /**
    * The context of a real process. Text is UTF-8 whatever the locale says: in the `C` locale the JVM would otherwise
@@ -59,13 +102,16 @@ object AppContext:
       err: OutputStream,
       env: Map[String, String],
       jpeg: Option[JpegDecoder],
+      sessions: SessionProvider,
   ): AppContext = AppContext(
     out = PrintWriter(out, true, StandardCharsets.UTF_8),
     err = PrintWriter(err, true, StandardCharsets.UTF_8),
     env = env,
     width = Console.detectedWidth(env),
     colors = Console.detectedColors(env),
-    interactive = StandardOutput.isTerminal && StandardOutput.isInputTerminal,
+    inputIsTerminal = StandardOutput.isInputTerminal,
+    outputIsTerminal = StandardOutput.isTerminal,
     jpeg = jpeg,
+    sessions = sessions,
     ascii = Seq("BAMBU_ASCII", "GLYPHORA_ASCII").flatMap(env.get).exists(value => value.nonEmpty && value != "0"),
   )

@@ -1,0 +1,194 @@
+exit 2
+error: there is no field 'x'
+{"schemaVersion":1,"kind":"Error","code":"usage","exit":2,"message":"there is no field 'x'","hint":null,"details":{}}
+
+exit 3
+error: invalid configuration in config.conf:3: unknown key 'prnter'
+{"schemaVersion":1,"kind":"Error","code":"config_invalid","exit":3,"message":"invalid configuration in config.conf:3: unknown key 'prnter'","hint":null,"details":{"source":"config.conf:3"}}
+
+exit 3
+error: no printer configured
+› run 'bambu setup' to find and add your printer
+› or pass --host, --serial and an access code source
+{"schemaVersion":1,"kind":"Error","code":"no_profile","exit":3,"message":"no printer configured","hint":"run 'bambu setup' to find and add your printer; or pass --host, --serial and an access code source","details":{}}
+
+exit 3
+error: no printer selected
+› known: mini, mk4
+{"schemaVersion":1,"kind":"Error","code":"no_profile","exit":3,"message":"no printer selected","hint":"known: mini, mk4","details":{"name":"","known":["mini","mk4"]}}
+
+exit 3
+error: no printer profile named 'min'
+› known: mk4
+{"schemaVersion":1,"kind":"Error","code":"no_profile","exit":3,"message":"no printer profile named 'min'","hint":"known: mk4","details":{"name":"min","known":["mk4"]}}
+
+exit 3
+error: access code not available from stdin: it is empty
+{"schemaVersion":1,"kind":"Error","code":"no_access_code","exit":3,"message":"access code not available from stdin: it is empty","hint":null,"details":{"source":"stdin"}}
+
+exit 3
+error: access code not available from keyring: secret-tool timed out after 3 s
+› pass --access-code
+{"schemaVersion":1,"kind":"Error","code":"keyring_unavailable","exit":3,"message":"access code not available from keyring: secret-tool timed out after 3 s","hint":"pass --access-code","details":{"source":"keyring"}}
+
+exit 3
+error: credentials.conf is readable by others (mode 0644)
+› chmod 600 credentials.conf
+{"schemaVersion":1,"kind":"Error","code":"insecure_permissions","exit":3,"message":"credentials.conf is readable by others (mode 0644)","hint":"chmod 600 credentials.conf","details":{"path":"credentials.conf","mode":"0644"}}
+
+exit 4
+error: cannot reach 192.0.2.10:8883 (connection refused)
+› is the printer on and on this network? try 'bambu doctor'
+› the address may have changed: 'bambu discover'
+{"schemaVersion":1,"kind":"Error","code":"unreachable","exit":4,"message":"cannot reach 192.0.2.10:8883 (connection refused)","hint":"is the printer on and on this network? try 'bambu doctor'; the address may have changed: 'bambu discover'","details":{"channel":"mqtt","endpoint":"192.0.2.10:8883"}}
+
+exit 4
+error: first report timed out after 8 s
+› is the printer on and on this network? try 'bambu doctor'
+{"schemaVersion":1,"kind":"Error","code":"unreachable","exit":4,"message":"first report timed out after 8 s","hint":"is the printer on and on this network? try 'bambu doctor'","details":{"afterMs":8000}}
+
+exit 4
+error: the connection to the printer was lost (the Wi-Fi link went down)
+› is the printer on and on this network? try 'bambu doctor'
+{"schemaVersion":1,"kind":"Error","code":"connection_lost","exit":4,"message":"the connection to the printer was lost (the Wi-Fi link went down)","hint":"is the printer on and on this network? try 'bambu doctor'","details":{"channel":"mqtt"}}
+
+exit 4
+error: printer refused the connection: 421 too many connections
+› close Bambu Studio / other LAN clients and retry
+{"schemaVersion":1,"kind":"Error","code":"busy","exit":4,"message":"printer refused the connection: 421 too many connections","hint":"close Bambu Studio / other LAN clients and retry","details":{"channel":"ftps"}}
+
+exit 11
+error: TLS certificate not trusted: CN is somebody else
+{"schemaVersion":1,"kind":"Error","code":"tls_untrusted","exit":11,"message":"TLS certificate not trusted: CN is somebody else","hint":null,"details":{"sha256":"abababababababababababababababababababababababababababababababab"}}
+
+exit 5
+error: connected printer reports serial <SERIAL>, profile expects 03SIM0000000000
+{"schemaVersion":1,"kind":"Error","code":"serial_mismatch","exit":5,"message":"connected printer reports serial <SERIAL>, profile expects 03SIM0000000000","hint":null,"details":{"expected":"03SIM0000000000","actual":"<SERIAL>"}}
+
+exit 6
+error: printer rejected 'project_file': no such file
+  err_code 117473286
+{"schemaVersion":1,"kind":"Error","code":"printer_rejected","exit":6,"message":"printer rejected 'project_file': no such file; err_code 117473286","hint":null,"details":{"command":"project_file","errCode":117473286}}
+
+exit 6
+error: refresh is rate limited
+› try again in 12 s
+{"schemaVersion":1,"kind":"Error","code":"throttled","exit":6,"message":"refresh is rate limited","hint":"try again in 12 s","details":{"retryInMs":12000}}
+
+exit 10
+error: set fan is not available: the A1 mini has no auxiliary fan
+{"schemaVersion":1,"kind":"Error","code":"unsupported","exit":10,"message":"set fan is not available: the A1 mini has no auxiliary fan","hint":null,"details":{"feature":"set fan"}}
+
+exit 4
+error: stop was sent but the printer did not confirm it within 35 s
+› check the printer: bambu status
+{"schemaVersion":1,"kind":"Error","code":"sent_unconfirmed","exit":4,"message":"stop was sent but the printer did not confirm it within 35 s","hint":"check the printer: bambu status","details":{"command":"stop","waitedMs":35000}}
+
+exit 7
+error: 'stop' needs confirmation and no terminal is available
+› re-run with --yes
+{"schemaVersion":1,"kind":"Error","code":"needs_confirmation","exit":7,"message":"'stop' needs confirmation and no terminal is available","hint":"re-run with --yes","details":{"command":"stop"}}
+
+exit 7
+error: cancelled
+{"schemaVersion":1,"kind":"Error","code":"cancelled","exit":7,"message":"cancelled","hint":null,"details":{}}
+
+exit 6
+error: /cache/x.3mf: Failed to open file. (FTP 550)
+{"schemaVersion":1,"kind":"Error","code":"file","exit":6,"message":"/cache/x.3mf: Failed to open file. (FTP 550)","hint":null,"details":{"path":"/cache/x.3mf","ftpCode":550}}
+
+exit 1
+error: Camera: unexpected data from printer: frame of 0 bytes
+{"schemaVersion":1,"kind":"Error","code":"protocol","exit":1,"message":"Camera: unexpected data from printer: frame of 0 bytes","hint":null,"details":{"channel":"camera"}}
+
+exit 8
+error: job 'benchy' ended: failed
+{"schemaVersion":1,"kind":"Error","code":"job_failed","exit":8,"message":"job 'benchy' ended: failed","hint":null,"details":{"job":"benchy","outcome":"failed"}}
+
+exit 124
+error: bambu status did not finish within 2h 0m
+{"schemaVersion":1,"kind":"Error","code":"deadline","exit":124,"message":"bambu status did not finish within 2h 0m","hint":null,"details":{"afterMs":7200000}}
+
+exit 12
+error: 2 succeeded, 2 failed: /a.3mf, /b.3mf
+{"schemaVersion":1,"kind":"Error","code":"partial","exit":12,"message":"2 succeeded, 2 failed: /a.3mf, /b.3mf","hint":null,"details":{"succeeded":2,"failed":["/a.3mf","/b.3mf"]}}
+
+exit 1
+error: internal error in session: IllegalStateException: wires crossed
+› this is a bug, please report it: https://github.com/worxbend/bambu-a1-mini-ctl/issues
+{"schemaVersion":1,"kind":"Error","code":"internal","exit":1,"message":"internal error in session: IllegalStateException: wires crossed","hint":"this is a bug, please report it: https://github.com/worxbend/bambu-a1-mini-ctl/issues","details":{"where":"session"}}
+
+exit 9
+error: this printer only accepts control commands in Developer Mode
+  Authorization Control is active. Status, camera and the light still work.
+› on the printer: Settings → WLAN → LAN Only Mode: on, then power-cycle
+› same screen → Developer Mode: on
+› re-read the access code there (it changes when LAN Only Mode is toggled), then: bambu profile set-code
+› note: LAN Only Mode disconnects Bambu Handy and the cloud until you switch it off again
+› to keep the cloud and only watch: nothing to do, 'bambu status', 'bambu tui' and the light work as they are
+{"schemaVersion":1,"kind":"Error","code":"developer_mode_required","exit":9,"message":"this printer only accepts control commands in Developer Mode; Authorization Control is active. Status, camera and the light still work.","hint":"on the printer: Settings → WLAN → LAN Only Mode: on, then power-cycle; same screen → Developer Mode: on; re-read the access code there (it changes when LAN Only Mode is toggled), then: bambu profile set-code; note: LAN Only Mode disconnects Bambu Handy and the cloud until you switch it off again; to keep the cloud and only watch: nothing to do, 'bambu status', 'bambu tui' and the light work as they are","details":{"command":"pause"}}
+
+exit 6
+error: cannot jog while the printer is RUNNING
+› this is only possible when no job is active; wait for the job or stop it
+{"schemaVersion":1,"kind":"Error","code":"wrong_state","exit":6,"message":"cannot jog while the printer is RUNNING","hint":"this is only possible when no job is active; wait for the job or stop it","details":{"command":"jog","state":"RUNNING"}}
+
+exit 6
+error: a jog is still in flight
+› wait for the previous move
+{"schemaVersion":1,"kind":"Error","code":"jog_rate","exit":6,"message":"a jog is still in flight","hint":"wait for the previous move","details":{"command":"jog"}}
+
+exit 6
+error: cannot pause: the printer is IDLE
+› see what it is doing: bambu status
+{"schemaVersion":1,"kind":"Error","code":"wrong_state","exit":6,"message":"cannot pause: the printer is IDLE","hint":"see what it is doing: bambu status","details":{"command":"pause","state":"IDLE"}}
+
+exit 6
+error: nozzle is 31 °C; extruding needs at least 170 °C
+› bambu temp set --nozzle 220
+{"schemaVersion":1,"kind":"Error","code":"cold_nozzle","exit":6,"message":"nozzle is 31 °C; extruding needs at least 170 °C","hint":"bambu temp set --nozzle 220","details":{"command":"extrude","nozzle":31,"minimum":170}}
+
+exit 6
+error: bed temperature 100 is above the limit of 80
+{"schemaVersion":1,"kind":"Error","code":"limit","exit":6,"message":"bed temperature 100 is above the limit of 80","hint":null,"details":{"command":"set bed temp","what":"bed temperature","requested":100,"limit":80}}
+
+exit 6
+error: nozzle 0.1 is below the limit of 0.2
+{"schemaVersion":1,"kind":"Error","code":"limit","exit":6,"message":"nozzle 0.1 is below the limit of 0.2","hint":null,"details":{"command":"set nozzle","what":"nozzle","requested":0.1,"limit":0.2}}
+
+exit 6
+error: 'M500' is blocked: is blocked
+{"schemaVersion":1,"kind":"Error","code":"blocked","exit":6,"message":"'M500' is blocked: is blocked","hint":null,"details":{"command":"raw gcode","line":"M500","reason":"is blocked"}}
+
+exit 6
+error: cannot set nozzle temp: the last status of the printer is 75 s old
+› check the connection: bambu status
+{"schemaVersion":1,"kind":"Error","code":"stale_state","exit":6,"message":"cannot set nozzle temp: the last status of the printer is 75 s old","hint":"check the connection: bambu status","details":{"command":"set nozzle temp","ageMs":75000}}
+
+exit 6
+error: cannot pause: not connected to the printer
+› is the printer on and on this network? try 'bambu doctor'
+{"schemaVersion":1,"kind":"Error","code":"unreachable","exit":6,"message":"cannot pause: not connected to the printer","hint":"is the printer on and on this network? try 'bambu doctor'","details":{"command":"pause"}}
+
+exit 6
+error: no usable SD card
+{"schemaVersion":1,"kind":"Error","code":"no_sd_card","exit":6,"message":"no usable SD card","hint":null,"details":{"command":"start project"}}
+
+exit 6
+error: file was sliced for N2S (A1), this printer is N1 (A1 mini)
+{"schemaVersion":1,"kind":"Error","code":"model_mismatch","exit":6,"message":"file was sliced for N2S (A1), this printer is N1 (A1 mini)","hint":null,"details":{"command":"start project","expected":"N1","actual":"N2S"}}
+
+exit 6
+error: /cache/benchy.3mf belongs to the running job
+› wait until the job has ended
+{"schemaVersion":1,"kind":"Error","code":"file_in_use","exit":6,"message":"/cache/benchy.3mf belongs to the running job","hint":"wait until the job has ended","details":{"command":"delete","path":"/cache/benchy.3mf"}}
+
+exit 6
+error: cannot jog: the X, Y and Z axes are not homed
+› bambu home   (the nozzle probes the bed: clear the plate first)
+{"schemaVersion":1,"kind":"Error","code":"not_homed","exit":6,"message":"cannot jog: the X, Y and Z axes are not homed","hint":"bambu home   (the nozzle probes the bed: clear the plate first)","details":{"command":"jog","axes":"XYZ"}}
+
+exit 6
+error: cannot jog: the Z axis is not homed
+› bambu home   (the nozzle probes the bed: clear the plate first)
+{"schemaVersion":1,"kind":"Error","code":"not_homed","exit":6,"message":"cannot jog: the Z axis is not homed","hint":"bambu home   (the nozzle probes the bed: clear the plate first)","details":{"command":"jog","axes":"Z"}}

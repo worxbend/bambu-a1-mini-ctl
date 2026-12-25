@@ -43,7 +43,7 @@ object SimCmd extends CommandDef:
       Converters.positiveInt,
       "Run N times as fast as real time. Default: 1, or with --frames as fast as possible.",
     )
-    ctx =>
+    Invocation.exiting: ctx =>
       val pace = speed.value.orElse(Option.when(frames.value.isEmpty)(1))
       play(ctx, scenario.value, after.value.getOrElse(Duration.Zero), frames.value, pace)
       ExitCodes.Ok

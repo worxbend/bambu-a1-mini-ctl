@@ -1,6 +1,5 @@
 package io.worxbend.bambu.app
 
-import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.BuildInfo
 
 import java.io.ByteArrayOutputStream
@@ -17,7 +16,9 @@ final class HelloCliSpec extends AnyFunSuite:
   private def run(interactive: Boolean)(argv: String*): Result =
     val out  = ByteArrayOutputStream()
     val err  = ByteArrayOutputStream()
-    val ctx  = AppContext.ofProcess(out, err, env = Map.empty, jpeg = None).copy(width = 100, interactive = interactive)
+    val ctx  = Wiring
+      .context(out, err, env = Map.empty, Platform(jpeg = None))
+      .copy(width = 100, inputIsTerminal = interactive, outputIsTerminal = interactive)
     val exit = Wiring.run(argv.toVector, ctx)
     Result(exit, out.toString(UTF_8), err.toString(UTF_8))
 

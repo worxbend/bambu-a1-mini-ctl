@@ -57,6 +57,11 @@ sealed trait BambuError extends Product, Serializable:
   def hint: Option[String] = None
 
 object BambuError:
+  // ---- command line
+  /** Something about the arguments that shows only once the command runs, such as an unknown `--field`. */
+  final case class WrongUsage(message: String, override val hint: Option[String] = None) extends BambuError:
+    def kind = ErrorKind.Usage
+
   // ---- configuration
   final case class ConfigInvalid(source: String, detail: String) extends BambuError:
     def kind    = ErrorKind.Config

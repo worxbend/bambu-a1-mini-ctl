@@ -242,8 +242,12 @@ object GlobalOpts:
     )
 
     /** At most one of each may be given. */
-    val exclusive: Vector[Vector[Global[?]]] =
-      Vector(Vector(json, output), Vector(noColor, color), Vector(askAccessCode, accessCodeFile, accessCodeStdin))
+    val exclusive: Vector[Vector[Global[?]]] = Vector(
+      Vector(json, output),
+      Vector(noColor, color),
+      Vector(askAccessCode, accessCodeFile, accessCodeStdin),
+      Vector(demo, replay),
+    )
 
   private[cli] def all: Vector[Global[?]] = Options.all
 

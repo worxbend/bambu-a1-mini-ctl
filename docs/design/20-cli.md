@@ -99,7 +99,7 @@ headings below are help headings only.
 | `--allow-insecure-permissions` | flag | off | | Read a credentials file that is group/world readable (warns every run). |
 | `--demo[=SCENARIO]` | optional value (`arity 0..1`, `fallbackValue = "benchy"`) | off | `BAMBU_DEMO=<scenario>` (`1`/`true` = `benchy`) | Offline simulated printer running one of the scenarios of 10-arch §13.2 (`benchy idle monitor-only runout first-layer-fail flaky-wifi …`). No network, no config or history writes [R2 §8.5]. Write `--demo=NAME` in scripts: a bare `--demo` followed by a positional would take it as the scenario. Unknown name → exit 2 with the list. |
 | `--demo-speed <N>` | int | `1` | | Simulated-time multiplier. |
-| `--replay <FILE.jsonl>` | path | | | Feed a recorded report stream (from `mqtt dump --record`) instead of connecting. Read commands and `tui` only; mutating commands are refused. |
+| `--replay <FILE.jsonl>` | path | | | Not together with `--demo`. Feed a recorded report stream (from `mqtt dump --record`) instead of connecting. Read commands and `tui` only; mutating commands are refused. |
 | `-h, --help` | | | | Usage for the current command. |
 | `-V, --version` | | | | Short version line (root only). |
 
@@ -192,6 +192,9 @@ A command lists the formats it supports; an unsupported one is exit 2.
 ```json
 {"schemaVersion":1,"kind":"Error","code":"developer_mode_required","exit":9,"message":"…","hint":"…","details":{}}
 ```
+
+  `message` and `hint` hold all lines of the human form, joined by `; `; `hint` is `null` when there is none; `details`
+  repeats the facts of the message as data. A command line that cannot be parsed is reported as text in any case.
 
 ### 3.3 Streams, progress, prompts
 
@@ -369,37 +372,49 @@ Catalogue (`code` is the JSON error code; texts are normative for golden tests):
 | code | exit | Message and hints |
 |---|---|---|
 | `no_profile` | 3 | `error: no printer configured` / `› run 'bambu setup' to find and add your printer` / `› or pass --host, --serial and an access code source` |
-| `ambiguous_profile` | 3 | `error: 'm' matches 2 profiles: mini, mk4` / `› use more letters or the full name` |
-| `no_access_code` | 3 | `error: no access code for profile 'mini'` / `› bambu profile set-code mini` / `› or export BAMBU_ACCESS_CODE` |
+| `config_invalid` | 3 | `error: invalid configuration in <file:line>: <reason>`; an ambiguous profile name is one of the reasons |
+| `no_access_code` | 3 | `error: access code not available from <source>: <reason>` / `› <the way to store it>` |
 | `insecure_permissions` | 3 | `error: credentials.conf is readable by others (mode 0644)` / `› chmod 600 <path>` |
 | `unreachable` | 4 | `error: cannot reach 192.0.2.10:8883 (connection timed out after 8s)` / `› is the printer on and on this network? try 'bambu doctor'` / `› the address may have changed: 'bambu discover'` |
 | `busy` | 4 | `error: printer refused the connection: 421 too many connections` / `› close Bambu Studio / other LAN clients and retry` [R3 §8.1, R4 §1.1] |
 | `auth` | 5 | `error: access code rejected by the printer` / `› read the current code on the printer: Settings → WLAN → LAN Only Mode` / `› bambu profile set-code mini` |
 | `developer_mode_required` | 9 | see below |
-| `tls_untrusted` | 11 | `error: printer certificate is not trusted` / `  subject CN=030XXXXXXXXXXXX  issuer CN=…  sha256 AB:CD:…` / `› verify the fingerprint on a trusted path, then: bambu profile trust mini` |
+| `tls_untrusted` | 11 | `error: TLS certificate not trusted: <reason>`; with M6-01 also `  subject CN=030XXXXXXXXXXXX  issuer CN=…  sha256 AB:CD:…` / `› verify the fingerprint on a trusted path, then: bambu profile trust mini` |
 | `tls_pin_mismatch` | 11 | `error: printer certificate changed since it was pinned` / `› if you reset or updated the printer: bambu profile trust mini --reset` |
-| `wrong_state` | 6 | `error: cannot jog while the printer is RUNNING` / `› motion is only possible when no job is active; wait for the job or stop it` (there is no override) |
-| `not_homed` | 6 | `error: cannot jog Z: the X, Y and Z axes are not homed` / `› bambu home   (the nozzle probes the bed: clear the plate first)` |
-| `jog_rate` | 6 | `error: a jog is still in flight` or `error: jog travel budget exceeded (20 mm/s X/Y, 5 mm/s Z)` / `› wait for the previous move` |
+| `wrong_state` | 6 | `error: cannot jog while the printer is RUNNING` / `› this is only possible when no job is active; wait for the job or stop it` (there is no override); for a command that needs a job `error: cannot pause: the printer is IDLE` / `› see what it is doing: bambu status` |
+| `not_homed` | 6 | `error: cannot jog: the X, Y and Z axes are not homed` / `› bambu home   (the nozzle probes the bed: clear the plate first)` |
+| `jog_rate` | 6 | `error: a jog is still in flight` / `› wait for the previous move`; a used-up travel budget is `limit`: `error: jog travel per second 30 is above the limit of 20` |
 | `sent_unconfirmed` | 4 | `error: stop was sent but the printer did not confirm it within 35 s` / `› check the printer: bambu status` (non-safe commands only, §5.3) |
-| `deadline` | 124 | `error: wait did not finish within 2h` |
-| `cold_nozzle` | 6 | `error: nozzle is 31 °C; extruding needs at least 170 °C` / `› bambu temp set --nozzle 220 && bambu wait --for nozzle=220` |
-| `limit` | 6 | `error: bed target 100 °C is above the A1 mini limit of 80 °C` |
+| `deadline` | 124 | `error: bambu wait did not finish within 2h 0m` |
+| `cold_nozzle` | 6 | `error: nozzle is 31 °C; extruding needs at least 170 °C` / `› bambu temp set --nozzle 220` |
+| `limit` | 6 | `error: bed temperature 100 is above the limit of 80` |
 | `printer_rejected` | 6 | `error: printer rejected 'project_file': <reason>` / `  err_code <n>` |
 | `not_printable` | 6 | `error: model.3mf is not sliced (no Metadata/plate_N.gcode)` / `› export a sliced file from Bambu Studio/Orca: File → Export → Export plate sliced file` [R4 §4.1] |
 | `model_mismatch` | 6 | `error: file was sliced for N2S (A1), this printer is N1 (A1 mini)` |
-| `no_sd_card` | 6 | `error: no usable SD card (state: none)` |
+| `no_sd_card` | 6 | `error: no usable SD card` |
 | `needs_confirmation` | 7 | `error: 'stop' needs confirmation and no terminal is available` / `› re-run with --yes` |
-| `keyring_unavailable` | 3 | `error: access code not available from keyring: secret-tool timed out after 3s` / `› pass --access-code, or: bambu profile set-code mini --store file` |
+| `keyring_unavailable` | 3 | `error: access code not available from keyring: secret-tool timed out after 3s` / `› <the way to store it>` |
 | `ftp_denied_dev_mode` | 9 | `error: the printer refused the upload (FTP 550) and Developer Mode is off` / same hints as `developer_mode_required` ⚑HW |
-| `unsupported` | 10 | `error: the A1 mini has no auxiliary fan` |
+| `unsupported` | 10 | `error: set fan is not available: the A1 mini has no auxiliary fan` |
+| `usage` | 2 | `error: there is no field 'job.nmae'` / `› the same command with -o json shows all fields` |
+| `connection_lost` | 4 | `error: the connection to the printer was lost (<reason>)` / the first hint of `unreachable` |
+| `serial_mismatch` | 5 | `error: connected printer reports serial <a>, profile expects <b>` |
+| `stale_state` | 6 | `error: cannot set nozzle temp: the last status of the printer is 75 s old` / `› check the connection: bambu status` |
+| `blocked` | 6 | `error: 'M500' is blocked: <reason>` |
+| `throttled` | 6 | `error: refresh is rate limited` / `› try again in 12 s` |
+| `file_in_use` | 6 | `error: /cache/benchy.3mf belongs to the running job` / `› wait until the job has ended` |
+| `file` | 6 | `error: /cache/x.3mf: Failed to open file. (FTP 550)`; also a local file that cannot be read |
+| `needs_terminal`, `cancelled` | 7 | `error: --access-code needs a terminal`; `error: cancelled` |
+| `job_failed` | 8 | `error: job 'benchy' ended: failed` |
+| `partial` | 12 | `error: 2 succeeded, 2 failed: /a.3mf, /b.3mf` |
+| `protocol`, `internal` | 1 | unexpected data from the printer; a bug, with the address to report it to |
 | `reuse_refused` | 4 | `error: data channel TLS was refused (session reuse)` / `› please report this with 'bambu doctor --json'` [R4 §1.6] |
 
 `developer_mode_required` (also printed by `doctor`) [R3 §7.4]:
 
 ```
 error: this printer only accepts control commands in Developer Mode
-  Authorization Control is active (firmware 01.08.01.00). Status, camera and the light still work.
+  Authorization Control is active. Status, camera and the light still work.
 › on the printer: Settings → WLAN → LAN Only Mode: on, then power-cycle
 › same screen → Developer Mode: on
 › re-read the access code there (it changes when LAN Only Mode is toggled), then: bambu profile set-code mini
@@ -1722,7 +1737,11 @@ trait CommandDef:
   def subcommands: Seq[CommandDef]    = Nil
   def build(spec: SpecBuilder): Invocation              // declare options/arguments, return the action
 
-type Invocation = AppContext => Int                     // ctx.globals holds the parsed GlobalOpts
+type Invocation = AppContext => Either[BambuError, Rendered]    // ctx.globals holds the parsed GlobalOpts
+
+enum Rendered:
+  case Done(exit: Int = 0)                                      // the command has written its own output
+  case Document(json: ujson.Obj, human: AppContext => String)   // one answer in both forms, `Output` picks
 
 /** Typed handles replace picocli field injection; `Arg.value` is read inside the action. */
 final class SpecBuilder:
@@ -1736,8 +1755,8 @@ final class SpecBuilder:
 ```
 
 `PlainCommand` replaces `build` by `run` for a command without arguments. A mixin such as `AckOpts` is a function from
-`SpecBuilder` to its handles; picocli's own mixins are not needed. M3-10 changes the result of an `Invocation` to
-`Either[BambuError, Rendered]`; the first mutating command (M3-15) adds the core command from which tier, guards and the
+`SpecBuilder` to its handles; picocli's own mixins are not needed. `Invocation.exiting`
+wraps a command that only returns an exit code; the first mutating command (M3-15) adds the core command from which tier, guards and the
 `Safety:` help line are read. The help and version flags are declared by hand: picocli's `mixinStandardHelpOptions` reads
 an annotated class through reflection, which the native image must not need. Positions of arguments are set explicitly:
 without them picocli 4.7.7 hands the first word to a following optional argument as well.
@@ -1749,10 +1768,19 @@ input **and** standard output are terminals: the TUI needs both.
 `CommandSpec.wrapWithoutInspection(runner)`, applies the shared settings (§9.6) and returns the root. Before each action
 it reads and validates the global options and refuses an `-o` the command does not list.
 The entry point is `app.Main` (10-arch §3.1): `System.exit(Wiring.run(args.toVector, Platform(jpeg = None)))`;
-nothing else calls `System.exit` [R5 §A3.10]. `AppContext` (the `PrinterConnector`, clock, environment map,
+nothing else calls `System.exit` [R5 §A3.10]. `AppContext` (the `SessionProvider`, clock and time zone, environment map,
 stdin, the out/err `PrintWriter`s, terminal facts such as width, colour depth and "stdout is a terminal", config
 paths) is the single per-invocation context and the test seam: tests build one with `SimConnector`, `StringWriter`s,
-width 80 and no colour [R5 §A3.11]. `Tier` and the guard metadata of a command are not declared a second time in
+width 80 and no colour [R5 §A3.11].
+
+A command that needs the printer calls `ctx.withPrinter(mode)(opened => …)`: it opens a session through
+`ctx.sessions`, waits until it is online and closes it afterwards. `SimulatedSessions` answers `--demo` and `--replay`
+and leaves everything else to the provider for real printers. The simulated clock is moved to the moment the scenario is
+about before the session starts and runs at normal speed until it is online; `--demo-speed` holds from then on, because
+the time limits of connecting run on the same clock. Whatever a command has open is in `ctx.resources`; Ctrl+C and
+`--timeout` close it, which ends the calls that wait for the printer.
+
+`Tier` and the guard metadata of a command are not declared a second time in
 `cli`: `CommandDef.core: Option[Command => …]` names the core command(s) it sends and tier/readiness are read from
 `CommandCatalog`.
 
@@ -1761,6 +1789,7 @@ Source layout (one file per top-level command; `docs/ROADMAP.md` names the files
 ```
 cli/src/io/worxbend/bambu/cli/
   Cli.scala  AppContext.scala  GlobalOpts.scala  OutputFormat.scala  ExitCodes.scala  Errors.scala  Output.scala  Tty.scala  Confirm.scala
+  SessionProvider.scala  SimulatedSessions.scala  OpenResources.scala
   dsl/              CommandDsl.scala  SpecBuilder.scala  Converters.scala
   help/             HelpText.scala
   render/           JsonModel.scala

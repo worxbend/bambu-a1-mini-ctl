@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.cli.dsl.CommandDef
+import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.sim.Scenarios
@@ -27,7 +28,7 @@ final class GlobalOptsSpec extends AnyFunSuite:
       val summary: String                       = commandName
       override val formats: Set[OutputFormat]   = OutputFormat.values.toSet
       override val subcommands: Seq[CommandDef] = children
-      val run                                   = ctx =>
+      val run                                   = Invocation.exiting: ctx =>
         seen.set(Some(ctx.globals)); 0
     val shell                                                           = Shell(Seq(command("outer", command("inner"))))
     val result                                                          = shell(argv*)
@@ -154,7 +155,7 @@ final class GlobalOptsSpec extends AnyFunSuite:
     def check(env: Map[String, String], colors: ColorDepth)(cases: (String, (ColorDepth, Boolean))*): Unit                                                            =
       cases.foreach: (line, expected) =>
         val writer = PrintWriter(StringWriter())
-        val ctx    = AppContext(writer, writer, env, 80, colors, interactive = false, jpeg = None)
+        val ctx    = Shell(colors = colors, env = env).context(writer, writer)
         val result = GlobalOpts.appearance(ctx, line.split(' ').toVector)
         assert((result.colors, result.ascii) == expected, line)
     check(Map("NO_COLOR" -> "1", "TERM" -> "xterm-256color"), ColorDepth.NoColor)(

@@ -1,7 +1,5 @@
 package io.worxbend.bambu.app
 
-import io.worxbend.bambu.cli.AppContext
-
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
@@ -16,7 +14,7 @@ final class ProjectCmdSpec extends AnyFunSuite:
   private def project(argv: String*): Result =
     val out  = ByteArrayOutputStream()
     val err  = ByteArrayOutputStream()
-    val ctx  = AppContext.ofProcess(out, err, env = Map.empty, jpeg = None).copy(width = 100, interactive = false)
+    val ctx  = Wiring.context(out, err, env = Map.empty, Platform(jpeg = None)).copy(width = 100)
     val exit = Wiring.run("__project" +: argv.toVector, ctx)
     Result(exit, out.toString(UTF_8), err.toString(UTF_8))
 

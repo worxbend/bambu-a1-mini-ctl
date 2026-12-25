@@ -434,7 +434,7 @@ object JvmMain:                          // `jpeg = None` until the camera miles
   def main(args: Array[String]): Unit = System.exit(Wiring.run(args.toVector, Platform(jpeg = Some(ImageIoJpegDecoder))))
 ```
 
-`Wiring.run` builds `AppContext`, hands `cli.Cli.build(ctx, launcher = tui.Launcher)` the launcher, and returns the
+`Wiring.run` builds `AppContext`, hands `cli.Cli.run(ctx, launcher = tui.Launcher, argv)` the launcher, and returns the
 exit code. The TUI's command line (`:`) executes CLI commands through `CommandRunner` against the **same** session
 (the runner is created with a `SessionProvider` that returns the TUI's live session instead of opening a new one).
 Profile management from the TUI (add, remove, re-trust, set-code) also goes through `CommandRunner`
@@ -1437,6 +1437,11 @@ sealed trait BambuError extends Product, Serializable:
   def hint: Option[String] = None
 
 object BambuError:
+  // ---- command line
+  /** Something about the arguments that shows only once the command runs, such as an unknown `--field`. */
+  final case class WrongUsage(message: String, override val hint: Option[String] = None) extends BambuError:
+    def kind = ErrorKind.Usage
+
   // ---- configuration
   final case class ConfigInvalid(source: String, detail: String) extends BambuError:
     def kind    = ErrorKind.Config
@@ -2165,8 +2170,9 @@ UNVERIFIED on hardware (OPEN-QUESTIONS H3); the `84033543` correction covers a w
 `PrinterSession.close()` is idempotent: fail pending futures with `ConnectionLost("closed")`, publish
 `LinkChanged(…, Closed)`, disconnect MQTT (waits at most 2 s for the port), close the file stores and camera streams that
 were opened through the session and are still open, stop the loop thread, end all subscriptions: readers still get what is
-queued, then `take` returns `None` without waiting. `close` itself waits at most 5 s of real time. `AppContext` registers one JVM shutdown hook that closes every open
-session, so Ctrl+C on a one-shot still sends DISCONNECT. The TUI closes the session in `onStop()`.
+queued, then `take` returns `None` without waiting. `close` itself waits at most 5 s of real time. `Wiring.run` registers one JVM
+shutdown hook that closes everything in `AppContext.resources`, which every open session is part of, so Ctrl+C on a
+one-shot still sends DISCONNECT. The TUI closes the session in `onStop()`.
 
 ---
 

@@ -18,7 +18,7 @@ final class SpecBuilderSpec extends AnyFunSuite:
       override val formats: Set[OutputFormat]  = can
       def build(spec: SpecBuilder): Invocation =
         val values = declare(spec)
-        ctx =>
+        Invocation.exiting: ctx =>
           ctx.out.print(values())
           ExitCodes.Ok
     Shell(Seq(command))

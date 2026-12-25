@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.AppContext
+import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Converters
@@ -31,7 +32,7 @@ object HelpCmd extends CommandDef:
 
   def build(spec: SpecBuilder): Invocation =
     val words = spec.arguments("<COMMAND>", Converters.text, required = false, "A command, or one of the topics.")
-    ctx => show(ctx, spec.root, words.value)
+    Invocation.exiting(ctx => show(ctx, spec.root, words.value))
 
   private def show(ctx: AppContext, root: CommandLine, words: Vector[String]): Int =
     val command = words.foldLeft(Option(root))((line, word) => line.flatMap(l => Option(l.getSubcommands.get(word))))
@@ -43,10 +44,11 @@ object HelpCmd extends CommandDef:
       case (None, Some(topic)) =>
         ctx.out.print(topic.print(root))
         ExitCodes.Ok
-      case (None, None)        =>
-        ctx.err.println(s"error: no command or topic '${words.mkString(" ")}'")
-        ctx.err.println(s"${ctx.glyphs.pointer} try '${AppInfo.Binary} --help' or '${AppInfo.Binary} help topics'")
-        ExitCodes.Usage
+      case (None, None)        => Errors.usage(
+          ctx,
+          s"no command or topic '${words.mkString(" ")}'",
+          s"try '${AppInfo.Binary} --help' or '${AppInfo.Binary} help topics'",
+        )
 
   private def topicList: String =
     val width = topics.map(_.name.length).max

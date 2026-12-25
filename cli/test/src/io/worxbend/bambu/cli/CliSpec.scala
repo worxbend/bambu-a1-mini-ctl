@@ -6,19 +6,17 @@ import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.tui.terminal.ColorDepth
 
-import java.io.PrintWriter
-import java.io.StringWriter
-
 import org.scalatest.funsuite.AnyFunSuite
 
 /** The dispatch rules of the tree itself, exercised with commands that exist only here. */
 final class CliSpec extends AnyFunSuite:
 
-  private def command(commandName: String, children: CommandDef*)(action: Invocation): CommandDef = new PlainCommand:
-    val name: String                          = commandName
-    val summary: String                       = s"The $commandName command"
-    override val subcommands: Seq[CommandDef] = children
-    val run: Invocation                       = action
+  private def command(commandName: String, children: CommandDef*)(action: AppContext => Int): CommandDef =
+    new PlainCommand:
+      val name: String                          = commandName
+      val summary: String                       = s"The $commandName command"
+      override val subcommands: Seq[CommandDef] = children
+      val run: Invocation                       = Invocation.exiting(action)
 
   private val tree = Seq(
     command("nine")(_ => 9),
@@ -38,12 +36,9 @@ final class CliSpec extends AnyFunSuite:
   private def executeWith(colors: ColorDepth, interactive: Boolean = false, commands: Seq[CommandDef] = tree)(
       argv: String*,
   ): Result =
-    val out  = StringWriter()
-    val err  = StringWriter()
-    val ctx  =
-      AppContext(PrintWriter(out, true), PrintWriter(err, true), Map.empty, 100, colors, interactive, jpeg = None)
-    val exit = Cli.commandLine(ctx, commands).execute(argv*)
-    Result(exit, out.toString, err.toString)
+    val shell = Shell(commands, colors = colors, interactive = interactive)
+    val ran   = shell(argv*)
+    Result(ran.exit, ran.out, ran.err)
 
   test("a command's result is the exit code"):
     assert(execute("nine") == Result(9, "", ""))
@@ -77,7 +72,7 @@ final class CliSpec extends AnyFunSuite:
       val name: String             = "secret"
       val summary: String          = "Not for everyone"
       override val hidden: Boolean = true
-      val run: Invocation          = _ => 9
+      val run: Invocation          = Invocation.exiting(_ => 9)
     val commands           = tree :+ secret
     assert(executeWith(ColorDepth.NoColor, commands = commands)("secret").exit == 9)
     assert(!executeWith(ColorDepth.NoColor, commands = commands)("--help").out.contains("secret"))

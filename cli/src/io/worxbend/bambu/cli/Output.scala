@@ -1,0 +1,101 @@
+package io.worxbend.bambu.cli
+
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.error.ErrorKind
+import io.worxbend.bambu.core.port.Result
+import io.worxbend.tui.dsl.Console
+import io.worxbend.tui.dsl.View
+
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+
+import scala.concurrent.duration.DurationInt
+import scala.concurrent.duration.FiniteDuration
+import scala.util.Try
+
+/** What a command has to say when it is done. */
+enum Rendered:
+
+  /** Nothing more: the command has written its output itself. */
+  case Done(exit: Int = ExitCodes.Ok)
+
+  /** One answer in both forms: `json` for scripts (20-cli section 3.2), `human` for people, usually [[Output.draw]]. */
+  case Document(json: ujson.Obj, human: AppContext => String)
+
+/** From the result of a command to its output and exit code. */
+object Output:
+
+  /** How long a command that ran out of time may take to put things in order. */
+  private val Grace = 6.seconds
+
+  /** Runs `action` and writes what it answers. `command` is its full name, `bambu status`. */
+  private[cli] def run(ctx: AppContext, command: String, action: => Result[Rendered]): Int =
+    val result = ctx.globals.timeout.fold(action)(within(ctx, command, _)(action))
+    result.flatMap(write(ctx, _)) match
+      case Right(exit)                                                      => exit
+      case Left(error) if ctx.resources.isInterrupted && !isDeadline(error) => ErrorKind.Interrupted.exitCode
+      case Left(error)                                                      => Errors.print(ctx, error)
+
+  private def isDeadline(error: BambuError): Boolean = error.kind == ErrorKind.Deadline
+
+  /** `--timeout`: closing the connections ends whatever the command is waiting for. */
+  private def within[A](ctx: AppContext, command: String, limit: FiniteDuration)(action: => Result[A]): Result[A] =
+    val done                                             = CompletableFuture[Try[Result[A]]]()
+    def work(): Unit                                     =
+      val _ = done.complete(Try(action))
+    val _                                                = Thread.ofPlatform().daemon().name("bambu-command").start(() => work())
+    def result(limit: FiniteDuration): Option[Result[A]] =
+      try Some(done.get(limit.toNanos, TimeUnit.NANOSECONDS).get)
+      catch case _: TimeoutException => None
+    result(limit).getOrElse:
+      ctx.resources.closeAll()
+      val _ = Try(result(Grace))
+      Left(BambuError.DeadlineExceeded(command, limit))
+
+  private def write(ctx: AppContext, rendered: Rendered): Result[Int] = rendered match
+    case Rendered.Done(exit)            => Right(exit)
+    case Rendered.Document(json, human) =>
+      val options = ctx.globals.output
+      val text    = options.format match
+        case _ if options.fields.nonEmpty => fields(ctx, json)
+        case Some(OutputFormat.Json)      => Right(ujson.write(json, indent = if ctx.outputIsTerminal then 2 else -1) + "\n")
+        case Some(OutputFormat.Ndjson)    => Right(line(json))
+        case _                            => Right(human(ctx) + "\n")
+      text.map: text =>
+        ctx.out.print(text)
+        ctx.out.flush()
+        ExitCodes.Ok
+
+  /** `view` as wide and as colourful as the output allows, without a line break at the end. */
+  def draw(ctx: AppContext, view: View): String = Console.render(view, ctx.width, ctx.colors, ctx.theme.glyphora)
+
+  /** One document on a line of its own. */
+  def line(json: ujson.Value): String = ujson.write(json) + "\n"
+
+  /** The values of `--field`, one per line: bare as `cut` or a shell variable wants them, or as JSON with `-o json`. */
+  def fields(ctx: AppContext, json: ujson.Value): Result[String] =
+    val asJson = ctx.globals.output.format.exists(Set(OutputFormat.Json, OutputFormat.Ndjson))
+    ctx.globals.output.fields
+      .foldLeft[Result[Vector[String]]](Right(Vector.empty)): (done, path) =>
+        for
+          lines <- done
+          value <- field(json, path).toRight(unknownField(path))
+        yield lines :+ (value match
+          case ujson.Str(text) if !asJson => text
+          case other                      => ujson.write(other))
+      .map(_.map(_ + "\n").mkString)
+
+  private def unknownField(path: String): BambuError =
+    BambuError.WrongUsage(s"there is no field '$path'", Some("the same command with -o json shows all fields"))
+
+  /** `job.layer.current`, `filament.ams.0.kind` */
+  private def field(json: ujson.Value, path: String): Option[ujson.Value] = path
+    .split("\\.", -1)
+    .foldLeft(Option(json)): (value, key) =>
+      value.flatMap:
+        // what lies below something unknown is unknown, too
+        case ujson.Null        => Some(ujson.Null)
+        case ujson.Obj(fields) => fields.get(key)
+        case ujson.Arr(items)  => key.toIntOption.flatMap(items.lift)
+        case _                 => None

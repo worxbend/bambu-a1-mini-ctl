@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli.commands.hidden
 
+import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Converters
@@ -32,14 +33,12 @@ object ProjectCmd extends CommandDef:
 
   def build(spec: SpecBuilder): Invocation =
     val file = spec.argument("<FILE>", Converters.text, "Report payloads: a JSON document, or one per line.")
-    ctx =>
+    Invocation.exiting: ctx =>
       read(file.value).flatMap(project) match
         case Right(state) =>
           ctx.out.print(CanonicalJson.render(state))
           ExitCodes.Ok
-        case Left(reason) =>
-          ctx.err.println(s"error: $reason")
-          ExitCodes.Usage
+        case Left(reason) => Errors.usage(ctx, reason)
 
   /** One payload from the printer. `at` is when it came, in milliseconds since the first one. */
   final private case class Message(payload: ujson.Obj, at: Long)

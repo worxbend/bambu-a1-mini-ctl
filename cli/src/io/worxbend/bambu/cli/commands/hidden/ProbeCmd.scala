@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli.commands.hidden
 
 import io.worxbend.bambu.cli.AppContext
+import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
@@ -40,9 +41,8 @@ object ProbeCmd extends PlainCommand:
     leaf("serve-ftps", "Run the loopback FTPS server until killed")(serveFtps),
   )
 
-  val run: Invocation = ctx =>
-    ctx.err.println(s"error: name a probe: ${subcommands.map(_.name).mkString(", ")}")
-    ExitCodes.Usage
+  val run: Invocation =
+    Invocation.exiting(ctx => Errors.usage(ctx, s"name a probe: ${subcommands.map(_.name).mkString(", ")}"))
 
   private val Host       = "127.0.0.1"
   private val AccessCode = "00000000"
@@ -56,15 +56,13 @@ object ProbeCmd extends PlainCommand:
   private val SeededFile  = "/Benchy.gcode.3mf"
   private val SeededBytes = 1234
 
-  private def leaf(commandName: String, text: String)(action: Invocation): CommandDef = new PlainCommand:
+  private def leaf(commandName: String, text: String)(action: AppContext => Int): CommandDef = new PlainCommand:
     val name: String    = commandName
     val summary: String = text
-    val run: Invocation = action
+    val run: Invocation = Invocation.exiting(action)
 
   private def withPort(ctx: AppContext)(probe: Int => Unit): Int = ctx.env.get(PortKey).flatMap(_.toIntOption) match
-    case None       =>
-      ctx.err.println(s"error: set $PortKey to the port the server printed")
-      ExitCodes.Usage
+    case None       => Errors.usage(ctx, s"set $PortKey to the port the server printed")
     case Some(port) =>
       try
         probe(port)

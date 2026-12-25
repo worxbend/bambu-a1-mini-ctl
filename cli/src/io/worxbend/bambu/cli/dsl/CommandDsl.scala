@@ -2,7 +2,10 @@ package io.worxbend.bambu.cli.dsl
 
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.GlobalOpts
+import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.OutputFormat
+import io.worxbend.bambu.cli.Rendered
+import io.worxbend.bambu.core.port.Result
 
 import java.util.concurrent.Callable
 
@@ -10,8 +13,13 @@ import picocli.CommandLine.Model.CommandSpec
 import picocli.CommandLine.Model.OptionSpec
 import picocli.CommandLine.ParameterException
 
-/** What a command does once its arguments are parsed. Returns the process exit code. */
-type Invocation = AppContext => Int
+/** What a command does once its arguments are parsed. */
+type Invocation = AppContext => Result[Rendered]
+
+object Invocation:
+
+  /** A command that writes its own output and returns the exit code. */
+  def exiting(run: AppContext => Int): Invocation = ctx => Right(Rendered.Done(run(ctx)))
 
 /** The headings of the command list in `bambu --help`, in this order. */
 enum Group(val title: String):
@@ -71,7 +79,8 @@ object CommandDsl:
     lazy val callable: Callable[Int] = () =>
       val globals = GlobalOpts.read(spec.root().commandLine().getParseResult)
       requireFormat(command, spec, globals)
-      action(ctx.copy(globals = globals))
+      val call    = ctx.copy(globals = globals)
+      Output.run(call, spec.qualifiedName(), action(call))
     lazy val spec                    = CommandSpec
       .wrapWithoutInspection(callable)
       .name(command.name)
