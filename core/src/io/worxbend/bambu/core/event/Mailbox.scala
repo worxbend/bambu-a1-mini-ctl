@@ -34,7 +34,7 @@ final private[event] class Mailbox(capacity: Int, onClose: Mailbox => Unit) exte
    */
   def enqueue(event: PrinterEvent): Option[() => Unit] = locked:
     val before = contents.get
-    if before.closed then None
+    if before.finished then None
     else
       contents.set(before.add(event, capacity))
       changed.signalAll()
@@ -47,8 +47,8 @@ final private[event] class Mailbox(capacity: Int, onClose: Mailbox => Unit) exte
 
   override def take(timeout: FiniteDuration): Option[PrinterEvent] =
     @tailrec def await(nanos: Long): Option[PrinterEvent] = next() match
-      case None if nanos > 0 && !contents.get.closed => await(changed.awaitNanos(nanos))
-      case result                                    => result
+      case None if nanos > 0 && !contents.get.finished => await(changed.awaitNanos(nanos))
+      case result                                      => result
     locked(await(timeout.toNanos))
 
   // A new subscription is not empty, so a callback that waited for the next edge would never run.
@@ -58,11 +58,16 @@ final private[event] class Mailbox(capacity: Int, onClose: Mailbox => Unit) exte
       !contents.get.isEmpty
     if due then callback()
 
+  /** No event will follow: a reader gets what is queued and then does not wait any longer. */
+  def finish(): Unit = locked:
+    contents.set(contents.get.copy(finished = true))
+    changed.signalAll()
+
   /** Drops what is queued, releases blocked readers and ends the subscription. */
   override def close(): Unit =
     val first = locked:
       val open = !contents.get.closed
-      contents.set(Contents.empty.copy(closed = true))
+      contents.set(Contents.empty.copy(finished = true, closed = true))
       wake.set(None)
       changed.signalAll()
       open
@@ -85,6 +90,8 @@ private[event] object Mailbox:
       /** Length of `discrete`, whose own `size` walks the queue. */
       count: Int,
       update: Option[StateUpdated],
+      /** Takes no more events. */
+      finished: Boolean,
       closed: Boolean,
   ):
     def isEmpty: Boolean = lagged.isEmpty && count == 0 && update.isEmpty
@@ -106,4 +113,4 @@ private[event] object Mailbox:
       .orElse(update.map(_ -> copy(update = None)))
 
   private object Contents:
-    val empty: Contents = Contents(None, Queue.empty, 0, None, closed = false)
+    val empty: Contents = Contents(None, Queue.empty, 0, None, finished = false, closed = false)

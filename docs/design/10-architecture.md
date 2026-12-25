@@ -476,7 +476,8 @@ bambu-a1-mini-ctl/
 │   │   ├── port/        Ports.scala
 │   │   ├── report/      Lenient.scala ReportDocument.scala Projector.scala AmsProjector.scala Differ.scala JobTracker.scala
 │   │   │                StageTable.scala HmsTable.scala Redactor.scala CanonicalJson.scala Resources.scala
-│   │   ├── session/     PrinterSession.scala SessionLoop.scala LinkMachine.scala Backoff.scala
+│   │   ├── session/     PrinterSession.scala SessionLoop.scala MqttLink.scala SessionChannels.scala
+│   │   │                SessionTimer.scala LinkMachine.scala Backoff.scala
 │   │   │                Sequencer.scala PendingAcks.scala DefaultCommandGuard.scala FileGuard.scala Limits.scala
 │   │   │                CommandSigner.scala Io.scala HeaterWatch.scala JogGate.scala
 │   │   │                ConfirmText.scala RawJsonShape.scala
@@ -1352,7 +1353,10 @@ trait Subscription extends AutoCloseable:
   /** Up to `max` queued events, oldest first; a pending `StateUpdated` is always last. */
   def drain(max: Int): Vector[PrinterEvent]
 
-  /** Blocks the calling (virtual) thread. `None` on timeout or after `close()`. CLI `watch` / `wait` use this. */
+  /**
+   * Blocks the calling (virtual) thread. `None` on timeout, after `close()`, and at once when the
+   * session has ended and everything was read. CLI `watch` / `wait` use this.
+   */
   def take(timeout: FiniteDuration): Option[PrinterEvent]
 
   /**
@@ -1634,6 +1638,7 @@ package io.worxbend.bambu.core.session
 
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandOutcome
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.EventHub
@@ -1663,6 +1668,9 @@ final case class SessionSettings(
     backoffInitial: FiniteDuration = 1.second,
     backoffMax: FiniteDuration = 30.seconds,
     maxStateAge: FiniteDuration = 10.seconds,
+    /** `None`: those of the printer's model with the default safety settings. */
+    limits: Option[Limits] = None,
+    quirks: WireQuirks = WireQuirks(),
 )
 
 /** How a confirmation is presented. Core chooses the style; a UI only chooses how to draw it. */
@@ -1707,10 +1715,12 @@ trait CommandGuard:
 trait PrinterSession extends AutoCloseable:
   def target: PrinterTarget
   def events: EventHub
-  def state: PrinterState = events.state
+
+  /** Newest state; safe from any thread. Its `freshness` is exact, while that of `events.state` waits for a change. */
+  def state: PrinterState
   def guard: CommandGuard
 
-  /** Blocks until Online with a complete state, or the first terminal failure. */
+  /** Blocks until Online with a complete state, or the first terminal failure. Returns at once when that is so. */
   def awaitOnline(timeout: FiniteDuration): Result[PrinterState]
 
   /** Publishes and waits according to the command's `AckMode`. Blocking; call from a virtual thread or `Async`. */
@@ -1719,12 +1729,16 @@ trait PrinterSession extends AutoCloseable:
   /** `pushall`, rate limited by `refreshMinInterval`. */
   def refresh(): Result[Unit]
 
-  /** Blocks until `predicate` holds for a state newer than the call, or timeout. */
+  /**
+   * Blocks until `predicate` holds for a state newer than the call, or timeout. It goes on waiting while the session
+   * reconnects. `predicate` runs on the session's thread and must be quick.
+   */
   def awaitState(timeout: FiniteDuration)(predicate: PrinterState => Boolean): Result[PrinterState]
 
   /** Deep copy of the merged report document, unknown keys included (`status --raw`). */
   def rawDocument(): ujson.Value
 
+  /** Opens a connection; the caller closes it when done, the session at the latest when it is closed itself. */
   def files: Result[FileStore]
   def camera: CameraSource
 
@@ -1865,8 +1879,9 @@ object SessionLoop:
 | Thread | Does | Never does |
 |---|---|---|
 | Paho callback thread | `inbox.offer(Incoming(topic, bytes, now))`, `inbox.offer(LinkLost(e))` | parse, merge, block, touch a signal |
-| `bambu-session-<profile>` (one virtual thread) | owns document, pending acks, sequence counter, link FSM; runs the pipeline of section 6; publishes to the hub | block on network I/O other than `MqttPort.publish` (bounded by timeout) |
-| `bambu-timer` (one platform daemon thread, `ScheduledExecutorService`) | posts `Tick` every 250 ms and one-shot wake-ups | touch state |
+| `bambu-session-<profile>` (one virtual thread) | owns document, pending acks, link FSM; runs the pipeline of section 6; publishes to the hub | block on network I/O other than `MqttPort.publish` (bounded by timeout) |
+| `bambu-connect-<profile>` (one virtual thread per attempt) | `MqttLink.open`: connect and subscribe, then posts `Opened` | touch state |
+| `bambu-timer` (one platform daemon thread, `ScheduledExecutorService`) | posts `Tick` every 250 ms | touch state |
 | caller threads (CLI main, `bambu-io-N` virtual threads of `core.session.Io`) | `send`, `refresh`, `awaitState`, file transfers: post a request with a `CompletableFuture`, then wait on it | touch state; run on Glyphora's render thread or its `Async` pool |
 | `bambu-ftps-<profile>` (one virtual thread) | executes file operations in order | — |
 | `bambu-camera-<profile>` (one virtual thread) | reads frames | — |
@@ -1874,16 +1889,19 @@ object SessionLoop:
 The inbox is a `LinkedBlockingQueue[Msg]` capped at 2048. If `offer` fails, the session sets `resyncNeeded`, drops the
 frame, and sends one `pushall` when the queue drains (subject to the 5 s floor of 7.5).
 
-```scala
-private enum Msg:
-  case Incoming(topic: String, payload: Array[Byte], at: Instant)
-  case LinkLost(error: BambuError)
-  case Send(approved: Approved, dryRun: Boolean, reply: CompletableFuture[Result[CommandOutcome]])
-  case Refresh(reply: CompletableFuture[Result[Unit]])
-  case Await(predicate: PrinterState => Boolean, deadline: Long, reply: CompletableFuture[Result[PrinterState]])
-  case Tick(nanos: Long)
-  case Close
-```
+The messages (`SessionLoop.Msg`): `Opened`, `Frame` and `Lost` from a connection, each naming the `MqttLink` it comes
+from; `Refresh`, `Await` and `Document` from callers, each with the future that the caller waits for;
+`Tick`; and `Wake`, which only makes the loop look at the flag that `close` has set. Everything about time carries the
+moment at which it was posted, so the order of the inbox is the order of time: a reply that arrived before its deadline
+is found before the tick that is past it.
+
+- An `MqttLink` is one attempt and the connection that comes of it, and is never used twice. What it still reports after the
+  session has given it up is ignored. `open` runs on its own thread, so that the session answers and can be closed while a
+  connect hangs; if it is given up meanwhile, `open` closes the port itself.
+- Every caller gets an answer. The loop sets a flag and then empties its inbox when it ends; a caller posts its message
+  and then looks at that flag, so one of the two finds the message.
+- A callback on the loop's thread (hub wake-up, `awaitState` predicate) that calls a blocking method of the session gets an
+  `IllegalStateException` instead of a deadlock. `close` is allowed there.
 
 ### 7.2 Link state machine
 
@@ -1899,11 +1917,11 @@ Disconnected ─open()─► Connecting(1) ─CONNACK 0, SUBACK─► Syncing �
       └──────close()─── Closed ◄──close()── Reconnecting(n, nextAttemptAt, cause) ─timer─► Connecting(n+1)
 ```
 
-Connect sequence (research 03 §1.2), performed by the loop:
+Connect sequence (research 03 §1.2), steps 1 and 2 on the connect thread, the rest on the loop:
 
 1. `connector.mqtt(target)` → `MqttPort`; `connect(clientId = s"bambu-${pid}-${hex8}", keepAlive = 30 s, timeout = 5 s)`.
 2. `subscribe(serial.reportTopic, qos = 0)`. Subscribe timeout 5 s; on timeout treat as connection lost.
-3. Publish `info.get_version`, then `pushing.pushall` (counts as the connect pushall for throttling).
+3. Publish `info.get_version`, then `pushing.pushall` (the connect pushall of 7.5, which waits for the 5 s floor).
 4. `Syncing` until a full frame arrives. If none within `firstReportTimeout` (8 s): `OneShot` fails with
    `Timeout("first report")`; `LongLived` goes `Online` with `Freshness.complete = false` and keeps waiting (the UI
    shows skeletons).
@@ -1916,7 +1934,9 @@ Connect sequence (research 03 §1.2), performed by the loop:
   "re-pin certificate"; the CLI exits 5 (auth, serial) or 11 (trust).
 - On every reconnect: new `MqttPort`, new client id, **empty document**, `Freshness.complete = false`, all pending
   acks completed with `Left(ConnectionLost)`, then the connect sequence. The previous `PrinterState` stays published
-  (with the new `link`), so the screen keeps last-known values, visibly stale.
+  (with the new `link`), so the screen keeps last-known values, visibly stale. Deltas that arrive before the first full
+  report are merged but not shown: projected from a nearly empty document they would blank what is known.
+- A port that says it is not connected without having called `onConnectionLost` counts as lost at the next tick.
 - Quiet printer: after `quietAfter` (60 s) without any message while connected, publish `pushing.start` once
   (research 03 §3). Silence alone never changes the link state; only a lost connection does. Keep-alive (30 s) detects
   half-open TCP.
@@ -2104,8 +2124,9 @@ UNVERIFIED on hardware (OPEN-QUESTIONS H3); the `84033543` correction covers a w
 ### 7.7 Lifecycle and ownership
 
 `PrinterSession.close()` is idempotent: fail pending futures with `ConnectionLost("closed")`, publish
-`LinkChanged(…, Closed)`, disconnect MQTT (2 s bound, then force close), close the file store and camera stream,
-stop the loop thread, close all subscriptions. `AppContext` registers one JVM shutdown hook that closes every open
+`LinkChanged(…, Closed)`, disconnect MQTT (waits at most 2 s for the port), close the file stores and camera streams that
+were opened through the session and are still open, stop the loop thread, end all subscriptions: readers still get what is
+queued, then `take` returns `None` without waiting. `close` itself waits at most 5 s of real time. `AppContext` registers one JVM shutdown hook that closes every open
 session, so Ctrl+C on a one-shot still sends DISCONNECT. The TUI closes the session in `onStop()`.
 
 ---
@@ -2514,7 +2535,9 @@ Glyphora's `notifyDesktop`, not hooks. Not part of v0.1.
 
 `LocalEventHub` (in `core.event`) is fed only by the session loop and read by any number of subscribers.
 
-- **Latest state** is a `@volatile` field; `hub.state` is wait-free from any thread.
+- **Latest state**: `hub.state` is wait-free from any thread. The loop publishes `StateUpdated` before the discrete events of
+  the same step, so whoever reads an event finds the state it led to. `session.state` is the same state, except that its
+  `freshness` also counts messages that changed nothing and therefore published nothing. Guard with `session.state`.
 - **Per-subscriber `Mailbox`**: a bounded ring of discrete events (default 1024) plus one conflation slot for
   `StateUpdated`. Publishing never blocks the session loop:
   - `StateUpdated` replaces the slot (the `changed` sets are unioned, `full` is OR-ed).
@@ -2525,6 +2548,7 @@ Glyphora's `notifyDesktop`, not hooks. Not part of v0.1.
   already waiting (a new subscription always holds its two initial events). A reader must therefore drain until the
   mailbox is empty; one that stops earlier is not woken again. A callback that throws harms neither the publisher nor the
   other subscribers.
+- When the session has ended (`LocalEventHub.close`), subscribers can still read what is queued; `take` then returns at once.
 - `subscribe` and `publish` share a lock, so a new subscriber gets the current state and every event after it.
 
 Consumers:
@@ -3320,7 +3344,8 @@ trait BambuModule extends ScalaModule, ScalafmtModule, ScalafixModule:
 /** Pure domain: state document + merge, typed projections, command ADT, guard, event hub, session, ports. */
 object core extends BambuModule:
   def mvnDeps = Seq(Deps.ujson)
-  object test extends BambuTests
+  object test extends BambuTests:
+    def moduleDeps = super.moduleDeps ++ Seq(sim)
 
 /** Network adapters behind core ports: TLS trust, MQTT (Paho), FTPS (Commons Net), camera, discovery. */
 object protocol extends BambuModule:

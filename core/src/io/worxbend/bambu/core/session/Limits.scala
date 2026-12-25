@@ -105,6 +105,10 @@ object Limits:
       gcodeBlocklistExtra = blocked,
     )
 
+  /** The effective limits of somebody who has configured nothing. */
+  def default(model: PrinterModel): Limits = merge(model, LimitsConfig(), SafetyConfig())
+    .fold(error => throw IllegalStateException(error.message), identity)
+
   private val ShortestMove = 0.1
 
   private def within[A](key: String, value: A, low: A, high: A)(using n: Numeric[A]): Either[BambuError, A] =

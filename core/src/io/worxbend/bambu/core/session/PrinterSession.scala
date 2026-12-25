@@ -2,6 +2,7 @@ package io.worxbend.bambu.core.session
 
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandOutcome
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.EventHub
@@ -31,6 +32,9 @@ final case class SessionSettings(
     backoffInitial: FiniteDuration = 1.second,
     backoffMax: FiniteDuration = 30.seconds,
     maxStateAge: FiniteDuration = 10.seconds,
+    /** `None`: those of the printer's model with the default safety settings. */
+    limits: Option[Limits] = None,
+    quirks: WireQuirks = WireQuirks(),
 )
 
 /** How a confirmation is presented. Core chooses the style; a UI only chooses how to draw it. */
@@ -75,10 +79,12 @@ trait CommandGuard:
 trait PrinterSession extends AutoCloseable:
   def target: PrinterTarget
   def events: EventHub
-  def state: PrinterState = events.state
+
+  /** Newest state; safe from any thread. Its `freshness` is exact, while that of `events.state` waits for a change. */
+  def state: PrinterState
   def guard: CommandGuard
 
-  /** Blocks until Online with a complete state, or the first terminal failure. */
+  /** Blocks until Online with a complete state, or the first terminal failure. Returns at once when that is so. */
   def awaitOnline(timeout: FiniteDuration): Result[PrinterState]
 
   /** Publishes and waits according to the command's `AckMode`. Blocking; call from a virtual thread or `Async`. */
@@ -87,12 +93,16 @@ trait PrinterSession extends AutoCloseable:
   /** `pushall`, rate limited by `refreshMinInterval`. */
   def refresh(): Result[Unit]
 
-  /** Blocks until `predicate` holds for a state newer than the call, or timeout. */
+  /**
+   * Blocks until `predicate` holds for a state newer than the call, or timeout. It goes on waiting while the session
+   * reconnects. `predicate` runs on the session's thread and must be quick.
+   */
   def awaitState(timeout: FiniteDuration)(predicate: PrinterState => Boolean): Result[PrinterState]
 
   /** Deep copy of the merged report document, unknown keys included (`status --raw`). */
   def rawDocument(): ujson.Value
 
+  /** Opens a connection; the caller closes it when done, the session at the latest when it is closed itself. */
   def files: Result[FileStore]
   def camera: CameraSource
 

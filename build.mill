@@ -67,7 +67,8 @@ trait BambuModule extends ScalaModule, ScalafmtModule, ScalafixModule:
 /** Pure domain: state document + merge, typed projections, command ADT, guard, event hub, session, ports. */
 object core extends BambuModule:
   def mvnDeps = Seq(Deps.ujson)
-  object test extends BambuTests
+  object test extends BambuTests:
+    def moduleDeps = super.moduleDeps ++ Seq(sim)
 
 /** Network adapters behind core ports: TLS trust, MQTT (Paho), FTPS (Commons Net), camera, discovery. */
 object protocol extends BambuModule:

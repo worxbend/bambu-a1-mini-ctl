@@ -11,7 +11,10 @@ trait Subscription extends AutoCloseable:
   /** Up to `max` queued events, oldest first; a pending `StateUpdated` is always last. */
   def drain(max: Int): Vector[PrinterEvent]
 
-  /** Blocks the calling (virtual) thread. `None` on timeout or after `close()`. CLI `watch` / `wait` use this. */
+  /**
+   * Blocks the calling (virtual) thread. `None` on timeout, after `close()`, and at once when the
+   * session has ended and everything was read. CLI `watch` / `wait` use this.
+   */
   def take(timeout: FiniteDuration): Option[PrinterEvent]
 
   /**

@@ -298,6 +298,23 @@ final class MailboxSpec extends AnyFunSuite:
     assert(gone.poll().isEmpty)
     assert(stays.drain(10).contains(log(1)))
 
+  test("after the hub was closed subscribers read what they have and do not wait for more"):
+    val events  = hub()
+    val reader  = events.subscribe()
+    val blocked = events.subscribe()
+    reader.drain(10)
+    blocked.drain(10)
+    events.publish(log(1))
+    blocked.poll()
+    concurrently(
+      () => assert(blocked.take(1.hour).isEmpty),
+      () => events.close(),
+    )
+    events.publish(log(2))
+    assert(reader.take(1.hour).contains(log(1)) && reader.take(1.hour).isEmpty)
+    val late    = events.subscribe()
+    assert(late.take(1.hour).isDefined && late.take(1.hour).isDefined && late.take(1.hour).isEmpty)
+
   test("a subscriber whose wake-up fails harms neither the publisher nor the others"):
     val events = hub()
     val woken  = AtomicInteger()
