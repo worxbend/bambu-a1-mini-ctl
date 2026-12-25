@@ -507,13 +507,12 @@ bambu-a1-mini-ctl/
 │   └── test/src/…
 ├── sim/
 │   ├── resources/io/worxbend/bambu/sim/
-│   │   ├── base/a1mini-idle-full.json                    synthetic full report
-│   │   ├── scenarios/*.jsonl                             shipped demos
+│   │   ├── base/a1mini-idle-full.json  a1mini-version.json   synthetic full report and version reply; SOURCE.txt
 │   │   ├── camera/frame-0{1..8}.jpg                      synthetic frames
 │   │   └── tls/sim-printer.p12                           throwaway key, CN = 03SIM0000000000 (scripts/sim-tls.sh)
 │   ├── src/io/worxbend/bambu/sim/
-│   │   SimPrinter.scala Scenario.scala Scenarios.scala Replay.scala Recording.scala SimConnector.scala
-│   │   SimClock.scala net/MqttCodec.scala net/SimBroker.scala net/SimFtps.scala net/SimCamera.scala net/SimSsdp.scala net/SimServer.scala
+│   │   SimPrinter.scala SimMachine.scala SimCommands.scala ReportDelta.scala Scenario.scala Scenarios.scala
+│   │   Replay.scala Recording.scala SimConnector.scala SimClock.scala net/MqttCodec.scala net/SimBroker.scala net/SimFtps.scala net/SimCamera.scala net/SimSsdp.scala net/SimServer.scala
 │   │   net/TlsListener.scala tls/SimTls.scala
 │   └── test/src/…
 ├── uikit/
@@ -2584,42 +2583,57 @@ The simulator is the Mill module `sim` (package `io.worxbend.bambu.sim`), never 
 
 ### 13.1 `SimPrinter`
 
-A deterministic fake A1 mini. State: its own "truth" `ujson.Obj` seeded from
-`sim/resources/…/base/a1mini-idle-full.json`, a `SimClock`, and a running `Scenario`.
+A deterministic fake A1 mini without a clock or thread of its own: `advanceTo(time)` lets time pass and returns the
+messages of that time, `request(payload)` takes a message from the request topic. The same scenario, seed and requests
+give the same messages however the time is cut up. `SimMachine` is what goes on inside, one second at a time: its own
+"truth" `ujson.Obj` seeded from `sim/resources/…/base/a1mini-idle-full.json`, the temperatures, and the running
+`Scenario`.
 
-- Emits **deltas** (only keys that changed since the last emission) at 1 Hz of simulated time while a job runs, sparse
-  frames when idle; answers `pushall` with the whole truth and `msg: 0`; answers `get_version` with `N1` modules
-  (`ota`, `esp32`, `mc`, `th`, optional `ams_f1/0`).
+- Emits **deltas** (only keys that changed since the last emission, AMS trays by `id`) at 1 Hz of simulated time while a
+  job runs, sparse frames when idle (silences of up to four minutes); answers `pushall` with the whole truth and
+  `msg: 0`; answers `get_version` with `N1` modules (`ota`, `esp32`, `mc`, `th`, `ams_f1/0` with an AMS). A spool that is
+  taken out shows in a delta only by its `tray_exist_bits` bit.
 - Reacts to commands the way research 03 describes: echoes the request with `result`, then changes its truth
   (`pause` → `gcode_state: PAUSE`, `stg_cur: 16`; `ledctrl` → `lights_report`; `M104` → target, then the temperature
   ramps with a first-order lag, about 3 °C/s nozzle and 0.5 °C/s bed; `G28` → `home_flag` bits 0-2 set after a
   delay; `M84` → bits cleared; `project_file` → `PREPARE` → heating stages → `RUNNING` …). Replies arrive after
   50-150 ms of simulated time.
-- Quirk switches, so parsers are tested against the ugly cases: `stringNumbers` (numbers as strings),
-  `noMsgField`, `deviceBlock` (new-style `device.*` temperatures), `developerMode = false` (every `print.*` command
-  answered with `err_code 84033543`, `fun` bit 29 set), `noAuthFlags` (neither `fun` nor `flag3` in any frame),
-  `silentCommands` (never reply), `latin1Names`, `dropAfter(n)` (connection loss), `slowAck(d)`.
-- Time: `SimClock` is manual in tests and wall-clock × `speed` in demos (`--demo-speed 60` prints a 2 h job in 2 min;
-  the TUI demo hotkey cycles ×1 / ×10 / ×60).
+- `SimQuirks`, so parsers and the session are tested against the ugly cases: `stringNumbers` (numbers as strings),
+  `noMsgField`, `deviceBlock` (new-style `device.*` temperatures), `latin1Names`, `developerMode = false` (`fun` bit 29
+  set, commands answered with `err_code 84033543`), `noAuthFlags` (neither `fun` nor `flag3` in any frame),
+  `silentCommands` (carried out, never answered), `ignoredCommands` (neither), `ackDelay`,
+  `linkDrops(every, lasting)` (the connection is lost again and again).
+- Time: `SimClock` implements `Clock`. It stands still until `advance(d)` (tests) or passes by itself after `run(speed)`
+  (`--demo-speed 60` prints a 2 h job in 2 min; the TUI demo hotkey cycles ×1 / ×10 / ×60). It stops at every moment at
+  which an attached `SimProcess` is due, so callbacks see the exact simulated time also within one long `advance`.
 
 ### 13.2 Scenarios and replay
 
 ```scala
-// sim/Scenario.scala — a scenario is data
+// sim/Scenario.scala — a scenario is data (doc comments: see the source)
 enum Step:
-  case Wait(d: FiniteDuration)
+  case Wait(time: FiniteDuration)
   case Set(path: String, value: ujson.Value)            // raw poke into the truth document
-  case Heat(heater: String, target: Double, ratePerSec: Double)
+  case Heat(heater: SimHeater, target: Int, hold: Boolean = false)
   case Stage(code: Int)
-  case Print(name: String, layers: Int, perLayer: FiniteDuration, filaments: Vector[Int])
+  case Homed(axes: Int)
+  case MotorsOff
+  case Start(job: SimJob)                               // PREPARE
+  case Print(toLayer: Int)                              // RUNNING, up to and including this layer
   case FilamentChange(to: Int)
-  case Hms(attr: Long, code: Long, clearAfter: Option[FiniteDuration])
+  case Spool(slot: Int, spool: Option[SimSpool])        // taken out of, or put into, the AMS lite
+  case Hms(attr: Long, code: Long, clearAfter: Option[FiniteDuration] = None)
   case PrintError(code: Long)
-  case Pause(stage: Int)
-  case Disconnect(forDuration: FiniteDuration)
-  case Finish(failed: Boolean)
-final case class Scenario(name: String, description: String, ams: Boolean, steps: Vector[Step])
+  case Ask(code: Long)                                  // print_error that waits for ams_control
+  case Pause(stage: Int)                                // until `resume`
+  case Disconnect(time: FiniteDuration)
+  case Finish(failed: Boolean = false)
+final case class Scenario(name: String, description: String, steps: Vector[Step], ams: Boolean = true, quirks: SimQuirks = SimQuirks())
 ```
+
+Steps run one after the other. `SimJob` (name, layers, time per layer, trays, temperatures) knows the steps of a whole
+job: `preparation`, `printing` with a filament change between trays, `Finish`. A scenario with a fault takes the
+preparation and prints in parts: `Print(97)`, `Spool(0, None)`, `PrintError(…)`, `Pause(6)`, …
 
 **The scenario list. This is the only one**; `--demo[=SCENARIO]`, `BAMBU_DEMO`, `bambu sim serve --scenario`, TUI
 golden tests and README captures all name scenarios from it (`Scenarios.all`, also what `--demo=?` prints):

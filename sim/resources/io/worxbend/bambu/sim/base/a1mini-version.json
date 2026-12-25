@@ -1,0 +1,47 @@
+[
+ {
+  "name": "ota",
+  "project_name": "N1",
+  "product_name": "Bambu Lab A1 mini",
+  "sw_ver": "01.08.01.00",
+  "hw_ver": "OTA",
+  "sn": "03SIM0000000000",
+  "flag": 3
+ },
+ {
+  "name": "esp32",
+  "project_name": "N1",
+  "product_name": "",
+  "sw_ver": "01.14.36.19",
+  "hw_ver": "AP05",
+  "sn": "03SIM0000000000",
+  "flag": 0
+ },
+ {
+  "name": "mc",
+  "project_name": "N1",
+  "product_name": "",
+  "sw_ver": "00.01.30.31",
+  "hw_ver": "MC02",
+  "sn": "03SIM0000000000",
+  "flag": 0
+ },
+ {
+  "name": "th",
+  "project_name": "N1",
+  "product_name": "",
+  "sw_ver": "00.00.08.18",
+  "hw_ver": "TH01",
+  "sn": "03SIM0000000000",
+  "flag": 0
+ },
+ {
+  "name": "ams_f1/0",
+  "project_name": "",
+  "product_name": "AMS lite",
+  "sw_ver": "00.00.07.94",
+  "hw_ver": "AMS_F102",
+  "sn": "03SIM0000000000",
+  "flag": 0
+ }
+]
