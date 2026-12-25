@@ -1,0 +1,7 @@
+○ IDLE                                                mini · A1 mini · fw 01.08.01.00 · ▂▄▆█ -48 dBm
+
+  Nozzle   27.8 / 0 °C                    Bed      29.8 / 0 °C
+  Light    off                            SD card  normal
+
+  Filament   slot 1  PLA   #76D9F4  100 %    slot 2  PLA   #FFF144  100 %
+             slot 3  PLA   #FF80FF  100 %    slot 4  PLA   #0ACC38  100 %

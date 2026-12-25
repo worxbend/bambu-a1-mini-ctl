@@ -54,3 +54,14 @@ final class HelpSpec extends AnyFunSuite:
     assert(colored("--nope").err.contains(escape))
     assert(bambu("--nope").err.contains("› try 'bambu --help'"))
     assert(bambu("--nope", "--ascii").err.contains("> try 'bambu --help'"))
+
+  test("the banner greets a person at a colour terminal that is wide enough"):
+    def terminal(width: Int, colors: ColorDepth) = Shell(width = width, colors = colors, interactive = true)
+    val wide                                     = terminal(100, ColorDepth.Ansi256)
+    check("banner-256", wide)("--help")
+    assert(wide() == wide("--help"))
+    val title                                    = s"bambu ${BuildInfo.version} - local control for the Bambu Lab A1 mini\n"
+    assert(wide("--help", "--no-color").out.startsWith(title))
+    assert(wide("--help", "--ascii").out.startsWith(title))
+    assert(terminal(71, ColorDepth.Ansi256)("--help").out.startsWith(title))
+    assert(!wide("tui", "--help").out.contains("▐▌"))

@@ -1,0 +1,36 @@
+◐ CONNECTING                                                                          mini · A1 mini
+
+  … waiting for the first report
+
+◐ SYNCING                                                                             mini · A1 mini
+
+  … waiting for the first report
+
+◌ OFFLINE                                                                             mini · A1 mini
+  ✘ Mqtt: cannot reach 192.0.2.10:8883: connection refused
+
+◌ RECONNECTING  benchy                                               mini · A1 mini · fw 01.08.01.00
+  ⚠ connection lost, reconnecting (attempt 3); the last report is 12s old
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸──────────────────────────────────   63 %
+  layer 94/150 · 27m left · done ≈ 16:41 · printing · speed standard (100 %)
+
+  Nozzle   219.8 / 220 °C                 Bed      60.1 / 60 °C
+  Fans     part 100 % · heatbreak 100 %   Light    on
+
+  Filament ▸ slot 2  PLA   #F4EE2A  Bambu PLA Basic  82 %
+             slot 1  PLA   #FFFFFF  68 %     slot 3  PETG  #1F79E5  —
+             slot 4  empty
+
+◌ OFFLINE  benchy                                                    mini · A1 mini · fw 01.08.01.00
+  ⚠ not connected; the last report is 12s old
+
+  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸──────────────────────────────────   63 %
+  layer 94/150 · 27m left · done ≈ 16:41 · printing · speed standard (100 %)
+
+  Nozzle   219.8 / 220 °C                 Bed      60.1 / 60 °C
+  Fans     part 100 % · heatbreak 100 %   Light    on
+
+  Filament ▸ slot 2  PLA   #F4EE2A  Bambu PLA Basic  82 %
+             slot 1  PLA   #FFFFFF  68 %     slot 3  PETG  #1F79E5  —
+             slot 4  empty

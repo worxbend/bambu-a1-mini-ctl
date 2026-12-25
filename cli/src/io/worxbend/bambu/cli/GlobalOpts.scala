@@ -4,6 +4,7 @@ import io.worxbend.bambu.cli.dsl.Conv
 import io.worxbend.bambu.cli.dsl.Converters
 import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.core.model.Serial
+import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.tui.terminal.ColorDepth
 
 import java.nio.file.Path
@@ -84,12 +85,6 @@ object GlobalOpts:
     case Output   extends Section("Output")
     case Behavior extends Section("Behaviour")
     case Offline  extends Section("Without a printer")
-
-  /** The scenarios of 10-arch section 13.2 that v0.1 has. */
-  private[cli] val Scenarios: Vector[String] =
-    Vector("benchy", "idle", "monitor-only", "runout", "first-layer-fail", "flaky-wifi", "legacy-firmware")
-
-  private val DefaultScenario = "benchy"
 
   /**
    * One option. picocli's `OptionSpec` belongs to one command tree, so each tree gets a new one, and an inherited option
@@ -204,9 +199,9 @@ object GlobalOpts:
     val timeout: Global[FiniteDuration] =
       valued(Behavior, "--timeout")("<DURATION>", Converters.duration)("Give up after this time, such as 30s or 2m.")
 
-    val demo: Global[String]   = valued(Offline, "--demo")("SCENARIO", Conv.oneOf(Scenarios)(identity))(
-      s"Use a simulated printer: ${Scenarios.mkString(", ")} (default: $DefaultScenario).",
-      _.arity("0..1").fallbackValue(DefaultScenario),
+    val demo: Global[String]   = valued(Offline, "--demo")("SCENARIO", Conv.oneOf(Scenarios.all.map(_.name))(identity))(
+      s"Use a simulated printer (default scenario: ${Scenarios.default.name}).",
+      _.arity("0..1").fallbackValue(Scenarios.default.name),
     )
     val demoSpeed: Global[Int] =
       valued(Offline, "--demo-speed")("<N>", Converters.positiveInt)("Run the simulation N times as fast.")

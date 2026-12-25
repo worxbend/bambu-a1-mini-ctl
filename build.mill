@@ -92,7 +92,8 @@ object uikit extends BambuModule:
   def moduleDeps = Seq(core)
   def mvnDeps    = Seq(Deps.glyphoraDsl)
   object test extends BambuTests:
-    def mvnDeps = super.mvnDeps() ++ Seq(Deps.glyphoraTest)
+    def moduleDeps = super.moduleDeps ++ Seq(core.test)
+    def mvnDeps    = super.mvnDeps() ++ Seq(Deps.glyphoraTest)
 
 /** picocli command tree, output renderers, exit codes, BuildInfo. */
 object cli extends BambuModule:

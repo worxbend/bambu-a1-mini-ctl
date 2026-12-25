@@ -1,0 +1,11 @@
+● PREPARE  benchy                                     mini · A1 mini · fw 01.08.01.00 · ▂▄▆█ -48 dBm
+
+  ───────────────────────────────────────────────────────────────────────────────────────────    0 %
+  layer — · time left — · heatbed preheating · file 40 % · speed standard (100 %)
+
+  Nozzle   31.0 / 140 °C                  Bed      42.5 / 60 °C
+  Fans     part 100 % · heatbreak 100 %   Light    on
+
+  Filament ▸ slot 2  PLA   #F4EE2A  Bambu PLA Basic  82 %
+             slot 1  PLA   #FFFFFF  68 %     slot 3  PETG  #1F79E5  —
+             slot 4  empty

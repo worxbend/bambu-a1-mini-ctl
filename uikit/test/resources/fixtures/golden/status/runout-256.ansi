@@ -1,0 +1,16 @@
+[1;38;5;214m◐ PAUSE[22;39m  [1mbenchy[22m                                       [38;5;246mmini · A1 mini · fw 01.08.01.00 · [38;5;143m▂▄▆█[38;5;246m -48 dBm[0m
+
+  [38;5;215m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸[38;5;240m──────────────────────────────────[39m   [1m63 %[0m
+  [38;5;246mlayer 94/150 · [39m27m left[38;5;246m · done ≈ 16:41 · paused: filament runout · speed standard (100 %)[0m
+
+  [38;5;246mNozzle   [1;39m219.8[22;38;5;246m / 220 °C[39m                 [38;5;246mBed      [1;39m60.1[22;38;5;246m / 60 °C[0m
+  [38;5;246mFans     part [39m100 %[38;5;246m · heatbreak [39m100 %   [38;5;246mLight    [39mon[0m
+
+  [38;5;246mFilament [38;5;209m▸ [38;5;246mslot 2  [1;39mPLA [22m  [38;5;226m██ [38;5;246m#F4EE2A[39m  Bambu PLA Basic  82 %[0m
+             [38;5;246mslot 1  [39mPLA   [38;5;231m██ [38;5;246m#FFFFFF[39m  68 %  [38;5;246mslot 3  [39mPETG  [38;5;32m██ [38;5;246m#1F79E5[39m  [38;5;246m—[0m
+             [38;5;246mslot 4  empty[0m
+
+[38;5;203m  ✘ [1;39m0700_8011[22m AMS filament ran out.[0m
+[38;5;214m  ⚠ [1;39mHMS_0700_2000_0002_0001[22m AMS1 Slot1 filament has run out. Please insert a new filament into the[0m
+    same AMS slot.
+[38;5;214m  ⚠ [1;39mHMS_0500_0100_0003_0099[22m no description for this code[0m

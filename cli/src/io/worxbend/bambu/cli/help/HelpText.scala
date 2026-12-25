@@ -47,15 +47,18 @@ object HelpText:
     .stackTraces(Style.italic)
     .build()
 
-  /** Gives the root command and everything below it this layout. `commands` are the children of the root. */
-  def install(root: CommandLine, commands: Seq[CommandDef], width: Int): Unit =
+  /**
+   * Gives the root command and everything below it this layout. `commands` are the children of the root; `banner`
+   * replaces the title line of its help.
+   */
+  def install(root: CommandLine, commands: Seq[CommandDef], width: Int, banner: Option[String]): Unit =
     layout(root, Nil)
     commands.foreach(command => installBelow(root, command))
     val usage    = root.getCommandSpec.usageMessage()
     val _        = usage
       .customSynopsis(s"${AppInfo.Binary} [OPTIONS] <command> [ARGS]")
     val sections = root.getHelpSectionMap
-    val _        = sections.put(UsageMessageSpec.SECTION_KEY_HEADER, _ => s"${title}\n\n")
+    val _        = sections.put(UsageMessageSpec.SECTION_KEY_HEADER, _ => s"${banner.getOrElse(title)}\n\n")
     val _        = sections.put(UsageMessageSpec.SECTION_KEY_DESCRIPTION_HEADING, _ => "")
     val _        = sections.put(UsageMessageSpec.SECTION_KEY_DESCRIPTION, _ => "")
     val _        = sections.put(UsageMessageSpec.SECTION_KEY_COMMAND_LIST_HEADING, _ => "")
@@ -86,7 +89,7 @@ object HelpText:
     val _        = sections.put(UsageMessageSpec.SECTION_KEY_PARAMETER_LIST, argumentList)
     val _        = sections.put(UsageMessageSpec.SECTION_KEY_FOOTER, help => commandFooter(help, examples))
 
-  /** The one line that names the tool, also what a narrow or colourless help begins with. */
+  /** What the help begins with where the banner does not fit. */
   def title: String = s"${AppInfo.Binary} ${BuildInfo.version} - ${AppInfo.Description}"
 
   /** Every global option under its heading: `bambu help options`. */

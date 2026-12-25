@@ -125,6 +125,9 @@ automatic nearest-colour mapping for 16 colours, because warm greys collapse to 
 returns the explicit ANSI-16 column when the depth is `Ansi16`, and under `Monochrome`/`NoColor` every state is carried
 by glyph + word + `bold`/`dim`/`reverse` only. `NO_COLOR` and `GLYPHORA_COLOR_DEPTH` are honoured by Glyphora itself.
 
+The `molten` column and its ramps are `uikit.Palette.molten(depth)`, shared with print mode; the ramps space their stops
+evenly. `BambuTheme.screen` is the TUI's variant (it paints its own background), `BambuTheme.print` the CLI's.
+
 **Ramps** (`ColorRamp(stops…)`, `.at(fraction)` [R01 section 6]; file `theme/Ramps.scala`):
 
 | Ramp | Stops (molten) | Used by |

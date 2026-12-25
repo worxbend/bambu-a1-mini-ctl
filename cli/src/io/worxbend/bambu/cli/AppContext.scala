@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Glyphs
 import io.worxbend.bambu.uikit.JpegDecoder
 import io.worxbend.tui.dsl.Console
@@ -42,7 +43,10 @@ final case class AppContext(
     ascii: Boolean = false,
     globals: GlobalOpts = GlobalOpts(),
 ):
-  def glyphs: Glyphs = if ascii then Glyphs.Ascii else Glyphs.Unicode
+  /** The look of everything this invocation prints. */
+  lazy val theme: BambuTheme = BambuTheme.print(colors, ascii)
+
+  def glyphs: Glyphs = theme.glyphs
 
 object AppContext:
 

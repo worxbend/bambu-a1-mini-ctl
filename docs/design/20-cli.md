@@ -236,9 +236,10 @@ A command lists the formats it supports; an unsupported one is exit 2.
 | warning | `⚠` | `!` | `warning` |
 | info / hint | `ℹ` / `›` | `i` / `>` | `muted` |
 | state dot | `●` (`◐` paused, `○` idle/offline) | `*` / `~` / `o` | by state, below |
-| progress | `━━━╸───` (`ProgressPreset.Line`) | `===>---` (`Ascii`) | `ColorRamp.Recovery` |
-| colour swatch | `██` in the filament's truecolor | `[#RRGGBB]` | literal |
+| progress | `━━━╸───` | `===>---` (`ProgressPreset.Arrow`) | ramp `progress` (30-tui §1.2) |
+| colour swatch | `██` in the filament's truecolor, only with colour on; `#RRGGBB` always follows | `#RRGGBB` alone | literal |
 | arrows | `→ ↑ ↓` | `-> ^ v` | `muted` |
+| separator / unknown value | `·` / `—` | `\|` / `--` | `muted` |
 
 State colours: `RUNNING` accent, `PREPARE`/`SLICING` primary, `PAUSE` warning, `FINISH` success, `FAILED`
 error, `IDLE`/`OFFLINE`/unknown muted. A state is never encoded by hue alone: the word is always printed
@@ -409,6 +410,8 @@ error: this printer only accepts control commands in Developer Mode
 ## 7. Help styling
 
 ### 7.1 Root help (tty, width ≥ 72)
+
+The block letters need colour and Unicode; without either, or in a pipe, one title line stands in their place.
 
 ```
   ▗▄▄▖  ▗▄▖ ▗▖  ▗▖▗▄▄▖ ▗▖ ▗▖
@@ -765,26 +768,30 @@ $ bambu status
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╸────────────────────  63 %
   layer 94/150 · 27m left · done ≈ 15:42 · printing · speed standard (100 %)
 
-  Nozzle   219.8 / 220 °C   ▁▂▅▇████        Bed   60.1 / 60 °C   ▁▃▆████
-  Fans     part 100 % · heatbreak 100 %      Light on
+  Nozzle   219.8 / 220 °C                 Bed      60.1 / 60 °C
+  Fans     part 100 % · heatbreak 100 %   Light    on
 
-  Filament ▸ slot 2  PLA  ██ #F4EE2A  Bambu PLA Basic  82 %
-             slot 1  PLA  ██ #FFFFFF  68 %     slot 3  PETG ██ #1F79E5  —     slot 4  empty
+  Filament ▸ slot 2  PLA   ██ #F4EE2A  Bambu PLA Basic  82 %
+             slot 1  PLA   ██ #FFFFFF  68 %  slot 3  PETG  ██ #1F79E5  —
+             slot 4  empty
 ```
 *State dot + word in the state colour, bold; job name bold; right header muted, Wi-Fi bars by strength;
-bar = `ProgressPreset.Line` with `ColorRamp.Recovery`; percent bold; second line muted except `27m left`;
+bar = the `progress` ramp (30-tui §1.2); percent bold; second line muted except `27m left`;
 temperature current bold, target muted, coloured `warning` while more than 2 °C from target; sparklines only
-with `--watch` (history exists only then); `▸` marks the tray from `tray_now`; `—` = remaining unknown (`remain: -1`).*
+with `--watch` (history exists only then); `▸` marks the tray from `tray_now`; `—` = remaining unknown (`remain: -1`). At most 100 columns wide; below 72 the readings stand one per line, and the header gives up
+signal, firmware and model, in that order, before the job name is cut in the middle.*
 
 Idle, with a problem:
 ```
 ○ IDLE                                                    mini · A1 mini · fw 01.08.01.00 · ▂▄▆█ -48 dBm
 
-  Nozzle   27.8 / 0 °C      Bed   25.1 / 0 °C      Light off      SD card normal
-  ⚠ HMS_0700_2000_0002_0001  AMS filament has run out. Please insert a new filament.   (bambu hms)
-  ⚠ Developer Mode is off: read-only   (bambu help setup)
+  Nozzle   27.8 / 0 °C                    Bed      25.1 / 0 °C
+  Light    off                            SD card  normal
+
+  ⚠ HMS_0700_2000_0002_0001 AMS filament has run out. Please insert a new filament.
+  ⚠ Developer Mode is off: read-only
 ```
-Before the first full report: `… waiting for first report (connected 0.4 s ago)`; values not yet known print `—`.
+Before the first full report: `… waiting for the first report`; values not yet known print `—`.
 
 `-o line` (default template `{state.icon} {state} {job.percent}% L{job.layer.current}/{job.layer.total} {job.remaining} N{temps.nozzle.current} B{temps.bed.current}`):
 ```

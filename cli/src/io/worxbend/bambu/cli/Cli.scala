@@ -12,6 +12,8 @@ import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.cli.help.HelpText
 import io.worxbend.bambu.core.AppInfo
 import io.worxbend.bambu.uikit.TuiLauncher
+import io.worxbend.bambu.uikit.views.Banner
+import io.worxbend.tui.dsl.Console
 import io.worxbend.tui.terminal.ColorDepth
 
 import scala.jdk.CollectionConverters.ListHasAsScala
@@ -61,8 +63,19 @@ object Cli:
       .setUseSimplifiedAtFiles(true)
       .setParameterExceptionHandler((error, _) => usageError(ctx, error))
       .setExecutionExceptionHandler((error, _, _) => crash(ctx, error))
-    HelpText.install(line, commands, ctx.width)
+    HelpText.install(line, commands, ctx.width, banner(ctx))
     line
+
+  /** Only where a person sees it in colour: anywhere else the block letters are noise. */
+  private def banner(ctx: AppContext): Option[String] =
+    val fits = ctx.interactive && ctx.theme.colored && !ctx.ascii && ctx.width >= Banner.MinimumWidth
+    Option.when(fits):
+      Console.render(
+        Banner(AppInfo.Description, s"v${BuildInfo.version} · LAN only · no cloud")(using ctx.theme),
+        ctx.width,
+        ctx.colors,
+        ctx.theme.glyphora,
+      )
 
   private def ansi(ctx: AppContext): Help.Ansi =
     if ctx.colors == ColorDepth.NoColor then Help.Ansi.OFF else Help.Ansi.ON

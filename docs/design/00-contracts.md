@@ -58,6 +58,8 @@ not yet written as code.
 | `Cli`, `AppContext`, `GlobalOpts`, `OutputFormat`; `CommandDef`, `Invocation`, `SpecBuilder`, `Conv` (`cli.dsl`) | cli . `cli` | 20-cli §9 | code |
 | `Tty`, `Rendered` | cli . `cli` | 20-cli §3.3, §9.2 | prose |
 | `Glyphs` | uikit . `uikit` | 20-cli §3.4 | code |
+| `BambuTheme`, `Palette` | uikit . `uikit` | 30-tui §1.2 | code |
+| `Fmt`; `StatusView`, `Banner` | uikit . `uikit`, `uikit.views` | 20-cli §8.3.1, §7.1 | code |
 | `RenderBridge` | tui . `tui` | 10-arch §11 | prose (15 lines of code in the doc) |
 | `BambuTui`, `UiState`, `Msg`, `Action`, `Update`, `CameraSlot`, `Motion` | tui . `tui` | 30-tui §6 | prose |
 | `AppPaths`, `Settings`, `Profile`, `Credentials`, `StateStore` | config . `config` | 10-arch §14 | prose |

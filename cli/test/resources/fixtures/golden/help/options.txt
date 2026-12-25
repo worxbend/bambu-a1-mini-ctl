@@ -36,7 +36,6 @@ Behaviour:
       --timeout <DURATION>   Give up after this time, such as 30s or 2m.
 
 Without a printer:
-      --demo[=SCENARIO]   Use a simulated printer: benchy, idle, monitor-only, runout,
-                            first-layer-fail, flaky-wifi, legacy-firmware (default: benchy).
+      --demo[=SCENARIO]   Use a simulated printer (default scenario: benchy).
       --demo-speed <N>    Run the simulation N times as fast.
       --replay <FILE>     Use a recorded report stream; read-only.

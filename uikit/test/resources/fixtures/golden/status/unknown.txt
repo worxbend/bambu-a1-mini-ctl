@@ -1,0 +1,7 @@
+● RUNNING  benchy                                                    mini · A1 mini · fw 01.08.01.00
+
+  ───────────────────────────────────────────────────────────────────────────────────────────      —
+  layer — · time left — · speed —
+
+  Nozzle   — / — °C                       Bed      — / — °C
+  Fans     part — · heatbreak —           Light    —

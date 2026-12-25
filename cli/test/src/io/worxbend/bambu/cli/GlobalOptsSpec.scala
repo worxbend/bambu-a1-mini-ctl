@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.core.model.Serial
+import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.tui.terminal.ColorDepth
 
 import java.io.PrintWriter
@@ -138,7 +139,7 @@ final class GlobalOptsSpec extends AnyFunSuite:
   test("an unknown scenario is refused with the list"):
     val result = run("outer", "--demo=nope")
     assert(result.exit == ExitCodes.Usage)
-    assert(result.err.contains("'nope' is not one of benchy, idle, monitor-only"), result.err)
+    assert(result.err.contains(s"'nope' is not one of ${Scenarios.all.map(_.name).mkString(", ")}"), result.err)
 
   test("the access code cannot be given as a value"):
     assert(run("--access-code=00000000", "outer").exit == ExitCodes.Usage)
