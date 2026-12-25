@@ -3227,6 +3227,8 @@ Notes:
 
 - `native` has no sources; `./mill __.compile` still evaluates it and therefore downloads GraalVM once (cached under
   `~/.cache/coursier`). CI caches that directory.
+- Every module has a `package.scala` with a documented, empty `package object`. A file with only a package clause does
+  not compile here: Scala 3.10 warns that it defines nothing, and `-Werror` makes that fatal.
 - The `sim` dependency of `protocol.test` gives adapter tests the loopback servers without making `protocol` depend
   on `sim` at run time.
 - `app.run` is the developer entry point: `./mill app.run status --demo=idle` (arguments directly after `app.run`).
