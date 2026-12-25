@@ -1,0 +1,25 @@
+package io.worxbend.bambu.core.event
+
+import io.worxbend.bambu.core.model.PrinterState
+
+import scala.concurrent.duration.FiniteDuration
+
+trait Subscription extends AutoCloseable:
+  /** Non-blocking. The TUI drains with this from `onTick` / a coalesced render-thread hop. */
+  def poll(): Option[PrinterEvent]
+
+  /** Up to `max` queued events, oldest first; a pending `StateUpdated` is always last. */
+  def drain(max: Int): Vector[PrinterEvent]
+
+  /** Blocks the calling (virtual) thread. `None` on timeout or after `close()`. CLI `watch` / `wait` use this. */
+  def take(timeout: FiniteDuration): Option[PrinterEvent]
+
+  /** Called on the publisher's thread each time the mailbox goes from empty to non-empty. Must not block. */
+  def onAvailable(wake: () => Unit): Unit
+
+trait EventHub:
+  /** Latest state; safe from any thread. */
+  def state: PrinterState
+
+  /** A new subscriber first receives `LinkChanged` + `StateUpdated(full = true)` for the current state. */
+  def subscribe(capacity: Int = 1024): Subscription

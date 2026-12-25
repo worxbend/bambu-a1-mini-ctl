@@ -24,7 +24,7 @@ final case class FtpsEntry(name: String, directory: Boolean, size: Long)
 /**
  * The printer's SD card over one FTPS connection. Not thread-safe.
  *
- * The operations are those of `core.port.FileStore` (10-arch section 5.8), which does not exist yet.
+ * The operations are those of `core.port.FileStore` (10-arch section 5.8), without its error type; M8-03 implements the port.
  */
 final class FtpsFileStore private (ftp: PrinterFtpsClient) extends AutoCloseable:
 

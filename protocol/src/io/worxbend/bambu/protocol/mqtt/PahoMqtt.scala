@@ -17,7 +17,7 @@ import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence
  * One MQTT 3.1.1 session with a printer. Handlers run on a Paho thread. Paho never reconnects by itself: a lost
  * connection is reported once and a new instance is needed.
  *
- * The method set is that of `core.port.MqttPort` (10-arch section 5.8), which does not exist yet.
+ * The method set is that of `core.port.MqttPort` (10-arch section 5.8), without its error type; M6-03 implements the port.
  */
 final class PahoMqtt(host: String, port: Int, tls: SSLContext, username: String, password: String)
     extends AutoCloseable:
