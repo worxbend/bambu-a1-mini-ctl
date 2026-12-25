@@ -77,6 +77,8 @@ final private[session] case class Request(
     isFollowUp: Boolean = false,
     /** How long the command had waited for earlier requests in vain. */
     waitedBefore: FiniteDuration = Duration.Zero,
+    /** The user has since asked for something else that decides over the same heater. */
+    isOverruled: Boolean = false,
     /** The printer's consent, while its effect has not been seen. */
     reply: Option[CommandReply] = None,
     repliedAt: Option[Moment] = None,
@@ -132,7 +134,14 @@ final private[session] case class PendingAcks(requests: Vector[Request] = Vector
 
   def add(request: Request): PendingAcks = copy(requests :+ request)
 
-  /** Every method returns the requests still waited for and those that are settled. */
+  /** `command` was published after all of them. */
+  def overruledBy(command: Command): PendingAcks = copy(
+    requests.map(request =>
+      if PendingAcks.decidesHeatOf(command, request.task.command) then request.copy(isOverruled = true) else request,
+    ),
+  )
+
+  /** Every method below returns the requests still waited for and those that are settled. */
   def onReply(reply: CommandReply, wireClass: String, state: PrinterState, now: Moment): (PendingAcks, Settled) = each(
     request => if request.answers(reply, wireClass) then request.onReply(reply, state, now) else AckStep.Wait(request),
   )
@@ -157,6 +166,22 @@ private[session] object PendingAcks:
 
   /** `0x05024007`, "mqtt message verify failed": the printer wants a signature. */
   private val VerifyFailed = 84033543L
+
+  /** Whether `later` may set the heater that `earlier` has set. What is not known to leave the heaters alone may. */
+  private def decidesHeatOf(later: Command, earlier: Command): Boolean =
+    import Command.*
+    def isOf(nozzle: Boolean): Boolean = earlier match
+      case SetNozzleTemp(_) => nozzle
+      case SetBedTemp(_)    => !nozzle
+      case _                => false
+    later match
+      case SetNozzleTemp(_)                                                                 => isOf(nozzle = true)
+      case SetBedTemp(_)                                                                    => isOf(nozzle = false)
+      case PushAll | GetVersion | StartPushing | SetLight(_) | SetSpeed(_) | SkipObjects(_) => false
+      case SetFan(_, _) | Jog(_, _, _) | Extrude(_, _) | MotorsOff | SetTrayFilament(_, _)  => false
+      case ReadRfid(_) | SetNozzle(_, _) | SetPrintOption(_, _) | SetXcam(_, _, _)          => false
+      case SetRecording(_) | SetTimelapse(_)                                                => false
+      case _                                                                                => true
 
   def isUnsigned(reply: CommandReply): Boolean = !reply.isSuccess && reply.errCode.contains(VerifyFailed)
 

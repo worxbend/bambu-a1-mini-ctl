@@ -1982,9 +1982,12 @@ Connect sequence (research 03 §1.2), steps 1 and 2 on the connect thread, the r
 - `CommandEncoder.encode(command, state, nextSeq, quirks): Either[BambuError, Vector[WirePayload]]` is the single place
   where request JSON is built, with field types exactly as in research 03 §6 (e.g. `print_speed.param` is a string,
   `calibration.option` an int). A command may yield several payloads; they are published in order, each when the one
-  before it has succeeded. When one is refused or stays unconfirmed, that is the result and the rest is not sent. `Left(Unsupported)` means the command has no wire form: a fan the model lacks, homing Y or Z alone, an empty
+  before it has succeeded. When one is refused or stays unconfirmed, that is the result and the rest is not sent. The
+  guard is asked again (8.1) before each of them, and what it refuses then is not sent either. `Left(Unsupported)` means the command has no wire form: a fan the model lacks, homing Y or Z alone, an empty
   list, a distance that is not a number. `quirks: WireQuirks` holds the overrides of the table at the end of this
-  section; the temperature fallback is a second `encode` with `temperaturePath = Gcode`.
+  section; the temperature fallback is a second `encode` with `temperaturePath = Gcode`. It is left out, and the result of
+  the dedicated command stands, when another command that may set the same heater was published meanwhile (a `Cooldown`
+  must not be undone four seconds later), or when the guard has come to refuse the temperature.
 - `RawJson`: a `sequence_id` key in the given object is a slot that the encoder fills with our id (the CLI adds an empty
   one unless `--no-seq`); without it the object goes out unchanged and `WirePayload.sequenceId` is empty.
 - `SetTrayFilament` for the external spool names it `tray_id: 254` in the first request and `255` in the second (research
@@ -1995,6 +1998,7 @@ Connect sequence (research 03 §1.2), steps 1 and 2 on the connect thread, the r
   has to go through the inbox that the loop is not reading meanwhile. The time to wait starts then as well.
 - **A command is published at most once.** When the connection breaks, every request on its way ends with
   `Left(ConnectionLost)`, and nothing is sent again on the next connection: nobody knows whether the printer has heard it.
+  `Left(Denied(StaleState))` means that nothing was published, so a caller may ask the user and send the command again.
 - `PendingAcks` is an immutable list of `Request(task, payload, later, startedAt, sentAt, reply, …)`; what a reply, a report,
   the time or the loss of the connection does to them is a pure function.
 - Completion per `AckMode`:

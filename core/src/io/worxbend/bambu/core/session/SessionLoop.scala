@@ -10,6 +10,7 @@ import io.worxbend.bambu.core.command.WirePayload
 import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
+import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.EventHub
 import io.worxbend.bambu.core.event.LocalEventHub
 import io.worxbend.bambu.core.event.PrinterEvent.CommandFinished
@@ -356,7 +357,7 @@ final private[session] class SessionLoop private (
     case Left(error) => finish(task, Left(error), now)
     case Right(())   =>
       val requests = payloads.filter(_.sequenceId.nonEmpty).map(Request(task, _, Vector.empty, now, now))
-      update(own => own.copy(acks = requests.foldLeft(own.acks)(_.add(_))))
+      update(own => own.copy(acks = requests.foldLeft(own.acks.overruledBy(task.command))(_.add(_))))
       forgetHome(task.command, now)
       noteRefresh(payloads, now)
       val last     = payloads.last
@@ -383,7 +384,7 @@ final private[session] class SessionLoop private (
       case Right(())   =>
         // A reply cannot have been missed: it waits in the inbox. With QoS 1 publishing has taken time of its own.
         val request = Request(task, payloads.head, payloads.tail, now, Moment.of(clock), isFollowUp, waitedBefore)
-        update(own => own.copy(acks = own.acks.add(request)))
+        update(own => own.copy(acks = own.acks.overruledBy(task.command).add(request)))
         noteRefresh(payloads.take(1), now)
         forgetHome(task.command, now)
 
@@ -394,10 +395,19 @@ final private[session] class SessionLoop private (
     settled.foreach: (request, step) =>
       step match
         case AckStep.Wait(_)        => ()
-        case AckStep.Proceed        => sendNext(request.task, request.later, request.waitedBefore, isFollowUp = true)
+        case AckStep.Proceed        => sendLater(request, now)
         case AckStep.Finish(result) => otherWay(request, result, now) match
-            case Some(waited) => sendAsGcode(request.task, waited, now)
+            case Some(waited) => sendAsGcode(request.task, result, waited, now)
             case None         => finish(request.task, result, now)
+
+  /** Since the first request of the command the printer may have started a job. */
+  private def sendLater(request: Request, now: Moment): Unit = guard.recheck(request.task.approved, latest.get) match
+    case None                               => sendNext(request.task, request.later, request.waitedBefore, isFollowUp = true)
+    // asking again and sending the command once more would repeat its first request
+    case Some(GuardViolation.StaleState(_)) =>
+      finish(request.task, Right(CommandOutcome.Unconfirmed(request.waitedBefore + now.since(request.sentAt))), now)
+    case Some(violation)                    =>
+      finish(request.task, Left(BambuError.Denied(violation, request.task.command.productPrefix)), now)
 
   /**
    * Firmware that does not know the dedicated temperature commands takes G-code. `Some` holds how long the command has
@@ -408,7 +418,7 @@ final private[session] class SessionLoop private (
       case Command.SetNozzleTemp(_) | Command.SetBedTemp(_) => true
       case _                                                => false
     val isOpen        = settings.quirks.temperaturePath == TemperaturePath.Auto && request.task.mode != AckMode.NoWait &&
-      !request.payload.body.text("command").contains("gcode_line")
+      !request.payload.body.text("command").contains("gcode_line") && !request.isOverruled
     if !isTemperature || !isOpen then None
     else
       result match
@@ -416,12 +426,17 @@ final private[session] class SessionLoop private (
         case Left(BambuError.CommandRejected(_, _, _)) => Some(now.since(request.sentAt))
         case _                                         => None
 
-  private def sendAsGcode(task: Task, waitedBefore: FiniteDuration, now: Moment): Unit =
-    admit(task.approved, settings.quirks.copy(temperaturePath = TemperaturePath.Gcode)) match
-      case Left(error)     => finish(task, Left(error), now)
-      case Right(payloads) =>
-        hub.publish(CommandSent(now.at, task.command, payloads))
-        sendNext(task, payloads, waitedBefore)
+  /** `result` is that of the dedicated command. It stands if the guard has come to refuse the temperature. */
+  private def sendAsGcode(
+      task: Task,
+      result: Result[CommandOutcome],
+      waitedBefore: FiniteDuration,
+      now: Moment,
+  ): Unit = admit(task.approved, settings.quirks.copy(temperaturePath = TemperaturePath.Gcode)) match
+    case Left(_)         => finish(task, result, now)
+    case Right(payloads) =>
+      hub.publish(CommandSent(now.at, task.command, payloads))
+      sendNext(task, payloads, waitedBefore)
 
   private def finish(task: Task, result: Result[CommandOutcome], now: Moment): Unit =
     task.release()

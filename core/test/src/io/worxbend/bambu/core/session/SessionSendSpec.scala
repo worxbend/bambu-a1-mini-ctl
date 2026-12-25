@@ -381,6 +381,19 @@ final class SessionSendSpec extends AnyFunSuite:
       rig.settle()
       assert(!sent.isDone && rig.answer(sent) == Right(Unconfirmed(5.seconds)))
 
+  test("the guard is asked before every request of a command"):
+    val port = scripted()(PartialFunction.empty)
+    Using.resource(ScriptedRig(LongLived, port)): rig =>
+      rig.settle()
+      val sent  = rig.session.sending(rig.approve(Command.SetTrayFilament(TrayRef.External, pla)))
+      rig.settle()
+      port.say(ScriptedPort.report(full = false, "gcode_state" -> "RUNNING"))
+      val reply = ujson.Obj("sequence_id" -> "40002", "command" -> "ams_filament_setting", "result" -> "success")
+      port.say(ujson.Obj("print" -> reply))
+      rig.settle()
+      assert(port.sent.drop(2) == Vector("print.ams_filament_setting"))
+      assert(sent.join() == Left(BambuError.Denied(GuardViolation.PrinterBusy("RUNNING"), "SetTrayFilament")))
+
   test("after a refused request the rest of the command is not sent"):
     val port = scripted() { case "ams_filament_setting" => ujson.Obj("result" -> "fail", "reason" -> "no") }
     Using.resource(ScriptedRig(LongLived, port)): rig =>
@@ -427,6 +440,41 @@ final class SessionSendSpec extends AnyFunSuite:
     assert(result(TemperaturePath.Auto) == (Right(Unconfirmed(8.seconds)), both))
     assert(result(TemperaturePath.Command) == (Right(Unconfirmed(4.seconds)), both.take(1)))
     assert(result(TemperaturePath.Gcode) == (Right(Unconfirmed(4.seconds)), both.drop(1)))
+
+  test("the G-code way does not undo what was asked for meanwhile"):
+    val deaf                                           = SimQuirks(ignoredCommands = Set("set_nozzle_temp", "set_bed_temp"))
+    def after(first: Command, second: Command): SimRig =
+      val rig  = idle(deaf)
+      val sent = rig.session.sending(rig.approve(first))
+      rig.pass(1.second)
+      rig.session.sending(rig.approve(second), AckWait.NoWait)
+      assert(rig.answer(sent).isRight)
+      rig.pass(10.seconds)
+      rig
+    def gcode(rig: SimRig): Vector[String]             = rig.wire.sent
+      .flatMap(_.payload.obj.get("print"))
+      .collect { case body if body("command").str == "gcode_line" => body("param").str }
+    val heat                                           = Command.SetNozzleTemp(200)
+    for off <- Vector(Command.Cooldown, Command.RawGcode(Vector("M104 S0"))) do
+      Using.resource(after(heat, off)): rig =>
+        assert(gcode(rig).size == 1 && rig.session.state.temperatures.nozzle.target.contains(0.0), off)
+    // the newest of two targets is the one that is tried
+    Using.resource(after(heat, Command.SetNozzleTemp(0))): rig =>
+      assert(gcode(rig).isEmpty && rig.session.state.temperatures.nozzle.target.contains(0.0))
+    for other <- Vector(Command.SetBedTemp(50), Command.SetLight(LightMode.On), Command.SetFan(Fan.Part, 50)) do
+      Using.resource(after(heat, other)): rig =>
+        assert(gcode(rig).exists(_.startsWith("M104 S200")), other)
+
+  test("a temperature that may not go out as G-code any more was sent all the same"):
+    val port = scripted()(PartialFunction.empty)
+    Using.resource(ScriptedRig(LongLived, port)): rig =>
+      rig.settle()
+      val sent = rig.session.sending(rig.approve(Command.SetNozzleTemp(180)))
+      rig.settle()
+      port.say(ScriptedPort.report(full = false, "gcode_state" -> "RUNNING"))
+      // `Denied` would mean that nothing was sent, and the caller might try again
+      assert(rig.answer(sent) == Right(Unconfirmed(4.seconds)))
+      assert(port.sent.drop(2) == Vector("print.set_nozzle_temp"))
 
   // ---- how long to wait
 
