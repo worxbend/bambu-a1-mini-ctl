@@ -51,7 +51,11 @@ final case class ConfirmRequest(
 )
 
 /** Proof that a command passed the guard against a specific state. Only `CommandGuard` can create one. */
-final class Approved private[session] (val command: Command, val basedOn: PrinterState)
+final class Approved private[session] (
+    val command: Command,
+    val basedOn: PrinterState,
+    private[session] val overrides: GuardOverrides = GuardOverrides(),
+)
 
 /** Options that relax the guard; each one is an explicit user decision carried from a flag or a dialog. */
 final case class GuardOverrides(

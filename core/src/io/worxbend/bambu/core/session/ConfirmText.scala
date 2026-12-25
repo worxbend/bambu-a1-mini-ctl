@@ -1,0 +1,127 @@
+package io.worxbend.bambu.core.session
+
+import io.worxbend.bambu.core.command.Axis
+import io.worxbend.bambu.core.command.Command
+import io.worxbend.bambu.core.command.ProjectFile
+import io.worxbend.bambu.core.model.Job
+import io.worxbend.bambu.core.model.PrinterState
+import io.worxbend.bambu.core.model.TrayRef
+
+/** What a confirmation says: the title asks, the consequence states what happens if the answer is yes. */
+private[session] object ConfirmText:
+
+  def title(command: Command, state: PrinterState): String = command match
+    case Command.Stop                     => s"Stop ${job(state)}${state.job.fold("")(progress)}?"
+    case Command.Resume                   => s"Resume ${job(state)}?"
+    case Command.SkipObjects(ids)         => s"Skip ${counted(ids.size, "object")} of ${job(state)}?"
+    case Command.StartProject(file)       => s"Print \"${plain(file.subtaskName)}\", plate ${file.plate}?"
+    case Command.StartGcodeFile(path)     => s"Print \"${plain(path.name)}\"?"
+    case Command.SetNozzleTemp(celsius)   => s"Set the nozzle to $celsius °C?"
+    case Command.SetBedTemp(celsius)      => s"Set the bed to $celsius °C?"
+    case Command.SetFan(fan, percent)     =>
+      s"Set the ${fan.toString.toLowerCase(java.util.Locale.ROOT)} fan to $percent %?"
+    case Command.Home(axes)               => if axes.contains(Axis.Z) then "Home all axes?" else "Home the X axis?"
+    case Command.Jog(axis, distance, _)   => s"Move $axis by $distance mm?"
+    case Command.Extrude(length, _)       =>
+      if length < 0 then s"Retract ${-length} mm of filament?" else s"Extrude $length mm of filament?"
+    case Command.MotorsOff                => "Switch the motors off?"
+    case Command.LoadFilament(tray, _)    => s"Load filament from ${source(tray)}?"
+    case Command.UnloadFilament(_)        => "Unload the filament?"
+    case Command.Filament(action)         => s"Send \"${action.wire}\" to the filament change?"
+    case Command.SetTrayFilament(tray, _) => s"Change what ${source(tray)} is said to hold?"
+    case Command.Calibrate(_)             => "Calibrate the printer?"
+    case Command.SetNozzle(diameter, _)   => s"Declare a $diameter mm nozzle?"
+    case other                            => s"Send ${other.productPrefix}?"
+
+  def consequence(command: Command, state: PrinterState, limits: Limits, overrides: GuardOverrides): String =
+    val forced     = Option.when(overrides.force):
+      val foreign = command match
+        case Command.StartProject(file) if !file.slicedFor.contains(state.identity.model.code) =>
+          s" The file was sliced for ${file.slicedFor.fold("an unknown model")(plain)}, not for this printer."
+        case _                                                                                 => ""
+      s"Forced: the state of the printer may be out of date.$foreign"
+    val unverified = Option.unless(limits.verifiedForModel):
+      s"The limits for ${plain(state.identity.model.label)} are unverified; those of the A1 mini apply."
+    (effect(command, state, limits) ++ situation(command, state) ++ forced ++ unverified).mkString(" ")
+
+  /** The points of a print to tick off one by one; empty when there is nothing unusual about it. */
+  def checklist(command: Command, state: PrinterState): Vector[String] = command match
+    case Command.StartProject(file) =>
+      Option.when(file.mappingGuessed)(s"The filament sources were guessed: ${mapping(file, state)}").toVector ++
+        Option.unless(file.bedLeveling)("Bed levelling is off: the plate has not moved since the last levelling")
+    case _                          => Vector.empty
+
+  private def effect(command: Command, state: PrinterState, limits: Limits): Vector[String] = command match
+    case Command.Stop                                                     => Vector("This cannot be resumed.")
+    case Command.Resume                                                   =>
+      val active = errors(state)
+      if active.isEmpty then Vector.empty
+      else Vector(s"Still reported: ${active.mkString("; ")}. The cause of the pause may still be there.")
+    case Command.SkipObjects(_)                                           => Vector("Skipped objects cannot be brought back.")
+    case Command.StartProject(_) | Command.StartGcodeFile(_)              =>
+      Vector("This heats the bed and the nozzle and moves all axes. The build plate must be empty.")
+    case Command.SetNozzleTemp(celsius) if celsius > limits.nozzleSoftMax =>
+      Vector(s"That is above the soft maximum of ${limits.nozzleSoftMax} °C.")
+    case Command.SetBedTemp(celsius) if celsius > limits.bedSoftMax       =>
+      Vector(s"That is above the soft maximum of ${limits.bedSoftMax} °C.")
+    case Command.Home(axes) if axes.contains(Axis.Z)                      =>
+      Vector("Z homing probes the bed with the nozzle. The bed must be clear.")
+    case Command.Home(_)                                                  => Vector("This moves the toolhead.")
+    case Command.Calibrate(_)                                             =>
+      Vector("This takes several minutes, heats the bed and moves all axes. The bed must be clear.")
+    case Command.LoadFilament(_, celsius)                                 => filamentChange(celsius)
+    case Command.UnloadFilament(celsius)                                  => filamentChange(celsius)
+    case Command.SetNozzle(_, _)                                          =>
+      Vector("The printer takes its flow and temperature limits from this. A wrong value spoils later prints.")
+    case _                                                                => Vector.empty
+
+  private def filamentChange(celsius: Int): Vector[String] =
+    Vector(s"This heats the nozzle to $celsius °C and moves the toolhead.")
+
+  /** Stop, resume and skip are about the job already. */
+  private def situation(command: Command, state: PrinterState): Option[String] = command match
+    case Command.Stop | Command.Resume | Command.SkipObjects(_) => None
+    case _                                                      =>
+      val label = plain(DefaultCommandGuard.label(state.gcodeState))
+      if state.gcodeState.isBusy then Some(s"A job is active ($label): this can ruin the print.")
+      else
+        Option.unless(DefaultCommandGuard.isIdle(state.gcodeState))(s"The printer reports $label, not that it is idle.")
+
+  private def errors(state: PrinterState): Vector[String] =
+    state.printError.map(error => described(error.id, error.text)).toVector ++
+      state.activeErrors.map(error => described(error.id, error.text))
+
+  private def described(id: String, text: Option[String]): String =
+    text.fold(id)(t => s"${plain(t).stripSuffix(".")} ($id)")
+
+  private def job(state: PrinterState): String =
+    state.job.map(j => plain(j.name)).filter(_.nonEmpty).fold("the job")(n => s"\"$n\"")
+
+  private def progress(job: Job): String =
+    val percent = job.percent.map(p => s"$p %")
+    val layer   = for l <- job.layer; total <- job.totalLayers yield s"layer $l/$total"
+    (percent, layer) match
+      case (Some(p), Some(l)) => s" at $p ($l)"
+      case (Some(p), None)    => s" at $p"
+      case (None, Some(l))    => s" at $l"
+      case (None, None)       => ""
+
+  private def mapping(file: ProjectFile, state: PrinterState): String =
+    val used = file.amsMapping.zipWithIndex.collect:
+      case (global, index) if global >= 0 =>
+        val ref      = TrayRef.fromGlobal(global)
+        val material = state.ams.tray(ref).flatMap(_.material).fold("")(m => s" (${plain(m)})")
+        s"filament ${index + 1} from ${source(ref)}$material"
+    if !file.useAms || used.isEmpty then "everything from the external spool" else used.mkString(", ")
+
+  /** Slots are counted from 1, as on the printer. */
+  private def source(tray: TrayRef): String = tray match
+    case TrayRef.External         => "the external spool"
+    case TrayRef.Slot(0, slot)    => s"slot ${slot + 1}"
+    case TrayRef.Slot(unit, slot) => s"AMS $unit slot ${slot + 1}"
+    case TrayRef.NoTray           => "no tray"
+
+  private def counted(n: Int, noun: String): String = if n == 1 then s"1 $noun" else s"$n ${noun}s"
+
+  /** Names come from files and from the printer: nothing in them may control the terminal that shows them. */
+  private def plain(text: String): String = text.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)

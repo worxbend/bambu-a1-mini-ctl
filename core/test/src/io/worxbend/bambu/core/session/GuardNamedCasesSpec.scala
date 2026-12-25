@@ -1,0 +1,308 @@
+package io.worxbend.bambu.core.session
+
+import io.worxbend.bambu.core.command.Axis
+import io.worxbend.bambu.core.command.Command
+import io.worxbend.bambu.core.command.CommandCatalog
+import io.worxbend.bambu.core.command.CommandSamples
+import io.worxbend.bambu.core.command.Tier
+import io.worxbend.bambu.core.error.GuardViolation
+import io.worxbend.bambu.core.model.*
+
+import scala.concurrent.duration.*
+
+import org.scalatest.funsuite.AnyFunSuite
+
+/** The rules people argue about, one by one, and what the confirmations say. */
+final class GuardNamedCasesSpec extends AnyFunSuite:
+
+  import GuardFixtures.*
+
+  private val everyState = Vector(
+    GcodeState.Idle,
+    GcodeState.Finish,
+    GcodeState.Failed,
+    GcodeState.Prepare,
+    GcodeState.Slicing,
+    GcodeState.Running,
+    GcodeState.Pause,
+    GcodeState.Init,
+    GcodeState.Offline,
+    GcodeState.Unknown(""),
+  )
+
+  private val everyOverride =
+    for
+      force  <- Vector(false, true)
+      paused <- Vector(false, true)
+      unsafe <- Vector(false, true)
+    yield GuardOverrides(force, paused, unsafe)
+
+  private def evaluate(
+      command: Command,
+      state: PrinterState,
+      overrides: GuardOverrides = GuardOverrides(),
+      safety: SafetyConfig = SafetyConfig(),
+  ): Verdict = guard(safety = safety).evaluate(command, state, overrides)
+
+  private def asked(verdict: Verdict): ConfirmRequest = verdict match
+    case Verdict.NeedsConfirmation(request, _) => request
+    case other                                 => fail(s"no confirmation but ${cell(other)}")
+
+  private def approved(verdict: Verdict): Approved = verdict match
+    case Verdict.Allowed(approved)             => approved
+    case Verdict.NeedsConfirmation(_, confirm) => confirm()
+    case Verdict.Refused(violation)            => fail(s"refused: $violation")
+
+  private def job(name: String): Job = Job(
+    name = name,
+    nameIsFallback = false,
+    file = None,
+    printType = PrintType.Local,
+    phase = JobPhase.Printing,
+    plate = None,
+    percent = Some(63),
+    preparePercent = None,
+    layer = Some(94),
+    totalLayers = Some(150),
+    remaining = None,
+    startedAt = None,
+    observedSince = Now,
+    gcodeLine = None,
+    skippedObjects = Vector.empty,
+    subtaskId = None,
+  )
+
+  // ---- what may happen without a human
+
+  test("pause needs neither a terminal nor a flag"):
+    for state <- Vector(GcodeState.Running, GcodeState.Prepare) do
+      assert(cell(evaluate(Command.Pause, ready(state))) == "ok")
+      assert(cell(evaluate(Command.Pause, ready(state), safety = SafetyConfig(confirm = ConfirmPolicy.Always))) == "ok")
+
+  test("stop always asks for the word stop, never for the name of the job"):
+    val request = asked(evaluate(Command.Stop, ready(GcodeState.Running).copy(job = Some(job("benchy")))))
+    assert(
+      request == ConfirmRequest(
+        "Stop \"benchy\" at 63 % (layer 94/150)?",
+        "This cannot be resumed.",
+        ConfirmStyle.TypedWord("stop"),
+      ),
+    )
+    assert(asked(evaluate(Command.Stop, ready(GcodeState.Pause))).title == "Stop the job?")
+
+  test("what the printer sends cannot control the terminal"):
+    val hostile = job("a\u001b[2J\u009b\u202eb\nc")
+    val request = asked(evaluate(Command.Stop, ready(GcodeState.Running).copy(job = Some(hostile))))
+    assert(request.title.startsWith("Stop \"a[2Jbc\" at"))
+
+  // ---- motion
+
+  private val motion = Vector(
+    Command.Home(Axis.values.toSet),
+    Command.Home(Set(Axis.X)),
+    Command.Jog(Axis.X, 1, 3000),
+    Command.MotorsOff,
+    Command.Calibrate(io.worxbend.bambu.core.command.CalibrationStep.values.toSet),
+  )
+
+  test("no motion while a job owns the machine, paused or not, whatever is overridden"):
+    for
+      state     <- Vector(GcodeState.Prepare, GcodeState.Slicing, GcodeState.Running, GcodeState.Pause)
+      command   <- motion
+      overrides <- everyOverride
+    do assert(cell(evaluate(command, ready(state), overrides)) == "busy", s"$command in $state with $overrides")
+
+  test("no new job while another is there, whatever is overridden"):
+    for
+      state     <- everyState.filterNot(s => DefaultCommandGuard.isIdle(s))
+      command   <- Vector(Command.StartProject(CommandSamples.project), Command.StartGcodeFile(CommandSamples.path))
+      overrides <- everyOverride
+    do assert(cell(evaluate(command, ready(state), overrides)) == "busy")
+
+  test("homing says that the bed must be clear"):
+    assert(
+      asked(evaluate(Command.Home(Axis.values.toSet), ready())).consequence ==
+        "Z homing probes the bed with the nozzle. The bed must be clear.",
+    )
+
+  // ---- overrides
+
+  test("force never turns a refusal over the state of the job into anything else"):
+    for (name, command) <- CommandSamples.all; state <- everyState do
+      evaluate(command, ready(state)) match
+        case refused @ Verdict.Refused(GuardViolation.PrinterBusy(_) | GuardViolation.NothingToControl(_)) =>
+          assert(evaluate(command, ready(state), GuardOverrides(force = true)) == refused, s"$name in $state")
+        case _                                                                                             => ()
+
+  test("whatever force lets through has to be typed"):
+    for (name, command) <- CommandSamples.all if !name.startsWith("push") && !name.startsWith("start-pushing") do
+      for state <- everyState if command != Command.GetVersion do
+        evaluate(command, ready(state), GuardOverrides(force = true)) match
+          case Verdict.Refused(_) => ()
+          case other              => assert(cell(other) == "typed:force", s"$name in $state")
+
+  test("force starts a file for another printer and says so"):
+    val foreign = Command.StartProject(CommandSamples.project.copy(slicedFor = Some("N2S"), bedLeveling = false))
+    assert(evaluate(foreign, ready()) == Verdict.Refused(GuardViolation.WrongPrinterModel("N1", "N2S")))
+    val request = asked(evaluate(foreign, ready(), GuardOverrides(force = true)))
+    assert(request.style == ConfirmStyle.TypedWord("force"))
+    assert(request.consequence.contains("sliced for N2S"))
+    assert(request.consequence.contains("Bed levelling is off"), "the word replaces the checklist, not its content")
+
+  test("while-paused lets through filament changes and extrusion in PAUSE only, and asks"):
+    val paused  = GuardOverrides(allowWhilePrinting = true)
+    val allowed = Vector("load-filament", "load-filament-external", "unload-filament", "extrude", "retract")
+    for (name, command) <- CommandSamples.all; state <- everyState do
+      val before = cell(evaluate(command, ready(state)))
+      val after  = cell(evaluate(command, ready(state), paused))
+      if allowed.contains(name) && state == GcodeState.Pause then assert(before == "busy" && after == "y/n", name)
+      else assert(before == after, s"$name in $state")
+
+  // ---- tiers
+
+  test("a print whose mapping was guessed or that skips levelling is a checklist"):
+    val guessed = CommandSamples.project.copy(mappingGuessed = true)
+    val tray    = Tray(
+      TrayRef.Slot(0, 2),
+      loaded = true,
+      material = Some("PETG"),
+      brand = None,
+      color = None,
+      extraColors = Vector.empty,
+      filamentId = None,
+      remainPercent = None,
+      nozzleTempMin = None,
+      nozzleTempMax = None,
+      rfidTagged = false,
+      pressureAdvanceK = None,
+    )
+    val state   = ready().copy(ams =
+      Ams.empty.copy(units =
+        Vector(AmsUnit(0, AmsKind.Lite, None, None, None, Vector.tabulate(3)(i => tray.copy(ref = TrayRef.Slot(0, i))))),
+      ),
+    )
+    assert(
+      asked(evaluate(Command.StartProject(guessed), state)).style == ConfirmStyle.Checklist(
+        Vector("The filament sources were guessed: filament 1 from slot 1 (PETG), filament 3 from slot 3 (PETG)"),
+      ),
+    )
+    val both    = asked(evaluate(Command.StartProject(guessed.copy(bedLeveling = false, useAms = false)), state))
+    both.style match
+      case ConfirmStyle.Checklist(items) =>
+        assert(items.size == 2 && items.head.endsWith("everything from the external spool"))
+      case other                         => fail(other.toString)
+    assert(asked(evaluate(Command.StartProject(CommandSamples.project), state)).style == ConfirmStyle.YesNo)
+
+  test("resume shows what is still wrong"):
+    val state   = ready(GcodeState.Pause).copy(
+      job = Some(job("benchy")),
+      printError = Some(PrintError(0x03008004L, Some("Filament ran out."))),
+      hms = Vector(HmsError(0x0c000300L, 0x0003000bL, Some("Inspecting"))),
+    )
+    val request = asked(evaluate(Command.Resume, state))
+    assert(request.title == "Resume \"benchy\"?")
+    assert(request.consequence.startsWith("Still reported: Filament ran out (0300_8004). "))
+    assert(cell(evaluate(Command.Resume, state.copy(printError = None))) == "ok", "a routine HMS entry is no error")
+
+  test("a temperature asks above the soft maximum and while a job is active"):
+    assert(cell(evaluate(Command.SetNozzleTemp(280), ready())) == "ok")
+    assert(asked(evaluate(Command.SetNozzleTemp(281), ready())).consequence.contains("soft maximum of 280"))
+    assert(asked(evaluate(Command.SetBedTemp(60), ready(GcodeState.Running))).consequence.contains("RUNNING"))
+
+  test("confirm = always makes every caution command ask and nothing else"):
+    val always = SafetyConfig(confirm = ConfirmPolicy.Always)
+    for (name, command) <- CommandSamples.all; state <- everyState do
+      val before = cell(evaluate(command, ready(state)))
+      val after  = cell(evaluate(command, ready(state), safety = always))
+      if before == "ok" && CommandCatalog.meta(command).tier == Tier.Caution then assert(after == "y/n", name)
+      else assert(after == before, name)
+
+  test("no configuration makes a command ask less"):
+    def strictness(cell: String): Int = cell match
+      case "ok"        => 0
+      case "y/n"       => 1
+      case "checklist" => 2
+      case s"typed:$_" => 3
+      case _           => 4
+    val random                        = scala.util.Random(8)
+    for _ <- 1 to 200 do
+      val safety = SafetyConfig(
+        confirm = if random.nextBoolean() then ConfirmPolicy.Always else ConfirmPolicy.Auto,
+        nozzleSoftMax = random.between(0, 281),
+        bedSoftMax = random.between(0, 71),
+        jogMaxStepMm = random.between(0.1, 10.0),
+        extrudeMinNozzleC = random.between(170, 301),
+        extrudeMaxLengthMm = random.between(0.1, 10.0),
+      )
+      for (name, command) <- CommandSamples.all; state <- Vector(GcodeState.Idle, GcodeState.Running, GcodeState.Pause)
+      do
+        val default    = strictness(cell(evaluate(command, ready(state))))
+        val configured = strictness(cell(evaluate(command, ready(state), safety = safety)))
+        assert(configured >= default, s"$name in $state with $safety")
+
+  // ---- limits
+
+  test("the limits have no override"):
+    val cases = Vector(
+      Command.SetNozzleTemp(301),
+      Command.SetNozzleTemp(-1),
+      Command.SetBedTemp(81),
+      Command.SetFan(io.worxbend.bambu.core.command.Fan.Part, 101),
+      Command.SetFan(io.worxbend.bambu.core.command.Fan.Part, -1),
+      Command.Extrude(10.1, 900),
+      Command.Extrude(-10.1, 900),
+      Command.Extrude(Double.NaN, 900),
+      Command.Extrude(Double.PositiveInfinity, 900),
+      Command.Extrude(5, 901),
+      Command.Extrude(5, 59),
+      Command.LoadFilament(TrayRef.Slot(0, 0), 301),
+      Command.UnloadFilament(301),
+      Command.SetNozzle(Double.NaN, io.worxbend.bambu.core.command.NozzleKind.HardenedSteel),
+      Command.SetNozzle(4, io.worxbend.bambu.core.command.NozzleKind.HardenedSteel),
+    )
+    for command <- cases; overrides <- everyOverride do
+      assert(cell(evaluate(command, ready(), overrides)) == "limit", s"$command with $overrides")
+
+  test("filament does not move through a cold nozzle"):
+    val cold    = ready().copy(temperatures = Temperatures(Heater(Some(169.9), Some(220.0)), Heater(None, None), None))
+    val unknown = ready().copy(temperatures = Temperatures(Heater(None, Some(220.0)), Heater(None, None), None))
+    for command <- Vector(Command.Extrude(5, 900), Command.Extrude(-5, 900)); overrides <- everyOverride do
+      assert(evaluate(command, cold, overrides) == Verdict.Refused(GuardViolation.ColdExtrusion(169.9, 170)))
+      assert(cell(evaluate(command, unknown, overrides)) == "stale")
+    assert(cell(evaluate(Command.LoadFilament(TrayRef.Slot(0, 0), 100), ready())) == "cold")
+    assert(cell(evaluate(Command.UnloadFilament(0), ready())) == "cold")
+
+  // ---- between approval and publishing
+
+  test("an approval does not survive a change that would refuse the command"):
+    val guard_ = guard()
+    val home   = approved(guard_.evaluate(Command.Home(Axis.values.toSet), ready(), GuardOverrides()))
+    assert(guard_.recheck(home, ready()).isEmpty)
+    assert(guard_.recheck(home, ready(GcodeState.Running)).contains(GuardViolation.PrinterBusy("RUNNING")))
+    assert(guard_.recheck(home, ready().copy(link = LinkState.Closed)).contains(GuardViolation.NotOnline))
+    assert(
+      guard_
+        .recheck(home, ready().copy(control = ControlAuth.SignatureRequired))
+        .contains(GuardViolation.DeveloperModeOff),
+    )
+
+  test("an approval given without asking does not survive a change that calls for a question"):
+    val guard_ = guard()
+    val bed    = approved(guard_.evaluate(Command.SetBedTemp(60), ready(), GuardOverrides()))
+    assert(guard_.recheck(bed, ready(GcodeState.Finish)).isEmpty)
+    assert(guard_.recheck(bed, ready(GcodeState.Running)).exists(_.isInstanceOf[GuardViolation.StaleState]))
+
+  test("an approval survives time and a change that does not matter"):
+    val clock  = TestClock()
+    val guard_ = guard(clock)
+    val stop   = approved(guard_.evaluate(Command.Stop, ready(GcodeState.Running), GuardOverrides()))
+    clock.advance(5.minutes)
+    assert(guard_.recheck(stop, ready(GcodeState.Pause)).isEmpty)
+    val query  = approved(guard_.evaluate(Command.PushAll, CommandSamples.state, GuardOverrides()))
+    assert(guard_.recheck(query, CommandSamples.state).isEmpty)
+
+  test("overrides stay attached to the approval"):
+    val paused = GuardOverrides(allowWhilePrinting = true)
+    val load   = approved(guard().evaluate(Command.UnloadFilament(220), ready(GcodeState.Pause), paused))
+    assert(guard().recheck(load, ready(GcodeState.Pause)).isEmpty)
+    assert(guard().recheck(load, ready(GcodeState.Running)).contains(GuardViolation.PrinterBusy("RUNNING")))

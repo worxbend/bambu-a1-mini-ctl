@@ -15,90 +15,90 @@ start-pushing	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 start-pushing	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 start-pushing	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 pause	Open	-	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
-pause	Open	force	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
+pause	Open	force	nothing	nothing	nothing	typed:force	nothing	typed:force	nothing	nothing	nothing	nothing
 pause	Open	while-paused	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
 pause	Open	unsafe	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
-pause	Open	all	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
-resume	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-stop	Open	-	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
-stop	Open	force	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
-stop	Open	while-paused	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
-stop	Open	unsafe	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
-stop	Open	all	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+pause	Open	all	nothing	nothing	nothing	typed:force	nothing	typed:force	nothing	nothing	nothing	nothing
+resume	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	ok	nothing	nothing	nothing
+resume	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	typed:force	nothing	nothing	nothing
+resume	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	ok	nothing	nothing	nothing
+resume	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	ok	nothing	nothing	nothing
+resume	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	typed:force	nothing	nothing	nothing
+stop	Open	-	nothing	nothing	nothing	typed:stop	typed:stop	typed:stop	typed:stop	nothing	nothing	nothing
+stop	Open	force	nothing	nothing	nothing	typed:force	typed:force	typed:force	typed:force	nothing	nothing	nothing
+stop	Open	while-paused	nothing	nothing	nothing	typed:stop	typed:stop	typed:stop	typed:stop	nothing	nothing	nothing
+stop	Open	unsafe	nothing	nothing	nothing	typed:stop	typed:stop	typed:stop	typed:stop	nothing	nothing	nothing
+stop	Open	all	nothing	nothing	nothing	typed:force	typed:force	typed:force	typed:force	nothing	nothing	nothing
 set-speed	Open	-	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
-set-speed	Open	force	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
+set-speed	Open	force	nothing	nothing	nothing	typed:force	typed:force	typed:force	typed:force	nothing	nothing	nothing
 set-speed	Open	while-paused	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
 set-speed	Open	unsafe	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
-set-speed	Open	all	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
+set-speed	Open	all	nothing	nothing	nothing	typed:force	typed:force	typed:force	typed:force	nothing	nothing	nothing
 skip-objects	Open	-	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
-skip-objects	Open	force	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+skip-objects	Open	force	nothing	nothing	nothing	typed:force	typed:force	typed:force	typed:force	nothing	nothing	nothing
 skip-objects	Open	while-paused	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
 skip-objects	Open	unsafe	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
-skip-objects	Open	all	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+skip-objects	Open	all	nothing	nothing	nothing	typed:force	typed:force	typed:force	typed:force	nothing	nothing	nothing
 start-project	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 start-project	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 start-project	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project-full	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project-full	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project-full	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project-full	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project-full	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	-	checklist	checklist	checklist	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	while-paused	checklist	checklist	checklist	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	unsafe	checklist	checklist	checklist	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 start-gcode-file	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-gcode-file	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-gcode-file	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 start-gcode-file	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 start-gcode-file	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-gcode-file	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-gcode-file	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 set-light-on	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-on	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-light-on	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 set-light-on	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-on	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-light-off	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-off	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-light-off	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 set-light-off	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-off	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-light-flashing	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-flashing	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-light-flashing	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 set-light-flashing	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-flashing	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-nozzle-temp	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-nozzle-temp	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-nozzle-temp	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-nozzle-temp	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-nozzle-temp	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-bed-temp	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-bed-temp	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-bed-temp	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-bed-temp	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-bed-temp	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-light-flashing	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+set-nozzle-temp	Open	-	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+set-nozzle-temp	Open	while-paused	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp	Open	unsafe	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+set-bed-temp	Open	-	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+set-bed-temp	Open	while-paused	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp	Open	unsafe	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 cooldown	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
-cooldown	Open	force	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+cooldown	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 cooldown	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
 cooldown	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
-cooldown	Open	all	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
-set-fan	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-fan	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-fan	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-fan	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-fan	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+cooldown	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+set-fan	Open	-	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-fan	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+set-fan	Open	while-paused	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-fan	Open	unsafe	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-fan	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 home-all	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-home-all	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-all	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 home-all	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 home-all	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-home-all	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-all	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 home-x	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-home-x	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-x	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 home-x	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 home-x	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-home-x	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-x	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 jog-x	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
 jog-x	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
 jog-x	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
@@ -114,36 +114,36 @@ jog-z	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	bus
 jog-z	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
 jog-z	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
 jog-z	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-extrude	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-extrude	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-extrude	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
-extrude	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-extrude	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
-retract	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-retract	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-retract	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
-retract	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-retract	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
-motors-off	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-motors-off	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-motors-off	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-motors-off	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-motors-off	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+extrude	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+extrude	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+extrude	Open	while-paused	ok	ok	ok	busy	busy	busy	y/n	busy	busy	busy
+extrude	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+extrude	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	typed:force	busy	busy	busy
+retract	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+retract	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+retract	Open	while-paused	ok	ok	ok	busy	busy	busy	y/n	busy	busy	busy
+retract	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+retract	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	typed:force	busy	busy	busy
+motors-off	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+motors-off	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+motors-off	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+motors-off	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+motors-off	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 load-filament	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-load-filament	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+load-filament	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 load-filament	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
 load-filament	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-load-filament	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+load-filament	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	typed:force	busy	busy	busy
 load-filament-external	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-load-filament-external	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+load-filament-external	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 load-filament-external	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
 load-filament-external	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-load-filament-external	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+load-filament-external	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	typed:force	busy	busy	busy
 unload-filament	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-unload-filament	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+unload-filament	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 unload-filament	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
 unload-filament	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-unload-filament	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+unload-filament	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	typed:force	busy	busy	busy
 filament-retry	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
 filament-retry	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
 filament-retry	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
@@ -154,76 +154,76 @@ filament-continue	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	not
 filament-continue	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
 filament-continue	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
 filament-continue	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
-filament-pause	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-pause	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-pause	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-pause	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-pause	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-reset	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-reset	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-reset	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-reset	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-reset	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-abort	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-abort	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-abort	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-abort	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-filament-abort	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-tray-filament	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-unit-1	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-unit-1	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-unit-1	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-unit-1	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-unit-1	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-external	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-external	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-external	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-external	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-tray-filament-external	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-read-rfid	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-read-rfid	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-read-rfid	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-read-rfid	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-read-rfid	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+filament-pause	Open	-	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-pause	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+filament-pause	Open	while-paused	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-pause	Open	unsafe	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-pause	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+filament-reset	Open	-	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-reset	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+filament-reset	Open	while-paused	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-reset	Open	unsafe	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-reset	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+filament-abort	Open	-	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-abort	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+filament-abort	Open	while-paused	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-abort	Open	unsafe	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-abort	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+set-tray-filament	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 calibrate	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-calibrate	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 calibrate	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 calibrate	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-calibrate	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 calibrate-all	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-calibrate-all	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate-all	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 calibrate-all	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 calibrate-all	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-calibrate-all	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-print-option	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-print-option	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-print-option	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-print-option	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-print-option	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-xcam	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-xcam	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-xcam	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-xcam	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-xcam	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+calibrate-all	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+set-print-option	Open	-	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-print-option	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+set-print-option	Open	while-paused	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-print-option	Open	unsafe	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-print-option	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+set-xcam	Open	-	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-xcam	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+set-xcam	Open	while-paused	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-xcam	Open	unsafe	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-xcam	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-recording	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-recording	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-recording	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-recording	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 set-recording	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-recording	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-recording	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-timelapse	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-timelapse	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-timelapse	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-timelapse	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 set-timelapse	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-timelapse	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-timelapse	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-nozzle	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-nozzle	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-nozzle	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 set-nozzle	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 set-nozzle	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-set-nozzle	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-nozzle	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 raw-gcode	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
 raw-gcode	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
 raw-gcode	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
@@ -240,20 +240,20 @@ raw-json-unslotted	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blo
 raw-json-unslotted	Open	unsafe	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
 raw-json-unslotted	Open	all	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
 resume (print error)	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume (print error)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (print error)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	typed:force	nothing	nothing	nothing
 resume (print error)	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
 resume (print error)	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume (print error)	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (print error)	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	typed:force	nothing	nothing	nothing
 resume (HMS)	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume (HMS)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (HMS)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	typed:force	nothing	nothing	nothing
 resume (HMS)	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
 resume (HMS)	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume (HMS)	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume (routine HMS)	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume (routine HMS)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume (routine HMS)	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume (routine HMS)	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
-resume (routine HMS)	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (HMS)	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	typed:force	nothing	nothing	nothing
+resume (routine HMS)	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	ok	nothing	nothing	nothing
+resume (routine HMS)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	typed:force	nothing	nothing	nothing
+resume (routine HMS)	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	ok	nothing	nothing	nothing
+resume (routine HMS)	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	ok	nothing	nothing	nothing
+resume (routine HMS)	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	typed:force	nothing	nothing	nothing
 start-project (no SD card)	Open	-	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
 start-project (no SD card)	Open	force	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
 start-project (no SD card)	Open	while-paused	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
@@ -265,35 +265,35 @@ start-project (SD card unknown)	Open	while-paused	no-sd	no-sd	no-sd	busy	busy	bu
 start-project (SD card unknown)	Open	unsafe	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
 start-project (SD card unknown)	Open	all	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
 start-project (for an A1)	Open	-	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
-start-project (for an A1)	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (for an A1)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 start-project (for an A1)	Open	while-paused	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
 start-project (for an A1)	Open	unsafe	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
-start-project (for an A1)	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (for an A1)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 start-project (for an unknown model)	Open	-	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
-start-project (for an unknown model)	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (for an unknown model)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 start-project (for an unknown model)	Open	while-paused	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
 start-project (for an unknown model)	Open	unsafe	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
-start-project (for an unknown model)	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project (mapping guessed)	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project (mapping guessed)	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project (mapping guessed)	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project (mapping guessed)	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
-start-project (mapping guessed)	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (for an unknown model)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	-	checklist	checklist	checklist	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	while-paused	checklist	checklist	checklist	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	unsafe	checklist	checklist	checklist	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 set-nozzle-temp (281)	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-nozzle-temp (281)	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp (281)	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-nozzle-temp (281)	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
 set-nozzle-temp (281)	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-nozzle-temp (281)	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp (281)	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-nozzle-temp (301)	Open	-	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
 set-nozzle-temp (301)	Open	force	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
 set-nozzle-temp (301)	Open	while-paused	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
 set-nozzle-temp (301)	Open	unsafe	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
 set-nozzle-temp (301)	Open	all	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
 set-bed-temp (71)	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-bed-temp (71)	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp (71)	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-bed-temp (71)	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
 set-bed-temp (71)	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
-set-bed-temp (71)	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp (71)	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-bed-temp (81)	Open	-	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
 set-bed-temp (81)	Open	force	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
 set-bed-temp (81)	Open	while-paused	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
@@ -305,15 +305,15 @@ extrude (cold)	Open	while-paused	cold	cold	cold	busy	busy	busy	cold	busy	busy	bu
 extrude (cold)	Open	unsafe	cold	cold	cold	busy	busy	busy	busy	busy	busy	busy
 extrude (cold)	Open	all	cold	cold	cold	busy	busy	busy	cold	busy	busy	busy
 filament-retry (awaited)	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-filament-retry (awaited)	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-retry (awaited)	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 filament-retry (awaited)	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 filament-retry (awaited)	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-filament-retry (awaited)	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-retry (awaited)	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 filament-continue (awaited)	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-filament-continue (awaited)	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-continue (awaited)	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 filament-continue (awaited)	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 filament-continue (awaited)	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-filament-continue (awaited)	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-continue (awaited)	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 push-all	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 push-all	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 get-version	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
@@ -337,11 +337,11 @@ start-project-full	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev
 start-gcode-file	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 start-gcode-file	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 set-light-on	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-on	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	SignatureRequired	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-light-off	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-off	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	SignatureRequired	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-light-flashing	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-flashing	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	SignatureRequired	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-nozzle-temp	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 set-nozzle-temp	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 set-bed-temp	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
@@ -463,11 +463,11 @@ start-project-full	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	s
 start-gcode-file	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 start-gcode-file	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 set-light-on	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-on	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	Unknown	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-light-off	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-off	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Unknown	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-light-flashing	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
-set-light-flashing	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	Unknown	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 set-nozzle-temp	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 set-nozzle-temp	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 set-bed-temp	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale

@@ -28,23 +28,38 @@ final class DefaultCommandGuard private[session] (
 ) extends CommandGuard:
 
   def evaluate(command: Command, state: PrinterState, overrides: GuardOverrides): Verdict =
-    if DefaultCommandGuard.isQuery(command) then Verdict.Allowed(Approved(command, state))
+    lazy val approved = Approved(command, state, overrides)
+    if DefaultCommandGuard.isQuery(command) then Verdict.Allowed(approved)
     else
-      refusal(command, state, overrides) match
-        case Some(violation) => Verdict.Refused(violation)
-        case None            =>
-          if CommandCatalog.meta(command).tier == Tier.Safe then Verdict.Allowed(Approved(command, state))
-          else
-            Verdict.NeedsConfirmation(
-              ConfirmRequest(s"Send ${command.productPrefix}?", "", ConfirmStyle.YesNo),
-              () => Approved(command, state),
-            )
+      refusal(command, state, overrides, checkAge = !overrides.force)
+        .map(Verdict.Refused(_))
+        .orElse(request(command, state, overrides).map(Verdict.NeedsConfirmation(_, () => approved)))
+        .getOrElse(Verdict.Allowed(approved))
 
-  private def refusal(command: Command, state: PrinterState, overrides: GuardOverrides): Option[GuardViolation] =
-    link(state)
-      .orElse(if overrides.force then None else freshness(state))
-      .orElse(authorization(command, state))
-      .orElse(rules(command, state, overrides))
+  /**
+   * To be asked right before publishing, with the state of that moment: a confirmation can stay open for minutes, and
+   * nothing makes a caller of `evaluate` pass the real state. Only the age of the state is not looked at again; an idle
+   * printer may be silent for longer than it takes to type a word.
+   */
+  private[session] def recheck(approved: Approved, current: PrinterState): Option[GuardViolation] =
+    import approved.command
+    import approved.overrides
+    if DefaultCommandGuard.isQuery(command) then None
+    else
+      val mustAskNow = request(command, current, overrides).isDefined
+      val hasAsked   = request(command, approved.basedOn, overrides).isDefined
+      refusal(command, current, overrides, checkAge = false)
+        .orElse(Option.when(mustAskNow && !hasAsked)(stale(current)))
+
+  private def refusal(
+      command: Command,
+      state: PrinterState,
+      overrides: GuardOverrides,
+      checkAge: Boolean,
+  ): Option[GuardViolation] = link(state)
+    .orElse(if checkAge then freshness(state) else None)
+    .orElse(authorization(command, state))
+    .orElse(rules(command, state, overrides))
 
   private def link(state: PrinterState): Option[GuardViolation] =
     Option.unless(state.isOnline)(GuardViolation.NotOnline)
@@ -143,6 +158,39 @@ final class DefaultCommandGuard private[session] (
     value >= low && value <= high,
   )(GuardViolation.OverLimit(what, value, if value < low then low else high))
 
+  /** The confirmation this command needs in this state, if any. */
+  private def request(command: Command, state: PrinterState, overrides: GuardOverrides): Option[ConfirmRequest] =
+    val items = ConfirmText.checklist(command, state)
+    style(command, state, overrides, items).map: chosen =>
+      val consequence = ConfirmText.consequence(command, state, limits, overrides)
+      val unticked    = chosen match
+        case ConfirmStyle.Checklist(_) => Vector.empty
+        case _                         => items.map(item => s"$item.")
+      ConfirmRequest(ConfirmText.title(command, state), (consequence +: unticked).mkString(" "), chosen)
+
+  private def style(
+      command: Command,
+      state: PrinterState,
+      overrides: GuardOverrides,
+      items: Vector[String],
+  ): Option[ConfirmStyle] =
+    if overrides.force then Some(ConfirmStyle.TypedWord("force"))
+    else
+      CommandCatalog.meta(command).tier match
+        case Tier.Safe    => None
+        case Tier.Caution =>
+          Option.when(limits.confirm == ConfirmPolicy.Always || cautionCondition(command, state))(ConfirmStyle.YesNo)
+        case Tier.Confirm => Some(if items.isEmpty then ConfirmStyle.YesNo else ConfirmStyle.Checklist(items))
+        case Tier.Typed   => Some(ConfirmStyle.TypedWord(CommandCatalog.typedWord(command).getOrElse("send")))
+
+  private def cautionCondition(command: Command, state: PrinterState): Boolean =
+    val notIdle = !DefaultCommandGuard.isIdle(state.gcodeState)
+    command match
+      case Command.Resume                 => state.printError.isDefined || state.activeErrors.nonEmpty
+      case Command.SetNozzleTemp(celsius) => notIdle || celsius > limits.nozzleSoftMax
+      case Command.SetBedTemp(celsius)    => notIdle || celsius > limits.bedSoftMax
+      case _                              => notIdle
+
 object DefaultCommandGuard:
 
   /** Never guarded: they are how a stale state becomes fresh. */
@@ -151,7 +199,7 @@ object DefaultCommandGuard:
     case _                                                           => false
 
   /** No job owns the machine. `Init`, `Offline` and unknown states are neither idle nor busy. */
-  private def isIdle(state: GcodeState): Boolean = state match
+  private[session] def isIdle(state: GcodeState): Boolean = state match
     case GcodeState.Idle | GcodeState.Finish | GcodeState.Failed => true
     case _                                                       => false
 
@@ -160,7 +208,7 @@ object DefaultCommandGuard:
     case _                                                                              => false
 
   /** As the printer spells it. */
-  private def label(state: GcodeState): String = state match
+  private[session] def label(state: GcodeState): String = state match
     case GcodeState.Unknown("")  => "UNKNOWN"
     case GcodeState.Unknown(raw) => raw
     case known                   => known.toString.toUpperCase(Locale.ROOT)

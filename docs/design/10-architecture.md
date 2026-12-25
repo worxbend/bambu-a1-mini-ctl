@@ -1670,7 +1670,11 @@ final case class ConfirmRequest(
 )
 
 /** Proof that a command passed the guard against a specific state. Only `CommandGuard` can create one. */
-final class Approved private[session] (val command: Command, val basedOn: PrinterState)
+final class Approved private[session] (
+    val command: Command,
+    val basedOn: PrinterState,
+    private[session] val overrides: GuardOverrides = GuardOverrides(),
+)
 
 /** Options that relax the guard; each one is an explicit user decision carried from a flag or a dialog. */
 final case class GuardOverrides(
@@ -2097,8 +2101,12 @@ the catalog in 7.4; they describe presentation (prompt text, key, dialog), never
 `send` takes an `Approved`. `Approved`'s constructor is `private[session]`; `DefaultCommandGuard` is the only caller.
 There is no `publish` on `PrinterSession`, no `send(command, confirmed: Boolean)`, and no way for a UI to build an
 `Approved`. `RawGcode`/`RawJson` go through the same door.
-`send` re-validates cheaply at publish time: if `approved.basedOn` is older than `maxStateAge` (10 s) **and** the
-state's `gcodeState` or `control` changed since, it returns `Left(Denied(StaleState))` and the caller re-evaluates.
+`send` re-validates at publish time, on the thread that owns the state: `DefaultCommandGuard.recheck(approved, current)`
+runs every check below except the age of the state once more, with the overrides the approval was given for, and `send`
+returns the violation as `Left(Denied(…))`. A confirmation can stay open for minutes, and `evaluate` believes whatever
+state its caller passes, so an approval alone proves too little: a `Home` confirmed while idle must not go out after a
+job has started. A command that was allowed without a question and would need one now is a `StaleState`; the caller
+re-evaluates. The age is left out because an idle printer may be silent for longer than it takes to type a word.
 
 `evaluate(command, state, overrides)` runs these checks in order and stops at the first refusal:
 
@@ -2134,11 +2142,12 @@ state's `gcodeState` or `control` changed since, it returns `Left(Denied(StaleSt
 | Tier | Verdict | `ConfirmRequest.style` |
 |---|---|---|
 | `Safe` | `Allowed` | — |
-| `Caution` | `Allowed`; `NeedsConfirmation` when the command's caution condition holds. Default condition: `gcodeState.isBusy`. Per-command conditions in the catalog replace or extend it (`Resume`: an error is active; temperatures: also above the soft maximum) | `YesNo` |
-| `Confirm` | always `NeedsConfirmation` | `YesNo`; `Checklist(items)` for `StartProject` when the tray mapping was guessed or bed levelling is off |
+| `Caution` | `Allowed`; `NeedsConfirmation` when the command's caution condition holds. Default condition: `gcodeState` is not `Idle`, `Finish` or `Failed`. Per-command conditions in the catalog replace or extend it (`Resume`: an error is active; temperatures: also above the soft maximum) | `YesNo` |
+| `Confirm` | always `NeedsConfirmation` | `YesNo`; `Checklist(items)` for `StartProject` when the tray mapping was guessed (`ProjectFile.mappingGuessed`) or bed levelling is off |
 | `Typed` | always `NeedsConfirmation` | `TypedWord(word)`: `stop` for `Stop`, `publish` for `RawJson`, `send` for unsafe raw G-code |
 
-   Anything evaluated with `overrides.force = true` is raised to `Typed` with the word `force`.
+   Anything but a query evaluated with `overrides.force = true` is raised to `Typed` with the word `force`; checklist
+   items then become part of the consequence text.
    `safety.confirm = "always"` raises every `Caution` command to `Confirm`. Configuration can only add
    confirmations, never remove one (8.2).
 
