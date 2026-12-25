@@ -47,9 +47,11 @@ final class Redactor private (
 
   /** Deep copy for dumps and recordings, with the placeholders that fixtures use: `<SERIAL>`, `<PRINTER_IP>`. */
   def json(value: ujson.Value): ujson.Value = value match
-    case ujson.Obj(fields)  => ujson.Obj.from(fields.iterator.map((key, field) => key -> cleanField(key, field)))
+    case ujson.Obj(fields)  =>
+      ujson.Obj.from(fields.iterator.map((key, field) => clean(key, _ => SerialPlaceholder) -> cleanField(key, field)))
     case ujson.Arr(items)   => ujson.Arr.from(items.iterator.map(json))
     case ujson.Str(content) => ujson.Str(clean(content, _ => SerialPlaceholder))
+    case number: ujson.Num  => if secretTexts.contains(ujson.write(number)) then ujson.Str(SecretPlaceholder) else number
     case scalar             => scalar
 
   private def cleanField(key: String, value: ujson.Value): ujson.Value = key.toLowerCase(Locale.ROOT) match
@@ -58,6 +60,7 @@ final class Redactor private (
         case ujson.Str(s) if identifiers && s.nonEmpty && other == "sn"          => ujson.Str(SerialPlaceholder)
         case ujson.Str(s) if identifiers && s.nonEmpty && other.contains("ssid") => ujson.Str(SsidPlaceholder)
         case ujson.Num(packed) if identifiers && packed != 0 && other == "ip"    => ujson.Num(DocumentationAddress)
+        case ujson.Str(s) if identifiers && other == "ip"                        => ujson.Str(address(s))
         case nested                                                              => json(nested)
 
   private def clean(line: String, mask: Serial => String): String =
@@ -66,7 +69,11 @@ final class Redactor private (
     if !identifiers then noSecrets
     else
       val fields    = FieldRules.foldLeft(noSecrets) { case (text, (field, value)) => replace(field, text, value) }
-      val noSerials = serialPatterns.foldLeft(fields) { case (text, (serial, p)) => replace(p, text, mask(serial)) }
+      val known     = serialPatterns.foldLeft(fields) { case (text, (serial, p)) => replace(p, text, mask(serial)) }
+      val noSerials = SerialShape
+        .matcher(known)
+        .replaceAll: found =>
+          Matcher.quoteReplacement(Serial.parse(found.group).fold(_ => SerialPlaceholder, mask))
       (hostPatterns :+ PrivateAddress).foldLeft(noSerials)((text, p) => replace(p, text, HostPlaceholder))
 
 object Redactor:
@@ -95,12 +102,24 @@ object Redactor:
     member("sn", QuotedValue)                                   -> s"\"$SerialPlaceholder\"",
     member("[a-z0-9_-]{0,32}ssid[a-z0-9_-]{0,32}", QuotedValue) -> s"\"$SsidPlaceholder\"",
     member("ip", "-?[1-9]\\d*")                                 -> DocumentationAddress.toString,
+    member("ip", "\"-?[1-9]\\d*\"")                             -> s"\"$DocumentationAddress\"",
+    member("ip", "\"[^\"]*[^\"\\d][^\"]*\"")                    -> s"\"$HostPlaceholder\"",
   )
 
   /** RFC 1918 addresses: the printer's own when the profile names a host, and whatever else on the LAN gets logged. */
   private val PrivateAddress = Pattern.compile(
     "(?<![\\d.])(?:10(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2})(?!\\d)",
   )
+
+  /** A serial nobody told us about: another printer on the network, or the one behind a wrong address. */
+  private val SerialShape = Pattern.compile("\\b0[0-9A-Z]{14}\\b")
+
+  /** The replacement for an `ip` written as a string: packed like the number, or dotted. */
+  private def address(text: String): String = text.trim.toLongOption match
+    case Some(0L)             => text
+    case Some(_)              => DocumentationAddress.toString
+    case None if text.isBlank => text
+    case None                 => HostPlaceholder
 
   private def replace(pattern: Pattern, text: String, value: String): String =
     pattern.matcher(text).replaceAll(Matcher.quoteReplacement(value))

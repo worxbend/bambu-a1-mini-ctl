@@ -2549,7 +2549,9 @@ Rules:
   fields and packed IPs inside logged payloads. The same `Redactor` drives `mqtt dump` / `--record` (on by default
   there), the global `--redact` flag, `config view` and the `--json` output of `profile show`.
   `Redactor.text` is for lines (serial as above, host and any RFC 1918 address as `<PRINTER_IP>`); `Redactor.json` is
-  for dumps and recordings and writes the fixture placeholders (`<SERIAL>`, `<SSID>`, packed address `16908480`).
+  for dumps and recordings and writes the fixture placeholders (`<SERIAL>`, `<SSID>`, packed address `16908480`). Both
+  also catch serials nobody configured, by their shape (`\b0[0-9A-Z]{14}\b`), and `ip` fields written as strings; `json`
+  cleans object keys and numbers too.
 - No log call inside the per-message hot path above `Trace`.
 
 ---

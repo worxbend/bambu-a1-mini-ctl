@@ -87,6 +87,27 @@ final class RedactorSpec extends AnyFunSuite:
     )
     assert(ujson.write(frame) == before, "the input must not be changed")
 
+  test("an address is redacted however the printer writes it"):
+    val frame =
+      ujson.Obj("ip" -> "3232235777", "info" -> ujson.Obj("ip" -> "198.51.100.4"), "none" -> ujson.Obj("ip" -> "0"))
+    val clean = """{"ip":"16908480","info":{"ip":"<PRINTER_IP>"},"none":{"ip":"0"}}"""
+    assert(ujson.write(Redactor.empty.json(frame)) == clean)
+    assert(Redactor.empty.text(ujson.write(frame)) == clean)
+
+  test("a serial that belongs to another printer is redacted too"):
+    val other = "030" + "A1B2C3D4E5F6"
+    assert(
+      Redactor.empty.text(
+        s"connected printer reports serial $other",
+      ) == "connected printer reports serial 030************",
+    )
+    assert(ujson.write(Redactor.empty.json(ujson.Obj("usn" -> other))) == """{"usn":"<SERIAL>"}""")
+
+  test("a JSON document hides secrets that are numbers, and secrets and serials in keys"):
+    val digits = Redactor.empty.withTarget(target("192.0.2.7")).withSecret(Secret.of("12345678"))
+    val frame  = ujson.Obj("code" -> 12345678, s"device/$simSerial" -> 1, "count" -> 1234567)
+    assert(ujson.write(digits.json(frame)) == """{"code":"***","device/<SERIAL>":1,"count":1234567}""")
+
   test("identifiers can be kept, access codes cannot"):
     val open = redactor.withIdentifiers(redacted = false)
     val line = s"""192.0.2.7 $simSerial {"sn":"AMS00001","ip":99}"""
