@@ -1,0 +1,83 @@
+# stg_cur codes: docs/research/03-protocol-mqtt.md section 4.2. Kind is a case of core.model.StageKind.
+code	kind	label
+-1	Idle	idle
+0	Printing	printing
+1	Calibrating	auto bed leveling
+2	Heating	heatbed preheating
+3	Calibrating	vibration compensation
+4	FilamentChange	changing filament
+5	Paused	paused: M400 in the G-code
+6	Paused	paused: filament runout
+7	Heating	heating hotend
+8	Calibrating	calibrating extrusion
+9	Calibrating	scanning bed surface
+10	Other	inspecting first layer
+11	Preparing	identifying build plate type
+12	Calibrating	calibrating micro lidar
+13	Preparing	homing toolhead
+14	Preparing	cleaning nozzle tip
+15	Preparing	checking extruder temperature
+16	Paused	paused by user
+17	Paused	paused: front cover falling
+18	Calibrating	calibrating micro lidar
+19	Calibrating	calibrating extrusion flow
+20	Paused	paused: nozzle temperature malfunction
+21	Paused	paused: heat bed temperature malfunction
+22	FilamentChange	filament unloading
+23	Paused	paused: skipped step
+24	FilamentChange	filament loading
+25	Calibrating	calibrating motor noise
+26	Paused	paused: AMS lost
+27	Paused	paused: low heat-break fan speed
+28	Paused	paused: chamber temperature control error
+29	Cooling	cooling chamber
+30	Paused	paused by user G-code
+31	Other	motor noise showoff
+32	Paused	paused: nozzle filament covered
+33	Paused	paused: cutter error
+34	Paused	paused: first layer error
+35	Paused	paused: nozzle clog
+36	Calibrating	checking absolute accuracy before calibration
+37	Calibrating	calibrating absolute accuracy
+38	Calibrating	checking absolute accuracy after calibration
+39	Calibrating	calibrating nozzle offset
+40	Calibrating	bed leveling at high temperature
+41	Preparing	checking quick release
+42	Preparing	checking door and cover
+43	Calibrating	laser calibration
+44	Preparing	checking platform
+45	Calibrating	checking birdseye camera position
+46	Calibrating	calibrating birdseye camera
+47	Calibrating	bed leveling phase 1
+48	Calibrating	bed leveling phase 2
+49	Heating	heating chamber
+50	Cooling	cooling heatbed
+51	Calibrating	printing calibration lines
+52	Preparing	checking material
+53	Calibrating	calibrating live view camera
+54	Heating	waiting for heatbed temperature
+55	Preparing	checking material position
+56	Calibrating	calibrating cutter model offset
+57	Calibrating	measuring surface
+58	Heating	thermal preconditioning
+59	Preparing	homing blade holder
+60	Calibrating	calibrating camera offset
+61	Calibrating	calibrating blade holder position
+62	Preparing	hotend pick and place test
+63	Heating	waiting for chamber temperature to equalize
+64	Preparing	preparing hotend
+65	Calibrating	calibrating nozzle clumping detection
+66	Other	purifying chamber air
+67	Calibrating	measuring rotary attachment
+68	Preparing	moving toolhead above purge chute
+69	Cooling	cooling nozzle
+70	Preparing	moving toolhead to center of heatbed
+71	Other	active arc fitting
+72	Preparing	detecting hotend type
+73	Preparing	detecting build plate alignment
+74	Preparing	detecting foreign objects on the heatbed
+75	Preparing	detecting foreign objects under the heatbed
+76	Preparing	pre-extrusion before printing
+77	Preparing	preparing AMS
+82	Heating	stabilizing heatbed
+255	Idle	idle
