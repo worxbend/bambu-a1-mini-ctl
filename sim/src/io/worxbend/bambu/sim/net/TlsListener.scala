@@ -36,6 +36,8 @@ final private[net] class TlsListener private (server: SSLServerSocket) extends A
   private def handle(socket: SSLSocket, name: String, log: String => Unit, serve: SSLSocket => Unit): Unit =
     val _ = connections.add(socket)
     try
+      // `close` may have gone through the connections just before this one was added
+      if server.isClosed then throw IOException("the server was closed")
       socket.startHandshake()
       val seen = TlsListener.handshakeOf(socket)
       log(s"$name: handshake ${seen.protocol} ${seen.cipherSuite} sni=${seen.serverNames.mkString("[", ",", "]")}")
