@@ -53,7 +53,9 @@ not yet written as code.
 | `DefaultCommandGuard` (constructor `private[session]`) | core . `core.session` | §8 | code |
 | `GcodeClassifier`, `GcodeClass`, `GcodeLine` | core . `core.command` | §8.4 | code |
 | `JogGate`, `RawJsonShape` (internal) | core . `core.session` | §8.2, §7.4 | code |
-| `Io` (virtual-thread executor), `FileGuard`, `HeaterWatch` | core . `core.session` | §7.1, §8 | prose |
+| `Io` (virtual-thread executor) | core . `core.session` | §7.1 | code |
+| `LinkMachine`, `Backoff` (internal) | core . `core.session` | §7.2, §7.3 | code |
+| `FileGuard`, `HeaterWatch` | core . `core.session` | §8 | prose |
 | `TuiLauncher`, `CommandRunner`, `Ticker`, `JpegDecoder`, `UiStateStore`, `UiPrefs`, `UiSettings`, `LaunchOptions`, `LogRingSource`, `TuiDeps` | uikit . `uikit` | §3.1 | stub (`uikit/Seams.scala` compiles against Glyphora 0.20.0) |
 | `Cli`, `AppContext`, `GlobalOpts`, `OutputFormat`; `CommandDef`, `Invocation`, `SpecBuilder`, `Conv` (`cli.dsl`) | cli . `cli` | 20-cli §9 | code |
 | `Tty`, `Rendered` | cli . `cli` | 20-cli §3.3, §9.2 | prose |
@@ -188,7 +190,7 @@ Listed so nobody discovers them halfway through a task. Each is backlog and need
 | `filament settings` | no `Command` case for `print.ams_user_setting` | same |
 | snapshot cache, hooks, `status -o line/waybar/template` | components described in 10-arch §10.7, §10.8 only | backlog milestones |
 | `UiPrefs`, `UiSettings`, `LaunchOptions` | placeholder field lists in the stub | fix the fields in the first TUI task (ROADMAP M4-01) |
-| `SessionLoop.start`, `Io`, `FileGuard` | signatures in prose only | ROADMAP M3 |
+| `SessionLoop.start`, `FileGuard` | signatures in prose only | ROADMAP M3, M8 |
 
 ---
 
