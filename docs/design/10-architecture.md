@@ -1225,7 +1225,10 @@ final case class CommandMeta(
     needsDeveloperMode: Boolean,
     qos: Int,
     ack: AckMode,
+    /** How long to wait for the reply, or for the state in mode `Observe`. Zero for `NoWait`. */
     timeout: FiniteDuration,
+    /** How much longer to wait for the state after the reply. Zero unless `ReplyThenObserve`. */
+    observeTimeout: FiniteDuration,
 )
 
 /** Exactly one request object, ready to publish. A command may encode to several (e.g. filament + K reset). */
@@ -1893,6 +1896,10 @@ Connect sequence (research 03 §1.2), performed by the loop:
 - `dryRun = true` returns `DryRun(payloads)` without publishing and without needing a connection.
 - Every send emits `CommandSent` (payloads included, so the TUI command-log pane and `-v` show the exact JSON) and
   `CommandFinished`.
+
+In the timeout column `5 s + 20 s` is `timeout` + `observeTimeout`. Until the guard has classified it, `RawGcode` has the
+row of its strictest class (`Typed`, `NotBusy`). `CommandCatalog.typedWord` holds the words of the `Typed` rows.
+`CommandCatalogSpec` reads this table and `commands.tsv` and compares both with the code.
 
 **Command catalog** (`CommandCatalog.meta`). This is the single table for tier, readiness and wire form. The CLI
 column is the user-facing spelling owned by `20-cli.md` §8; `docs/design/commands.tsv` is this table in machine

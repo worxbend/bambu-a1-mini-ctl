@@ -190,7 +190,10 @@ final case class CommandMeta(
     needsDeveloperMode: Boolean,
     qos: Int,
     ack: AckMode,
+    /** How long to wait for the reply, or for the state in mode `Observe`. Zero for `NoWait`. */
     timeout: FiniteDuration,
+    /** How much longer to wait for the state after the reply. Zero unless `ReplyThenObserve`. */
+    observeTimeout: FiniteDuration,
 )
 
 /** Exactly one request object, ready to publish. A command may encode to several (e.g. filament + K reset). */

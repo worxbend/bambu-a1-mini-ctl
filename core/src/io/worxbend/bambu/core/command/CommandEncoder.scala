@@ -45,11 +45,13 @@ object CommandEncoder:
       nextSeq: () => String,
       quirks: WireQuirks = WireQuirks(),
   ): Encoded =
+    val qos = CommandCatalog.meta(command).qos
+
     def request(wireClass: String, name: String, fields: (String, ujson.Value)*): WirePayload =
       val sequenceId = nextSeq()
       val body       = ujson.Obj("sequence_id" -> sequenceId, "command" -> name)
       body.value.addAll(fields)
-      WirePayload(sequenceId, wireClass, body, qos(command))
+      WirePayload(sequenceId, wireClass, body, qos)
 
     def one(wireClass: String, name: String, fields: (String, ujson.Value)*): Encoded =
       Right(Vector(request(wireClass, name, fields*)))
@@ -185,7 +187,7 @@ object CommandEncoder:
       case Command.RawGcode(lines) if lines.isEmpty => cannot("no G-code given")
       case Command.RawGcode(lines)                  => gcode(lines.mkString("", "\n", "\n"))
       case Command.RawJson(payload)                 => payload.value.toVector match
-          case Vector((wireClass, body: ujson.Obj)) => Right(Vector(raw(wireClass, body, nextSeq, qos(command))))
+          case Vector((wireClass, body: ujson.Obj)) => Right(Vector(raw(wireClass, body, nextSeq, qos)))
           case _                                    => cannot("expected one top-level key holding an object")
 
   /** A `sequence_id` in the given object is a slot for our id; without one the object is sent unchanged. */
@@ -197,12 +199,6 @@ object CommandEncoder:
       val copy       = ujson.Obj.from(fields)
       copy("sequence_id") = sequenceId
       WirePayload(sequenceId, wireClass, copy, qos)
-
-  /** Commands whose loss matters go out with QoS 1, as Bambu Studio does for job control. */
-  private def qos(command: Command): Int = command match
-    case Command.GetVersion | Command.Pause | Command.Resume | Command.Stop | Command.SkipObjects(_) |
-        Command.StartProject(_) | Command.StartGcodeFile(_) => 1
-    case _ => 0
 
   private def projectFields(file: ProjectFile, quirks: WireQuirks): Vector[(String, ujson.Value)] =
     val url       = quirks.projectUrl match

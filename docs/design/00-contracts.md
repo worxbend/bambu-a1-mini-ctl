@@ -40,7 +40,7 @@ not yet written as code.
 | `Ams`, `Tray`, `TrayRef`, `AmsActivity` | core . `core.model` | §5.3 | compiled |
 | `HmsError`, `PrintError`, `HmsSeverity` | core . `core.model` | §5.4 | compiled |
 | `Command` (sealed), `Tier`, `Readiness`, `AckMode`, `CommandMeta`, `CommandOutcome` | core . `core.command` | §5.5 | compiled |
-| `CommandCatalog.meta(command): CommandMeta` | core . `core.command` | §7.4 (the table is the data) | prose |
+| `CommandCatalog.meta(command): CommandMeta` | core . `core.command` | §7.4 (the table is the data) | code |
 | `CommandEncoder`, `WireQuirks`, `TemperaturePath`, `ProjectUrl` | core . `core.command` | §7.4 | code |
 | `Sequencer` | core . `core.session` | §7.4 | code |
 | `PrinterEvent` (sealed), `Section`, `EventHub`, `Subscription` | core . `core.event` | §5.6, §11 | compiled |

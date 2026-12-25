@@ -3,11 +3,8 @@ package io.worxbend.bambu.core.command
 import io.worxbend.bambu.core.Golden
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.Capabilities
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.Nozzle
-import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.PrinterState
-import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.core.session.Sequencer
 
@@ -20,15 +17,7 @@ import org.scalatest.funsuite.AnyFunSuite
 
 final class CommandEncoderSpec extends AnyFunSuite:
 
-  private val state = PrinterState.empty(
-    Identity(
-      Serial.parse("03SIM0000000000").fold(fail(_), identity),
-      PrinterModel.A1Mini,
-      None,
-      None,
-      Vector.empty,
-    ),
-  )
+  private val state = CommandSamples.state
 
   private def encode(
       command: Command,

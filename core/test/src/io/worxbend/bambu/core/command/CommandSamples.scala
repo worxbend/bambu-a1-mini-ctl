@@ -1,6 +1,10 @@
 package io.worxbend.bambu.core.command
 
+import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.LightMode
+import io.worxbend.bambu.core.model.PrinterModel
+import io.worxbend.bambu.core.model.PrinterState
+import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.model.SpeedLevel
 import io.worxbend.bambu.core.model.TrayRef
 
@@ -9,6 +13,11 @@ import scala.deriving.Mirror
 
 /** At least one instance of every `Command`, named as its golden file. */
 object CommandSamples:
+
+  /** An A1 mini that has not reported anything yet. */
+  val state: PrinterState = PrinterState.empty(
+    Identity(Serial.parse("03SIM0000000000").fold(sys.error, identity), PrinterModel.A1Mini, None, None, Vector.empty),
+  )
 
   val path: RemotePath = RemotePath.parse("/cache/my_model.gcode.3mf").fold(sys.error, identity)
 
