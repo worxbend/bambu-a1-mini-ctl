@@ -44,6 +44,26 @@ check 0 out '○ IDLE' status --demo=idle
 check 0 out '"kind":"Status"' status --demo=idle --json
 check 0 out 'RUNNING' status --demo --field state
 
+# the demo printers: what runs at once, what wants consent, what is refused
+check 0 out 'pause acknowledged' pause --demo=benchy
+check 0 out 'resume acknowledged' resume --demo=runout --yes
+check 7 err "'stop' needs confirmation" stop --demo=benchy
+check 0 out '"state":"FAILED"' stop --demo=benchy --yes --json
+check 0 out '"command":"stop"' stop --demo=benchy --yes --dry-run
+check 6 err 'cannot stop' stop --demo=idle --yes
+check 9 err 'Developer Mode' pause --demo=monitor-only
+check 0 out '✔ light o' light toggle --demo=monitor-only
+check 0 out '"command":"ledctrl"' light off --demo=idle --dry-run
+check 0 out '"command":"ledctrl"' light off --demo=idle --dry-run --offline
+check 0 out 'speed sport (124 %)' speed sport --demo=benchy
+check 0 out 'Nozzle' temp --demo=idle
+check 0 out 'nozzle target 220 °C · bed target 60 °C' temp set --nozzle 220 --bed 60 --demo=idle
+check 6 err '300' temp set --nozzle 301 --demo=idle --yes
+check 124 err 'error' status --watch --demo=idle --timeout 1s
+check 0 out 'not-confirmed' help exit-codes
+check 0 out 'temp set' help safety
+check 0 out '"kind":"Tiers"' __tiers --json
+
 # the stage and fault tables are resources, which a native image has only if its metadata names them
 printf '%s\n' '{"print":{"msg":0,"gcode_state":"PAUSE","stg_cur":6,"hms":[{"attr":50331904,"code":65543}]}}' \
   >"${work}/report.json"
