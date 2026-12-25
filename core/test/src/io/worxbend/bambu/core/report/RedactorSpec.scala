@@ -1,0 +1,98 @@
+package io.worxbend.bambu.core.report
+
+import io.worxbend.bambu.core.model.PrinterModel
+import io.worxbend.bambu.core.model.PrinterTarget
+import io.worxbend.bambu.core.model.Secret
+import io.worxbend.bambu.core.model.Serial
+import io.worxbend.bambu.core.model.TrustPolicy
+
+import org.scalatest.funsuite.AnyFunSuite
+
+final class RedactorSpec extends AnyFunSuite:
+
+  private val simSerial = "03SIM0000000000"
+  private val code      = "c0de-\"q\""
+
+  private def target(host: String): PrinterTarget = PrinterTarget(
+    profile = "test",
+    host = host,
+    serial = Serial.parse(simSerial).fold(fail(_), identity),
+    model = PrinterModel.A1Mini,
+    accessCode = Secret.of(code),
+    trust = TrustPolicy.Ca,
+  )
+
+  private val redactor = Redactor.empty.withTarget(target("192.0.2.7"))
+
+  test("a log line loses the access code, the serial and the host"):
+    assert(
+      redactor.text(s"192.0.2.7: subscribe device/$simSerial/report with $code.") ==
+        "<PRINTER_IP>: subscribe device/03S************/report with ***.",
+    )
+
+  test("a serial is found whatever its case"):
+    assert(redactor.text("usn 03sim0000000000") == "usn 03S************")
+
+  test("the access code is also found in its JSON-escaped form"):
+    assert(redactor.text(ujson.write(ujson.Obj("p" -> code))) == """{"p":"***"}""")
+
+  test("an access code that contains another one is replaced whole"):
+    val both = Redactor.empty.withSecret(Secret.of("abcd")).withSecret(Secret.of("abcdef"))
+    assert(both.text("abcdef abcd") == "*** ***")
+
+  test("an empty access code or host redacts nothing"):
+    val blank = Redactor.empty.withSecret(Secret.of("")).withTarget(target(" "))
+    assert(blank.text("plain text") == "plain text")
+
+  test("a host is matched as a whole word"):
+    assert(redactor.text("192.0.2.70 192.0.2.7:8883") == "192.0.2.70 <PRINTER_IP>:8883")
+    val named = Redactor.empty.withTarget(target("printer"))
+    assert(named.text("printers: Printer, my-printer") == "printers: <PRINTER_IP>, my-printer")
+
+  test("private addresses are redacted without being known, versions and loopback stay"):
+    // Assembled so that no private address appears in the repository.
+    val resolved = Vector(Vector(10, 1, 2, 3), Vector(192, 168, 1, 2), Vector(172, 31, 1, 2)).map(_.mkString("."))
+    resolved.foreach(address => assert(Redactor.empty.text(s"to $address.") == "to <PRINTER_IP>."))
+    assert(Redactor.empty.text("127.0.0.1 172.32.0.1 01.08.01.00") == "127.0.0.1 172.32.0.1 01.08.01.00")
+
+  test("sn, SSID, packed address and access code fields are redacted inside a logged payload, known or not"):
+    val payload =
+      """{"sn":"AMS00001","sn" : "","wifi_ssid":"my \"home\"","ip":-1407,"ip":0,"tip":5,"access_code":"zzzz1111"}"""
+    assert(
+      Redactor.empty.text(s"rx $payload") ==
+        """rx {"sn":"<SERIAL>","sn" : "","wifi_ssid":"<SSID>","ip":16908480,"ip":0,"tip":5,"access_code":"***"}""",
+    )
+
+  test("a JSON document gets the placeholders of the fixtures and keeps everything else"):
+    val frame  = ujson.Obj(
+      "topic"   -> s"device/$simSerial/report",
+      "payload" -> ujson.Obj(
+        "module"      -> ujson.Arr(ujson.Obj("name" -> "ota", "sn" -> simSerial), ujson.Obj("name" -> "ams", "sn" -> "")),
+        "net"         -> ujson.Obj("conf" -> 0, "info" -> ujson.Arr(ujson.Obj("ip" -> 99, "mask" -> 1), ujson.Obj("ip" -> 0))),
+        "ssid"        -> "home",
+        "param"       -> s"[$code] 192.0.2.7",
+        "access_code" -> 12345,
+        "ok"          -> true,
+        "none"        -> ujson.Null,
+        "percent"     -> 42.5,
+      ),
+    )
+    val before = ujson.write(frame)
+    assert(
+      ujson.write(redactor.json(frame)) ==
+        """{"topic":"device/<SERIAL>/report","payload":{""" +
+        """"module":[{"name":"ota","sn":"<SERIAL>"},{"name":"ams","sn":""}],""" +
+        """"net":{"conf":0,"info":[{"ip":16908480,"mask":1},{"ip":0}]},""" +
+        """"ssid":"<SSID>","param":"[***] <PRINTER_IP>","access_code":"***","ok":true,"none":null,"percent":42.5}}""",
+    )
+    assert(ujson.write(frame) == before, "the input must not be changed")
+
+  test("identifiers can be kept, access codes cannot"):
+    val open = redactor.withIdentifiers(redacted = false)
+    val line = s"""192.0.2.7 $simSerial {"sn":"AMS00001","ip":99}"""
+    assert(open.text(s"$line $code") == s"$line ***")
+    assert(
+      ujson.write(
+        open.json(ujson.Obj("sn" -> "AMS00001", "access_code" -> "x")),
+      ) == """{"sn":"AMS00001","access_code":"***"}""",
+    )
