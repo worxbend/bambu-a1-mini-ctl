@@ -2881,7 +2881,7 @@ works in the printer's current mode:
 | `core.session` | deterministic simulation | `SessionLoop` with `SimConnector` + manual `SimClock`: connect sequence, ack correlation, each `AckMode`, timeouts → `Unconfirmed`, 84033543 handling, backoff schedule, pushall throttle, inbox overflow resync, close semantics | no sleeps; the clock is advanced |
 | `core.session` | **safety matrix** | for every `Command` × every `GcodeState` × `ControlAuth` × overrides: the `Verdict` (and its `ConfirmStyle`) equals a checked-in table (`golden/guard-matrix.tsv`, the machine form of 8.3). A new command without a row fails the build. Named cases: `Pause` is `Allowed` in `Running`/`Prepare` with default overrides; `Jog` is `Refused(NotHomed)` on an unhomed axis and after `MotorsOff`; `force` never changes a readiness refusal; `ControlAuth` resolves to `Open` on a full frame without `fun`/`flag3` | — |
 | `core.session` | property | `Limits.merge`: effective value never exceeds the hard value for any generated config; no config lowers a tier | hand-rolled generator |
-| `docs` | consistency | `scripts/check-docs.sh`: retired names absent from `docs/design/*.md` above each "Review resolutions" heading; every CLI path in `commands.tsv` exists in 20-cli §8 headings | grep |
+| `docs` | consistency | `scripts/check-docs.sh`: the rules of `00-contracts.md` §7 (retired names, scenario names, command paths, no real printer data) | grep |
 | `core.session` | G-code classifier | table of lines → class; blocklist; limits on `S` values | — |
 | `core.threemf` | fixtures | plate enumeration (single plate numbered 3), `slice_info` parsing, unsliced file refusal, XXE/zip-bomb hardening | tiny 3MFs built by a test helper (`ZipOutputStream`), no slicer needed |
 | `core.event` | unit | conflation, overflow → `Lagged`, wake-up only on empty → non-empty, close unblocks `take` | — |
@@ -3038,7 +3038,7 @@ the steps whose scripts exist, so 6, 8 and `smoke-pty.py` join with their own ta
 2. `./mill --no-daemon __.fix --check`
 3. `./mill --no-daemon __.compile`
 4. `./mill --no-daemon __.test` (live suites cancel themselves)
-5. `scripts/check-boundaries.sh` (import rules of 3.1, fixture hygiene of 15.2)
+5. `scripts/check-boundaries.sh` (import rules of 3.1, fixture hygiene of 15.2) and `scripts/check-docs.sh`
 6. `scripts/check-snapshots.sh`
 7. `./mill --no-daemon desktop.writeAssembly` → `scripts/smoke-cli.sh --jar dist/bambu.jar` → `scripts/smoke-pty.py`
 8. job `native-smoke`: `./mill --no-daemon show native.nativeImage` → `scripts/smoke-cli.sh --bin <path>` →
@@ -3417,6 +3417,9 @@ jobs:
 
       - name: Module boundaries and fixture hygiene
         run: scripts/check-boundaries.sh
+
+      - name: Docs consistency
+        run: scripts/check-docs.sh
 
       - name: Snapshot drift
         run: scripts/check-snapshots.sh

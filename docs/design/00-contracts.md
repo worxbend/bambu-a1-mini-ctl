@@ -5,7 +5,7 @@ every row points to the place that does. Written during the review pass that rec
 `20-cli.md` and `30-tui.md`.
 
 Rule for implementers: **when two documents disagree, the owner in section 1 is right and the other has a bug.** Fix
-the bug in the same commit that notices it. `scripts/check-docs.sh` (ROADMAP M0-11) runs the greps of section 6.
+the bug in the same commit that notices it. `scripts/check-docs.sh` (ROADMAP M0-11) runs the greps of section 7.
 
 ---
 

@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Consistency of the documents: rules 1-4 of docs/design/00-contracts.md section 7.
+set -euo pipefail
+shopt -s globstar nullglob
+cd "$(dirname "$0")/.."
+fail=0
+
+report() { # report <description> <hits>
+  if [[ -n "$2" ]]; then
+    echo "docs: $1" >&2
+    echo "  ${2//$'\n'/$'\n'  }" >&2
+    fail=1
+  fi
+}
+
+docs=(README.md CLAUDE.md docs/**/*.md)
+
+# Rule 1: retired names, above the review log and outside the glossary that lists them.
+retired='PrinterSnapshot|CtlError|CliContext|CliDeps|UiBridge|CorePort|CameraDecoder|assess\(|DoublePress|ConnState'
+retired+='|bambu printer |bambu print (start|pause|resume|stop)\b|profiles\.conf|ui\.json|current-profile'
+retired+='|--require-ack|--allow-model-mismatch'
+for doc in docs/design/*.md; do
+  [[ "${doc}" == docs/design/00-contracts.md ]] && continue
+  report 'retired name (docs/design/00-contracts.md section 3 has the replacement)' \
+    "$(sed '/^## Review resolutions/,$d' "${doc}" | grep -nE -- "${retired}" |
+      grep -vE 'There is no|needs no' | sed "s|^|${doc}:|" || true)"
+done
+
+# Rule 2: scenario names come from the table of 10-architecture section 13.2.
+architecture=docs/design/10-architecture.md
+# shellcheck disable=SC2016  # the backticks are Markdown
+mapfile -t scenarios < <(sed -n '/^### 13\.2 /,/^### 13\.3 /s/^| `\([a-z-]*\)`.*/\1/p' "${architecture}")
+if [[ "${#scenarios[@]}" -eq 0 ]]; then report 'no scenario table found' "${architecture} section 13.2"; fi
+unknown_scenarios() {
+  local hit name
+  # shellcheck disable=SC2016
+  # `--demo status` is the flag without a value followed by a command, so only `--demo=` names a scenario for sure
+  grep -noHP -- '(--demo=|BAMBU_DEMO=|--scenario[= ]|__sim |[Ss]cenarios? `|(?!^)\G`(, | and )`)\K[a-z][a-z0-9-]*' \
+    "${docs[@]}" | while read -r hit; do
+    name="${hit##*:}"
+    [[ " ${scenarios[*]} true " == *" ${name} "* ]] || echo "${hit}"
+  done
+}
+report 'scenario that 10-architecture section 13.2 does not list' "$(unknown_scenarios)"
+
+# Rule 3: every command the TUI document shows exists in commands.tsv. Rows may carry a flag, a note or `a|b` at the end.
+mapfile -t paths < <(tail -n +2 docs/design/commands.tsv | cut -f1 | sed -E 's/ (--|\().*//' | grep -v '^(' |
+  awk '{ n = split($NF, last, "|"); $NF = ""; for (i = 1; i <= n; i++) print $0 last[i] }' | sort -u)
+unknown_commands() {
+  local hit words path
+  grep -noHE '\bbambu [a-z_][a-z_-]*( [a-z][a-z-]*)*' docs/design/30-tui.md | while read -r hit; do
+    words="${hit#*:*:bambu } "
+    for path in "${paths[@]}"; do
+      [[ "${words}" == "${path} "* ]] && continue 2
+    done
+    echo "${hit}"
+  done
+}
+report 'command in 30-tui.md that is not a path in commands.tsv' "$(unknown_commands)"
+
+# Rule 4: nothing that identifies a real printer. Allowed: the simulator's serial and access code, and `030XXXXXXXXXXXX`.
+data=("${docs[@]}" docs/**/*.tsv */test/resources/**/*.{json,jsonl,txt,tsv,md,conf})
+report 'private address (write <PRINTER_IP>)' \
+  "$(grep -noHE '\b(10(\.[0-9]{1,3}){3}|192\.168(\.[0-9]{1,3}){2}|172\.(1[6-9]|2[0-9]|3[01])(\.[0-9]{1,3}){2})\b' "${data[@]}" || true)"
+report 'serial number (write <SERIAL>)' \
+  "$(grep -noHE '\b0[0-9A-Z]{14}\b' "${data[@]}" | grep -vE ':(03SIM0000000000|030XXXXXXXXXXXX)$' || true)"
+report 'access code (write <ACCESS_CODE>)' \
+  "$(grep -niHE '(access.?code|passw(or)?d|bblp)[^0-9]{0,40}\b[0-9]{8}\b' "${data[@]}" | grep -v '\b00000000\b' || true)"
+
+if [[ "${fail}" -eq 0 ]]; then
+  echo "docs ok (${#docs[@]} documents, ${#scenarios[@]} scenarios, ${#paths[@]} command paths)"
+fi
+exit "${fail}"

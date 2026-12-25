@@ -43,6 +43,9 @@ jobs:
       - name: Module boundaries and fixture hygiene
         run: scripts/check-boundaries.sh
 
+      - name: Docs consistency
+        run: scripts/check-docs.sh
+
       - name: Check formatting
         run: ./mill --no-daemon mill.scalalib.scalafmt/checkFormatAll
 
