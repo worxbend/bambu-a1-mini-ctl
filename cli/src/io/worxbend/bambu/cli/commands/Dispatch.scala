@@ -18,6 +18,7 @@ import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent.CommandSent
+import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
 import io.worxbend.bambu.core.event.Subscription
 import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterState
@@ -32,6 +33,7 @@ import io.worxbend.bambu.core.session.Verdict
 
 import java.util.concurrent.atomic.AtomicInteger
 
+import scala.annotation.tailrec
 import scala.concurrent.duration.DurationLong
 import scala.util.Using
 
@@ -109,10 +111,17 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
         case Verdict.NeedsConfirmation(request, confirm) => Right(Judged(Some(request), confirm))
         case Verdict.Refused(violation)                  => orElse(violation)
     verdict:
-      case stale: GuardViolation.StaleState =>
-        val fresh = session.refresh().flatMap(_ => session.awaitState(opened.onlineWithin)(_.freshness.complete))
-        if fresh.isRight then verdict(refused) else refused(stale)
+      case stale: GuardViolation.StaleState => if isRefreshed() then verdict(refused) else refused(stale)
       case violation                        => refused(violation)
+
+  /** Asks for a full report and waits for it. The subscription comes first: the report may be there at once. */
+  private def isRefreshed(): Boolean = Using.resource(session.events.subscribe()): events =>
+    @tailrec def isHeard(until: Long): Boolean = events.take((until - System.nanoTime()).max(0).nanos) match
+      case Some(update: StateUpdated) => update.state.freshness.complete || isHeard(until)
+      case Some(_)                    => isHeard(until)
+      case None                       => false
+    val _                                      = events.drain(Int.MaxValue)
+    session.refresh().isRight && isHeard(System.nanoTime() + opened.onlineWithin.toNanos)
 
   private def approve(name: String, command: Command): Result[Approved] = judge(command).flatMap: judged =>
     judged.question.fold(Right(()))(request => Confirm.ask(ctx, name, shown(request))).map(_ => judged.approve())

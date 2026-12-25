@@ -2209,7 +2209,9 @@ than it takes to type a word; `freshness.complete == false` still refuses.
    connection (`--dry-run --offline`) uses `CommandEncoder` alone and never gets an `Approved`.
 2. **Freshness**: last message more than `maxStateAge` away from now in either direction (the wall clock may have been
    set back), or `freshness.complete == false` → `StaleState`. The
-   caller's standard reaction is one `refresh()` + `awaitState`, then re-evaluate. Override: `force`.
+   caller's standard reaction is one `refresh()`, a wait for the next `StateUpdated`, then re-evaluate. It subscribes
+   before it asks: the report may arrive before `refresh()` has returned, and `awaitState` would not count it. Override:
+   `force`.
 3. **Authorization**: `needsDeveloperMode` and `control == SignatureRequired` → `DeveloperModeOff`;
    `control == Unknown` → `StaleState` (7.6). No override exists.
 4. **Model**: command not applicable to the model (aux/chamber fan, chamber temperature on `A1Mini` and `A1`) →
