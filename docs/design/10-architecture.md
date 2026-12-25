@@ -2692,8 +2692,8 @@ golden tests and README captures all name scenarios from it (`Scenarios.all`, al
 | `benchy` (default) | full job: prepare, bed heat, leveling, print 225 layers with layer progress, two filament changes, finish, cool | M2 |
 | `idle` | quiet printer, heaters off, AMS Lite with four spools, **axes not homed** (`home_flag` bits 0-2 clear) so the `NotHomed` path is exercised | M2 |
 | `monitor-only` | Developer Mode off (`fun` bit 29): banner, refused commands, light still works | M2 |
-| `runout` | pause on filament runout at layer 97 (`stg_cur 6`), `print_error 0x07FF8007`, resume on command | M2 |
-| `first-layer-fail` | job ends `FAILED` at layer 2 with `print_error` + HMS | M2 |
+| `runout` | one colour; pause on filament runout at layer 97 (`stg_cur 6`, slot 1 empty), `print_error 0x12008011` ("AMS lite filament has run out"); after `resume` a new spool is in the slot, is loaded, and the job finishes. Not `0x07FF8007`: that is the question after an external-spool load (research 03 §4.6). Which code an A1 mini sends is UNVERIFIED | M2 |
+| `first-layer-fail` | job ends `FAILED` at layer 2 with `print_error 0x03008014` + HMS `0300_1A00_0002_0001` (nozzle covered with filament) | M2 |
 | `flaky-wifi` | the job of `benchy` over a link that goes down every 40 s of simulated time for 5 s: every port loses its connection, the job goes on, and a client that reconnects and asks for `pushall` is up to date again | M2 |
 | `no-ams` | external spool only | later |
 | `filament-change` | walks every `ams_status` sub-step of a colour change slowly | later |
