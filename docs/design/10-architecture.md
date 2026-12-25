@@ -502,7 +502,7 @@ bambu-a1-mini-ctl/
 ├── config/
 │   ├── resources/io/worxbend/bambu/config/reference.conf   defaults, loaded with parseResources
 │   ├── src/io/worxbend/bambu/config/
-│   │   AppPaths.scala ConfigLoader.scala Settings.scala Profiles.scala ProfileWriter.scala
+│   │   AppPaths.scala ConfigLoader.scala Settings.scala Section.scala Profiles.scala ProfileWriter.scala
 │   │   Credentials.scala SecretTool.scala StateStore.scala AtomicFile.scala EnvNames.scala
 │   └── test/src/…
 ├── sim/
@@ -2698,7 +2698,7 @@ a profile by name.
 | `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/credentials.conf` | HOCON, mode 0600, dir 0700 | `bambu setup` / `profile add` / `profile set-code` **only** after an explicit `--store file` choice | `profiles.<name>.access-code = "…"` |
 | `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/theme` | Glyphora theme file | the user | optional (`Theme.parse` + the `x.*` keys of 30-tui §1.3) |
 | `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/keymap` | Glyphora keymap file | the user | optional TUI rebinding (30-tui §6.8) |
-| `./.bambu.conf` | HOCON | the user | project overrides: **only** `default-profile` and `defaults`; `profiles`/credentials in it are rejected, so a cloned repository cannot point your access code at another host |
+| `./.bambu.conf` | HOCON | the user | project overrides: **only** `default-profile` and `defaults`; everything else in it is rejected, and so are `include` and `defaults` for the connection options (`printer`, `host`, `serial`, `tls*`, `access-code*`, `config`, `allow-insecure-permissions`), so a cloned repository cannot point your access code at another host |
 | `$XDG_STATE_HOME/bambu-a1-mini-ctl/state.json` | JSON (ujson), 0600 | the tool | `currentProfile`, learned TLS pins, followed hosts, learned quirks, TUI runtime preferences (theme, motion, last screen) |
 | `$XDG_STATE_HOME/bambu-a1-mini-ctl/bambu.log` | text | the tool | log |
 | `$XDG_DATA_HOME/bambu-a1-mini-ctl/history.jsonl` | JSONL | the tool | job history |
@@ -2715,7 +2715,9 @@ with `PosixFilePermissions` `rw-------` at creation time; on load, group/other b
 
 Settings: command-line flag → environment variable → `./.bambu.conf` → `config.conf` → `reference.conf` (bundled
 defaults, `parseResources`). Implemented as `flags.withFallback(env).withFallback(project).withFallback(user)
-.withFallback(reference).resolve()` and decoded by hand into `Settings` case classes with path-qualified errors.
+.withFallback(reference).resolve()` (without the process environment: `${VAR}` sees config keys only) and decoded by
+hand into `Settings` case classes with path-qualified errors. An unknown key is an error, so that a misspelt safety
+limit is noticed. A file that does not parse is reported by position only: its text may hold a misplaced access code.
 `--yes`, `--force`, `--unsafe`, `--while-paused` and the access-code flags never come from the environment or a file.
 
 Profile selection (`config.Profiles.select`, one function, table-driven spec):

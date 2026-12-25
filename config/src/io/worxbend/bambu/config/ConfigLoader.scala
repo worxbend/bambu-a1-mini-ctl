@@ -1,0 +1,214 @@
+package io.worxbend.bambu.config
+
+import io.worxbend.bambu.config.EnvNames.nonEmpty
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.port.Result
+
+import java.io.File
+import java.net.URL
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.Locale
+
+import scala.jdk.CollectionConverters.*
+
+import com.typesafe.config.Config
+import com.typesafe.config.ConfigException
+import com.typesafe.config.ConfigFactory
+import com.typesafe.config.ConfigIncludeContext
+import com.typesafe.config.ConfigIncluder
+import com.typesafe.config.ConfigIncluderClasspath
+import com.typesafe.config.ConfigIncluderFile
+import com.typesafe.config.ConfigIncluderURL
+import com.typesafe.config.ConfigObject
+import com.typesafe.config.ConfigOrigin
+import com.typesafe.config.ConfigParseOptions
+import com.typesafe.config.ConfigRenderOptions
+import com.typesafe.config.ConfigResolveOptions
+import com.typesafe.config.ConfigSyntax
+import com.typesafe.config.ConfigUtil
+import com.typesafe.config.ConfigValueFactory
+
+/** One effective setting and where it comes from: `default`, `<file>:<line>`, a variable or the command line. */
+final case class ConfigEntry(key: String, value: String, origin: String)
+
+/** All layers of 10-arch section 14.2 merged. Typesafe Config types stay inside this module. */
+final class LoadedConfig private[config] (
+    private[config] val merged: Config,
+    /** `default-profile` of `./.bambu.conf`. It outranks `bambu profile use`; the one of `config.conf` does not. */
+    val projectDefaultProfile: Option[String],
+    val userDefaultProfile: Option[String],
+    val settings: Settings,
+):
+  /** Every effective leaf in key order, with anything that could be an access code masked. */
+  def entries: Vector[ConfigEntry] = merged.entrySet.asScala.toVector
+    .sortBy(_.getKey)
+    .map: entry =>
+      val value =
+        if ConfigLoader.maySecret(entry.getKey) then ConfigLoader.Mask
+        else entry.getValue.render(ConfigRenderOptions.concise)
+      ConfigEntry(entry.getKey, value, ConfigLoader.place(entry.getValue.origin))
+
+object ConfigLoader:
+  val Mask = "********"
+
+  /**
+   * `flags` are config keys set by global options, for example `ui.theme` for `--theme`. Files that do not exist are
+   * skipped; a key nobody reads is an error, because a misspelt safety limit must not go unnoticed.
+   */
+  def load(paths: AppPaths, env: Map[String, String], flags: Map[String, String] = Map.empty): Result[LoadedConfig] =
+    for
+      _       <- checkNamedFile(paths)
+      project <- parseFile(paths.projectFile, includes = false)
+      _       <- checkProject(project, paths.projectFile)
+      user    <- parseFile(paths.configFile, includes = true)
+      layers   = overlay(flags.toVector.map((key, value) => (key, value, CommandLine)))
+                   .withFallback(overlay(environment(env)))
+                   .withFallback(project)
+                   .withFallback(user)
+                   .withFallback(reference)
+      merged  <- parsing(paths.configFile)(layers.resolve(NoEnvironment))
+      loaded  <- decoding(paths.configFile):
+                   rejectUnknownKeys(merged)
+                   def defaultProfile(layer: Config) =
+                     val resolved = layer.resolveWith(merged, NoEnvironment)
+                     Option.when(resolved.hasPath(DefaultProfile))(resolved.getString(DefaultProfile)).filter(_.nonEmpty)
+                   LoadedConfig(merged, defaultProfile(project), defaultProfile(user), Settings.decode(merged))
+    yield loaded
+
+  private val DefaultProfile = "default-profile"
+  private val CommandLine    = "command line"
+
+  // Settings come from the variables of 10-arch section 14.2 and nowhere else in the environment.
+  private val NoEnvironment = ConfigResolveOptions.noSystem
+
+  private[config] lazy val reference: Config =
+    val name   = "/io/worxbend/bambu/config/reference.conf"
+    val stream = Option(getClass.getResourceAsStream(name)).getOrElse(throw IllegalStateException(s"missing $name"))
+    try ConfigFactory.parseReader(
+        java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8),
+        ConfigParseOptions.defaults.setSyntax(ConfigSyntax.CONF).setOriginDescription(Default),
+      )
+    finally stream.close()
+
+  private val Default = "default"
+
+  /** A file named with `--config` or `BAMBU_CONFIG` has to be there; the usual one need not. */
+  private def checkNamedFile(paths: AppPaths): Result[Unit] =
+    val usual = paths.configDir.resolve("config.conf")
+    if paths.configFile == usual || Files.exists(paths.configFile) then Right(())
+    else Left(BambuError.ConfigInvalid(paths.configFile.toString, "no such file"))
+
+  private def environment(env: Map[String, String]): Vector[(String, String, String)] =
+    val direct = Vector(
+      EnvNames.Output   -> "output.format",
+      EnvNames.LogLevel -> "logging.level",
+      EnvNames.Theme    -> "ui.theme",
+      EnvNames.Motion   -> "ui.motion",
+    ).flatMap((name, key) => env.nonEmpty(name).map((key, _, name)))
+    direct ++ env.nonEmpty(EnvNames.Ascii).filter(isTrue).map(_ => ("ui.glyphs", "ascii", EnvNames.Ascii))
+
+  private def isTrue(value: String): Boolean = Set("1", "true", "yes", "on")(value.toLowerCase(Locale.ROOT))
+
+  private def overlay(values: Vector[(String, String, String)]): Config = values.foldLeft(ConfigFactory.empty):
+    case (config, (key, value, origin)) => config.withValue(key, ConfigValueFactory.fromAnyRef(value, origin))
+
+  private[config] def parseFile(path: Path, includes: Boolean): Result[Config] =
+    if !Files.exists(path) then Right(ConfigFactory.empty)
+    else
+      val options = ConfigParseOptions.defaults.setSyntax(ConfigSyntax.CONF).setAllowMissing(false)
+      parsing(path):
+        ConfigFactory.parseFile(path.toFile, if includes then options else options.setIncluder(NoIncludes))
+
+  /**
+   * A cloned repository may ship a `.bambu.conf`. It must not be able to send the access code to another host, neither
+   * with a profile nor with an option default.
+   */
+  private def checkProject(project: Config, path: Path): Result[Unit] = decoding(path):
+    project.root.entrySet.asScala.toVector
+      .sortBy(_.getValue.origin.lineNumber)
+      .foreach: entry =>
+        if entry.getKey != DefaultProfile && entry.getKey != "defaults" then
+          throw ConfigException.Generic(
+            s"line ${entry.getValue.origin.lineNumber}: '${entry.getKey}' is not allowed in a project file, " +
+              "only default-profile and defaults are",
+          )
+    for entry <- project.entrySet.asScala do
+      val option = dotted(entry.getKey).split('.').last
+      if ConnectionOptions(option) || option.startsWith("access-code") then
+        throw ConfigException.BadValue(entry.getValue.origin, entry.getKey, "a project file cannot set this option")
+
+  private val ConnectionOptions =
+    Set("printer", "profile", "host", "serial", "tls", "tls-pin", "config", "allow-insecure-permissions")
+
+  /** Sections whose keys are names chosen by the user; the decoder of each one checks what is below the name. */
+  private val OpenSections = Set("profiles", "presets", "hooks", "defaults")
+  private val Optional     = Set(DefaultProfile, "ui.camera.command")
+
+  private def rejectUnknownKeys(merged: Config): Unit =
+    val known = reference.entrySet.asScala.map(_.getKey).toSet ++ Optional
+    merged.entrySet.asScala.toVector
+      .sortBy(_.getValue.origin.lineNumber)
+      .foreach: entry =>
+        val key = entry.getKey
+        if !known(key) && !OpenSections(ConfigUtil.splitPath(key).asScala.head) then
+          throw ConfigException.BadValue(
+            entry.getValue.origin,
+            key,
+            if known.exists(_.startsWith(s"$key.")) then "this is a section, not a value" else "unknown key",
+          )
+        else if OpenSections(key) then
+          throw ConfigException.BadValue(entry.getValue.origin, key, "this is a section, not a value")
+
+  /** `defaults.print.bed-leveling` whether or not parts of it were written in quotes. */
+  private[config] def dotted(path: String): String = ConfigUtil.splitPath(path).asScala.mkString(".")
+
+  /** Only `source`, `env` and `command` belong in an `access-code` section; whatever else is there may be the code. */
+  private[config] def maySecret(path: String): Boolean =
+    val parts = ConfigUtil.splitPath(path).asScala.toVector
+    parts.indexOf("access-code") match
+      case -1 => false
+      case at => !parts.lift(at + 1).exists(Set("source", "env", "command"))
+
+  private[config] def place(origin: ConfigOrigin): String =
+    val source = Option(origin.filename).getOrElse(origin.description)
+    if Option(origin.filename).isDefined && origin.lineNumber > 0 then s"$source:${origin.lineNumber}"
+    else if source.startsWith(Default) then Default
+    else source
+
+  /**
+   * For reading and resolving text. The library quotes the offending text in its messages, and a misplaced access code
+   * could be in it, so only the position is reported.
+   */
+  private[config] def parsing[A](path: Path)(body: => A): Result[A] =
+    try Right(body)
+    catch
+      case e: ConfigException.UnresolvedSubstitution => Left(invalid(e, path, "a ${…} refers to a key that is not set"))
+      case e: ConfigException.IO                     => Left(invalid(e, path, "cannot read the file"))
+      case IncludeNotAllowed                         => Left(BambuError.ConfigInvalid(path.toString, "'include' is not allowed in this file"))
+      case e: ConfigException                        =>
+        Left(invalid(e, path, "syntax error (check quotes, braces and commas around this line)"))
+
+  /** For the typed getters, whose messages name the key and the expected type. */
+  private[config] def decoding[A](path: Path)(body: => A): Result[A] =
+    try Right(body)
+    catch
+      case e: ConfigException =>
+        val message = Option(e.origin).fold(e.getMessage)(o => e.getMessage.stripPrefix(s"${o.description}: "))
+        Left(invalid(e, path, message))
+
+  private def invalid(e: ConfigException, path: Path, detail: String): BambuError =
+    BambuError.ConfigInvalid(Option(e.origin).fold(path.toString)(place), detail)
+
+  private object IncludeNotAllowed extends ConfigException.Generic("include")
+
+  private[config] object NoIncludes
+      extends ConfigIncluder,
+        ConfigIncluderFile,
+        ConfigIncluderURL,
+        ConfigIncluderClasspath:
+    def withFallback(fallback: ConfigIncluder): ConfigIncluder                      = this
+    def include(context: ConfigIncludeContext, what: String): ConfigObject          = throw IncludeNotAllowed
+    def includeFile(context: ConfigIncludeContext, what: File): ConfigObject        = throw IncludeNotAllowed
+    def includeURL(context: ConfigIncludeContext, what: URL): ConfigObject          = throw IncludeNotAllowed
+    def includeResources(context: ConfigIncludeContext, what: String): ConfigObject = throw IncludeNotAllowed
