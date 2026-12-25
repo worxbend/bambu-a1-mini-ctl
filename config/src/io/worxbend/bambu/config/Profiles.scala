@@ -2,6 +2,7 @@ package io.worxbend.bambu.config
 
 import io.worxbend.bambu.core.command.ProjectUrl
 import io.worxbend.bambu.core.command.TemperaturePath
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.PrinterTarget
@@ -9,6 +10,7 @@ import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.model.TrustPolicy
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.LimitsConfig
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -31,9 +33,6 @@ enum AccessCodeSource(val label: String):
   /** Stored nowhere: asked for on every run (`--store none`). */
   case Nowhere extends AccessCodeSource("none")
 
-/** Values that lower the limits of the model. `core` checks them against the hard limits. */
-final case class ProfileLimits(nozzleMax: Option[Int] = None, bedMax: Option[Int] = None)
-
 enum SniMode:
   case Host, Serial
 
@@ -44,7 +43,15 @@ final case class ProfileQuirks(
     bedLevellingKey: Option[Boolean] = None,
     externalLoadTarget: Option[Int] = None,
     sni: SniMode = SniMode.Host,
-)
+):
+  def wire(learned: Learned): WireQuirks =
+    val default = WireQuirks()
+    WireQuirks(
+      temperaturePath = temperaturePath.orElse(learned.temperaturePath).getOrElse(default.temperaturePath),
+      projectUrl = projectUrl.orElse(learned.projectUrl).getOrElse(default.projectUrl),
+      bedLevellingKey = bedLevellingKey.getOrElse(default.bedLevellingKey),
+      externalLoadTarget = externalLoadTarget.getOrElse(default.externalLoadTarget),
+    )
 
 final case class ProfilePorts(mqtt: Int = 8883, ftps: Int = 990, camera: Int = 6000)
 
@@ -67,7 +74,7 @@ final case class Profile(
     accessCode: AccessCodeSource = AccessCodeSource.Keyring,
     trust: TrustPolicy = TrustPolicy.Ca,
     followIp: Boolean = true,
-    limits: ProfileLimits = ProfileLimits(),
+    limits: LimitsConfig = LimitsConfig(),
     quirks: ProfileQuirks = ProfileQuirks(),
     ports: ProfilePorts = ProfilePorts(),
     origin: ProfileOrigin = ProfileOrigin.OwnFile,
@@ -125,7 +132,7 @@ object Profile:
       accessCode = if section.has("access-code") then accessCode(section) else AccessCodeSource.Keyring,
       trust = if section.has("tls") then trust(section.section("tls")) else TrustPolicy.Ca,
       followIp = !section.has("follow-ip") || section.boolean("follow-ip"),
-      limits = if section.has("limits") then limits(section.section("limits")) else ProfileLimits(),
+      limits = if section.has("limits") then limits(section.section("limits")) else LimitsConfig(),
       quirks = if section.has("quirks") then quirks(section.section("quirks")) else ProfileQuirks(),
       ports = if section.has("ports") then ports(section.section("ports")) else ProfilePorts(),
       origin = origin,
@@ -161,10 +168,10 @@ object Profile:
       case ("insecure", None) => TrustPolicy.Insecure
       case (_, None)          => TrustPolicy.Ca
 
-  private def limits(c: Section): ProfileLimits =
+  private def limits(c: Section): LimitsConfig =
     c.onlyKeys("nozzle-max", "bed-max")
     def limit(key: String) = Option.when(c.has(key))(c.atLeast(key, 0))
-    ProfileLimits(limit("nozzle-max"), limit("bed-max"))
+    LimitsConfig(limit("nozzle-max"), limit("bed-max"))
 
   private def quirks(c: Section): ProfileQuirks =
     c.onlyKeys("project-url", "temp-path", "bed-levelling-key", "external-load-target", "sni")

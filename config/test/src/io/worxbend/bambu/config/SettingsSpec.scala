@@ -2,6 +2,7 @@ package io.worxbend.bambu.config
 
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.ErrorKind
+import io.worxbend.bambu.core.session.SafetyConfig
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -28,8 +29,8 @@ final class SettingsSpec extends AnyFunSuite, TempXdg:
     assert(settings.connection.helpers == HelperTimeouts(keyring = 3.seconds, command = 5.seconds))
     assert(settings.connection.ftps.noopKeepalive.isEmpty)
     assert(settings.connection.discovery.ports == Vector(2021, 1990))
-    assert(!settings.safety.confirmAlways && settings.safety.nozzleSoftMax == 280 && settings.safety.bedSoftMax == 70)
-    assert(settings.safety.idleHeaterWarning == 10.minutes && settings.safety.gcodeBlocklistExtra.isEmpty)
+    assert(settings.safety.guard == SafetyConfig() && settings.safety.maxStateAge == 10.seconds)
+    assert(settings.safety.idleHeaterWarning == 10.minutes && !settings.safety.allowUploadWhilePrinting)
     assert(settings.presets("tpu") == Preset(230, 35))
     assert(settings.ui.motion == "full" && settings.ui.frameCap == 20 && settings.ui.cameraCommand.isEmpty)
     assert(settings.output == OutputSettings("human", "auto"))

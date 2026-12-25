@@ -53,10 +53,16 @@ object ConfigLoader:
   val Mask = "********"
 
   /**
-   * `flags` are config keys set by global options, for example `ui.theme` for `--theme`. Files that do not exist are
-   * skipped; a key nobody reads is an error, because a misspelt safety limit must not go unnoticed.
+   * `flags` are config keys set by global options, for example `ui.theme` for `--theme`; `state` contributes the
+   * preferences changed in the TUI. Files that do not exist are skipped; a key nobody reads is an error, because a
+   * misspelt safety limit must not go unnoticed.
    */
-  def load(paths: AppPaths, env: Map[String, String], flags: Map[String, String] = Map.empty): Result[LoadedConfig] =
+  def load(
+      paths: AppPaths,
+      env: Map[String, String],
+      flags: Map[String, String] = Map.empty,
+      state: AppState = AppState(),
+  ): Result[LoadedConfig] =
     for
       _       <- checkNamedFile(paths)
       project <- parseFile(paths.projectFile, includes = false)
@@ -64,6 +70,7 @@ object ConfigLoader:
       user    <- parseFile(paths.configFile, includes = true)
       layers   = overlay(flags.toVector.map((key, value) => (key, value, CommandLine)))
                    .withFallback(overlay(environment(env)))
+                   .withFallback(overlay(state.uiSettings.toVector.map((key, value) => (key, value, StateFile))))
                    .withFallback(project)
                    .withFallback(user)
                    .withFallback(reference)
@@ -78,6 +85,7 @@ object ConfigLoader:
 
   private val DefaultProfile = "default-profile"
   private val CommandLine    = "command line"
+  private val StateFile      = "state.json"
 
   // Settings come from the variables of 10-arch section 14.2 and nowhere else in the environment.
   private val NoEnvironment = ConfigResolveOptions.noSystem

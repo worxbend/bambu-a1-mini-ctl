@@ -9,6 +9,7 @@ import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.model.TrustPolicy
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.LimitsConfig
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -55,7 +56,7 @@ final class ProfilesSpec extends AnyFunSuite, TempXdg:
       "192.0.2.10",
       serial,
       displayName = Some("Workshop A1 mini"),
-      limits = ProfileLimits(Some(300), Some(80)),
+      limits = LimitsConfig(Some(300), Some(80)),
       origin = ProfileOrigin.ConfigFile,
     )
     assert(loaded().all == Vector(expected))
@@ -80,7 +81,7 @@ final class ProfilesSpec extends AnyFunSuite, TempXdg:
     )
     val mini   = loaded().get("mini").get
     assert(mini.accessCode == AccessCodeSource.Command(Vector("pass", "show", "printers/mini")))
-    assert(mini.trust == TrustPolicy.Pin(Hex) && !mini.followIp && mini.limits == ProfileLimits(None, Some(60)))
+    assert(mini.trust == TrustPolicy.Pin(Hex) && !mini.followIp && mini.limits == LimitsConfig(None, Some(60)))
     assert(
       mini.quirks == ProfileQuirks(
         Some(ProjectUrl.Ftp),
@@ -156,7 +157,7 @@ final class ProfilesSpec extends AnyFunSuite, TempXdg:
         accessCode = AccessCodeSource.Command(Vector("pass", "show", "a b")),
         trust = TrustPolicy.Pin(Hex),
         followIp = false,
-        limits = ProfileLimits(Some(250), Some(60)),
+        limits = LimitsConfig(Some(250), Some(60)),
         quirks = ProfileQuirks(
           Some(ProjectUrl.SdCard),
           Some(TemperaturePath.Command),

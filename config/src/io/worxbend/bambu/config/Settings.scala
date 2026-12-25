@@ -1,5 +1,8 @@
 package io.worxbend.bambu.config
 
+import io.worxbend.bambu.core.session.ConfirmPolicy
+import io.worxbend.bambu.core.session.SafetyConfig
+
 import scala.concurrent.duration.*
 
 import com.typesafe.config.Config
@@ -47,18 +50,12 @@ final case class FtpsSettings(
 final case class CameraSettings(stallTimeout: FiniteDuration, maxFps: Double)
 final case class DiscoverySettings(window: FiniteDuration, ports: Vector[Int])
 
-/** As configured. `core` compares these with the hard limits and decides (10-arch section 8.2). */
+/** `guard` goes to `Limits.merge`, which compares it with the hard limits (10-arch section 8.2). */
 final case class SafetySettings(
-    confirmAlways: Boolean,
+    guard: SafetyConfig,
     maxStateAge: FiniteDuration,
-    nozzleSoftMax: Int,
-    bedSoftMax: Int,
-    jogMaxStepMm: Double,
-    extrudeMinNozzleC: Int,
-    extrudeMaxLengthMm: Double,
     allowUploadWhilePrinting: Boolean,
     idleHeaterWarning: FiniteDuration,
-    gcodeBlocklistExtra: Vector[String],
 )
 
 final case class Preset(nozzle: Int, bed: Int)
@@ -148,16 +145,18 @@ object Settings:
   )
 
   private def safety(c: Section) = SafetySettings(
-    confirmAlways = c.oneOf("confirm", "auto", "always") == "always",
+    guard = SafetyConfig(
+      confirm = if c.oneOf("confirm", "auto", "always") == "always" then ConfirmPolicy.Always else ConfirmPolicy.Auto,
+      nozzleSoftMax = c.atLeast("nozzle-soft-max", 0),
+      bedSoftMax = c.atLeast("bed-soft-max", 0),
+      jogMaxStepMm = c.positive("jog-max-step-mm"),
+      extrudeMinNozzleC = c.atLeast("extrude-min-nozzle-c", 0),
+      extrudeMaxLengthMm = c.positive("extrude-max-length-mm"),
+      gcodeBlocklistExtra = c.strings("gcode-blocklist-extra"),
+    ),
     maxStateAge = c.duration("max-state-age"),
-    nozzleSoftMax = c.atLeast("nozzle-soft-max", 0),
-    bedSoftMax = c.atLeast("bed-soft-max", 0),
-    jogMaxStepMm = c.positive("jog-max-step-mm"),
-    extrudeMinNozzleC = c.atLeast("extrude-min-nozzle-c", 0),
-    extrudeMaxLengthMm = c.positive("extrude-max-length-mm"),
     allowUploadWhilePrinting = c.boolean("allow-upload-while-printing"),
     idleHeaterWarning = c.duration("idle-heater-warning"),
-    gcodeBlocklistExtra = c.strings("gcode-blocklist-extra"),
   )
 
   private def ui(c: Section) = UiConfig(
