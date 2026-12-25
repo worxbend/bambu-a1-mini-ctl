@@ -1,0 +1,1 @@
+{"xcam":{"sequence_id":"40000","command":"xcam_control_set","module_name":"buildplate_marker_detector","control":true,"enable":true,"print_halt":true}}

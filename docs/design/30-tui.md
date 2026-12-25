@@ -1011,7 +1011,7 @@ Constraints and fallbacks:
 
 | Control | Command | Interlocks (evaluated by core `CommandGuard`, rendered here) |
 |---|---|---|
-| Jog X/Y/Z by 0.1 / 1 / 10 mm | `gcode_line` with the full wrapper `M211 S\nM211 X1 Y1 Z1\nM1002 push_ref_mode\nG91 \nG1 X… F3000\nM1002 pop_ref_mode\nM211 R\n` [R03 6.4] | state IDLE/FINISH/FAILED only (**locked in PAUSE, no override**); the axis is homed (a Z jog also needs X and Y); Developer Mode; step <= 10 mm; one jog in flight and core's travel budget (20 mm/s X/Y, 5 mm/s Z); axis sign convention is decided in core and tested with a 1 mm move (Studio negates Y and Z on bed-slingers) |
+| Jog X/Y/Z by 0.1 / 1 / 10 mm | `gcode_line` with the full wrapper `M211 S\nM211 X1 Y1 Z1\nM1002 push_ref_mode\nG91 \nG1 X… F3000\nM1002 pop_ref_mode\nM211 R\n` [R03 6.4] | state IDLE/FINISH/FAILED only (**locked in PAUSE, no override**); the axis is homed (a Z jog also needs X and Y); Developer Mode; step <= 10 mm; one jog in flight and core's travel budget (20 mm/s X/Y, 5 mm/s Z); signs as in 20-cli §8.5.5: Z+ lifts the nozzle; tested on hardware with a 1 mm move |
 | Home all `H` | `G28\n` (core `Home(Set(X, Y, Z))`) | idle only; y/N "is the bed clear?" (homing probes the bed with the nozzle); never automatic |
 | Extrude / retract 10 mm | `M83 \nG0 E10.0 F900\n` (negative retracts) | nozzle >= 170 C; idle. While paused the buttons are locked; the paused-state filament operations live on the Filament screen, where core asks first |
 | Nozzle / bed target | as section 3.3 | clamp 300 / 80 |

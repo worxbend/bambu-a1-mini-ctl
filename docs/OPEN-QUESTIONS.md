@@ -264,7 +264,7 @@ Listed so they are not forgotten and not attempted casually. Each is a step of a
 | W3 | `project_file.url` form (`file:///sdcard/…` vs `ftp:///…`), leveling key spelling, `ams_mapping` layout | G3 | `file:///sdcard/…`; send both spellings |
 | W4 | FTPS writes: is TLS session reuse enforced on the data channel; do `STOR`/`DELE` work with Developer Mode off | G3 | always reuse; map 530/550 to the Developer Mode hint |
 | W5 | External-spool load/unload `target` value (254 or 255) | G6 | Studio's reading; behind an extra confirmation |
-| W6 | Jog sign convention per axis on a bed-slinger; `home_flag` after `G28` and after `M84`; does `M84` work | G5 | Studio's wrapper and signs; `M84` hidden behind `ui.experimental` |
+| W6 | Jog sign convention per axis on a bed-slinger; `home_flag` after `G28` and after `M84`; does `M84` work | G5 | Studio's wrapper; signs of the slicer G-code, Z+ lifts the nozzle (20-cli §8.5.5); `M84` hidden behind `ui.experimental` |
 | W7 | Do `camera.*`, `xcam.*`, `system.set_accessories` need Developer Mode | G4 / backlog | assumed yes |
 
 Things deliberately **not** to probe: malformed JSON, firmware-upgrade or reboot commands, signed-command schemes,

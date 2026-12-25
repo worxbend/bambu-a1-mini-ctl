@@ -1858,9 +1858,15 @@ Connect sequence (research 03 §1.2), performed by the loop:
 
 - `Sequencer`: starts at `40000`, increments by one, wraps from `65535` to `40000`. Never in `20000..29999`
   (Bambu Studio's range). Wire form is the decimal **string**.
-- `CommandEncoder.encode(command, state, nextSeq): Vector[WirePayload]` is the single place where request JSON is
-  built, with field types exactly as in research 03 §6 (e.g. `print_speed.param` is a string, `calibration.option`
-  an int). A command may yield several payloads; they are published in order, each awaited before the next.
+- `CommandEncoder.encode(command, state, nextSeq, quirks): Either[BambuError, Vector[WirePayload]]` is the single place
+  where request JSON is built, with field types exactly as in research 03 §6 (e.g. `print_speed.param` is a string,
+  `calibration.option` an int). A command may yield several payloads; they are published in order, each awaited before
+  the next. `Left(Unsupported)` means the command has no wire form: a fan the model lacks, homing Y or Z alone, an empty
+  list, a distance that is not a number. `quirks: WireQuirks` holds the overrides of the table at the end of this
+  section; the temperature fallback is a second `encode` with `temperaturePath = Gcode`.
+- `RawJson`: a `sequence_id` key in the given object is a slot that the encoder fills with our id (the CLI adds an empty
+  one unless `--no-seq`); without it the object goes out unchanged and `WirePayload.sequenceId` is empty.
+- `Jog` distances reach the G-code with the sign the user gave (Z+ lifts the nozzle, 20-cli §8.5.5). Nothing is negated.
 - `CommandSigner.sign(payload): ujson.Obj` runs last; the only implementation returns `payload.json`.
 - `PendingAcks`: `Map[String, Pending(command, deadlineNanos, future, observe)]`.
 - Completion per `AckMode`:

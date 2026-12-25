@@ -567,8 +567,10 @@ Ids are `identify_id` values from `Metadata/slice_info.config` in the 3mf. State
 Notes:
 
 - Jog sign: on bed-slinger machines (A1 family, "not CoreXY") Studio **negates Y and Z** before
-  building the G-code (`DevAxisCtrl.cpp:48-53`). Decide the CLI's sign convention explicitly and test
-  with a 1 mm move.
+  building the G-code (`DevAxisCtrl.cpp:48-53`). That compensates for its pad: the Z "up" button passes
+  `-10` (`StatusPanel.cpp`, `on_axis_ctrl_z_up_10`), so an A1 receives `G1 Z10.0`, and `G1 Z+` lifts the
+  nozzle as in the slicer's own A1 mini end G-code (`G1 Z{max_layer_z + 100.0}`). A tool whose Z+ means
+  "nozzle up" must therefore **not** negate. Test with a 1 mm move.
 - `M211 S` / `M211 R` save/restore soft endstops; `M211 X1 Y1 Z1` keeps them enabled during the jog.
   Keep the whole wrapper - it is what stops a jog from crashing into the frame.
 - Fan percent to PWM: `ceil(255 * pct / 100)` after rounding pct to a multiple of 10 (`utils.py:218-219`).

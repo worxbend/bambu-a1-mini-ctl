@@ -1,0 +1,19 @@
+package io.worxbend.bambu.core.session
+
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Source of `sequence_id` values: 40000 up to 65535, then 40000 again. The range stays clear of Bambu Studio's
+ * 20000..29999, so a Studio running beside us does not show error dialogs for our failures.
+ */
+final class Sequencer(start: Int = Sequencer.First):
+  require(start >= Sequencer.First && start <= Sequencer.Last, s"sequence start $start out of range")
+
+  private val upcoming = AtomicInteger(start)
+
+  /** The wire form is a decimal string. */
+  def next(): String = upcoming.getAndUpdate(n => if n == Sequencer.Last then Sequencer.First else n + 1).toString
+
+object Sequencer:
+  val First = 40000
+  val Last  = 65535

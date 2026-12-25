@@ -1,0 +1,1 @@
+{"system":{"sequence_id":"40000","command":"ledctrl","led_node":"chamber_light","led_mode":"on","led_on_time":500,"led_off_time":500,"loop_times":0,"interval_time":0}}

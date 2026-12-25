@@ -30,7 +30,7 @@ the bug in the same commit that notices it. `scripts/check-docs.sh` (ROADMAP M0-
 ## 2. Type glossary
 
 Package root `io.worxbend.bambu`. "Compiled" = the source in 10-arch compiles under the project's strict flags in the
-scratch build (10-arch §0); "stub" = the signature compiles, the implementation is future work; "prose" = described,
+scratch build (10-arch §0); "code" = the sources are the definition; "stub" = the signature compiles, the implementation is future work; "prose" = described,
 not yet written as code.
 
 | Type | Module . package | Defined in | State |
@@ -40,7 +40,9 @@ not yet written as code.
 | `Ams`, `Tray`, `TrayRef`, `AmsActivity` | core . `core.model` | §5.3 | compiled |
 | `HmsError`, `PrintError`, `HmsSeverity` | core . `core.model` | §5.4 | compiled |
 | `Command` (sealed), `Tier`, `Readiness`, `AckMode`, `CommandMeta`, `CommandOutcome` | core . `core.command` | §5.5 | compiled |
-| `CommandCatalog.meta(command): CommandMeta`, `CommandEncoder`, `Sequencer` | core . `core.command` | §7.4 (the table is the data) | prose |
+| `CommandCatalog.meta(command): CommandMeta` | core . `core.command` | §7.4 (the table is the data) | prose |
+| `CommandEncoder`, `WireQuirks`, `TemperaturePath`, `ProjectUrl` | core . `core.command` | §7.4 | code |
+| `Sequencer` | core . `core.session` | §7.4 | code |
 | `PrinterEvent` (sealed), `Section`, `EventHub`, `Subscription` | core . `core.event` | §5.6, §11 | compiled |
 | `BambuError` (sealed), `ErrorKind`, `GuardViolation` | core . `core.error` | §5.7, §9 | compiled |
 | `MqttPort`, `FileStore`, `CameraSource`, `CameraStream`, `CameraFrame`, `RawImage`, `Discovery`, `Clock`, `PrinterConnector` | core . `core.port` | §5.8 | compiled |

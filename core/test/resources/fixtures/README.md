@@ -26,6 +26,12 @@ Changed against the source:
 - `tray_info_idx` of custom filament presets: `P0000001`, `P0000002`.
 - `upgrade_state.idx2` and `online.version`: `1`. Their meaning is unknown and they look unique per printer.
 
+## `golden/commands/`: request payloads
+
+Written by `CommandEncoderSpec`, one file per sample of `CommandSamples` and one line per published payload. Every shape
+was compared with the examples of `docs/research/03-protocol-mqtt.md` sections 3, 5 and 6. A wrong payload reaches a real
+printer: after `BAMBU_GOLDEN_UPDATE=1` check the diff against that document, not against the code.
+
 ## Licence of the derived files
 
 The files taken from ha-bambulab are used under its licence:

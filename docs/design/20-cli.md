@@ -1281,10 +1281,12 @@ bambu jog <AXIS><±MM>...                         e.g.  bambu jog x+10 z+5
 | `--speed` | int | `3000` for X/Y, `900` for Z (tool defaults, tune on hardware) | Feed rate `F`. |
 
 **Sign convention (normative):** positive X = toolhead right; positive Y = toolhead towards the back of the
-plate (the bed moves forward); positive Z = nozzle away from the bed. This is the convention of Studio's jog
-pad; on the bed-slinger A1 family Studio negates Y and Z before building the G-code
-(`DevAxisCtrl.cpp:48-53`), and so does our builder. ⚑HW: the first hardware test is `jog z+1` and `jog y+1`
-with a hand on the power switch; the convention is pinned by a unit test on the emitted G-code.
+plate (the bed moves forward); positive Z = nozzle away from the bed. These are the axes of the slicer's own G-code
+(Bambu's A1 mini end G-code lifts the nozzle with `G1 Z{max_layer_z + 100.0}`), so the value goes into the G-code
+**unchanged**. Studio negates Y and Z on bed slingers (`DevAxisCtrl.cpp:48-53`) only because its pad counts the other
+way round: its "up" button passes `-10` (`StatusPanel.cpp`, `on_axis_ctrl_z_up_10`), which becomes `G1 Z10.0`. Copying
+the negation without that convention would drive the nozzle into the bed. ⚑HW: the first hardware test is `jog z+1` and
+`jog y+1` with a hand on the power switch; the convention is pinned by a unit test on the emitted G-code.
 
 **Maps to:** one `gcode_line` per axis, the full Studio wrapper (soft endstops stay enabled) [R3 §6.4]:
 ```
@@ -1304,7 +1306,7 @@ $ bambu jog z-1                      # right after power-on
 error: cannot jog Z: the X, Y and Z axes are not homed
 › bambu home   (the nozzle probes the bed: clear the plate first)
 ```
-JSON: `CommandResult` + `"moves":[{"axis":"Z","requestedMm":10.0,"gcodeMm":-10.0,"feed":900}]`.
+JSON: `CommandResult` + `"moves":[{"axis":"Z","requestedMm":10.0,"gcodeMm":10.0,"feed":900}]`.
 
 #### 8.5.6 `bambu extrude` / `bambu retract`
 

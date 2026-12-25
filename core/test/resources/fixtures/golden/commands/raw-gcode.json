@@ -1,0 +1,1 @@
+{"print":{"sequence_id":"40000","command":"gcode_line","param":"M106 P1 S0\nM400\n"}}
