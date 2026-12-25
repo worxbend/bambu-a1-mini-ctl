@@ -77,7 +77,7 @@ final class JobControlSpec extends AnyFunSuite:
     val result = Shell(input = true, terminal = () => Some(right))("stop", "--demo=benchy")
     assert(result.exit == 0, result)
     assert(timeless(result.out).startsWith("✔ stop acknowledged · FAILED after <TIME> s "), result.out)
-    assert(result.err == "› the bed and nozzle stay hot for a while: bambu status\n")
+    assert(result.err == "› the bed and nozzle stay hot for a while: bambu temp\n")
     assert(right.screen.startsWith("Stop \"benchy\" at "), right.screen)
     assert(right.screen.endsWith(" This cannot be resumed. Type stop to confirm: stop\n"), right.screen)
     assert(json(bambu("stop", "--demo=benchy", "-y", "--json"))("observed")("state").str == "FAILED")

@@ -4,6 +4,7 @@ import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.SessionSettings
@@ -37,6 +38,8 @@ trait SessionProvider:
  *
  * @param clock
  *   the time that the printer lives in
+ * @param limits
+ *   what the guard of the session allows, for display
  * @param onlineWithin
  *   how long to wait for the first complete report. The session has tighter limits for the parts of it.
  * @param whenOnline
@@ -47,6 +50,7 @@ trait SessionProvider:
 final class OpenSession(
     val session: PrinterSession,
     val clock: Clock,
+    val limits: Limits,
     val onlineWithin: FiniteDuration,
     val whenOnline: () => Unit = () => (),
     alsoClose: () => Unit = () => (),

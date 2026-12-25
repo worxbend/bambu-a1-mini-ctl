@@ -1,0 +1,20 @@
+Usage: bambu temp off [OPTIONS]
+
+Both heaters off
+
+Refused while a job is active: 'bambu temp set --nozzle 0 --bed 0' asks and does it.
+
+Options:
+  -h, --help                         Show this help.
+      --no-wait                      Do not wait for the printer to confirm.
+      --ack-timeout <DURATION>       How long to wait for the reply (5s).
+      --observe-timeout <DURATION>   How long to wait until the status shows the effect.
+
+Examples:
+  bambu temp off   let everything cool down
+
+Safety: never asks · needs Developer Mode · only while no job is active
+Exit codes: 0 ok · 4 no connection to the printer · 6 refused, such as in the wrong state
+  9 Developer Mode off
+
+Global options such as --json and --demo: 'bambu help options'

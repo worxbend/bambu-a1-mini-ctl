@@ -1245,15 +1245,15 @@ Run bed leveling + vibration compensation on mini? Takes several minutes; the be
 #### 8.5.1 `bambu temp`
 
 ```
-bambu temp [show] [--watch]
-bambu temp set [--nozzle <°C>] [--bed <°C>] [--wait] [--via auto|command|gcode] [-y]
+bambu temp [show] [--watch]                                          (--watch: v1)
+bambu temp set [--nozzle <°C>] [--bed <°C>] [--wait] [--via auto|command|gcode] [-y]          (--wait: v1)
 bambu temp preheat <PRESET | slot:N> [--wait]                         (v1)
 bambu temp off                                                       alias: cooldown
 ```
 | Subcommand | Maps to | Guards / tier |
 |---|---|---|
-| `show` | `nozzle_temper`, `nozzle_target_temper`, `bed_temper`, `bed_target_temper` [R3 §4.3]. `--watch`: live line with `dualSparkline`. No chamber on the A1 mini. | safe |
-| `set` | At least one of `--nozzle`/`--bed` (ArgGroup, multiplicity 1, non-exclusive). `--via auto`: bed → `print.set_bed_temp {"temp":N}` when `fun` bit 39 is set, else `gcode_line "M140 S<N>\n"`; nozzle → `print.set_nozzle_temp {"extruder_index":0,"target_temp":N}`, and if the target is not observed within 5 s, `gcode_line "M104 S<N>\n"` [R3 §6.4]. The path that worked is remembered per profile (`state.json` `learned.tempPath`; pin it with `quirks.temp-path`). ⚑HW | dev-mode; `limits` (nozzle ≤ 300, bed ≤ 80, exit 6 above). Allowed in every state. Tier caution: asks `[y/N]` above the soft maximum (`safety.nozzle-soft-max` 280, `safety.bed-soft-max` 70) and whenever a job is active (changing targets mid-job ruins layers [R3 §8.2]); `-y` for scripts. |
+| `show` | `nozzle_temper`, `nozzle_target_temper`, `bed_temper`, `bed_target_temper` [R3 §4.3]. `--watch`: live line with `dualSparkline`. No chamber on the A1 mini. `uikit.views.TempCard`. | safe |
+| `set` | At least one of `--nozzle`/`--bed` (ArgGroup, multiplicity 1, non-exclusive). `--via auto`: bed → `print.set_bed_temp {"temp":N}` when `fun` bit 39 is set, else `gcode_line "M140 S<N>\n"`; nozzle → `print.set_nozzle_temp {"extruder_index":0,"target_temp":N}`, and if the target is not observed within 5 s, `gcode_line "M104 S<N>\n"` [R3 §6.4]. The path that worked is remembered per profile (`state.json` `learned.tempPath`; pin it with `quirks.temp-path`). ⚑HW | dev-mode; `limits` (nozzle ≤ 300, bed ≤ 80, exit 6 above). Allowed in every state. Both targets are allowed and confirmed before the first one is sent, nozzle first; when the second one fails, stderr says for people what has been done already. Tier caution: asks `[y/N]` above the soft maximum (`safety.nozzle-soft-max` 280, `safety.bed-soft-max` 70) and whenever a job is active (changing targets mid-job ruins layers [R3 §8.2]); `-y` for scripts. |
 | `preheat` | `set` with values from `presets.<name>` in config (shipped defaults: `pla` 220/60, `petg` 250/70, `tpu` 230/35; plain conventions, editable; the same table the TUI Temps screen uses), or from `slot:N` → that tray's `nozzle_temp_max` and `bed_temp` [R3 §4.7]. | as `set` |
 | `off` | `Cooldown`: `M104 S0` + `M140 S0` (or the dedicated commands). | dev-mode; safe; idle-only (while a job is active use `temp set --nozzle 0 --bed 0`, which asks) |
 
@@ -1262,7 +1262,7 @@ Observed field: `*_target_temper` equals the request. **Exit:** W; 124 with `--w
 
 ```
 $ bambu temp
-Nozzle   27.8 °C  → off         Bed   25.1 °C  → off
+Nozzle   27.8 °C  → off         Bed      25.1 °C  → off
 
 $ bambu temp set --nozzle 220 --bed 60 --wait
 ✔ nozzle target 220 °C · bed target 60 °C

@@ -7,6 +7,7 @@ import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.PrinterConnector
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.SessionSettings
@@ -74,6 +75,7 @@ final class SimulatedSessions(real: SessionProvider) extends SessionProvider:
     OpenSession(
       SessionLoop.start(connector, target, settings, time),
       time,
+      settings.limits.getOrElse(Limits.default(target.model)),
       OpenSession.limit(settings),
       whenOnline = () => time.run(speed),
       alsoClose = () =>

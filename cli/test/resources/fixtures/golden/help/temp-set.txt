@@ -1,0 +1,25 @@
+Usage: bambu temp set [OPTIONS]
+
+Set the target of the nozzle, the bed or both
+
+The heaters stay on until they are told otherwise: 'bambu temp off'.
+
+Options:
+  -h, --help                         Show this help.
+      --nozzle <CELSIUS>             Target of the nozzle, 0 for off.
+      --bed <CELSIUS>                Target of the bed, 0 for off.
+      --via <PATH>                   auto, command or gcode: how to tell the printer (auto).
+      --no-wait                      Do not wait for the printer to confirm.
+      --ack-timeout <DURATION>       How long to wait for the reply (5s).
+      --observe-timeout <DURATION>   How long to wait until the status shows the effect.
+
+Examples:
+  bambu temp set --nozzle 220 --bed 60   both
+  bambu temp set --bed 0                 the bed off, also during a job
+  bambu temp set --bed 60 --dry-run      show the MQTT message only
+
+Safety: asks during a job and above the soft maximum · needs Developer Mode · any state
+Exit codes: 0 ok · 4 no connection to the printer or no confirmation from it · 6 refused
+  7 not confirmed by you · 9 Developer Mode off
+
+Global options such as --json and --demo: 'bambu help options'

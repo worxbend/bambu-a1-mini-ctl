@@ -26,4 +26,4 @@ object StopCmd extends ActionCommand:
 
   private def heat(state: PrinterState): Vector[Note] =
     val isHot = Vector(state.temperatures.nozzle, state.temperatures.bed).exists(_.current.exists(_ >= Hot))
-    Option.when(isHot)(Note.Hint("the bed and nozzle stay hot for a while: bambu status")).toVector
+    Option.when(isHot)(Note.Hint("the bed and nozzle stay hot for a while: bambu temp")).toVector

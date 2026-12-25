@@ -19,6 +19,8 @@ final case class Glyphs(
     selected: String,
     up: String,
     down: String,
+    /** From a value to the one it is heading for. */
+    arrow: String,
     /** Between facts on one line. */
     separator: String,
     /** A value that is not known. */
@@ -44,6 +46,7 @@ object Glyphs:
     selected = "▸",
     up = "↑",
     down = "↓",
+    arrow = "→",
     separator = "·",
     unknown = "—",
     approximately = "≈",
@@ -65,6 +68,7 @@ object Glyphs:
     selected = ">",
     up = "^",
     down = "v",
+    arrow = "->",
     separator = "|",
     unknown = "--",
     approximately = "~",

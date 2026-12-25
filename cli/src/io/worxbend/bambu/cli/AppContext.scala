@@ -88,7 +88,7 @@ final case class AppContext(
   /** `text` fit for the terminal: names from files and printers must not control it, and `--ascii` holds. */
   def printable(text: String): String =
     val shown = AppContext.harmless(text)
-    if ascii then shown.replace("→", "->").replace("·", glyphs.separator).replace("°", glyphs.degree) else shown
+    if ascii then shown.replace("→", glyphs.arrow).replace("·", glyphs.separator).replace("°", glyphs.degree) else shown
 
   /** `at` as the user's calendar and clock show it. */
   def local(at: Instant): ZonedDateTime = at.atZone(zone)

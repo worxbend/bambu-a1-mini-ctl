@@ -11,6 +11,7 @@ PRINT
   speed        Silent, standard, sport, ludicrous
 
 HARDWARE
+  temp         Show or set nozzle and bed temperature
   light        Toolhead light on, off, flash
 
 TOOL

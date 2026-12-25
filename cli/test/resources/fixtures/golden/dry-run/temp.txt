@@ -1,0 +1,53 @@
+$ bambu temp set --nozzle=220 --bed=60 --demo=idle --dry-run
+dry run · nothing sent
+  guard  dev-mode ✔  fresh ✔  limits ✔
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40002","command":"set_nozzle_temp","extruder_index":0,"target_temp":220}}
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40003","command":"set_bed_temp","temp":60}}
+
+$ bambu temp set --nozzle=220 --bed=60 --demo=idle --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40000","command":"set_nozzle_temp","extruder_index":0,"target_temp":220}}
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40001","command":"gcode_line","param":"M140 S60\n"}}
+
+$ bambu temp set --nozzle=290 --via=gcode --demo=idle --dry-run
+dry run · nothing sent
+  guard  dev-mode ✔  fresh ✔  limits ✔
+  would ask  Set the nozzle to 290 °C?
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40002","command":"gcode_line","param":"M104 S290\n"}}
+
+$ bambu temp set --nozzle=290 --via=gcode --demo=idle --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40000","command":"gcode_line","param":"M104 S290\n"}}
+
+$ bambu temp set --bed=0 --demo=benchy --dry-run
+dry run · nothing sent
+  guard  dev-mode ✔  fresh ✔  limits ✔
+  would ask  Set the bed to 0 °C?
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40002","command":"set_bed_temp","temp":0}}
+
+$ bambu temp set --bed=0 --demo=benchy --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40000","command":"gcode_line","param":"M140 S0\n"}}
+
+$ bambu temp off --demo=idle --dry-run
+dry run · nothing sent
+  guard  dev-mode ✔  fresh ✔  idle-only ✔ (IDLE)
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40002","command":"gcode_line","param":"M104 S0\nM140 S0\n"}}
+
+$ bambu temp off --demo=idle --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40000","command":"gcode_line","param":"M104 S0\nM140 S0\n"}}

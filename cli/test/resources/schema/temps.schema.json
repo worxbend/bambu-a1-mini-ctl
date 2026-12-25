@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu temp -o json",
+  "description": "Degrees Celsius; `null` is a value that the printer has not reported, a target of 0 a heater that is off. New keys may join in later versions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "nozzle",
+    "bed",
+    "limits"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "Temps"
+    },
+    "nozzle": {
+      "type": "object",
+      "required": [
+        "current",
+        "target"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "target": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "bed": {
+      "type": "object",
+      "required": [
+        "current",
+        "target"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "target": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "required": [
+        "nozzleMax",
+        "bedMax"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nozzleMax": {
+          "type": "integer"
+        },
+        "bedMax": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

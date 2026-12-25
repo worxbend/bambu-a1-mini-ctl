@@ -1,0 +1,10 @@
+Nozzle   27.8 °C  → off         Bed      25.1 °C  → off
+
+Nozzle   143.2 °C  → 220 °C     Bed      48.0 °C  → 60 °C
+
+Nozzle   —  → —                 Bed      —  → —
+
+Nozzle   143.2 °C  → 220 °C
+Bed      27.8 °C  → off
+
+Nozzle   143.2 C  -> 220 C      Bed      27.8 C  -> off

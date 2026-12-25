@@ -1,0 +1,20 @@
+Usage: bambu temp [OPTIONS] <command>
+
+Show or set nozzle and bed temperature
+
+Without a subcommand it shows them.
+
+Options:
+  -h, --help   Show this help.
+
+Commands:
+  show           Temperatures and targets
+  set            Set the target of the nozzle, the bed or both
+  off, cooldown  Both heaters off
+
+Examples:
+  bambu temp                             how hot it is, and the targets
+  bambu temp set --nozzle 220 --bed 60   preheat for PLA
+  bambu temp off                         let everything cool down
+
+Global options such as --json and --demo: 'bambu help options'

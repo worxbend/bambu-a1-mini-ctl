@@ -36,6 +36,7 @@ final class StubSessions(answers: Result[CommandOutcome]*) extends SessionProvid
       OpenSession(
         Stub(opened.session),
         opened.clock,
+        opened.limits,
         opened.onlineWithin,
         opened.whenOnline,
         alsoClose = () => opened.close(),
