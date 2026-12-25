@@ -128,6 +128,16 @@ final class CommandCatalogSpec extends AnyFunSuite:
           assert(meta.ack.toString == row.cells(7).takeWhile(_.isLetter), command)
           assert((meta.timeout, meta.observeTimeout) == seconds(row.cells(8)), command)
 
+  test("10-arch 7.4: tier and readiness of every command"):
+    val (ruled, classified) = table.partition(row => !row.cells(3).startsWith("from "))
+    assert(classified.map(_.names) == Vector(Vector("RawGcode")))
+    for row <- ruled; command <- row.names.flatMap(commandsNamed) do
+      val meta   = CommandCatalog.meta(command)
+      assert(meta.tier.toString == row.cells(3).filter(_ != '*').takeWhile(_.isLetter), command)
+      // a condition on something other than `gcode_state` is a check of the guard
+      val stated = row.cells(4).takeWhile(_.isLetter)
+      assert(meta.readiness.toString == (if stated.isEmpty then "Always" else stated), command)
+
   private def isUnslotted(command: Command): Boolean = command match
     case Command.RawJson(payload) => !payload.value.values.exists(_.obj.contains("sequence_id"))
     case _                        => false

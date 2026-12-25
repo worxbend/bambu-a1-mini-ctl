@@ -41,4 +41,10 @@ check 2 err 'bogus-flag' --bogus-flag
 check 2 err 'no command given'
 check 2 err 'needs a terminal' tui
 
+# the stage and fault tables are resources, which a native image has only if its metadata names them
+printf '%s\n' '{"print":{"msg":0,"gcode_state":"PAUSE","stg_cur":6,"hms":[{"attr":50331904,"code":65543}]}}' \
+  >"${work}/report.json"
+check 0 out 'paused: filament runout' __project "${work}/report.json"
+check 0 out 'The heatbed temperature is abnormal' __project "${work}/report.json"
+
 exit "${failed}"
