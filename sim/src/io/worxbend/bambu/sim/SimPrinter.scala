@@ -25,12 +25,14 @@ final class SimPrinter(
     val scenario: Scenario,
     startedAt: Instant = SimClock.Epoch,
     seed: Long = SimPrinter.DefaultSeed,
+    load: SimPrinter.Load = SimPrinter.AnyFile,
 ):
   import SimPrinter.*
 
-  private val quirks  = scenario.quirks
-  private val machine = SimMachine(baseReport(scenario), scenario.steps, startedAt, Random(seed))
-  private val delays  = Random(seed + 1)
+  private val quirks   = scenario.quirks
+  private val machine  = SimMachine(baseReport(scenario), scenario.steps, startedAt, Random(seed))
+  private val commands = SimCommands(machine, quirks.developerMode, load)
+  private val delays   = Random(seed + 1)
 
   /** The report as the last status frame left it with the listeners. */
   private val told  = AtomicReference(copy(machine.truth))
@@ -120,6 +122,12 @@ final class SimPrinter(
 
   private def answer(wireClass: String, body: ujson.Obj): Vector[SimEvent] =
     val command = body.value.get("command").flatMap(_.strOpt).getOrElse("")
+    if quirks.ignoredCommands(command) then Vector.empty
+    else
+      val answers = respond(wireClass, command, body)
+      if quirks.silentCommands(command) then Vector.empty else answers
+
+  private def respond(wireClass: String, command: String, body: ujson.Obj): Vector[SimEvent] =
     (wireClass, command) match
       case ("pushing", "pushall")  => Vector(status(machine.truth, full = true))
       case ("pushing", "start")    =>
@@ -132,19 +140,19 @@ final class SimPrinter(
         update(_.copy(pushing = false))
         Vector.empty
       case ("info", "get_version") => Vector(reply(wireClass, body, "success", "module" -> modules(scenario)))
-      case _                       => Vector.empty
+      case _                       => commands.execute(wireClass, body) match
+          case Answer.Silence                          => Vector.empty
+          case Answer.Done                             => Vector(reply(wireClass, body, "success"))
+          case Answer.Refused(result, reason, errCode) =>
+            val code = errCode.map(number => "err_code" -> ujson.Num(number.toDouble))
+            Vector(reply(wireClass, body, result, (("reason" -> ujson.Str(reason)) +: code.toVector)*))
 
   /** The request echoed with the outcome. */
-  private def reply(
-      wireClass: String,
-      request: ujson.Obj,
-      result: String,
-      extra: (String, ujson.Value)*,
-  ): SimEvent =
+  private def reply(wireClass: String, request: ujson.Obj, result: String, more: (String, ujson.Value)*): SimEvent =
     val body = copy(request)
-    body.value.addAll(extra)
     body("result") = result
-    if !body.value.contains("reason") then body("reason") = ""
+    body("reason") = ""
+    body.value.addAll(more)
     message(wireClass, body)
 
   private def present(content: ujson.Obj): ujson.Obj =
@@ -175,6 +183,15 @@ object SimPrinter:
   val Serial: String     = "03SIM0000000000"
   val AccessCode: String = "00000000"
   val DefaultSeed: Long  = 1L
+
+  /** Finds the job in a file on the SD card: absolute path, and the plate of a 3MF. `Left` says why there is none. */
+  type Load = (path: String, plate: Option[Int]) => Either[String, SimJob]
+
+  /** Any path is a small job with one filament. */
+  val AnyFile: Load = (path, plate) =>
+    val name = path.drop(path.lastIndexOf('/') + 1)
+    val file = plate.fold(path)(number => s"Metadata/plate_$number.gcode")
+    Right(SimJob(name, file, layers = 60, perLayer = 20.seconds, Vector(0), plate = plate.getOrElse(1)))
 
   private val TickMillis = 1000L
 

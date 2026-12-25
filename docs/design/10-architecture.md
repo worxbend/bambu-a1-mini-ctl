@@ -2602,11 +2602,16 @@ give the same messages however the time is cut up. `SimMachine` is what goes on 
   job runs, sparse frames when idle (silences of up to four minutes); answers `pushall` with the whole truth and
   `msg: 0`; answers `get_version` with `N1` modules (`ota`, `esp32`, `mc`, `th`, `ams_f1/0` with an AMS). A spool that is
   taken out shows in a delta only by its `tray_exist_bits` bit.
-- Reacts to commands the way research 03 describes: echoes the request with `result`, then changes its truth
-  (`pause` → `gcode_state: PAUSE`, `stg_cur: 16`; `ledctrl` → `lights_report`; `M104` → target, then the temperature
-  ramps with a first-order lag, about 3 °C/s nozzle and 0.5 °C/s bed; `G28` → `home_flag` bits 0-2 set after a
-  delay; `M84` → bits cleared; `project_file` → `PREPARE` → heating stages → `RUNNING` …). Replies arrive after
-  50-150 ms of simulated time.
+- Reacts to commands the way research 03 §6 describes (`SimCommands`): echoes the request with `result`, then changes its
+  truth (`pause` → `gcode_state: PAUSE`, `stg_cur: 16`; `ledctrl` → `lights_report`; `M104` → target, then the
+  temperature ramps with a first-order lag, about 3 °C/s nozzle and 0.5 °C/s bed; `G28` → `home_flag` bits 0-2 set after
+  a delay; `M84` → bits cleared; `project_file` → `PREPARE` → heating stages → `RUNNING` …). Replies arrive after
+  50-150 ms of simulated time, one request after the other. Field types are checked: a string where research 03 has a
+  number is refused. A command it does not know gets no answer.
+- Where research 03 is silent the simulator had to choose, so nothing may be concluded about the printer from:
+  a refusal other than the missing signature (`result: "fail"` and an English `reason`), `pause` being honoured in
+  `PREPARE` (`resume` then goes on in `RUNNING`), a `stop` that ends in `FAILED` with `print_error 0300_400C` until the
+  next job, the duration of every step, and calibration as a job with `print_type: "system"`.
 - `SimQuirks`, so parsers and the session are tested against the ugly cases: `stringNumbers` (numbers as strings),
   `noMsgField`, `deviceBlock` (new-style `device.*` temperatures), `latin1Names`, `developerMode = false` (`fun` bit 29
   set, commands answered with `err_code 84033543`), `noAuthFlags` (neither `fun` nor `flag3` in any frame),

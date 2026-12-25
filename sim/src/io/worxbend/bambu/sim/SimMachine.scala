@@ -138,8 +138,9 @@ final private[sim] class SimMachine(val truth: ujson.Obj, steps: Vector[Step], s
     case Step.Disconnect(time)            => instantly(disconnect(time))
     case Step.Finish(failed)              => instantly(finish(failed))
 
-  /** `effect` happens when the argument is evaluated. */
-  private def instantly(effect: Unit): Boolean = true
+  private def instantly(effect: => Unit): Boolean =
+    effect
+    true
 
   private def set(path: String, value: ujson.Value): Unit =
     val keys   = path.split('.').toVector
