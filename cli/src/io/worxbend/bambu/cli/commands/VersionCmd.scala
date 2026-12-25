@@ -2,8 +2,8 @@ package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.BuildInfo
 import io.worxbend.bambu.cli.ExitCodes
-import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
+import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.core.AppInfo
 
 import java.util.Locale
@@ -11,7 +11,7 @@ import java.util.Locale
 import picocli.CommandLine
 
 /** `bambu version`: what this build is made of. Its first line is also what `--version` prints. */
-object VersionCmd extends CommandDef:
+object VersionCmd extends PlainCommand:
   val name: String    = "version"
   val summary: String = "Version and build details"
 

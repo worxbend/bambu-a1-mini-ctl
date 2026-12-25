@@ -1673,7 +1673,7 @@ JSON: `{"kind":"Version","version","commit","buildDate","runtime":"native|jvm","
 | `bambu __man [DIR]` | Generate man pages / Markdown reference from the `CommandSpec` tree (docs build). |
 | `bambu __tiers` | Print the tier and guard table as JSON, straight from core's `CommandCatalog` (source for the safety matrix test, `help safety`, and the check that `docs/design/commands.tsv` matches the code). |
 | `bambu __sim <SCENARIO> [--speed N] [--frames N]` | Print the simulator's frames as JSONL (how `streams/sim-*.jsonl` fixtures are generated). No network. |
-| `bambu __project <FILE.json\|FILE.jsonl>` | Feed a report fixture or recording through the real merge + projection and print the resulting `PrinterState` as JSON. No network. |
+| `bambu __project <FILE.json\|FILE.jsonl>` | Feed a report fixture or recording through the real merge + projection and print the resulting `PrinterState` as JSON. No network. The file holds one payload, an array of payloads, or one payload or recording line (10-arch §13.2) per line. The JSON follows the model's Scala names and is not a stable format; times count from the epoch, one second per frame unless a recording says otherwise. An unreadable file, or one without a status report, is exit 2. |
 
 The tool's own log is `bambu logs tool` (§8.9); there is no `debug` command group.
 
@@ -1738,7 +1738,7 @@ type Invocation = AppContext => Either[BambuError, Rendered]         // never th
 ```
 
 As built so far (`cli/dsl/CommandDsl.scala`, since M0-05): `CommandDef` has `name`, `summary`, `hidden`, `subcommands` and
-`run`, and `Invocation` is `AppContext => Int`, because `BambuError` does not exist before M1-02. M3-09 and M3-10 grow
+`build(spec: CommandSpec): Invocation` (`PlainCommand` replaces `build` by `run` for a command without arguments), and `Invocation` is `AppContext => Int`, because `BambuError` does not exist before M1-02. M3-09 and M3-10 grow
 it to the shape above. The help and version flags are declared by hand: picocli's `mixinStandardHelpOptions` reads an
 annotated class through reflection, which the native image must not need.
 `app` calls `Cli.run(ctx, launcher, argv): Int`, not `Cli.build`, so that no picocli type leaves `cli`. `AppContext`

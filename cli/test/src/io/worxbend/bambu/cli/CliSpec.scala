@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.cli.commands.TuiCmd
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
+import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.tui.terminal.ColorDepth
 
 import java.io.PrintWriter
@@ -13,7 +14,7 @@ import org.scalatest.funsuite.AnyFunSuite
 /** The dispatch rules of the tree itself, exercised with commands that exist only here. */
 final class CliSpec extends AnyFunSuite:
 
-  private def command(commandName: String, children: CommandDef*)(action: Invocation): CommandDef = new CommandDef:
+  private def command(commandName: String, children: CommandDef*)(action: Invocation): CommandDef = new PlainCommand:
     val name: String                          = commandName
     val summary: String                       = s"The $commandName command"
     override val subcommands: Seq[CommandDef] = children
@@ -72,7 +73,7 @@ final class CliSpec extends AnyFunSuite:
       assert(result.out.contains("Usage: bambu"), argv)
 
   test("a hidden command runs but is not listed"):
-    val secret: CommandDef = new CommandDef:
+    val secret: CommandDef = new PlainCommand:
       val name: String             = "secret"
       val summary: String          = "Not for everyone"
       override val hidden: Boolean = true

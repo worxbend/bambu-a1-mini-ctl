@@ -25,21 +25,31 @@ trait CommandDef:
 
   def subcommands: Seq[CommandDef] = Nil
 
+  /** Declares arguments and options on `spec` and returns the action, which reads their values once they are parsed. */
+  def build(spec: CommandSpec): Invocation
+
+/** A command without arguments and options of its own. */
+trait PlainCommand extends CommandDef:
   def run: Invocation
+
+  final def build(spec: CommandSpec): Invocation = run
 
 object CommandDsl:
 
   /** Builds the picocli model of `command` and everything below it, bound to one invocation context. */
   def spec(command: CommandDef, ctx: AppContext): CommandSpec =
-    // picocli refuses to execute a spec without a user object, and uses a `Callable`'s result as the exit code
-    val action: Callable[Int] = () => command.run(ctx)
-    val spec                  = CommandSpec
-      .wrapWithoutInspection(action)
+    // picocli refuses to execute a spec without a user object, and uses a `Callable`'s result as the exit code. The
+    // object must exist before the spec, and the action only after its arguments are declared on the spec.
+    lazy val action: Invocation      = command.build(spec)
+    lazy val callable: Callable[Int] = () => action(ctx)
+    lazy val spec                    = CommandSpec
+      .wrapWithoutInspection(callable)
       .name(command.name)
       .addOption(
         flag("-h", "--help").usageHelp(true).description("Show this help.").build(),
       )
-    val _                     = spec.usageMessage().description(command.summary).hidden(command.hidden)
+    val _                            = action
+    val _                            = spec.usageMessage().description(command.summary).hidden(command.hidden)
     command.subcommands.foreach(child => addSubcommand(spec, child, ctx))
     spec
 

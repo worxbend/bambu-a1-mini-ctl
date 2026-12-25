@@ -4,6 +4,7 @@ import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
+import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.protocol.ftps.DataChannel
 import io.worxbend.bambu.protocol.ftps.FtpsEntry
 import io.worxbend.bambu.protocol.ftps.FtpsFileStore
@@ -27,7 +28,7 @@ import scala.util.Using
  * `scripts/spike-native.sh`. They exist to be run in the native binary, where libraries fail in ways no JVM test shows.
  * Every connection is to 127.0.0.1; only the port, from `BAMBU_PROBE_PORT`, can be chosen.
  */
-object ProbeCmd extends CommandDef:
+object ProbeCmd extends PlainCommand:
   val name: String             = "__probe"
   val summary: String          = "Check the network adapters against a loopback server"
   override val hidden: Boolean = true
@@ -55,7 +56,7 @@ object ProbeCmd extends CommandDef:
   private val SeededFile  = "/Benchy.gcode.3mf"
   private val SeededBytes = 1234
 
-  private def leaf(commandName: String, text: String)(action: Invocation): CommandDef = new CommandDef:
+  private def leaf(commandName: String, text: String)(action: Invocation): CommandDef = new PlainCommand:
     val name: String    = commandName
     val summary: String = text
     val run: Invocation = action

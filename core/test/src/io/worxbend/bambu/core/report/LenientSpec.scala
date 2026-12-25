@@ -65,5 +65,5 @@ final class LenientSpec extends AnyFunSuite:
 
   test("a payload that is not a JSON object is refused with a reason"):
     assert(Lenient.parse("[1]".getBytes(UTF_8)) == Left("expected a JSON object, got an array"))
-    assert(Lenient.parse("{".getBytes(UTF_8)).left.exists(_.startsWith("not JSON")))
+    assert(Lenient.parse("{".getBytes(UTF_8)).left.exists(_.matches("not JSON: .*[a-z]{3}.*")))
     assert(Lenient.parse(Array.emptyByteArray).isLeft)

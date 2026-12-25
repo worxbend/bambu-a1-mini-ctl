@@ -22,10 +22,19 @@ object Lenient:
    * not UTF-8. `Left` says why the payload is not a JSON object.
    */
   def parse(bytes: Array[Byte]): Either[String, ujson.Obj] = Try(ujson.read(decode(bytes))).toEither.left
-    .map(error => s"not JSON: ${error.getMessage}")
+    .map(error => s"not JSON: ${rootMessage(error)}")
     .flatMap:
       case obj: ujson.Obj => Right(obj)
       case other          => Left(s"expected a JSON object, got ${kindOf(other)}")
+
+  /** `ujson` wraps the parser's error in one that only holds the path to it. */
+  private def rootMessage(error: Throwable): String = Iterator
+    .iterate(Option(error))(_.flatMap(e => Option(e.getCause)))
+    .takeWhile(_.isDefined)
+    .flatten
+    .toVector
+    .last
+    .getMessage
 
   private def decode(bytes: Array[Byte]): String =
     val utf8 = StandardCharsets.UTF_8

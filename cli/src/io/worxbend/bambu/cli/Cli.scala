@@ -3,9 +3,11 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.cli.commands.TuiCmd
 import io.worxbend.bambu.cli.commands.VersionCmd
 import io.worxbend.bambu.cli.commands.hidden.ProbeCmd
+import io.worxbend.bambu.cli.commands.hidden.ProjectCmd
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.CommandDsl
 import io.worxbend.bambu.cli.dsl.Invocation
+import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.core.AppInfo
 import io.worxbend.bambu.uikit.TuiLauncher
 import io.worxbend.tui.terminal.ColorDepth
@@ -33,7 +35,7 @@ object Cli:
       ctx.out.flush()
       ctx.err.flush()
 
-  private def commands(launcher: TuiLauncher): Seq[CommandDef] = Seq(TuiCmd(launcher), VersionCmd, ProbeCmd)
+  private def commands(launcher: TuiLauncher): Seq[CommandDef] = Seq(TuiCmd(launcher), VersionCmd, ProbeCmd, ProjectCmd)
 
   private[cli] def commandLine(ctx: AppContext, commands: Seq[CommandDef]): CommandLine =
     val root = CommandDsl.withVersion(CommandDsl.spec(rootCommand(commands), ctx), VersionCmd.shortLine)
@@ -51,7 +53,7 @@ object Cli:
       .setParameterExceptionHandler((error, _) => usageError(ctx, error))
       .setExecutionExceptionHandler((error, _, _) => crash(ctx, error))
 
-  private def rootCommand(children: Seq[CommandDef]): CommandDef = new CommandDef:
+  private def rootCommand(children: Seq[CommandDef]): CommandDef = new PlainCommand:
     val name: String                          = AppInfo.Binary
     val summary: String                       = AppInfo.Description
     override val subcommands: Seq[CommandDef] = children
