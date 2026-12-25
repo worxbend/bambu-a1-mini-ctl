@@ -2475,7 +2475,8 @@ Glyphora's `notifyDesktop`, not hooks. Not part of v0.1.
   - `drain` returns queued discrete events in order, then the pending `StateUpdated` last.
 - **Wake-up**: `onAvailable` fires on the empty → non-empty transition only, and once at registration when events are
   already waiting (a new subscription always holds its two initial events). A reader must therefore drain until the
-  mailbox is empty; one that stops earlier is not woken again.
+  mailbox is empty; one that stops earlier is not woken again. A callback that throws harms neither the publisher nor the
+  other subscribers.
 - `subscribe` and `publish` share a lock, so a new subscriber gets the current state and every event after it.
 
 Consumers:

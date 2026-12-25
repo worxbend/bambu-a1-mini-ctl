@@ -288,6 +288,20 @@ final class MailboxSpec extends AnyFunSuite:
     assert(gone.poll().isEmpty)
     assert(stays.drain(10).contains(log(1)))
 
+  test("a subscriber whose wake-up fails harms neither the publisher nor the others"):
+    val events = hub()
+    val woken  = AtomicInteger()
+    Vector
+      .fill(2)(events.subscribe())
+      .foreach: broken =>
+        broken.drain(10)
+        broken.onAvailable(() => throw java.util.concurrent.RejectedExecutionException("the reader is gone"))
+    val good   = events.subscribe()
+    good.drain(10)
+    good.onAvailable(() => woken.incrementAndGet())
+    events.publish(log(1))
+    assert(woken.get == 1 && good.poll().contains(log(1)))
+
   test("a subscriber that joins while a state is published does not miss it"):
     val hubs = Vector.fill(50_000)(hub())
     val subs = AtomicReference(Option.empty[Subscription])

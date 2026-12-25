@@ -9,6 +9,8 @@ import io.worxbend.bambu.core.port.Clock
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 
+import scala.util.Try
+
 /** The event hub of one session: the session loop publishes, any number of subscribers read at their own pace. */
 final class LocalEventHub(initial: PrinterState, clock: Clock) extends EventHub:
 
@@ -27,7 +29,8 @@ final class LocalEventHub(initial: PrinterState, clock: Clock) extends EventHub:
         case update: StateUpdated => latest.set(update.state)
         case _                    => ()
       subscribers.get.flatMap(_.enqueue(event))
-    wakeUps.foreach(_())
+    // A subscriber that cannot be woken has a problem of its own; the event still waits in its mailbox.
+    wakeUps.foreach(wake => Try(wake()))
 
   override def subscribe(capacity: Int): Subscription = locked:
     val mailbox = Mailbox(capacity, remove)
