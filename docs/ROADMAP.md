@@ -103,8 +103,8 @@ events; commands encode to the exact wire JSON. Pure code, no threads, no socket
 
 | ID | Title | Files | Acceptance | Depends | Lane |
 |---|---|---|---|---|---|
-| M1-01 | Model sources, pasted from 10-arch §5.1-5.4 | `core/src/io/worxbend/bambu/core/model/{Identity,PrinterState,Ams,Hms}.scala` | `./mill core.compile` | M0-04 | A |
-| M1-02 | Command, event, error, port and session interfaces (§5.5-5.9); `ErrorKind` exit-code test | `core/src/io/worxbend/bambu/core/{command/Command,event/PrinterEvent,event/EventHub,error/BambuError,port/Ports,session/PrinterSession}.scala`, `core/test/src/io/worxbend/bambu/core/error/ErrorKindSpec.scala` | `./mill core.test.testOnly '*ErrorKindSpec'` | M1-01 | A |
+| M1-01 | Model sources, pasted from 10-arch §5.1-5.4, and the errors of §5.7 that `LinkState.Failed` carries | `core/src/io/worxbend/bambu/core/{model/{Identity,PrinterState,Ams,Hms},error/BambuError}.scala` | `./mill core.compile` | M0-04 | A |
+| M1-02 | Command, event, port and session interfaces (§5.5, 5.6, 5.8, 5.9); `ErrorKind` exit-code test | `core/src/io/worxbend/bambu/core/{command/Command,event/PrinterEvent,event/EventHub,port/Ports,session/PrinterSession}.scala`, `core/test/src/io/worxbend/bambu/core/error/ErrorKindSpec.scala` | `./mill core.test.testOnly '*ErrorKindSpec'` | M1-01 | A |
 | M1-03 | Docs equal code: extract §5 blocks and diff against `core/src` | `scripts/extract-contract.py`, `scripts/check-docs.sh` (rule 5) | `scripts/check-docs.sh` | M1-02, M0-11 | B |
 | M1-04 | Report fixtures (derived from ha-bambulab mock data, MIT) and fixture hygiene grep | `core/test/resources/fixtures/reports/{a1-full,a1-version,p1p-noams-deltas}.json`, `core/test/resources/fixtures/README.md`, `scripts/check-boundaries.sh` | `scripts/check-boundaries.sh` | M0-10 | B |
 | M1-05 | `Lenient` readers and `ReportDocument.merge` (deep merge, AMS trays by `id`, full-frame detection) | `core/src/io/worxbend/bambu/core/report/{Lenient,ReportDocument}.scala`, specs | `./mill core.test.testOnly '*ReportDocumentSpec'` | M1-01 | A |

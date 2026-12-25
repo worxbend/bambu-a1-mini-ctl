@@ -1,0 +1,153 @@
+package io.worxbend.bambu.core.error
+
+import scala.concurrent.duration.FiniteDuration
+
+/** Coarse category. The CLI maps it to a process exit code; the TUI maps it to a toast level and a recovery action. */
+enum ErrorKind(val exitCode: Int):
+  case Internal     extends ErrorKind(1)
+  case Usage        extends ErrorKind(2)
+  case Config       extends ErrorKind(3)
+  case Unreachable  extends ErrorKind(4)
+  case Auth         extends ErrorKind(5)
+  case Rejected     extends ErrorKind(6)
+  case NotConfirmed extends ErrorKind(7)
+  case JobFailed    extends ErrorKind(8)
+
+  /** Authorization Control is active (Developer Mode off): the command was not sent, or came back with 84033543. */
+  case DeveloperMode extends ErrorKind(9)
+
+  /** The model, firmware or build lacks the capability (aux fan on an A1 mini, JPEG decoding in the native binary). */
+  case Unsupported extends ErrorKind(10)
+
+  /** Chain not trusted, `CN != serial`, or pin mismatch. Never retried automatically. */
+  case TlsTrust extends ErrorKind(11)
+
+  /** A multi-target operation finished with some failures (`files rm a b c`). */
+  case Partial extends ErrorKind(12)
+
+  /** A user-set deadline (`--timeout`, `wait --deadline`) passed while still connected. Same number as timeout(1). */
+  case Deadline    extends ErrorKind(124)
+  case Interrupted extends ErrorKind(130)
+
+enum Channel:
+  case Mqtt, Ftps, Camera, Discovery
+
+/** Why a command was refused locally, before anything was published. */
+enum GuardViolation:
+  case DeveloperModeOff
+  case PrinterBusy(state: String)
+  case NothingToControl(state: String)
+  case ColdExtrusion(nozzle: Double, minimum: Double)
+  case OverLimit(what: String, requested: Double, limit: Double)
+  case BlockedGcode(line: String, reason: String)
+  case StaleState(age: FiniteDuration)
+  case NotOnline
+  case SdCardMissing
+  case WrongPrinterModel(expected: String, actual: String)
+  case FileInUse(path: String)
+
+  /** A jog was asked for an axis whose `home_flag` bit is clear (`axes` = the unhomed letters, e.g. "XY"). */
+  case NotHomed(axes: String)
+
+sealed trait BambuError extends Product, Serializable:
+  def kind: ErrorKind
+  def message: String
+
+  /** One actionable sentence, shown under the message. */
+  def hint: Option[String] = None
+
+object BambuError:
+  // ---- configuration
+  final case class ConfigInvalid(source: String, detail: String)        extends BambuError:
+    def kind    = ErrorKind.Config
+    def message = s"invalid configuration in $source: $detail"
+  final case class ProfileNotFound(name: String, known: Vector[String]) extends BambuError:
+    def kind          = ErrorKind.Config
+    def message       = s"no printer profile named '$name'"
+    override def hint = Some(if known.isEmpty then "run: bambu setup" else s"known: ${known.mkString(", ")}")
+  final case class SecretUnavailable(source: String, detail: String)    extends BambuError:
+    def kind    = ErrorKind.Config
+    def message = s"access code not available from $source: $detail"
+  final case class InsecurePermissions(path: String, mode: String)      extends BambuError:
+    def kind          = ErrorKind.Config
+    def message       = s"$path is readable by others ($mode)"
+    override def hint = Some(s"chmod 600 $path")
+
+  // ---- transport
+  final case class Unreachable(channel: Channel, endpoint: String, detail: String) extends BambuError:
+    def kind    = ErrorKind.Unreachable
+    def message = s"$channel: cannot reach $endpoint: $detail"
+  final case class Timeout(operation: String, after: FiniteDuration)               extends BambuError:
+    def kind    = ErrorKind.Unreachable
+    def message = s"$operation timed out after ${after.toMillis} ms"
+  final case class ConnectionLost(channel: Channel, detail: String)                extends BambuError:
+    def kind    = ErrorKind.Unreachable
+    def message = s"$channel connection lost: $detail"
+  final case class Busy(channel: Channel, detail: String)                          extends BambuError:
+    def kind          = ErrorKind.Unreachable
+    def message       = s"$channel: printer refused the connection: $detail"
+    override def hint = Some("close other LAN clients (Bambu Studio, Home Assistant) and retry")
+
+  // ---- authentication and trust
+  final case class AuthRejected(channel: Channel)                                     extends BambuError:
+    def kind          = ErrorKind.Auth
+    def message       = s"$channel: access code or serial rejected"
+    override def hint =
+      Some("re-read the access code on the printer screen (Settings > WLAN); it changes when LAN Only is toggled")
+  final case class TrustRejected(detail: String, presentedSpkiSha256: Option[String]) extends BambuError:
+    def kind    = ErrorKind.TlsTrust
+    def message = s"TLS certificate not trusted: $detail"
+  final case class SerialMismatch(expected: String, actual: String)                   extends BambuError:
+    def kind    = ErrorKind.Auth
+    def message = s"connected printer reports serial $actual, profile expects $expected"
+
+  // ---- refused commands
+  final case class Denied(violation: GuardViolation, command: String)                      extends BambuError:
+    def kind    = violation match
+      case GuardViolation.DeveloperModeOff => ErrorKind.DeveloperMode
+      case _                               => ErrorKind.Rejected
+    def message = s"$command refused: $violation"
+  final case class CommandRejected(command: String, reason: String, errCode: Option[Long]) extends BambuError:
+    def kind    = ErrorKind.Rejected
+    def message = s"printer rejected $command: $reason${errCode.fold("")(c => s" (err_code $c)")}"
+  final case class Throttled(what: String, retryIn: FiniteDuration)                        extends BambuError:
+    def kind    = ErrorKind.Rejected
+    def message = s"$what is rate limited; retry in ${retryIn.toSeconds} s"
+  final case class Unsupported(feature: String, why: String)                               extends BambuError:
+    def kind    = ErrorKind.Unsupported
+    def message = s"$feature is not available: $why"
+
+  /** A Caution/Confirm/Typed command was published but neither its reply nor its state change arrived (7.4). */
+  final case class NotConfirmedByPrinter(command: String, waited: FiniteDuration) extends BambuError:
+    def kind          = ErrorKind.Unreachable
+    def message       = s"$command was sent but the printer did not confirm it within ${waited.toMillis} ms"
+    override def hint = Some("check the printer; run: bambu status")
+
+  // ---- confirmation
+  final case class ConfirmationRequired(action: String) extends BambuError:
+    def kind          = ErrorKind.NotConfirmed
+    def message       = s"$action needs confirmation"
+    override def hint = Some("pass --yes, or run in a terminal")
+  case object ConfirmationDeclined                      extends BambuError:
+    def kind    = ErrorKind.NotConfirmed
+    def message = "cancelled"
+
+  // ---- files, protocol, bugs
+  final case class FileFailure(path: String, detail: String, replyCode: Option[Int]) extends BambuError:
+    def kind    = ErrorKind.Rejected
+    def message = s"$path: $detail${replyCode.fold("")(c => s" (FTP $c)")}"
+  final case class ProtocolViolation(channel: Channel, detail: String)               extends BambuError:
+    def kind    = ErrorKind.Internal
+    def message = s"$channel: unexpected data from printer: $detail"
+  final case class JobEnded(name: String, outcome: String)                           extends BambuError:
+    def kind    = ErrorKind.JobFailed
+    def message = s"job '$name' ended: $outcome"
+  final case class DeadlineExceeded(operation: String, after: FiniteDuration)        extends BambuError:
+    def kind    = ErrorKind.Deadline
+    def message = s"$operation did not finish within ${after.toSeconds} s"
+  final case class PartialFailure(succeeded: Int, failed: Vector[String])            extends BambuError:
+    def kind    = ErrorKind.Partial
+    def message = s"$succeeded succeeded, ${failed.size} failed: ${failed.mkString(", ")}"
+  final case class Unexpected(where: String, cause: Throwable)                       extends BambuError:
+    def kind    = ErrorKind.Internal
+    def message = s"internal error in $where: ${cause.getClass.getSimpleName}: ${cause.getMessage}"
