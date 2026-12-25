@@ -10,7 +10,9 @@ Without an argument it builds dist/bambu.jar first.
 
 import argparse
 import fcntl
+import itertools
 import json
+import multiprocessing
 import os
 import pty
 import re
@@ -22,10 +24,13 @@ import sys
 import tempfile
 import termios
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIMIT = 60
+# as many as a CI runner has cores
+AT_A_TIME = 4
 ROWS, COLUMNS = 30, 100
 LEAVES = b"\x1b[?25h"
 HIDES = b"\x1b[?25l"
@@ -278,6 +283,24 @@ CHECKS = {
 }
 
 
+def attempt(name, tool):
+    """Runs one check in a home of its own and returns what is wrong, if anything is."""
+    with tempfile.TemporaryDirectory() as home:
+        env = {key: value for key, value in os.environ.items() if key != "CI" and not key.startswith("BAMBU_")}
+        # never the user's own settings or keyring
+        env |= {f"XDG_{kind}_HOME": f"{home}/{kind.lower()}" for kind in ("CONFIG", "STATE", "DATA", "CACHE")}
+        env["DBUS_SESSION_BUS_ADDRESS"] = ""
+
+        def start(*arguments, extra=None, **kind):
+            return Run([*tool, *arguments], env | (extra or {}), **kind)
+
+        try:
+            CHECKS[name](start)
+            return None
+        except Failed as error:
+            return str(error)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     which = parser.add_mutually_exclusive_group()
@@ -293,22 +316,14 @@ def main():
         tool = ["java", "--enable-native-access=ALL-UNNAMED", "-jar", str(jar.resolve())]
 
     failed = 0
-    with tempfile.TemporaryDirectory() as home:
-        env = {key: value for key, value in os.environ.items() if key != "CI" and not key.startswith("BAMBU_")}
-        # never the user's own settings or keyring
-        env |= {f"XDG_{name}_HOME": f"{home}/{name.lower()}" for name in ("CONFIG", "STATE", "DATA", "CACHE")}
-        env["DBUS_SESSION_BUS_ADDRESS"] = ""
-
-        def start(*arguments, extra=None, **kind):
-            return Run([*tool, *arguments], env | (extra or {}), **kind)
-
-        for name, check in CHECKS.items():
-            try:
-                check(start)
+    # processes, not threads: Popen runs `attach` in a copy of the process that starts it
+    with ProcessPoolExecutor(AT_A_TIME, mp_context=multiprocessing.get_context("fork")) as pool:
+        for name, problem in zip(CHECKS, pool.map(attempt, CHECKS, itertools.repeat(tool))):
+            if problem is None:
                 print(f"ok   {name}", flush=True)
-            except Failed as error:
+            else:
                 failed += 1
-                print(f"FAIL {name}\n     {error}", flush=True)
+                print(f"FAIL {name}\n     {problem}", flush=True)
     return 1 if failed else 0
 
 
