@@ -177,6 +177,20 @@ final class SessionResilienceSpec extends AnyFunSuite:
       rig.pass(40.seconds)
       assert(isOnline(rig) && rig.session.state.job.map(_.name) == before.job.map(_.name))
 
+  test("a new connection allows nothing before the printer has said who may control it"):
+    val port  = ScriptedPort()
+    val quiet = ScriptedPort(onPublish = (_, _) => ())
+    Using.resource(ScriptedRig(LongLived, port, quiet)): rig =>
+      rig.settle()
+      assert(rig.session.state.control == ControlAuth.Open)
+      port.lose(reset)
+      rig.pass(20.seconds)
+      assert(rig.session.state.isOnline && !rig.session.state.freshness.complete)
+      val forced = rig.session.guard.evaluate(Command.Cooldown, rig.session.state, GuardOverrides(force = true))
+      assert(forced match
+        case Verdict.Refused(GuardViolation.StaleState(_)) => true;
+        case _                                             => false)
+
   test("what happened while the connection was away is an event once, afterwards"):
     Using.resource(SimRig(Scenarios.benchy, after = 30.minutes).online()): rig =>
       val events = rig.subscribe()

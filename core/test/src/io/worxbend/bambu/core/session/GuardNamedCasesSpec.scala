@@ -322,6 +322,10 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
     for command <- Vector(Command.Stop, Command.SkipObjects(Vector(206)), Command.SetBedTemp(0)) do
       assert(recheck(command, printing(0, 64)).isEmpty, command)
       assert(recheck(command, printing(600, 2)).exists(_.isInstanceOf[GuardViolation.StaleState]), command)
+    // a job that is over changes nothing about the question, and the idle printer that follows has none
+    val ended                                          = ready(GcodeState.Finish).copy(job = Some(job("benchy")))
+    val home                                           = approved(guard_.evaluate(Command.Home(Axis.values.toSet), ended, GuardOverrides()))
+    assert(guard_.recheck(home, ready(GcodeState.Idle)).isEmpty)
     // nobody was asked
     assert(recheck(Command.Pause, printing(600, 2)).isEmpty)
 
