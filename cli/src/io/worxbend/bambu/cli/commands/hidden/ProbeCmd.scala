@@ -4,11 +4,17 @@ import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
+import io.worxbend.bambu.protocol.ftps.DataChannel
+import io.worxbend.bambu.protocol.ftps.FtpsEntry
+import io.worxbend.bambu.protocol.ftps.FtpsFileStore
 import io.worxbend.bambu.protocol.mqtt.PahoMqtt
 import io.worxbend.bambu.protocol.tls.PrinterTrustManager
 import io.worxbend.bambu.sim.net.SimBroker
+import io.worxbend.bambu.sim.net.SimFtps
 import io.worxbend.bambu.sim.tls.SimTls
 
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -29,6 +35,8 @@ object ProbeCmd extends CommandDef:
   override val subcommands: Seq[CommandDef] = Seq(
     leaf("mqtt", "Check TLS and MQTT against serve-mqtt")(ctx => withPort(ctx)(mqtt(ctx, _))),
     leaf("serve-mqtt", "Run the loopback MQTT server until killed")(serveMqtt),
+    leaf("ftps", "Check FTPS with TLS session reuse against serve-ftps")(ctx => withPort(ctx)(ftps(ctx, _))),
+    leaf("serve-ftps", "Run the loopback FTPS server until killed")(serveFtps),
   )
 
   val run: Invocation = ctx =>
@@ -42,6 +50,10 @@ object ProbeCmd extends CommandDef:
 
   /** About the size of a full status report, so that it needs several TLS records and a three-byte MQTT length. */
   private val PayloadBytes = 40_000
+
+  private val UploadBytes = 2_000_000
+  private val SeededFile  = "/Benchy.gcode.3mf"
+  private val SeededBytes = 1234
 
   private def leaf(commandName: String, text: String)(action: Invocation): CommandDef = new CommandDef:
     val name: String    = commandName
@@ -107,13 +119,63 @@ object ProbeCmd extends CommandDef:
     ctx.out.println(s"port ${broker.port}")
     waitForever()
 
+  private def ftps(ctx: AppContext, port: Int): Unit =
+    val tls      = PrinterTrustManager.context(Set(SimTls.rootCertificate()), SimTls.Serial)
+    val uploaded = "/timelapse/Cube + W\u00fcrfel.3mf"
+    val content  = Array.tabulate(UploadBytes)(index => (index * 31).toByte)
+
+    def open(accessCode: String, dataChannel: DataChannel): Either[Throwable, FtpsFileStore] =
+      FtpsFileStore.open(Host, port, tls, SimFtps.Username, accessCode, dataChannel)
+
+    refusedWith(ctx, "a wrong access code is refused", "530")(open("99999999", DataChannel.ResumedSession))
+
+    Using.resource(step(ctx, "login without session reuse")(open(AccessCode, DataChannel.NewSession))): store =>
+      refusedWith(ctx, "LIST without session reuse is refused", "522")(store.list("/"))
+    Using.resource(step(ctx, "second login without session reuse")(open(AccessCode, DataChannel.NewSession))): store =>
+      refusedWith(ctx, "RETR without session reuse is refused", "522")(
+        store.download(SeededFile, ByteArrayOutputStream()),
+      )
+
+    Using.resource(step(ctx, "login with session reuse")(open(AccessCode, DataChannel.ResumedSession))): store =>
+      val root       = step(ctx, "LIST /")(store.list("/"))
+      expect(ctx, "the listing is parsed", root.toSet)(
+        Set(FtpsEntry(SeededFile.drop(1), directory = false, SeededBytes), FtpsEntry("timelapse", directory = true, 0)),
+      )
+      step(ctx, s"STOR $UploadBytes bytes")(store.upload(ByteArrayInputStream(content), uploaded))
+      expect(ctx, "SIZE matches", step(ctx, "SIZE")(store.size(uploaded)))(Some(UploadBytes.toLong))
+      expect(ctx, "the name survives", step(ctx, "LIST /timelapse")(store.list("/timelapse")).map(_.name).sorted)(
+        Vector(uploaded.drop("/timelapse/".length), "video.mp4"),
+      )
+      val downloaded = ByteArrayOutputStream()
+      step(ctx, "RETR")(store.download(uploaded, downloaded))
+      expect(ctx, "the content survives", downloaded.toByteArray.sameElements(content))(true)
+      step(ctx, "DELE")(store.delete(uploaded))
+      expect(ctx, "the file is gone", step(ctx, "SIZE of a missing file")(store.size(uploaded)))(None)
+
+  private def serveFtps(ctx: AppContext): Int =
+    val files  = Map(SeededFile -> new Array[Byte](SeededBytes), "/timelapse/video.mp4" -> new Array[Byte](10))
+    val server = SimFtps.start(0, AccessCode, requireSessionReuse = true, files, ctx.out.println)
+    ctx.out.println(s"port ${server.port}")
+    waitForever()
+
+  private def refusedWith(ctx: AppContext, name: String, reply: String)(result: Either[Throwable, Any]): Unit =
+    result match
+      case Left(error) if causes(error).exists(_.contains(reply)) => passed(ctx, name)
+      case Left(error)                                            => throw ProbeFailed(s"$name: refused for another reason", Some(error))
+      case Right(value)                                           => throw ProbeFailed(s"$name: it succeeded with $value")
+
+  private def expect[A](ctx: AppContext, name: String, actual: A)(expected: A): Unit =
+    if actual == expected then passed(ctx, name) else throw ProbeFailed(s"$name: got $actual, not $expected")
+
   private def waitForever(): Int =
     CountDownLatch(1).await()
     ExitCodes.Ok
 
-  private def step(ctx: AppContext, name: String)(action: => Either[Throwable, Unit]): Unit = action match
-    case Right(())   => passed(ctx, name)
-    case Left(error) => throw ProbeFailed(name, Some(error))
+  private def step[A](ctx: AppContext, name: String)(action: => Either[Throwable, A]): A = action match
+    case Right(value) =>
+      passed(ctx, name)
+      value
+    case Left(error)  => throw ProbeFailed(name, Some(error))
 
   private def passed(ctx: AppContext, name: String): Unit = ctx.out.println(s"ok   $name")
 

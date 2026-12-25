@@ -2326,6 +2326,12 @@ A1 mini presents. If PKIX rejects it, step 3 (TOFU with fingerprint display) sti
 - Active-job metadata probe: try `/data/Metadata` then `/Metadata` for `plate_N.png` and `slice_info.config`
   (research 04 §1.3 #5); every directory is optional (550 → "not present").
 
+**As built so far (M0-09):** `PrinterFtpsClient` is private to `protocol.ftps`; `FtpsFileStore.open(...)` does the
+connect and login sequence and has `list`, `size`, `download`, `upload` and `delete`, returning `Either[Throwable, A]`
+until `BambuError` exists. After a `LIST` the reply code must be checked: Commons Net returns an empty listing, not an
+error, when the server refuses the data connection with 522. `DataChannel.NewSession` turns session reuse off, only so
+that the tests and `__probe ftps` can show that `SimFtps` refuses it. M8 completes the class.
+
 ### 10.3 Camera (`protocol.camera`)
 
 - `Jpeg6000Source(target, ctx)`: connect 10 s, TLS 1.2, 80-byte auth packet, exact-length reads, 30 s read timeout

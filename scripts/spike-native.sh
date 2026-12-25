@@ -6,8 +6,8 @@ cd "$(dirname "$0")/.."
 
 probe="${1:-}"
 case "${probe}" in
-  mqtt) ;;
-  *) echo "usage: scripts/spike-native.sh mqtt" >&2; exit 2 ;;
+  mqtt | ftps) ;;
+  *) echo "usage: scripts/spike-native.sh mqtt|ftps" >&2; exit 2 ;;
 esac
 
 target() { # target <mill task>: builds it and prints the path of its result
@@ -77,6 +77,23 @@ case "${probe}" in
     run_probe mqtt
     only_tls12
     expect_log 'mqtt: ping' 'a keep-alive ping'
+    ;;
+  ftps)
+    # Servers resume by ticket or by session id, and old TLS stacks lack Extended Master Secret (EMS). Which of these
+    # the printer does is unknown, so the client has to work with all four.
+    for tickets in true false; do
+      for ems in true false; do
+        echo "=== server with tickets=${tickets} ems=${ems}"
+        start_server ftps "-Djdk.tls.server.enableSessionTicketExtension=${tickets}" \
+          "-Djdk.tls.useExtendedMasterSecret=${ems}"
+        run_probe ftps
+        only_tls12
+        expect_log 'ftps: data TLSv1\.2 resumed session' 'a resumed data connection'
+        expect_log 'ftps: data TLSv1\.2 new session' 'a data connection without reuse'
+        expect_log 'ftps: < 522 ' 'its refusal'
+        stop_server
+      done
+    done
     ;;
 esac
 echo "PASS ${probe}"
