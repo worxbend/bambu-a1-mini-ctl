@@ -2,6 +2,7 @@
 target/
 out/
 build/
+dist/
 .bsp/
 .metals/
 .bloop/
@@ -14,3 +15,9 @@ build/
 .env
 *.local.conf
 *.local.yaml
+credentials.conf
+state.json
+# captures and hardware notes hold real serials and addresses until they are redacted
+/captures/
+*.unredacted.jsonl
+docs/hardware-log.local.md
