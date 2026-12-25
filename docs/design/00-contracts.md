@@ -72,7 +72,7 @@ not yet written as code.
 | `TlsContexts`, `PrinterTrustManager`, `PinStore`, `TrustPrompt`, `CertInfo`, `TrustFailure` | protocol . `protocol.tls` | 10-arch §10.1 | code |
 | `LanConnector`, `LanRoute` | protocol . `protocol` | 10-arch §10.0 | code |
 | `SimPrinter`, `SimConnector`, `SimClock`, `Scenarios`, `Recording`, `Recorder`, `Replay` | sim . `sim` | 10-arch §13 | code |
-| `SimServer` | sim . `sim` | 10-arch §13.3 | prose |
+| `SimServer` | sim . `sim.net` | 10-arch §13.3 | code |
 | `Main`, `Wiring`, `Platform` | app . `app` | 10-arch §3.1, §17 | code |
 | `JvmMain`, `ImageIoJpegDecoder` | desktop . `desktop` | 10-arch §3.1 | prose |
 

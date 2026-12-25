@@ -30,7 +30,7 @@ final class ProfileWriter(paths: AppPaths):
                 Profile.decode(own.name, Section(ConfigFactory.parseString(text), None), ProfileOrigin.OwnFile)
       _    <-
         Either.cond(back == own, (), BambuError.ConfigInvalid(file.toString, "the profile cannot be stored as given"))
-      _    <- AtomicFile.write(file, text)
+      _    <- AtomicFile.write(file, ProfileWriter.Header + text)
     yield ()
 
   /** The stored access code, the learned pin and `currentProfile` are the caller's to clean up. */
@@ -51,7 +51,8 @@ final class ProfileWriter(paths: AppPaths):
 object ProfileWriter:
   private val Header = "# Written by `bambu profile`, which replaces the whole file. Keys: config.example.conf\n"
 
-  private[config] def render(p: Profile): String =
+  /** The content of a file that defines `p`; the name of the file is that of the profile. */
+  def render(p: Profile): String =
     val usual  = Profile(p.name, p.host, p.serial)
     val source = p.accessCode match
       case AccessCodeSource.Env(variable) => Vector("access-code.env" -> variable)
@@ -88,6 +89,6 @@ object ProfileWriter:
       Option.when(p.ports.camera != usual.ports.camera)("ports.camera" -> p.ports.camera)
     val config = values.foldLeft(ConfigFactory.empty):
       case (done, (key, value)) => done.withValue(key, ConfigValueFactory.fromAnyRef(value))
-    Header + config.root.render(
+    config.root.render(
       ConfigRenderOptions.defaults.setComments(false).setOriginComments(false).setJson(false),
     )

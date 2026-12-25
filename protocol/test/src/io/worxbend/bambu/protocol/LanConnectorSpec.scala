@@ -26,10 +26,9 @@ import io.worxbend.bambu.protocol.tls.PinStore
 import io.worxbend.bambu.protocol.tls.TlsContexts
 import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
-import io.worxbend.bambu.sim.SimClock
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.Step
-import io.worxbend.bambu.sim.net.SimBroker
+import io.worxbend.bambu.sim.net.SimServer
 import io.worxbend.bambu.sim.tls.SimTls
 
 import java.time.Instant
@@ -52,12 +51,12 @@ final class LanConnectorSpec extends AnyFunSuite:
     def now(): Instant   = Instant.now()
     def nanoTime(): Long = System.nanoTime()
 
-  final private class Rig(val simulator: SimConnector, val broker: SimBroker, lines: ConcurrentLinkedQueue[String]):
+  final private class Rig(val server: SimServer, lines: ConcurrentLinkedQueue[String]):
     def log: Vector[String] = lines.asScala.toVector
 
     def connector(pins: PinStore = PinStore.Forgetful, isTrusted: Boolean = true, name: Option[String] = None) =
       val anchors = if isTrusted then Set(simRoot) else TlsContexts.bambuLab
-      LanConnector(TlsContexts(pins, anchors = anchors), _ => LanRoute(broker.port, name))
+      LanConnector(TlsContexts(pins, anchors = anchors), _ => LanRoute(server.mqttPort, name))
 
     def withSession[A](
         connector: LanConnector = connector(),
@@ -70,14 +69,7 @@ final class LanConnectorSpec extends AnyFunSuite:
 
   private def withRig[A](scenario: Scenario = Scenarios.idle)(test: Rig => A): A =
     val lines = ConcurrentLinkedQueue[String]()
-    Using.resource(SimClock(Instant.now())): clock =>
-      Using.resource(SimConnector(scenario, clock)): simulator =>
-        clock.advance(scenario.cue)
-        clock.run(1)
-        Using.resource(SimBroker.start(0, line => lines.add(line): Unit): code =>
-          simulator.mqtt(SimConnector.target.copy(accessCode = Secret.of(code))))(broker =>
-          test(Rig(simulator, broker, lines)),
-        )
+    Using.resource(SimServer.start(scenario, log = line => lines.add(line): Unit))(server => test(Rig(server, lines)))
 
   final private class MemoryPins(initial: Option[String] = None) extends PinStore:
     val pin: AtomicReference[Option[String]]                    = AtomicReference(initial)
@@ -107,7 +99,7 @@ final class LanConnectorSpec extends AnyFunSuite:
       val settings = SessionSettings(SessionMode.LongLived, backoffInitial = 100.millis, backoffMax = 1.second)
       rig.withSession(settings = settings): session =>
         assert(session.awaitOnline(20.seconds).isRight)
-        rig.simulator.inject(Step.Disconnect(1.second))
+        rig.server.simulator.inject(Step.Disconnect(1.second))
         assert(session.awaitState(20.seconds)(!_.isOnline).isRight)
         assert(session.awaitState(20.seconds)(state => state.isOnline && state.freshness.complete).isRight)
 
@@ -132,7 +124,7 @@ final class LanConnectorSpec extends AnyFunSuite:
       assert(problem(rig.connect(rig.connector(isTrusted = false))) == TrustProblem.UnknownIssuer)
       assert(problem(rig.connect(target = another)) == TrustProblem.OtherDevice)
       assert(problem(rig.connect(target = pinned)) == TrustProblem.KeyChanged)
-      assert(rig.broker.handshakes.isEmpty && !rig.log.exists(_.contains("connect ")), rig.log)
+      assert(rig.server.handshakes.isEmpty && !rig.log.exists(_.contains("connect ")), rig.log)
 
   test("a wrong access code ends the session"):
     withRig(): rig =>
@@ -141,16 +133,17 @@ final class LanConnectorSpec extends AnyFunSuite:
 
   test("the certificate is that of the simulated printer, whose serial number the session has checked as well"):
     withRig(): rig =>
-      val leaf   = CertInfo.of(SimTls.certificate())
-      val result = rig.connect(rig.connector(isTrusted = false), printer.copy(trust = TrustPolicy.Pin(leaf.spkiSha256)))
-      assert(leaf.commonNames == Vector(printer.serial.value) && result == Right(LinkState.Online))
+      val leaf = CertInfo.of(SimTls.certificate())
+      assert(leaf.commonNames == Vector(printer.serial.value))
+      assert(rig.server.target == printer.copy(profile = "sim", trust = TrustPolicy.Pin(leaf.spkiSha256)))
+      assert(rig.connect(rig.connector(isTrusted = false), rig.server.target) == Right(LinkState.Online))
 
   // ---- the route
 
   test("the server name is the host unless the route has another one"):
     withRig(): rig =>
       Seq(None, Some(SimTls.Serial)).foreach(name => assert(rig.connect(rig.connector(name = name)).isRight))
-      assert(rig.broker.handshakes.flatMap(_.serverNames) == Vector("127.0.0.1", SimTls.Serial))
+      assert(rig.server.handshakes.flatMap(_.serverNames) == Vector("127.0.0.1", SimTls.Serial))
 
   test("files, camera and discovery say that they are not there yet"):
     val connector = LanConnector(TlsContexts(PinStore.Forgetful))

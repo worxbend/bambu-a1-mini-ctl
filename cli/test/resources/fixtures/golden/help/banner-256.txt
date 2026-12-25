@@ -20,6 +20,9 @@
   [1m[38;5;81mtemp[39m[21m[0m         Show or set nozzle and bed temperature
   [1m[38;5;81mlight[39m[21m[0m        Toolhead light on, off, flash
 
+[1mADVANCED[21m[0m
+  [1m[38;5;81msim[39m[21m[0m          Simulated printer for tests over the network
+
 [1mTOOL[21m[0m
   [1m[38;5;81mconfig[39m[21m[0m       Show and check the settings
   [1m[38;5;81mcompletion[39m[21m[0m   Shell completion for bash and zsh

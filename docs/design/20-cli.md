@@ -494,6 +494,7 @@ FILES & CAMERA
 ADVANCED
   gcode        Send raw G-code (guarded)
   mqtt         Publish, subscribe, dump raw protocol traffic
+  sim          Simulated printer for tests over the network
 
 TOOL
   config       View and edit configuration    completion  bash, zsh, fish scripts
@@ -1660,16 +1661,19 @@ $ bambu mqtt pub '{"print":{"command":"print_speed","param":"2"}}' --wait-reply 
 ```
 *Topic line muted; key accent; old value muted strike-through where supported; new value bold.*
 
-#### 8.10.3 `bambu sim`  (developer tool; later, ROADMAP M6)
+#### 8.10.3 `bambu sim`  (developer tool)
 
 ```
 bambu sim serve [--scenario NAME] [--dev-mode on|off] [--port-file FILE] [--speed N]
 ```
-Starts the loopback simulator servers of 10-arch §13.3 (TLS MQTT broker, FTPS, camera, SSDP on `127.0.0.1`, ephemeral
-ports) and prints a ready-to-paste profile (host `127.0.0.1`, ports, the sim serial, access code `00000000`, pin).
-For manual end-to-end runs of the real network adapters and for the CI native smoke. Never binds a non-loopback
+Starts the loopback simulator servers of 10-arch §13.3 (the TLS MQTT broker; FTPS, camera and SSDP follow with their
+adapters) on `127.0.0.1` with ephemeral ports. Standard output is a profile ready for `profiles.d/sim.conf`: host
+`127.0.0.1`, ports, the sim serial, the pin, and a command that prints the access code `00000000`. `--port-file` is for
+scripts: the file appears, complete, once the printer can be reached, holds `mqtt=PORT`, and goes with the server.
+`-v` logs what clients do. `--dev-mode` overrides the scenario. For manual end-to-end runs of the real network adapters and for the CI native smoke. Never binds a non-loopback
 address. Listed under ADVANCED in the root help. `--demo` (in-process, no sockets) is what everyday development and
-tests use instead. **Tier:** safe. **Exit:** 0 on Ctrl-C, 2, 4 (bind failed).
+tests use instead. **Tier:** safe. **Exit:** 130 on Ctrl-C, like every command that is interrupted; 2, 4 (bind failed),
+6 (port file).
 
 ### 8.11 Tool
 

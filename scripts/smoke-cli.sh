@@ -1,17 +1,35 @@
 #!/usr/bin/env bash
 # Runs the packaged tool the way a user does and asserts exit codes and output.
-# Usage: scripts/smoke-cli.sh --jar <bambu.jar> | --bin <bambu>
+# Usage: scripts/smoke-cli.sh --jar <bambu.jar> | --bin <bambu> [--loopback]
+# With --loopback also against 'bambu sim serve', over TLS on 127.0.0.1.
 set -euo pipefail
 
+usage() {
+  echo "usage: scripts/smoke-cli.sh --jar <bambu.jar> | --bin <bambu> [--loopback]" >&2
+  exit 2
+}
 case "${1:-}:${2:+set}" in
   --jar:set) run=(java --enable-native-access=ALL-UNNAMED -jar "$(realpath "$2")") ;;
   --bin:set) run=("$(realpath "$2")") ;;
-  *) echo "usage: scripts/smoke-cli.sh --jar <bambu.jar> | --bin <bambu>" >&2; exit 2 ;;
+  *) usage ;;
+esac
+case "${3:-}" in
+  '') loopback=false ;;
+  --loopback) loopback=true ;;
+  *) usage ;;
 esac
 [[ -f "$2" ]] || { echo "no such file: $2" >&2; exit 2; }
 
 work="$(mktemp -d)"
-trap 'rm -rf "${work}"' EXIT
+server=""
+finish() {
+  if [[ -n "${server}" ]]; then
+    kill "${server}" 2>/dev/null || true
+    wait "${server}" 2>/dev/null || true
+  fi
+  rm -rf "${work}"
+}
+trap finish EXIT
 # never the user's own settings, keyring or printer
 unset "${!BAMBU_@}"
 cd "${work}"
@@ -94,5 +112,41 @@ printf '%s\n' '{"print":{"msg":0,"gcode_state":"PAUSE","stg_cur":6,"hms":[{"attr
   >"${work}/report.json"
 check 0 out 'paused: filament runout' __project "${work}/report.json"
 check 0 out 'The heatbed temperature is abnormal' __project "${work}/report.json"
+
+if "${loopback}"; then
+  "${run[@]}" sim serve --scenario benchy --port-file "${work}/ports" -v >"${work}/sim.conf" 2>"${work}/sim.log" &
+  server=$!
+  for _ in $(seq 300); do
+    [[ -f "${work}/ports" ]] && break
+    kill -0 "${server}" 2>/dev/null || break
+    sleep 0.1
+  done
+  [[ -f "${work}/ports" ]] || { echo "FAIL the simulator did not start" >&2; cat "${work}/sim.log" >&2; exit 1; }
+  mkdir -p "${XDG_CONFIG_HOME}/bambu-a1-mini-ctl/profiles.d"
+  cp "${work}/sim.conf" "${XDG_CONFIG_HOME}/bambu-a1-mini-ctl/profiles.d/sim.conf"
+
+  check 0 out 'simulator, benchy' profile show sim
+  check 0 out 'RUNNING' status --field state
+  check 0 out '"kind":"Status"' status --json
+  check 0 out 'pause acknowledged' pause
+  check 0 out 'PAUSE' status --field state
+  check 0 out 'resume acknowledged' resume --yes
+  check 0 out '✔ light o' light toggle
+  check 0 out 'bed target 50 °C' temp set --bed 50 --yes
+  check 0 out '"command":"stop"' stop --yes --dry-run
+  check 7 err "'stop' needs confirmation" stop
+  check 0 out '"state":"FAILED"' stop --yes --json
+  # whom the tool does not trust, and who does not trust the tool
+  check 11 err 'key sha256:' status --tls ca
+  check 11 err 'certificate changed' status --tls-pin "sha256:$(printf 'ab%.0s' {1..32})"
+  check 0 err 'is not verified' status --tls insecure
+  BAMBU_ACCESS_CODE=99999999 check 5 err 'access code rejected' status
+
+  if grep -q 'connect accepted' "${work}/sim.log" && ! grep -q 'handshake TLSv1\.[013] ' "${work}/sim.log"; then
+    echo "ok   every connection used TLS 1.2"
+  else
+    echo "FAIL the simulator has seen something else:"; cat "${work}/sim.log"; failed=1
+  fi
+fi
 
 exit "${failed}"

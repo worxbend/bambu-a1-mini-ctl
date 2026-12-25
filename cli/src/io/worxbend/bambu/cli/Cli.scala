@@ -7,6 +7,7 @@ import io.worxbend.bambu.cli.commands.LightCmd
 import io.worxbend.bambu.cli.commands.PauseCmd
 import io.worxbend.bambu.cli.commands.ProfileCmd
 import io.worxbend.bambu.cli.commands.ResumeCmd
+import io.worxbend.bambu.cli.commands.SimCmd
 import io.worxbend.bambu.cli.commands.SpeedCmd
 import io.worxbend.bambu.cli.commands.StatusCmd
 import io.worxbend.bambu.cli.commands.StopCmd
@@ -15,7 +16,7 @@ import io.worxbend.bambu.cli.commands.TuiCmd
 import io.worxbend.bambu.cli.commands.VersionCmd
 import io.worxbend.bambu.cli.commands.hidden.ProbeCmd
 import io.worxbend.bambu.cli.commands.hidden.ProjectCmd
-import io.worxbend.bambu.cli.commands.hidden.SimCmd
+import io.worxbend.bambu.cli.commands.hidden.StreamCmd
 import io.worxbend.bambu.cli.commands.hidden.TiersCmd
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.CommandDsl
@@ -101,13 +102,14 @@ object Cli:
       SpeedCmd,
       TempCmd,
       LightCmd,
+      SimCmd,
       ConfigCmd,
       CompletionCmd,
       VersionCmd,
       HelpCmd(() => all),
       ProbeCmd,
       ProjectCmd,
-      SimCmd,
+      StreamCmd,
       TiersCmd(() => all),
     )
     all

@@ -6,17 +6,14 @@ import io.worxbend.bambu.core.command.ProjectUrl
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.ErrorKind
-import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.model.TrustPolicy
 import io.worxbend.bambu.core.session.Sequencer
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.protocol.LanRoute
-import io.worxbend.bambu.protocol.tls.CertInfo
 import io.worxbend.bambu.sim.Scenarios
-import io.worxbend.bambu.sim.SimClock
 import io.worxbend.bambu.sim.SimConnector
-import io.worxbend.bambu.sim.net.SimBroker
+import io.worxbend.bambu.sim.net.SimServer
 import io.worxbend.bambu.sim.tls.SimTls
 
 import java.io.PrintWriter
@@ -37,7 +34,7 @@ final class LanSessionsSpec extends AnyFunSuite, TempHome:
   private val Other    = "03SIM9999999999"
   private val WrongKey = "ab" * 32
   private val serial   = SimConnector.target.serial
-  private val key      = CertInfo.of(SimTls.certificate()).spkiSha256
+  private val key      = SimTls.spkiSha256
   private val lan      = LanSessions(Set(SimTls.rootCertificate()))
 
   private def profile(name: String, port: Int, more: String = ""): Unit =
@@ -62,14 +59,8 @@ final class LanSessionsSpec extends AnyFunSuite, TempHome:
   /** The port of a simulated printer, and everything it has seen. */
   private def withPrinter[A](test: (Int, () => Vector[String]) => A): A =
     val log = ConcurrentLinkedQueue[String]()
-    Using.resource(SimClock(Instant.now())): clock =>
-      Using.resource(SimConnector(Scenarios.benchy, clock)): simulator =>
-        clock.advance(Scenarios.benchy.cue)
-        clock.run(1)
-        Using.resource(SimBroker.start(0, line => log.add(line): Unit): code =>
-          simulator.mqtt(SimConnector.target.copy(accessCode = Secret.of(code))))(broker =>
-          test(broker.port, () => log.asScala.toVector),
-        )
+    Using.resource(SimServer.start(Scenarios.benchy, log = line => log.add(line): Unit)): server =>
+      test(server.mqttPort, () => log.asScala.toVector)
 
   private def bambu(argv: String*): Shell.Result                                   = bambuWith(lan)(argv*)
   private def bambuWith(printers: LanSessions, code: String = Code)(argv: String*) =

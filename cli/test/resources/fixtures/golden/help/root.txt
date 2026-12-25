@@ -17,6 +17,9 @@ HARDWARE
   temp         Show or set nozzle and bed temperature
   light        Toolhead light on, off, flash
 
+ADVANCED
+  sim          Simulated printer for tests over the network
+
 TOOL
   config       Show and check the settings
   completion   Shell completion for bash and zsh

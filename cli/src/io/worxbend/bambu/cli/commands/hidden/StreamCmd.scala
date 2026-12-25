@@ -29,7 +29,7 @@ import scala.concurrent.duration.*
 import scala.util.Using
 
 /** `bambu __sim`: what a client hears from the simulated printer, as a recording. */
-object SimCmd extends CommandDef:
+object StreamCmd extends CommandDef:
   val name: String                 = "__sim"
   val summary: String              = "Print what the simulated printer reports, as a recording (JSON lines)"
   override val usesConfig: Boolean = false

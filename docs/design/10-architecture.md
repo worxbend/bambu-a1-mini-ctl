@@ -2880,7 +2880,9 @@ committed only after redaction and review; fixtures derived from other projects'
 
 `SimBroker.start(port, log)(open)` puts MQTT in front of a `SimConnector`: every client gets an `MqttPort` of its own from
 `open(accessCode)`, so a wrong code, a client id that shows up twice and a lost Wi-Fi link end the way they do in memory.
-`SimBroker.answering` is a broker without a printer, for tests of the transport.
+`SimBroker.answering` is a broker without a printer, for tests of the transport. `SimServer.start(scenario, speed, log)`
+is the whole printer: a `SimConnector` at the cue of the scenario, whose clock runs, behind these servers. Its `target`
+is pinned to the key of the simulator, because no authority of Bambu Lab vouches for that. So far it has the broker.
 
 `SimConnector(scenario, clock)` is one printer; its life starts when it is made. `SimConnector.target` is the
 `PrinterTarget` to connect with (profile `demo`, address 192.0.2.1, access code `00000000`); another access code is
@@ -2897,7 +2899,7 @@ calls the `JpegDecoder` only for frames without it, so the demo camera works in 
 decoder (ADR-13). `SimCamera` (stage B) sends only the JPEG bytes, like the printer.
 
 `bambu sim serve [--scenario NAME] [--dev-mode off]` prints a ready-to-paste profile (`host = "127.0.0.1"`, ports,
-serial, access code `00000000`, pin). Ports other than the defaults need the profile's `ports { mqtt, ftps, camera }`
+serial, pin, a command for the access code `00000000`; 20-cli §8.10.3). Ports other than the defaults need the profile's `ports { mqtt, ftps, camera }`
 override keys, which exist only for this purpose and for tunnels.
 
 Demo rules (from the owner's `AGENTS.md`, research 02 §8.5): `--demo` performs no network I/O, reads no user config,
@@ -3243,7 +3245,7 @@ user's real `XDG_*` directories (the test trait sets them to a temp dir through 
 | `reports/a1-full.json`, `a1-version.json` | derived from `ha-bambulab/.../mock_data/MOCK-A1.json` (MIT), serials replaced | available now; A1, not A1 mini |
 | `reports/p1p-noams-deltas.json` | JSON array of frames: the full frame derived from `MOCK-P1PNOAMS.json`, then synthetic deltas (the mock holds none) | available now; delta-style printer without AMS |
 | `reports/a1mini-*.json`, `streams/a1mini-*.jsonl` | `bambu mqtt dump --record FILE` (redacted by default) on the owner's printer | **to be captured in the first hardware session**; until then synthetic A1-mini variants from `SimPrinter` stand in and are labelled `synthetic` |
-| `streams/sim-*.jsonl` | recorded from `SimPrinter` scenarios with `bambu __sim`; `SimCmdSpec` fails when they differ from what the simulator says now | generated, deterministic; `StreamReplaySpec` checks its invariants on every file in `streams/` |
+| `streams/sim-*.jsonl` | recorded from `SimPrinter` scenarios with `bambu __sim`; `StreamCmdSpec` fails when they differ from what the simulator says now | generated, deterministic; `StreamReplaySpec` checks its invariants on every file in `streams/` |
 | `threemf/*.3mf` | built by the test helper; later one real sliced plate for `N1` exported from Bambu Studio | helper now, real file later |
 
 Every fixture directory has a `README.md` naming origin and licence. A CI step greps fixtures for the patterns of a
@@ -3374,7 +3376,7 @@ the steps whose scripts exist, so 6 and `smoke-pty.py` join with their own tasks
 4. `./mill --no-daemon __.test` (live suites cancel themselves)
 5. `scripts/check-boundaries.sh` (import rules of 3.1, fixture hygiene of 15.2) and `scripts/check-docs.sh`
 6. `scripts/check-snapshots.sh`
-7. `./mill --no-daemon desktop.writeAssembly` → `scripts/smoke-cli.sh --jar dist/bambu.jar` → `scripts/pty-contract.py --jar dist/bambu.jar` → `scripts/smoke-pty.py`
+7. `./mill --no-daemon desktop.writeAssembly` → `scripts/smoke-cli.sh --jar dist/bambu.jar --loopback` → `scripts/pty-contract.py --jar dist/bambu.jar` → `scripts/smoke-pty.py`
 8. job `native-smoke`: `./mill --no-daemon show native.nativeImage` → `scripts/smoke-cli.sh --bin <path>` →
    `scripts/smoke-pty.py` → `scripts/spike-native.sh mqtt` and `ftps`, so a change that breaks TLS, MQTT or FTPS only in
    the native image fails here
@@ -3772,7 +3774,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="${JAVA_HOME_25_X64}/bin:${PATH}"   # the default `java` of the runner image is older
-          scripts/smoke-cli.sh --jar dist/bambu.jar
+          scripts/smoke-cli.sh --jar dist/bambu.jar --loopback
           python3 scripts/pty-contract.py --jar dist/bambu.jar
           python3 -m pip install --quiet -r scripts/requirements.txt
           python3 scripts/smoke-pty.py --jar dist/bambu.jar

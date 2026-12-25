@@ -2,8 +2,10 @@ package io.worxbend.bambu.sim.tls
 
 import java.io.IOException
 import java.security.KeyStore
+import java.security.MessageDigest
 import java.security.cert.Certificate
 import java.security.cert.X509Certificate
+import java.util.HexFormat
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
 
@@ -32,6 +34,10 @@ object SimTls:
 
   /** The root of the simulated printer's chain: what a client has to trust. */
   def rootCertificate(): X509Certificate = x509(keyStore().getCertificateChain(Alias).last)
+
+  /** The pin of the simulated printer, in the form of `TrustPolicy.Pin`. */
+  def spkiSha256: String =
+    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(certificate().getPublicKey.getEncoded))
 
   private def x509(certificate: Certificate): X509Certificate = certificate match
     case known: X509Certificate => known

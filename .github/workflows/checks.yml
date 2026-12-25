@@ -70,7 +70,7 @@ jobs:
       - name: Smoke test jar
         run: |
           export PATH="${JAVA_HOME_25_X64}/bin:${PATH}"
-          scripts/smoke-cli.sh --jar dist/bambu.jar
+          scripts/smoke-cli.sh --jar dist/bambu.jar --loopback
           python3 scripts/pty-contract.py --jar dist/bambu.jar
 
       - name: Upload jar

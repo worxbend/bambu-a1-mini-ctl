@@ -10,7 +10,7 @@ import scala.concurrent.duration.*
 
 import org.scalatest.funsuite.AnyFunSuite
 
-final class SimCmdSpec extends AnyFunSuite:
+final class StreamCmdSpec extends AnyFunSuite:
 
   private val bambu = Shell()
 
