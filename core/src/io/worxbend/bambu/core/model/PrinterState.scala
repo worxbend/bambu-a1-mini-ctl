@@ -109,6 +109,7 @@ final case class HomeFlags(raw: Long):
   def yHomed: Boolean              = bit(1)
   def zHomed: Boolean              = bit(2)
   def allHomed: Boolean            = (raw & 0x7L) == 0x7L
+  def withoutHome: HomeFlags       = HomeFlags(raw & ~0x7L)
   def autoRecovery: Boolean        = bit(4)
   def recording: Boolean           = bit(5)
   def autoRefill: Boolean          = bit(10)

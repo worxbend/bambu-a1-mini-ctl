@@ -231,7 +231,8 @@ Each entry: **Decision** / **Why** / **Rejected**. "Research NN" refers to `docs
 ### ADR-10 Authorization: require LAN Only + Developer Mode, never sign
 
 - **Decision.** Control features require Developer Mode. Without it the tool runs monitor-only. No X.509 signing, no
-  bundled Bambu Connect key, no cloud calls. `CommandSigner` exists as a seam with one implementation, `Unsigned`.
+  bundled Bambu Connect key, no cloud calls. There is no signing seam: the one place that a signature would go through is
+  `SessionLoop.publish`, and an interface with an identity as its only implementation would test nothing.
 - **Why.** Research 03 §7.3: signing needs the cloud or a leaked key; Developer Mode is the vendor's opt-out.
 - **Rejected.** Cloud certificate flow (contradicts "local, no cloud"); shipping the leaked key.
 
@@ -478,8 +479,8 @@ bambu-a1-mini-ctl/
 │   │   │                StageTable.scala HmsTable.scala Redactor.scala CanonicalJson.scala Resources.scala
 │   │   ├── session/     PrinterSession.scala SessionLoop.scala MqttLink.scala SessionChannels.scala
 │   │   │                SessionTimer.scala LinkMachine.scala Backoff.scala
-│   │   │                Sequencer.scala PendingAcks.scala DefaultCommandGuard.scala FileGuard.scala Limits.scala
-│   │   │                CommandSigner.scala Io.scala HeaterWatch.scala JogGate.scala
+│   │   │                Sequencer.scala PendingAcks.scala CommandGoal.scala DefaultCommandGuard.scala FileGuard.scala Limits.scala
+│   │   │                Io.scala HeaterWatch.scala JogGate.scala
 │   │   │                ConfirmText.scala RawJsonShape.scala
 │   │   ├── threemf/     ThreeMf.scala SliceInfo.scala PlateInfo.scala
 │   │   ├── history/     JobHistory.scala
@@ -778,6 +779,7 @@ final case class HomeFlags(raw: Long):
   def yHomed: Boolean              = bit(1)
   def zHomed: Boolean              = bit(2)
   def allHomed: Boolean            = (raw & 0x7L) == 0x7L
+  def withoutHome: HomeFlags       = HomeFlags(raw & ~0x7L)
   def autoRecovery: Boolean        = bit(4)
   def recording: Boolean           = bit(5)
   def autoRefill: Boolean          = bit(10)
@@ -1704,6 +1706,17 @@ final case class GuardOverrides(
     unsafeGcode: Boolean = false,
 )
 
+/** How long `send` waits for the printer. */
+enum AckWait:
+  /** As long as the command catalog says. */
+  case ByCatalog
+
+  /** `--ack-timeout` and `--observe-timeout`; what is not given comes from the catalog. */
+  case AtMost(reply: Option[FiniteDuration], observe: Option[FiniteDuration])
+
+  /** `--no-wait`: the command counts as acknowledged once it is sent. */
+  case NoWait
+
 enum Verdict:
   case Allowed(approved: Approved)
   case NeedsConfirmation(request: ConfirmRequest, confirm: () => Approved)
@@ -1723,8 +1736,16 @@ trait PrinterSession extends AutoCloseable:
   /** Blocks until Online with a complete state, or the first terminal failure. Returns at once when that is so. */
   def awaitOnline(timeout: FiniteDuration): Result[PrinterState]
 
-  /** Publishes and waits according to the command's `AckMode`. Blocking; call from a virtual thread or `Async`. */
-  def send(approved: Approved, dryRun: Boolean = false): Result[CommandOutcome]
+  /**
+   * Publishes and waits according to the command's `AckMode`. Blocking; call from a virtual thread, never from one that
+   * draws. A command is published at most once: when the connection breaks meanwhile the result is `ConnectionLost`, and
+   * nobody knows whether the printer has heard it.
+   */
+  def send(
+      approved: Approved,
+      dryRun: Boolean = false,
+      waiting: AckWait = AckWait.ByCatalog,
+  ): Result[CommandOutcome]
 
   /** `pushall`, rate limited by `refreshMinInterval`. */
   def refresh(): Result[Unit]
@@ -1764,12 +1785,14 @@ All of this is `core.report`, pure and synchronous, called only from the session
 | Key | Condition | Handling |
 |---|---|---|
 | `print` | `command == "push_status"` or no `command` | status path (6.3) |
-| `print`, `system`, `camera`, `xcam`, `pushing`, `upgrade` | has `result`, or `sequence_id` is pending | reply path (section 7.4) |
-| `info` | `command == "get_version"` | `module[]` → `Identity`; compare `ota.sn` with the profile serial; on mismatch the link becomes `Failed(SerialMismatch)` |
+| `print`, `system`, `camera`, `xcam`, `pushing`, `upgrade` | has `result` and a `command` other than `push_status` | reply path (section 7.4) |
+| `info` | `command == "get_version"` | reply path as well, a `result` is not needed; `module[]` → `Identity`; compare `ota.sn` with the profile serial; on mismatch the link becomes `Failed(SerialMismatch)` |
 | `mc_print` | `command == "push_info"` | `PrinterLog` event |
 | anything else | — | debug log, kept in the raw document under `_other.<key>` |
 
-A reply whose `sequence_id` is not ours (Bambu Studio uses 20000-29999) is ignored.
+A reply is ours when its `sequence_id`, its top-level key and its `command` are those of a request that is still waited
+for. The number alone proves little: the printer numbers its reports too, Bambu Studio uses 20000-29999, and a second
+`bambu` process counts from 40000 like the first.
 
 ### 6.3 `ReportDocument`: the merge rules
 
@@ -1950,8 +1973,8 @@ Connect sequence (research 03 §1.2), steps 1 and 2 on the connect thread, the r
   (Bambu Studio's range). Wire form is the decimal **string**.
 - `CommandEncoder.encode(command, state, nextSeq, quirks): Either[BambuError, Vector[WirePayload]]` is the single place
   where request JSON is built, with field types exactly as in research 03 §6 (e.g. `print_speed.param` is a string,
-  `calibration.option` an int). A command may yield several payloads; they are published in order, each awaited before
-  the next. `Left(Unsupported)` means the command has no wire form: a fan the model lacks, homing Y or Z alone, an empty
+  `calibration.option` an int). A command may yield several payloads; they are published in order, each when the one
+  before it has succeeded. When one is refused or stays unconfirmed, that is the result and the rest is not sent. `Left(Unsupported)` means the command has no wire form: a fan the model lacks, homing Y or Z alone, an empty
   list, a distance that is not a number. `quirks: WireQuirks` holds the overrides of the table at the end of this
   section; the temperature fallback is a second `encode` with `temperaturePath = Gcode`.
 - `RawJson`: a `sequence_id` key in the given object is a slot that the encoder fills with our id (the CLI adds an empty
@@ -1959,19 +1982,33 @@ Connect sequence (research 03 §1.2), steps 1 and 2 on the connect thread, the r
 - `SetTrayFilament` for the external spool names it `tray_id: 254` in the first request and `255` in the second (research
   03 §6.8).
 - `Jog` distances reach the G-code with the sign the user gave (Z+ lifts the nozzle, 20-cli §8.5.5). Nothing is negated.
-- `CommandSigner.sign(payload): ujson.Obj` runs last; the only implementation returns `payload.json`.
-- `PendingAcks`: `Map[String, Pending(command, deadlineNanos, future, observe)]`.
+- `send` posts a message and waits. The loop asks the guard once more (8.1), throttles `pushall` (7.5), claims the `JogGate`
+  and only then publishes. It registers the request after `publish` has returned: a reply cannot be missed, because it
+  has to go through the inbox that the loop is not reading meanwhile. The time to wait starts then as well.
+- **A command is published at most once.** When the connection breaks, every request on its way ends with
+  `Left(ConnectionLost)`, and nothing is sent again on the next connection: nobody knows whether the printer has heard it.
+- `PendingAcks` is an immutable list of `Request(task, payload, later, startedAt, sentAt, reply, …)`; what a reply, a report,
+  the time or the loss of the connection does to them is a pure function.
 - Completion per `AckMode`:
 
 | Mode | Completes with | On deadline |
 |---|---|---|
 | `Reply` | `Acknowledged(reply)` when `result` is success (case-insensitive); `Left(CommandRejected)` otherwise | `Right(Unconfirmed(waited))` |
-| `Observe` | `Confirmed(None)` when the command's predicate holds on a state newer than the publish | `Right(Unconfirmed)` |
-| `ReplyThenObserve` | reply first (failure ends it), then predicate → `Confirmed(Some(reply))` | reply seen but not the state: `Acknowledged(reply)` |
-| `NoWait` | `Acknowledged` with a synthetic reply immediately after publish | — |
+| `Observe` | `Confirmed` when the command's predicate holds after a report that is newer than the publish, or at the moment of a success reply (a light that was on already changes nothing); a failure reply ends it at once | `Right(Unconfirmed)`, reply or not |
+| `ReplyThenObserve` | the same | no reply in time: `Right(Unconfirmed)`; reply seen but not the state after `observeTimeout` more: `Acknowledged(reply)` |
+| `NoWait` | `Acknowledged` with a synthetic reply (`reason: "not awaited"`) immediately after publish | — |
+
+  `Confirmed(reply)` carries the reply if there was one. The predicates of the catalog are `CommandGoal.isReached`. In a
+  command of several payloads the state proves nothing about a later one until that has its reply.
+- How long to wait is the caller's third argument, `AckWait`: `ByCatalog`; `AtMost(reply, observe)` for `--ack-timeout` and
+  `--observe-timeout`; `NoWait` for `--no-wait`. `SessionSettings.commandTimeout` (5 s) scales the reply times of the catalog,
+  so at 10 s a `StartProject` waits 20 s for its reply. It does not touch the time given to the state, the only one that
+  `Observe` has.
+- After `NoWait` the session still listens for the reply: it releases the `JogGate` and notices `84033543`.
 
 - A failure reply with `err_code == 84033543` (`0x05024007`) becomes `Left(Denied(DeveloperModeOff, …))` and flips
-  `control` to `SignatureRequired` for the rest of the session, whatever the flags said.
+  `control` to `SignatureRequired` for the rest of the connection, whatever the flags said or say later. It counts for every
+  reply to a number of our range, also when nobody waits for it any more.
 - `Unconfirmed` is a value in `core` (several commands never reply, research 03 §2). **One rule for what a UI does
   with it** (`CommandCatalog.unconfirmedIsFailure(command) = meta(command).tier != Tier.Safe`):
 
@@ -1980,11 +2017,12 @@ Connect sequence (research 03 §1.2), steps 1 and 2 on the connect thread, the r
 | `Safe` | prints `sent, not confirmed` as a warning, exit 0 | neutral toast |
 | `Caution`, `Confirm`, `Typed` | `Left(NotConfirmedByPrinter(command, waited))`, exit 4. A silent no-op `stop` is worse than a false failure | warning toast "sent, not confirmed — check the printer", command-log entry stays amber |
 
-  `--no-wait` (20-cli §5.3) publishes and returns `Acknowledged` with a synthetic reply, exit 0: the caller opted
+  `--no-wait` (20-cli §5.3) is `AckWait.NoWait`: it publishes and returns `Acknowledged` with a synthetic reply, exit 0: the caller opted
   out of waiting. There is no `--require-ack` flag.
-- `dryRun = true` returns `DryRun(payloads)` without publishing and without needing a connection.
-- Every send emits `CommandSent` (payloads included, so the TUI command-log pane and `-v` show the exact JSON) and
-  `CommandFinished`.
+- `dryRun = true` returns `DryRun(payloads)` without publishing, without needing a connection and without events.
+- Every command that is published emits `CommandSent` just before (payloads included, so the TUI command-log pane and `-v`
+  show the exact JSON; once more for the G-code fallback of a temperature) and one `CommandFinished`. A command that is
+  refused emits neither, nor do the session's own queries.
 
 In the timeout column `5 s + 20 s` is `timeout` + `observeTimeout`. Until the guard has classified it, `RawGcode` has the
 row of its strictest class (`Typed`, `NotBusy`). `CommandCatalog.typedWord` holds the words of the `Typed` rows.
@@ -2016,7 +2054,7 @@ Neither `20-cli.md` nor `30-tui.md` may state a different tier or readiness.
 | `Jog` | `jog` | the full `M211 … G91 … G1 … M211 R` wrapper (§6.4) | Caution | NotBusy + axis homed (8.1 step 6) | yes | 0 | Reply | 5 s |
 | `Extrude` | `extrude`, `retract` | `M83` + `G0 E… F…` | Caution | NotBusy (`JobPaused` with `allowWhilePrinting`) | yes | 0 | Reply | 5 s |
 | `MotorsOff` | none (TUI only, `ui.experimental`) | `M84` (UNVERIFIED on A1) | Caution | NotBusy | yes | 0 | Reply | 5 s |
-| `LoadFilament` / `UnloadFilament` | `filament load` / `unload` | `print.ams_change_filament` (§6.8) | Confirm (heats the nozzle) | NotBusy (`JobPaused` with `allowWhilePrinting`) | yes | 0 | Observe `ams.activity` leaves Idle | 10 s |
+| `LoadFilament` / `UnloadFilament` | `filament load` / `unload` | `print.ams_change_filament` (§6.8) | Confirm (heats the nozzle) | NotBusy (`JobPaused` with `allowWhilePrinting`) | yes | 0 | Observe `ams.activity` is `FilamentChange` | 10 s |
 | `Filament(Retry \| Continue)` | `filament retry` / `continue` | `print.ams_control` | Safe | `printError.awaitsFilamentConfirm`, else `NothingToControl` | yes | 0 | Reply | 5 s |
 | `Filament(Pause \| Reset \| Abort)` | `filament abort` (others TUI only) | `print.ams_control` | Caution | Always | yes | 0 | Reply | 5 s |
 | `SetTrayFilament` | `filament set` | `print.ams_filament_setting` then `print.extrusion_cali_sel` | Caution | NotBusy | yes | 0 | Observe tray material/colour | 5 s |
@@ -2175,7 +2213,8 @@ re-evaluates. The age is left out because an idle printer may be silent for long
      `NotHomed(axes)` with the hint `run: bambu home`. No override. The `M211` soft-endstop wrapper means nothing on
      an unhomed axis, which is why this is a precondition and not a limit.
    - After an acknowledged `MotorsOff` (or raw `M84`/`M18`; `DefaultCommandGuard.losesHome(command)` tells) the session
-     clears the X/Y/Z bits of its cached `homeFlags` until a report carries `home_flag` again.
+     clears the X/Y/Z bits of its cached `homeFlags`, when it publishes the command and again when that is through, until a
+     report carries `home_flag` again.
 7. **Limits** (8.2) → `OverLimit` / `ColdExtrusion`. No override raises a hard limit.
 8. **Tier** (catalog in 7.4):
 

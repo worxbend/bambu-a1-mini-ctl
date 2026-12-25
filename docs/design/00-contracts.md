@@ -47,12 +47,13 @@ not yet written as code.
 | `LocalEventHub(initial, clock)` with `publish(event)`; `Mailbox` (internal) | core . `core.event` | §11 | code |
 | `BambuError` (sealed), `ErrorKind`, `GuardViolation` | core . `core.error` | §5.7, §9 | compiled |
 | `MqttPort`, `FileStore`, `CameraSource`, `CameraStream`, `CameraFrame`, `RawImage`, `Discovery`, `Clock`, `PrinterConnector` | core . `core.port` | §5.8 | compiled |
-| `PrinterSession`, `SessionSettings`, `SessionMode`, `CommandGuard`, `Verdict`, `Approved`, `ConfirmRequest`, `ConfirmStyle`, `GuardOverrides` | core . `core.session` | §5.9 | compiled |
+| `PrinterSession`, `SessionSettings`, `SessionMode`, `AckWait`, `CommandGuard`, `Verdict`, `Approved`, `ConfirmRequest`, `ConfirmStyle`, `GuardOverrides` | core . `core.session` | §5.9 | compiled |
 | `SessionLoop.start(connector, target, settings, clock): PrinterSession` | core . `core.session` | §7 | code |
 | `Limits`, `LimitsConfig`, `SafetyConfig`, `ConfirmPolicy` | core . `core.session` | §8.2 | code |
 | `DefaultCommandGuard` (constructor `private[session]`) | core . `core.session` | §8 | code |
 | `GcodeClassifier`, `GcodeClass`, `GcodeLine` | core . `core.command` | §8.4 | code |
 | `JogGate`, `RawJsonShape` (internal) | core . `core.session` | §8.2, §7.4 | code |
+| `PendingAcks`, `Request`, `Task`, `CommandGoal` (internal) | core . `core.session` | §7.4 | code |
 | `Io` (virtual-thread executor) | core . `core.session` | §7.1 | code |
 | `LinkMachine`, `Backoff`, `MqttLink`, `SessionTimer`, `SessionChannels` (internal) | core . `core.session` | §7 | code |
 | `FileGuard`, `HeaterWatch` | core . `core.session` | §8 | prose |

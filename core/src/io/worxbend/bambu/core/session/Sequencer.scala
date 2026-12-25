@@ -17,3 +17,6 @@ final class Sequencer(start: Int = Sequencer.First):
 object Sequencer:
   val First = 40000
   val Last  = 65535
+
+  /** Whether the number is one of this range: from this process, or from another one of this tool. */
+  def isOurs(sequenceId: String): Boolean = sequenceId.toIntOption.exists(n => n >= First && n <= Last)

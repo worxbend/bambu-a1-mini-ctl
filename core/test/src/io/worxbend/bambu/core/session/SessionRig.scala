@@ -1,5 +1,7 @@
 package io.worxbend.bambu.core.session
 
+import io.worxbend.bambu.core.command.Command
+import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.event.PrinterEvent
@@ -107,6 +109,17 @@ sealed abstract class SessionRig(
     result.get(1, TimeUnit.SECONDS)
 
   def subscribe(): Subscription = session.events.subscribe()
+
+  /** What the guard says to the command now, with every question answered by yes. */
+  def approve(command: Command, overrides: GuardOverrides = GuardOverrides()): Approved =
+    session.guard.evaluate(command, session.state, overrides) match
+      case Verdict.Allowed(approved)             => approved
+      case Verdict.NeedsConfirmation(_, confirm) => confirm()
+      case Verdict.Refused(violation)            => throw AssertionError(s"$command refused: $violation")
+
+  /** Sends an approved command and lets time pass until there is a result. */
+  def send(command: Command, waiting: AckWait = AckWait.ByCatalog): Result[CommandOutcome] =
+    answer(session.sending(approve(command), waiting))
 
   override def close(): Unit = session.close()
 

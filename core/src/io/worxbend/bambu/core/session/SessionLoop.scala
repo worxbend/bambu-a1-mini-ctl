@@ -1,12 +1,19 @@
 package io.worxbend.bambu.core.session
 
+import io.worxbend.bambu.core.command.AckMode
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandEncoder
 import io.worxbend.bambu.core.command.CommandOutcome
+import io.worxbend.bambu.core.command.CommandReply
+import io.worxbend.bambu.core.command.TemperaturePath
+import io.worxbend.bambu.core.command.WirePayload
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.event.EventHub
 import io.worxbend.bambu.core.event.LocalEventHub
+import io.worxbend.bambu.core.event.PrinterEvent.CommandFinished
+import io.worxbend.bambu.core.event.PrinterEvent.CommandSent
 import io.worxbend.bambu.core.event.PrinterEvent.PrinterLog
 import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
 import io.worxbend.bambu.core.model.ControlAuth
@@ -92,14 +99,16 @@ final private[session] class SessionLoop private (
   override def awaitState(timeout: FiniteDuration)(predicate: PrinterState => Boolean): Result[PrinterState] =
     await(predicate, timeout, BambuError.Timeout("waiting for the printer", timeout), orNow = false).join()
 
-  override def send(approved: Approved, dryRun: Boolean): Result[CommandOutcome] =
-    if dryRun then
-      CommandEncoder
-        .encode(approved.command, state, () => sequencer.next(), settings.quirks)
-        .map(CommandOutcome.DryRun(_))
-    else Left(BambuError.Unsupported("sending commands", "this build only watches"))
+  override def send(approved: Approved, dryRun: Boolean, waiting: AckWait): Result[CommandOutcome] =
+    if dryRun then encode(approved.command, settings.quirks).map(CommandOutcome.DryRun(_))
+    else sending(approved, waiting).join()
 
-  override def refresh(): Result[Unit] = ask(Msg.Refresh(_), Left(Closed)).join()
+  private[session] def sending(
+      approved: Approved,
+      waiting: AckWait = AckWait.ByCatalog,
+  ): CompletableFuture[Result[CommandOutcome]] = ask(Msg.Send(approved, waiting, _), Left(Closed))
+
+  override def refresh(): Result[Unit] = sending(Approved(Command.PushAll, state)).join().map(_ => ())
 
   override def rawDocument(): ujson.Value =
     // the document stays as it is once the loop has ended, and `ended` was set after its last change
@@ -150,28 +159,29 @@ final private[session] class SessionLoop private (
       shutDown()
 
   private def handle(message: Msg): Unit = message match
-    case Msg.Opened(link, result, now) => if isCurrent(link) then
+    case Msg.Opened(link, result, now)       => if isCurrent(link) then
         result match
           case Right(())   => greet(now)
           case Left(error) => step(LinkInput.Broken(error), now)
-    case Msg.Lost(link, error, now)    => if isCurrent(link) then step(LinkInput.Broken(error), now)
-    case Msg.Frame(link, payload, now) =>
+    case Msg.Lost(link, error, now)          => if isCurrent(link) then step(LinkInput.Broken(error), now)
+    case Msg.Frame(link, payload, now)       =>
       if isCurrent(link) && isUp then Lenient.parse(payload).foreach(receive(_, now))
-    case Msg.Refresh(answer)           => val _ = answer.complete(userRefresh(Moment.of(clock)))
-    case Msg.Await(waiter, orNow)      => if !(orNow && waiter.isAnsweredBy(latest.get)) then
+    case Msg.Send(approved, waiting, answer) =>
+      send(Task.of(approved, waiting, settings.commandTimeout, answer), Moment.of(clock))
+    case Msg.Await(waiter, orNow)            => if !(orNow && waiter.isAnsweredBy(latest.get)) then
         latest.get.link match
           case LinkState.Failed(error) => waiter.fail(error)
           case _                       => update(own => own.copy(waiters = own.waiters :+ waiter))
-    case Msg.Document(answer)          => val _ = answer.complete(own.get.document.raw)
-    case Msg.Tick(now)                 => tick(now)
-    case Msg.Wake                      => ()
+    case Msg.Document(answer)                => val _ = answer.complete(own.get.document.raw)
+    case Msg.Tick(now)                       => tick(now)
+    case Msg.Wake                            => ()
 
   /** Answers a message that is not going to be handled. */
   private def refuse(message: Msg, error: BambuError): Unit = message match
-    case Msg.Refresh(answer)  => val _ = answer.complete(Left(error))
-    case Msg.Await(waiter, _) => waiter.fail(error)
-    case Msg.Document(answer) => val _ = answer.complete(own.get.document.raw)
-    case _                    => ()
+    case Msg.Send(_, _, answer) => val _ = answer.complete(Left(error))
+    case Msg.Await(waiter, _)   => waiter.fail(error)
+    case Msg.Document(answer)   => val _ = answer.complete(own.get.document.raw)
+    case _                      => ()
 
   private def shutDown(): Unit =
     val now  = Moment.of(clock)
@@ -189,9 +199,9 @@ final private[session] class SessionLoop private (
 
   private def tick(now: Moment): Unit =
     // a port that is down without having said so
-    if isUp && !own.get.link.exists(_.isConnected) then
-      step(LinkInput.Broken(BambuError.ConnectionLost(Channel.Mqtt, "not connected")), now)
+    if isUp && !own.get.link.exists(_.isConnected) then step(LinkInput.Broken(NotConnected), now)
     step(LinkInput.Time, now)
+    settle(_.onTime(now), now)
     requestReport(now)
     val (late, waiting) = own.get.waiters.partition(waiter => now.hasReached(waiter.due))
     update(_.copy(waiters = waiting))
@@ -213,9 +223,15 @@ final private[session] class SessionLoop private (
     update(_.copy(machine = after))
     if before != after.state then
       after.state match
-        case LinkState.Connecting(_)                                                  => connect()
-        case LinkState.Reconnecting(_, _, _) | LinkState.Failed(_) | LinkState.Closed => disconnect()
-        case _                                                                        => ()
+        case LinkState.Connecting(_)         => connect()
+        case LinkState.Reconnecting(_, _, _) =>
+          val cause = input match
+            case LinkInput.Broken(error) => error
+            case _                       => NotConnected
+          disconnect(cause, now)
+        case LinkState.Failed(error)         => disconnect(error, now)
+        case LinkState.Closed                => disconnect(Closed, now)
+        case _                               => ()
     after.state
 
   private def step(input: LinkInput, now: Moment): Unit =
@@ -236,13 +252,14 @@ final private[session] class SessionLoop private (
       .name(s"bambu-connect-${target.profile}")
       .start(() => inbox.put(Msg.Opened(link, link.open(connector, settings), Moment.of(clock))))
 
-  private def disconnect(): Unit =
+  private def disconnect(error: BambuError, now: Moment): Unit =
     own.get.link.foreach(_.close())
     update(_.copy(link = None, reportWanted = false))
+    settle(_.onLost(error), now)
 
   /** What every connection begins with. The last known state stays, marked as incomplete. */
   private def greet(now: Moment): Unit =
-    update(_.copy(document = ReportDocument(), reportWanted = true))
+    update(_.copy(document = ReportDocument(), reportWanted = true, wantsSignature = false))
     val last  = latest.get
     val stale = last.copy(freshness = last.freshness.copy(complete = false), control = ControlAuth.Unknown)
     show(stale.copy(link = advance(LinkInput.Subscribed, now)), now)
@@ -254,28 +271,141 @@ final private[session] class SessionLoop private (
     if isUp && own.get.reportWanted && own.get.reportAskedAt.forall(now.since(_) >= PushAllFloor) then
       request(Command.PushAll) match
         case Left(error) => step(LinkInput.Broken(error), now)
-        case Right(())   =>
-          update(_.copy(reportWanted = false, reportAskedAt = Some(now)))
-          step(LinkInput.ReportRequested, now)
+        case Right(())   => reportRequested(now)
 
-  private def userRefresh(now: Moment): Result[Unit] =
-    val waits  = Vector(own.get.refreshedAt -> settings.refreshMinInterval, own.get.reportAskedAt -> PushAllFloor)
-    val wait   = waits.collect { case (Some(last), pause) => pause - now.since(last) }.maxOption
-    val broken = own.get.machine.state match
-      case LinkState.Failed(error) => Some(error)
-      case _ if !isUp              => Some(BambuError.ConnectionLost(Channel.Mqtt, "not connected"))
-      case _                       => None
-    broken.orElse(wait.filter(_ > Duration.Zero).map(BambuError.Throttled("refresh", _))) match
-      case Some(error) => Left(error)
-      case None        => request(Command.PushAll).map: _ =>
-          update(_.copy(reportWanted = false, reportAskedAt = Some(now), refreshedAt = Some(now)))
+  private def reportRequested(now: Moment): Unit =
+    update(_.copy(reportWanted = false, reportAskedAt = Some(now)))
+    step(LinkInput.ReportRequested, now)
 
-  /** Sends a query of the session's own. */
-  private def request(query: Command): Result[Unit] = CommandEncoder
-    .encode(query, latest.get, () => sequencer.next(), settings.quirks)
-    .flatMap: payloads =>
-      own.get.link.fold(Left(BambuError.ConnectionLost(Channel.Mqtt, "not connected"))): link =>
-        payloads.foldLeft[Result[Unit]](Right(()))((sent, payload) => sent.flatMap(_ => link.publish(payload)))
+  /** Sends a query of the session's own, which nobody waits for. */
+  private def request(query: Command): Result[Unit] = encode(query, settings.quirks).flatMap(publish)
+
+  private def publish(payloads: Vector[WirePayload]): Result[Unit] = payloads.foldLeft[Result[Unit]](Right(())):
+    (sent, payload) => sent.flatMap(_ => own.get.link.fold(Left(NotConnected))(_.publish(payload)))
+
+  // ---- commands
+
+  private def send(task: Task, now: Moment): Unit =
+    val admitted =
+      for
+        payloads <- admit(task.approved, settings.quirks)
+        _        <- throttle(payloads, now)
+        release  <- claimJog(task.command)
+      yield payloads -> release
+    admitted match
+      case Left(error)                => val _ = task.answer.complete(Left(error))
+      case Right((payloads, release)) =>
+        hub.publish(CommandSent(now.at, task.command, payloads))
+        val claimed = task.copy(release = release)
+        if task.mode == AckMode.NoWait then sendUnawaited(claimed, payloads, now)
+        else sendNext(claimed, payloads, Duration.Zero)
+
+  /** The guard has the last word, at the moment of publishing and with the state of that moment. */
+  private def admit(approved: Approved, quirks: WireQuirks): Result[Vector[WirePayload]] = own.get.machine.state match
+    case LinkState.Failed(error) => Left(error)
+    case _                       => guard.recheck(approved, latest.get) match
+        case Some(violation) => Left(BambuError.Denied(violation, approved.command.productPrefix))
+        case None if !isUp   => Left(NotConnected)
+        case None            => encode(approved.command, quirks)
+
+  /** Holds for every way to ask for a full report, raw JSON included. */
+  private def throttle(payloads: Vector[WirePayload], now: Moment): Result[Unit] =
+    val pauses = Vector(own.get.refreshedAt -> settings.refreshMinInterval, own.get.reportAskedAt -> PushAllFloor)
+    val left   = pauses.collect { case (Some(last), pause) => pause - now.since(last) }.filter(_ > Duration.Zero)
+    left.maxOption.filter(_ => payloads.exists(isPushAll)).map(BambuError.Throttled("refresh", _)).toLeft(())
+
+  /** Two jogs may have been approved before either was sent. */
+  private def claimJog(command: Command): Result[() => Unit] = command match
+    case Command.Jog(axis, millimetres, _) =>
+      guard.jogGate.begin(axis, millimetres).left.map(BambuError.Denied(_, command.productPrefix))
+    case _                                 => Right(() => ())
+
+  /** The sender has his answer at once. What the printer says to it still counts, but for the session only. */
+  private def sendUnawaited(task: Task, payloads: Vector[WirePayload], now: Moment): Unit = publish(payloads) match
+    case Left(error) => finish(task, Left(error), now)
+    case Right(())   =>
+      val requests = payloads.filter(_.sequenceId.nonEmpty).map(Request(task, _, Vector.empty, now, now))
+      update(own => own.copy(acks = requests.foldLeft(own.acks)(_.add(_))))
+      forgetHome(task.command, now)
+      noteRefresh(payloads, now)
+      val last     = payloads.last
+      val name     = last.body.text("command").getOrElse("")
+      answer(
+        task,
+        Right(CommandOutcome.Acknowledged(CommandReply(last.sequenceId, name, "success", "not awaited", None))),
+      )
+
+  private def noteRefresh(payloads: Vector[WirePayload], now: Moment): Unit = if payloads.exists(isPushAll) then
+    update(_.copy(refreshedAt = Some(now)))
+    reportRequested(now)
+
+  /** Publishes the first of `payloads`; the others follow one by one, each when the one before it is through. */
+  private def sendNext(
+      task: Task,
+      payloads: Vector[WirePayload],
+      waitedBefore: FiniteDuration,
+      isFollowUp: Boolean = false,
+  ): Unit =
+    val now = Moment.of(clock)
+    publish(payloads.take(1)) match
+      case Left(error) => finish(task, Left(error), now)
+      case Right(())   =>
+        // A reply cannot have been missed: it waits in the inbox. With QoS 1 publishing has taken time of its own.
+        val request = Request(task, payloads.head, payloads.tail, now, Moment.of(clock), isFollowUp, waitedBefore)
+        update(own => own.copy(acks = own.acks.add(request)))
+        noteRefresh(payloads.take(1), now)
+        forgetHome(task.command, now)
+
+  /** Lets the pending requests take note of something and deals with those that it settles. */
+  private def settle(news: PendingAcks => (PendingAcks, PendingAcks.Settled), now: Moment): Unit =
+    val (waiting, settled) = news(own.get.acks)
+    update(_.copy(acks = waiting))
+    settled.foreach: (request, step) =>
+      step match
+        case AckStep.Wait(_)        => ()
+        case AckStep.Proceed        => sendNext(request.task, request.later, request.waitedBefore, isFollowUp = true)
+        case AckStep.Finish(result) => otherWay(request, result, now) match
+            case Some(waited) => sendAsGcode(request.task, waited, now)
+            case None         => finish(request.task, result, now)
+
+  /**
+   * Firmware that does not know the dedicated temperature commands takes G-code. `Some` holds how long the command has
+   * waited so far.
+   */
+  private def otherWay(request: Request, result: Result[CommandOutcome], now: Moment): Option[FiniteDuration] =
+    val isTemperature = request.task.command match
+      case Command.SetNozzleTemp(_) | Command.SetBedTemp(_) => true
+      case _                                                => false
+    val isOpen        = settings.quirks.temperaturePath == TemperaturePath.Auto && request.task.mode != AckMode.NoWait &&
+      !request.payload.body.text("command").contains("gcode_line")
+    if !isTemperature || !isOpen then None
+    else
+      result match
+        case Right(CommandOutcome.Unconfirmed(waited)) => Some(waited)
+        case Left(BambuError.CommandRejected(_, _, _)) => Some(now.since(request.sentAt))
+        case _                                         => None
+
+  private def sendAsGcode(task: Task, waitedBefore: FiniteDuration, now: Moment): Unit =
+    admit(task.approved, settings.quirks.copy(temperaturePath = TemperaturePath.Gcode)) match
+      case Left(error)     => finish(task, Left(error), now)
+      case Right(payloads) =>
+        hub.publish(CommandSent(now.at, task.command, payloads))
+        sendNext(task, payloads, waitedBefore)
+
+  private def finish(task: Task, result: Result[CommandOutcome], now: Moment): Unit =
+    task.release()
+    if result.isRight then forgetHome(task.command, now)
+    answer(task, result)
+
+  /** Nothing happens for a command whose sender did not want to wait and has his answer. */
+  private def answer(task: Task, result: Result[CommandOutcome]): Unit = if !task.answer.isDone then
+    hub.publish(CommandFinished(clock.now(), task.command, result))
+    val _ = task.answer.complete(result)
+
+  /** With the motors off the axes are nowhere, whatever the last report says about them. */
+  private def forgetHome(command: Command, now: Moment): Unit = if DefaultCommandGuard.losesHome(command) then
+    update(_.copy(isHomeLost = true))
+    show(corrected(latest.get), now)
 
   // ---- reports
 
@@ -284,15 +414,32 @@ final private[session] class SessionLoop private (
     case None        =>
       val document = own.get.document
       val before   = document.frame
-      val received = Projector.receive(document, latest.get, payload, now.at)
+      val merged   = Projector.receive(document, latest.get, payload, now.at)
       val report   = document.frame.filterNot(frame => before.exists(_ eq frame))
+      if report.exists(_.carries("home_flag")) then update(_.copy(isHomeLost = false))
+      val received = corrected(merged)
       report match
         // Until the full report is there the document is nearly empty, and the state would lose what it knew.
         case Some(_) if !document.complete && own.get.machine.state == LinkState.Syncing => ()
         case Some(frame) if document.complete                                            =>
           show(received.copy(link = advance(LinkInput.FullReport, now)), now, frame.full)
+          settle(_.onReport(received, now), now)
         case _                                                                           => show(received, now)
+      PendingAcks.replies(payload).foreach(receiveReply(_, _, now))
       logLine(payload).foreach(line => hub.publish(PrinterLog(now.at, line)))
+
+  private def receiveReply(wireClass: String, reply: CommandReply, now: Moment): Unit =
+    // also the answer to a command that nobody waits for any more says what the printer wants
+    if PendingAcks.isUnsigned(reply) && Sequencer.isOurs(reply.sequenceId) then
+      update(_.copy(wantsSignature = true))
+      show(corrected(latest.get), now)
+    settle(_.onReply(reply, wireClass, latest.get, now), now)
+
+  /** Adds what the session knows better than the report. */
+  private def corrected(state: PrinterState): PrinterState = state.copy(
+    control = if own.get.wantsSignature then ControlAuth.SignatureRequired else state.control,
+    homeFlags = if own.get.isHomeLost then state.homeFlags.map(_.withoutHome) else state.homeFlags,
+  )
 
   /** The `ota` module names the printer. */
   private def wrongPrinter(payload: ujson.Obj): Option[BambuError] =
@@ -322,6 +469,9 @@ final private[session] class SessionLoop private (
         Vector.empty
       case _                       => own.get.waiters.filterNot(_.isAnsweredBy(next))
     update(_.copy(waiters = waiting))
+
+  private def encode(command: Command, quirks: WireQuirks): Result[Vector[WirePayload]] =
+    CommandEncoder.encode(command, latest.get, () => sequencer.next(), quirks)
 
   private def update(change: Own => Own): Unit = own.set(change(own.get))
 
@@ -361,14 +511,18 @@ object SessionLoop:
   private val DisconnectLimit = 2.seconds
   private val CloseLimit      = 5.seconds
 
-  private val Closed = BambuError.ConnectionLost(Channel.Mqtt, "closed")
+  private val Closed       = BambuError.ConnectionLost(Channel.Mqtt, "closed")
+  private val NotConnected = BambuError.ConnectionLost(Channel.Mqtt, "not connected")
+
+  private def isPushAll(payload: WirePayload): Boolean =
+    payload.wireClass == "pushing" && payload.body.text("command").contains("pushall")
 
   private enum Msg:
     /** The attempt to connect is over. */
     case Opened(link: MqttLink, result: Result[Unit], now: Moment)
     case Frame(link: MqttLink, payload: Array[Byte], now: Moment)
     case Lost(link: MqttLink, error: BambuError, now: Moment)
-    case Refresh(answer: CompletableFuture[Result[Unit]])
+    case Send(approved: Approved, waiting: AckWait, answer: CompletableFuture[Result[CommandOutcome]])
     case Await(waiter: Waiter, orNow: Boolean)
     case Document(answer: CompletableFuture[ujson.Value])
     case Tick(now: Moment)
@@ -386,6 +540,11 @@ object SessionLoop:
       reportAskedAt: Option[Moment] = None,
       /** When the user last asked for a full report. */
       refreshedAt: Option[Moment] = None,
+      acks: PendingAcks = PendingAcks(),
+      /** The printer has rejected a command for want of a signature. Holds for the connection, whatever the flags say. */
+      wantsSignature: Boolean = false,
+      /** The motors were switched off, and no report has spoken of the axes since. */
+      isHomeLost: Boolean = false,
       waiters: Vector[Waiter] = Vector.empty,
   )
 

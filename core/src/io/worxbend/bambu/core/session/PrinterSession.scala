@@ -68,6 +68,17 @@ final case class GuardOverrides(
     unsafeGcode: Boolean = false,
 )
 
+/** How long `send` waits for the printer. */
+enum AckWait:
+  /** As long as the command catalog says. */
+  case ByCatalog
+
+  /** `--ack-timeout` and `--observe-timeout`; what is not given comes from the catalog. */
+  case AtMost(reply: Option[FiniteDuration], observe: Option[FiniteDuration])
+
+  /** `--no-wait`: the command counts as acknowledged once it is sent. */
+  case NoWait
+
 enum Verdict:
   case Allowed(approved: Approved)
   case NeedsConfirmation(request: ConfirmRequest, confirm: () => Approved)
@@ -87,8 +98,16 @@ trait PrinterSession extends AutoCloseable:
   /** Blocks until Online with a complete state, or the first terminal failure. Returns at once when that is so. */
   def awaitOnline(timeout: FiniteDuration): Result[PrinterState]
 
-  /** Publishes and waits according to the command's `AckMode`. Blocking; call from a virtual thread or `Async`. */
-  def send(approved: Approved, dryRun: Boolean = false): Result[CommandOutcome]
+  /**
+   * Publishes and waits according to the command's `AckMode`. Blocking; call from a virtual thread, never from one that
+   * draws. A command is published at most once: when the connection breaks meanwhile the result is `ConnectionLost`, and
+   * nobody knows whether the printer has heard it.
+   */
+  def send(
+      approved: Approved,
+      dryRun: Boolean = false,
+      waiting: AckWait = AckWait.ByCatalog,
+  ): Result[CommandOutcome]
 
   /** `pushall`, rate limited by `refreshMinInterval`. */
   def refresh(): Result[Unit]
