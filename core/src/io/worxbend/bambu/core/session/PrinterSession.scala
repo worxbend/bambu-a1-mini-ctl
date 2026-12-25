@@ -21,6 +21,19 @@ enum SessionMode:
   /** TUI / `--watch` / `wait`: reconnect with backoff until closed. */
   case LongLived
 
+/**
+ * Sees every message of a session as it is, with all secrets, before anything else reads it: for recordings. It is
+ * called on the thread of the session, one message after the other, so it must be quick and must not fail.
+ */
+trait SessionTap:
+  def received(payload: ujson.Obj): Unit
+  def sent(payload: ujson.Obj): Unit
+
+object SessionTap:
+  object Silent extends SessionTap:
+    def received(payload: ujson.Obj): Unit = ()
+    def sent(payload: ujson.Obj): Unit     = ()
+
 final case class SessionSettings(
     mode: SessionMode,
     connectTimeout: FiniteDuration = 5.seconds,
@@ -37,6 +50,7 @@ final case class SessionSettings(
     quirks: WireQuirks = WireQuirks(),
     /** The first `sequence_id`. `Sequencer.anywhere()` for a printer that has other clients. */
     firstSequence: Int = Sequencer.First,
+    tap: SessionTap = SessionTap.Silent,
 )
 
 /** How a confirmation is presented. Core chooses the style; a UI only chooses how to draw it. */

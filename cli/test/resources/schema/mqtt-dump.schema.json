@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "what bambu mqtt dump prints with -o json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "redacted", "messages", "saved", "recorded", "report"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "MqttDump" },
+    "redacted": { "type": "boolean" },
+    "messages": { "type": "integer" },
+    "saved": { "type": ["string", "null"] },
+    "recorded": { "type": ["string", "null"] },
+    "report": { "type": "object" }
+  }
+}

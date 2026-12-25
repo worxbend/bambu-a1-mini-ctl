@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli.commands
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.OpenSession
 import io.worxbend.bambu.cli.SessionProvider
+import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.TemperaturePath
@@ -18,7 +19,6 @@ import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.AckWait
 import io.worxbend.bambu.core.session.Approved
 import io.worxbend.bambu.core.session.PrinterSession
-import io.worxbend.bambu.core.session.SessionMode
 
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -38,18 +38,17 @@ final class StaleStateSpec extends AnyFunSuite:
     def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
       Shell.sessions.target(ctx, temperatures)
 
-    def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
-      Shell.sessions
-        .open(ctx, mode, temperatures)
-        .map: opened =>
-          OpenSession(
-            Session(opened.session, opened.clock),
-            opened.clock,
-            opened.limits,
-            patience,
-            opened.whenOnline,
-            alsoClose = () => opened.close(),
-          )
+    def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = Shell.sessions
+      .open(ctx, wish)
+      .map: opened =>
+        OpenSession(
+          Session(opened.session, opened.clock),
+          opened.clock,
+          opened.limits,
+          patience,
+          opened.whenOnline,
+          alsoClose = () => opened.close(),
+        )
 
     final private class Session(real: PrinterSession, clock: Clock) extends PrinterSession:
       export real.{awaitOnline, camera, close, files, guard, rawDocument, target}

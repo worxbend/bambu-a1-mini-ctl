@@ -183,6 +183,7 @@ final private[session] class SessionLoop private (
         Lenient.parse(payload) match
           case Right(report) =>
             Log.trace("mqtt", s"<- ${wire(report)}")
+            settings.tap.received(report)
             receive(report, now)
           case Left(_)       => Log.debug("mqtt", s"ignored a message of ${payload.length} bytes that is no JSON object")
     case Msg.Send(approved, waiting, answer) =>
@@ -327,7 +328,7 @@ final private[session] class SessionLoop private (
     (sent, payload) =>
       sent.flatMap: _ =>
         Log.trace("mqtt", s"-> ${wire(payload.json)}")
-        own.get.link.fold(Left(NotConnected))(_.publish(payload))
+        own.get.link.fold(Left(NotConnected))(_.publish(payload)).map(_ => settings.tap.sent(payload.json))
 
   // ---- commands
 

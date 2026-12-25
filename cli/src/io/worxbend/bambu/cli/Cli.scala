@@ -7,6 +7,7 @@ import io.worxbend.bambu.cli.commands.FilesCmd
 import io.worxbend.bambu.cli.commands.HelpCmd
 import io.worxbend.bambu.cli.commands.InspectCmd
 import io.worxbend.bambu.cli.commands.LightCmd
+import io.worxbend.bambu.cli.commands.MqttCmd
 import io.worxbend.bambu.cli.commands.PauseCmd
 import io.worxbend.bambu.cli.commands.PrintCmd
 import io.worxbend.bambu.cli.commands.ProfileCmd
@@ -112,6 +113,7 @@ object Cli:
       TempCmd,
       LightCmd,
       FilesCmd,
+      MqttCmd,
       SimCmd,
       ConfigCmd,
       CompletionCmd,

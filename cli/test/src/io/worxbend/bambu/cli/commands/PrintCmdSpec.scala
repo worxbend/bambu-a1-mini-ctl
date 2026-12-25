@@ -6,6 +6,7 @@ import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.KeptPrinter
 import io.worxbend.bambu.cli.OpenSession
 import io.worxbend.bambu.cli.SessionProvider
+import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.TempHome
 import io.worxbend.bambu.core.command.Command
@@ -20,7 +21,6 @@ import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.GuardOverrides
 import io.worxbend.bambu.core.session.PrinterSession
-import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.Verdict
 import io.worxbend.bambu.core.threemf.TinyThreeMf
 
@@ -471,8 +471,8 @@ private object PrintCmdSpec:
     def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
       printer.target(ctx, temperatures)
 
-    def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] = printer
-      .open(ctx, mode, temperatures)
+    def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = printer
+      .open(ctx, wish)
       .map(real => OpenSession(session(real.session), real.clock, real.limits, real.onlineWithin))
 
   /** Shows another state than the real one. */

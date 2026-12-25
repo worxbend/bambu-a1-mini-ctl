@@ -1709,6 +1709,19 @@ enum SessionMode:
   /** TUI / `--watch` / `wait`: reconnect with backoff until closed. */
   case LongLived
 
+/**
+ * Sees every message of a session as it is, with all secrets, before anything else reads it: for recordings. It is
+ * called on the thread of the session, one message after the other, so it must be quick and must not fail.
+ */
+trait SessionTap:
+  def received(payload: ujson.Obj): Unit
+  def sent(payload: ujson.Obj): Unit
+
+object SessionTap:
+  object Silent extends SessionTap:
+    def received(payload: ujson.Obj): Unit = ()
+    def sent(payload: ujson.Obj): Unit     = ()
+
 final case class SessionSettings(
     mode: SessionMode,
     connectTimeout: FiniteDuration = 5.seconds,
@@ -1725,6 +1738,7 @@ final case class SessionSettings(
     quirks: WireQuirks = WireQuirks(),
     /** The first `sequence_id`. `Sequencer.anywhere()` for a printer that has other clients. */
     firstSequence: Int = Sequencer.First,
+    tap: SessionTap = SessionTap.Silent,
 )
 
 /** How a confirmation is presented. Core chooses the style; a UI only chooses how to draw it. */
@@ -2696,7 +2710,7 @@ Consumers:
 | CLI `wait --for …` | `session.awaitState(timeout)(predicate)`; exit 0, 8 (`JobEnded` failed) or 4 (timeout) |
 | CLI `print --wait`, uploads | `TransferProgress` + `JobStarted`/`JobEnded` from the same subscription |
 | TUI | `RenderBridge` below |
-| `mqtt dump` / recorder | a raw tap on the session (`onRawFrame`), not the hub, so it records bytes before interpretation |
+| `mqtt dump` / recorder | `SessionSettings.tap`, not the hub: a `SessionTap` gets every message of the session, both ways, from the first one on, as JSON before interpretation and before redaction. What is no JSON object is not in it |
 | hooks (10.8), snapshot cache (10.7), job history (10.6) | their own subscriptions on a virtual thread |
 
 `tui.RenderBridge` (the only code that crosses from core threads to Glyphora's render thread):
@@ -2757,7 +2771,7 @@ Rules:
   `Secret`), and with `logging.redact-identifiers = true` (default) the serial (`030***********`), the host, `sn`
   fields and packed IPs inside logged payloads. The same `Redactor` drives `mqtt dump` / `--record` (on by default
   there), the global `--redact` flag, `config view` and the `--json` output of `profile show`.
-  `Redactor.text` is for lines (serial as above, host and any RFC 1918 address as `<PRINTER_IP>`); `Redactor.json` is
+  `Redactor.text` is for lines (serial as above, host and any RFC 1918, 6598 or 3927 address as `<PRINTER_IP>`); `Redactor.json` is
   for dumps and recordings and writes the fixture placeholders (`<SERIAL>`, `<SSID>`, packed address `16908480`); it
   also removes account, cloud print and spool ids, and with `withNames(true)` the names of jobs and files (13.2). Both
   also catch serials nobody configured, by their shape (`\b0[0-9A-Z]{14}\b`), and `ip` fields written as strings; `json`
@@ -2882,8 +2896,10 @@ Recording format (shared by `bambu mqtt dump --record`, fixtures and replay) —
 
 `t` is milliseconds since the recording began; `topic` and `note`, `model`, `firmware` of the header may be missing.
 `Recorder(model, redactor, clock)(write)` writes the lines while messages arrive, `Recording.parse(text)` reads them.
-The `Redactor` of section 12 decides what is kept: serials, access code, host, `sn`, packed IPs, Wi-Fi SSID, `user_id`,
-ids of cloud prints (`project_id`, `profile_id`, `task_id`, `subtask_id` become `1`) and of RFID spools (`tag_uid`,
+The `Redactor` of section 12 decides what is kept: serials, access code, host, `sn`, packed IPs, Wi-Fi SSID, `user_id`
+and `cert_id`, `http(s)` links, mail and hardware addresses,
+ids of cloud prints (`project_id`, `profile_id`, `task_id`, `subtask_id`, `job_id`, `design_id`, `model_id`, `trouble_id`
+become `1`) and of RFID spools (`tag_uid`,
 `tray_uuid` become `F…`), and (with `--redact-names`) `subtask_name`, `gcode_file`, `url` and `file` as `<NAME>`, except
 the plate file inside an archive. Redaction is **on by default** in `mqtt dump --record`; `--no-redact` exists for local
 debugging, prints a warning and still removes the access code.

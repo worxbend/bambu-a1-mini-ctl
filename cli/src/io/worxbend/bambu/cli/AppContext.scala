@@ -6,6 +6,7 @@ import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.SessionMode
+import io.worxbend.bambu.core.session.SessionTap
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Glyphs
 import io.worxbend.bambu.uikit.JpegDecoder
@@ -119,7 +120,11 @@ final case class AppContext(
   def local(at: Instant): ZonedDateTime = at.atZone(zone)
 
   /** Hands over a session that is connected and knows the state of the printer, and closes it afterwards. */
-  def withPrinter[A](mode: SessionMode, temperatures: Option[TemperaturePath] = None)(
+  def withPrinter[A](
+      mode: SessionMode,
+      temperatures: Option[TemperaturePath] = None,
+      tap: SessionTap = SessionTap.Silent,
+  )(
       use: OpenSession => Result[A],
   ): Result[A] =
     if globals.confirm.offline then
@@ -129,7 +134,7 @@ final case class AppContext(
       )
     else
       sessions
-        .open(this, mode, temperatures)
+        .open(this, SessionWish(mode, temperatures, tap))
         .flatMap: opened =>
           resources.using(opened): opened =>
             opened.session

@@ -16,10 +16,10 @@ import scala.jdk.CollectionConverters.CollectionHasAsScala
  * @param isGenuine
  *   whether the tool knows the authority behind its certificate, as it should with that of a real printer
  */
-final class NetworkPrinter(scenario: Scenario, home: java.nio.file.Path, isGenuine: Boolean = true)
+final class NetworkPrinter(scenario: Scenario, home: java.nio.file.Path, isGenuine: Boolean = true, speed: Int = 1)
     extends AutoCloseable:
   private val lines  = ConcurrentLinkedQueue[String]()
-  val server         = SimServer.start(scenario, log = line => lines.add(line): Unit)
+  val server         = SimServer.start(scenario, speed, log = line => lines.add(line): Unit)
   private val anchor = if isGenuine then Set(SimTls.rootCertificate()) else TlsContexts.bambuLab
   val sessions       = LanSessions(anchor, ProfilePorts(mqtt = server.mqttPort))
 

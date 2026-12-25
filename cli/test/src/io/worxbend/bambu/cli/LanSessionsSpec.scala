@@ -172,7 +172,7 @@ final class LanSessionsSpec extends AnyFunSuite, TempHome:
 
   test("without an access code there is no connection"):
     profile("mini", 8883)
-    val result = lan.open(context(), SessionMode.OneShot, None)
+    val result = lan.open(context(), SessionWish())
     assert(result.left.exists(_.kind == ErrorKind.Config), result)
 
   test("--offline needs no access code and shows the wire form of this printer"):
@@ -181,4 +181,4 @@ final class LanSessionsSpec extends AnyFunSuite, TempHome:
     assert(result.exit == 0 && result.out.contains("M140 S50"), result)
 
   test("no printer at all"):
-    assert(lan.open(context(), SessionMode.OneShot, None) == Left(BambuError.ProfileNotFound("", Vector.empty)))
+    assert(lan.open(context(), SessionWish()) == Left(BambuError.ProfileNotFound("", Vector.empty)))

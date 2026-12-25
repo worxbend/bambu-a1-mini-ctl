@@ -88,7 +88,7 @@ final class Redactor private (
         case ujson.Str(s) if identifiers && s.nonEmpty && other.contains("ssid") => ujson.Str(SsidPlaceholder)
         case ujson.Num(packed) if identifiers && packed != 0 && other == "ip"    => ujson.Num(DocumentationAddress)
         case ujson.Str(s) if identifiers && other == "ip"                        => ujson.Str(address(s))
-        case ujson.Str(s) if identifiers && s.nonEmpty && other == "user_id"     => ujson.Str(UserPlaceholder)
+        case ujson.Str(s) if identifiers && s.nonEmpty && UserIds(other)         => ujson.Str(UserPlaceholder)
         case id if identifiers && CloudIds(other)                                => cloudId(id)
         case ujson.Str(s) if identifiers && SpoolIds(other)                      => ujson.Str(spoolId(s))
         case nested                                                              => json(nested)
@@ -107,7 +107,8 @@ final class Redactor private (
         .matcher(known)
         .replaceAll: found =>
           Matcher.quoteReplacement(Serial.parse(found.group).fold(_ => SerialPlaceholder, mask))
-      (hostPatterns :+ PrivateAddress).foldLeft(noSerials)((text, p) => replace(p, text, HostPlaceholder))
+      val noLinks   = Shapes.foldLeft(noSerials) { case (text, (shape, value)) => replace(shape, text, value) }
+      (hostPatterns :+ PrivateAddress).foldLeft(noLinks)((text, p) => replace(p, text, HostPlaceholder))
 
 object Redactor:
   val SecretPlaceholder = "***"
@@ -116,14 +117,21 @@ object Redactor:
   val SsidPlaceholder   = "<SSID>"
   val UserPlaceholder   = "<USER_ID>"
   val NamePlaceholder   = "<NAME>"
+  val UrlPlaceholder    = "<URL>"
+  val MailPlaceholder   = "<EMAIL>"
+  val MacPlaceholder    = "<MAC>"
 
   /** 192.0.2.1 as reports pack addresses (little endian). A number, so that a redacted report still parses as one. */
   val DocumentationAddress = 16908480
 
   val empty: Redactor = Redactor(Vector.empty, Vector.empty, Vector.empty, identifiers = true, names = false)
 
+  /** Of the account, or of the certificate that belongs to it. */
+  private val UserIds = Set("user_id", "cert_id")
+
   /** They lead to a print in the owner's cloud account. `0` is a local print. */
-  private val CloudIds = Set("project_id", "profile_id", "task_id", "subtask_id")
+  private val CloudIds =
+    Set("project_id", "profile_id", "task_id", "subtask_id", "job_id", "design_id", "model_id", "trouble_id")
 
   /** Unique for every spool with an RFID tag. All zeros is a spool without one. */
   private val SpoolIds = Set("tag_uid", "tray_uuid")
@@ -153,10 +161,25 @@ object Redactor:
     member("ip", "\"[^\"]*[^\"\\d][^\"]*\"")                    -> s"\"$HostPlaceholder\"",
   )
 
-  /** RFC 1918 addresses: the printer's own when the profile names a host, and whatever else on the LAN gets logged. */
-  private val PrivateAddress = Pattern.compile(
-    "(?<![\\d.])(?:10(?:\\.\\d{1,3}){3}|192\\.168(?:\\.\\d{1,3}){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:\\.\\d{1,3}){2})(?!\\d)",
+  /** Links into the cloud, which open a file for whoever has them; mail and hardware addresses. */
+  private val Shapes: Vector[(Pattern, String)] = Vector(
+    Pattern.compile("(?i)\\bhttps?://[^\\s\"'<>\\\\]+")                -> UrlPlaceholder,
+    Pattern.compile("[\\w.+-]{1,64}@[\\w-]{1,63}(?:\\.[\\w-]{1,63})+") -> MailPlaceholder,
+    Pattern.compile(
+      "(?i)(?<![\\w:-])[0-9a-f]{2}(?:([:-])[0-9a-f]{2})(?:\\1[0-9a-f]{2}){4}(?![\\w:-])",
+    )                                                                  -> MacPlaceholder,
   )
+
+  /**
+   * Addresses that only mean something in the network of the user (RFC 1918, 6598, 3927): the printer's own when the
+   * profile names a host, and whatever else gets logged.
+   */
+  private val PrivateAddress =
+    val octet = "\\.\\d{1,3}"
+    Pattern.compile(
+      s"(?<![\\d.])(?:10(?:$octet){3}|(?:192\\.168|169\\.254)(?:$octet){2}|172\\.(?:1[6-9]|2\\d|3[01])(?:$octet){2}|" +
+        s"100\\.(?:6[4-9]|[7-9]\\d|1[01]\\d|12[0-7])(?:$octet){2})(?!\\d)",
+    )
 
   /** A serial nobody told us about: another printer on the network, or the one behind a wrong address. */
   private val SerialShape = Pattern.compile("\\b0[0-9A-Z]{14}\\b")

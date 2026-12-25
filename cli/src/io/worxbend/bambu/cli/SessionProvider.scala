@@ -9,20 +9,28 @@ import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.SessionSettings
+import io.worxbend.bambu.core.session.SessionTap
 
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
 
+/**
+ * What a command wants of its session.
+ *
+ * @param temperatures
+ *   how to send target temperatures, where the user has said so
+ */
+final case class SessionWish(
+    mode: SessionMode = SessionMode.OneShot,
+    temperatures: Option[TemperaturePath] = None,
+    tap: SessionTap = SessionTap.Silent,
+)
+
 /** Finds the printer that a command line selects and starts a session with it. */
 trait SessionProvider:
 
-  /**
-   * Returns at once: the session connects by itself.
-   *
-   * @param temperatures
-   *   how to send target temperatures, where the user has said so
-   */
-  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession]
+  /** Returns at once: the session connects by itself. */
+  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession]
 
   /** The printer that `open` would connect to and how it wants its commands. The access code may be missing. */
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)]

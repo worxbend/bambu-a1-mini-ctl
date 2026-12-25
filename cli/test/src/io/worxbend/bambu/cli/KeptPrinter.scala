@@ -7,7 +7,6 @@ import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.PrinterSession
-import io.worxbend.bambu.core.session.SessionMode
 
 /**
  * One simulated printer for several command lines, so that a test sees on its card what the one before has done.
@@ -22,7 +21,7 @@ final class KeptPrinter(options: String*) extends SessionProvider, AutoCloseable
     val parsed = Cli.commandLine(shell.context(out, out), shell.commands).parseArgs(options*)
     val ctx    = shell.context(out, out).copy(globals = GlobalOpts.read(parsed))
     val opened = Shell.sessions
-      .open(ctx, SessionMode.OneShot, None)
+      .open(ctx, SessionWish())
       .fold(error => throw IllegalStateException(error.message), identity)
     opened.session.awaitOnline(opened.onlineWithin).fold(error => throw IllegalStateException(error.message), identity)
     opened
@@ -40,7 +39,7 @@ final class KeptPrinter(options: String*) extends SessionProvider, AutoCloseable
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     Shell.sessions.target(ctx, temperatures)
 
-  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
+  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] =
     Right(OpenSession(Kept(session), opened.clock, opened.limits, opened.onlineWithin))
 
   def close(): Unit = opened.close()

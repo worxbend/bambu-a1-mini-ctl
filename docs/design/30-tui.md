@@ -1897,7 +1897,7 @@ maps the names earlier drafts of this document used to the real ones.
 | Camera | `session.camera: CameraSource` → `open(): Either[BambuError, CameraStream]`; `stream.latest: Option[CameraFrame]`, `stream.onFrame(wake)` | latest-wins slot in the bridge (6.4) |
 | Camera pixels | `CameraFrame(jpeg, receivedAt, sequence, rgba: Option[RawImage])`; `deps.jpeg: Option[uikit.JpegDecoder]` | `frame.rgba` when present (simulator), else `deps.jpeg` when present (JVM build), else the "no preview in this build" pane (3.6) |
 | Discovery | `deps.connector.discovery.listen(window, onAnnouncement)` | picker, on `deps.io` |
-| Raw frames for the MQTT screen | the session's raw tap (`onRawFrame`, 10-arch §11), already redacted | bounded ring in `UiState` |
+| Raw frames for the MQTT screen | the session's raw tap (`SessionSettings.tap`, 10-arch §11), redacted by the screen | bounded ring in `UiState` |
 | Profiles | `deps.profiles: Vector[PrinterTarget]` to list and switch. Add, edit, remove, set-code and re-trust are **not** TUI code: the Settings and picker screens call `deps.runner.run(Vector("profile", "add", …))`, so there is one implementation, the CLI's | 3.10, 3.11 |
 | Command line `:` and the palette's CLI verbs | `deps.runner: uikit.CommandRunner` (`run(argv): Result(exitCode, out, err)`, `complete(argv, word)`), implemented in `cli`, wired in `app` | on `deps.io` |
 | Timers | `deps.ticker: uikit.Ticker` (`every`, `after`) and `deps.clock: core.port.Clock` | the 1 s sampler, debounce, bursts; tests inject `ManualTicker` and a fixed clock |

@@ -25,6 +25,7 @@ FILES & CAMERA
   files        SD card: ls, upload, download, rm
 
 ADVANCED
+  mqtt         The printer's own messages, for bug reports
   sim          Simulated printer for tests over the network
 
 TOOL

@@ -1,0 +1,28 @@
+Usage: bambu mqtt dump [OPTIONS]
+
+Everything the printer reports, redacted for sharing
+
+It asks for the whole report and for the versions of the modules, and prints both as the printer
+sent them. Serial numbers, addresses, the name of the Wi-Fi, account, cloud and spool ids are
+replaced by placeholders; the access code always is. The names of jobs and files stay unless
+--redact-names is given.
+
+--record keeps every message instead, one per line, until Ctrl+C or for as long as --duration says.
+'--replay FILE' plays such a file.
+
+Options:
+  -h, --help                  Show this help.
+      --save <FILE.json>      Write the report to a file.
+      --record <FILE.jsonl>   Write every message to a file.
+      --duration <D>          With --record: stop after this time.
+      --overwrite             Replace files that exist.
+      --no-redact             Leave everything but the access code as it is. Not for sharing.
+      --redact-names          Replace the names of jobs and files, too.
+
+Examples:
+  bambu mqtt dump --save dump.json --redact-names     to attach to a bug report
+  bambu mqtt dump --field report.print.fun            one value of it
+  bambu mqtt dump --record idle.jsonl --duration 2m   two minutes of messages
+  bambu status --replay idle.jsonl                    and what the tool makes of them
+
+Global options such as --json and --demo: 'bambu help options'

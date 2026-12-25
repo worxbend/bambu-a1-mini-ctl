@@ -87,6 +87,12 @@ check 0 out '#compdef bambu' completion zsh
 check 0 out 'not-confirmed' help exit-codes
 check 0 out 'temp set' help safety
 check 0 out '"kind":"Tiers"' __tiers --json
+check 0 out 'Bambu Lab A1 mini, firmware' doctor --demo=idle
+check 9 out 'off: the printer can be watched' doctor --demo=monitor-only
+check 0 out '"sn":"<SERIAL>"' mqtt dump --demo=idle -o raw
+check 0 out 'recorded to' mqtt dump --demo=idle --record "${work}/all.jsonl" --duration 1s
+check 0 out 'IDLE' status --replay "${work}/all.jsonl" --field state
+check 0 out 'full report with' mqtt pushall --demo=idle
 
 # the settings are read with a library and a resource of their own
 check 0 out '/config/bambu-a1-mini-ctl/config.conf' config path

@@ -9,7 +9,6 @@ import io.worxbend.bambu.core.port.PrinterConnector
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.SessionLoop
-import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.sim.Recording
 import io.worxbend.bambu.sim.Replay
@@ -25,12 +24,12 @@ import java.nio.file.Path
 final class SimulatedSessions(real: SessionProvider) extends SessionProvider:
   override def lan: Option[LanSessions] = real.lan
 
-  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
-    val settings = SessionSettings(mode, quirks = quirks(temperatures))
+  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] =
+    val settings = SessionSettings(wish.mode, quirks = quirks(wish.temperatures), tap = wish.tap)
     (ctx.globals.demo, ctx.globals.replay) match
       case (Some(demo), _)    => play(demo, settings, ctx.clock)
       case (None, Some(file)) => replay(file, settings, ctx.clock)
-      case (None, None)       => real.open(ctx, mode, temperatures)
+      case (None, None)       => real.open(ctx, wish)
 
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     if ctx.globals.demo.isDefined then Right((SimConnector.target, quirks(temperatures)))

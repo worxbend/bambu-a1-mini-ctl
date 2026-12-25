@@ -67,6 +67,22 @@ final class RedactorSpec extends AnyFunSuite:
     resolved.foreach(address => assert(Redactor.empty.text(s"to $address.") == "to <PRINTER_IP>."))
     assert(Redactor.empty.text("127.0.0.1 172.32.0.1 01.08.01.00") == "127.0.0.1 172.32.0.1 01.08.01.00")
 
+  test("so are those of a tunnel and those that a computer gives itself"):
+    val resolved = Vector(Vector(100, 64, 2, 3), Vector(100, 127, 2, 3), Vector(169, 254, 1, 2)).map(_.mkString("."))
+    resolved.foreach(address => assert(Redactor.empty.text(s"to $address.") == "to <PRINTER_IP>."))
+    assert(Redactor.empty.text("100.63.0.1 100.128.0.1 169.253.0.1") == "100.63.0.1 100.128.0.1 169.253.0.1")
+
+  test("links into the cloud, mail and hardware addresses are redacted; what only looks like them stays"):
+    val mac  = Vector("a1", "B2", "03", "44", "5f", "66")
+    val mail = Vector("some.one+3d", "mail.example").mkString("@")
+    assert(
+      Redactor.empty.text(s"""{"u":"https://x.example/a?sig=1&k=2","m":"$mail"} ${mac.mkString(":")}""") ==
+        """{"u":"<URL>","m":"<EMAIL>"} <MAC>""",
+    )
+    assert(Redactor.empty.text(s"${mac.mkString("-")}.") == "<MAC>.")
+    val kept = "file:///sdcard/a.3mf ftp://a.3mf 12:30:45 00:01:02:03:04 a1:b2-03:44:5f:66 me@home 3EC18FFF9CFF"
+    assert(Redactor.empty.text(kept) == kept)
+
   test("sn, SSID, packed address and access code fields are redacted inside a logged payload, known or not"):
     val payload =
       """{"sn":"AMS00001","sn" : "","wifi_ssid":"my \"home\"","ip":-1407,"ip":0,"tip":5,"access_code":"zzzz1111"}"""
@@ -141,6 +157,14 @@ final class RedactorSpec extends AnyFunSuite:
         """"tray":[{"tag_uid":"FFFF","tray_uuid":"FFFF"},{"tag_uid":"0000","tray_uuid":""}]}""",
     )
     assert(Redactor.empty.withIdentifiers(redacted = false).json(frame) == frame)
+
+  test("so are the ids of a job, of a model and of the certificate that belongs to an account"):
+    val frame =
+      ujson.read("""{"job_id":"7788","design_id":"","model_id":"US12ab","trouble_id":0,"cert_id":"ab12CN=me"}""")
+    assert(
+      ujson.write(Redactor.empty.json(frame)) ==
+        """{"job_id":"1","design_id":"","model_id":"1","trouble_id":0,"cert_id":"<USER_ID>"}""",
+    )
 
   test("names of jobs and files are kept unless asked for"):
     val frame = ujson.read(

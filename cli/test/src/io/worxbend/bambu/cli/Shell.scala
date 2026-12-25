@@ -6,7 +6,6 @@ import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.Result
-import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.tui.terminal.ColorDepth
 
 import java.io.ByteArrayInputStream
@@ -69,6 +68,6 @@ object Shell:
 private object NoPrinter extends SessionProvider:
   private val none = Left(BambuError.ProfileNotFound(name = "", known = Vector.empty))
 
-  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] = none
+  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = none
 
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] = none

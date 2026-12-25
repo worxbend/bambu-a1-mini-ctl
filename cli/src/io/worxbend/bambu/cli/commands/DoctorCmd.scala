@@ -10,6 +10,7 @@ import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.OutputFormat
 import io.worxbend.bambu.cli.PrinterContact
 import io.worxbend.bambu.cli.Rendered
+import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Group
 import io.worxbend.bambu.cli.dsl.Invocation
@@ -138,7 +139,7 @@ object DoctorCmd extends CommandDef:
   private def simulated(ctx: AppContext): Examined =
     Examined(None, Vector("config", "code", "tcp-mqtt", "tls").map(skipped("a simulated printer has none"))).and(
       ctx.sessions
-        .open(ctx, SessionMode.OneShot, None)
+        .open(ctx, SessionWish())
         .fold(error => Examined(None, Vector(failed("mqtt-auth", error))), session(ctx, _)),
     )
 

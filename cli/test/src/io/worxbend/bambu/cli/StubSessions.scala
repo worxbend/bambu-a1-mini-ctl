@@ -9,7 +9,6 @@ import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.AckWait
 import io.worxbend.bambu.core.session.Approved
 import io.worxbend.bambu.core.session.PrinterSession
-import io.worxbend.bambu.core.session.SessionMode
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
@@ -28,8 +27,8 @@ final class StubSessions(real: SessionProvider, answers: Vector[Result[CommandOu
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     real.target(ctx, temperatures)
 
-  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] = real
-    .open(ctx, mode, temperatures)
+  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = real
+    .open(ctx, wish)
     .map: opened =>
       OpenSession(
         Stub(opened.session),
@@ -62,8 +61,8 @@ final class SharedSessions extends SessionProvider, AutoCloseable:
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     Shell.sessions.target(ctx, temperatures)
 
-  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] = opened
-    .computeIfAbsent(ctx.globals.demo, _ => Shell.sessions.open(ctx, mode, temperatures))
+  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = opened
+    .computeIfAbsent(ctx.globals.demo, _ => Shell.sessions.open(ctx, wish))
     .map(opened => OpenSession(Kept(opened.session), opened.clock, opened.limits, opened.onlineWithin))
 
   def close(): Unit = opened.values.asScala.foreach(_.foreach(_.close()))

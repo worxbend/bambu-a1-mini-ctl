@@ -279,6 +279,20 @@ def progress(start):
         expect(len(run.out) == 900_000 and run.err == b"" and run.screen == b"", f"something besides the file; {run}")
 
 
+def recording_left(start):
+    with tempfile.TemporaryDirectory() as directory:
+        file = Path(directory) / "all.jsonl"
+        with start("mqtt", "dump", "--record", str(file), "--demo=idle") as run:
+            run.until(b"recording to", where="err")
+            while file.read_text().count("\n") < 5:
+                expect(time.monotonic() < run.deadline, f"nothing is recorded; {run}")
+                run._pump(0.1)
+            run.type("\x03").end(130)
+            expect(run.out == b"", f"something on stdout; {run}")
+        lines = [json.loads(line) for line in file.read_text().splitlines()]
+        expect(lines[0]["dir"] == "meta" and lines[0]["redacted"], "not a recording that is redacted")
+
+
 def setup_left(start):
     with start("setup", stdout="terminal") as run:
         run.until(b"Address of the printer").type("\x03").end(130)
@@ -297,6 +311,7 @@ CHECKS = {
     "an access code is not shown": secret,
     "the echo is back after Ctrl+C and --timeout": secret_interrupted,
     "setup asks on the terminal, and Ctrl+C leaves nothing behind": setup_left,
+    "mqtt dump --record: Ctrl+C leaves a whole file": recording_left,
     "status --watch: q leaves, the terminal is restored": watch_left(lambda run: run.type("q")),
     "status --watch: Ctrl+C leaves, the terminal is restored": watch_left(lambda run: run.type("\x03")),
     "status --watch: SIGINT leaves, the terminal is restored": watch_left(lambda run: run.process.send_signal(signal.SIGINT)),

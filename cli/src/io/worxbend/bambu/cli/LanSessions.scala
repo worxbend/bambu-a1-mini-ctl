@@ -45,14 +45,14 @@ final class LanSessions(
 
   override def lan: Option[LanSessions] = Some(this)
 
-  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
+  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] =
     for
-      plan <- plan(ctx, mode, temperatures)
+      plan <- plan(ctx, wish.mode, wish.temperatures)
       code <- AccessCodes.resolve(ctx, plan.profile)
     yield
       if plan.profile.trust == TrustPolicy.Insecure then
         Log.warn("tls", "the printer's certificate is not verified: any device on the network can pose as the printer")
-      connect(ctx, plan, code.code)
+      connect(ctx, plan.copy(settings = plan.settings.copy(tap = wish.tap)), code.code)
 
   private[cli] def connect(ctx: AppContext, plan: Plan, code: Secret): OpenSession =
     val connector = LanConnector(TlsContexts(plan.pins, anchors = anchors), _ => plan.route)

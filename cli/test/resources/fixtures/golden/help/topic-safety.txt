@@ -22,6 +22,7 @@ Commands:
                   never the file being printed
   files rm        asks first · for their number with --glob or more than 5
                   never the file being printed
+  mqtt pushall    never asks · works without Developer Mode · any state
 
 What no option overrides:
   Developer Mode and the hard temperature limits

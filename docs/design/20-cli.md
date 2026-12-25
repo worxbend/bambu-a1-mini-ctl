@@ -1657,7 +1657,7 @@ Motion without the jog wrapper: no soft endstops, no step limit. The bed must be
 ```
 bambu mqtt sub [--topic report|request|'#'] [--filter PATH] [--pushall] [--pretty] [--deltas|--merged] [--redact] [--count N] [--duration D]
 bambu mqtt pub <JSON | @FILE | -> [--qos 0|1] [--no-seq] [--wait-reply] [--unsafe] [-y]
-bambu mqtt dump [--save FILE.json] [--record FILE.jsonl [--duration D]] [--no-redact] [--redact-names] [--raw]
+bambu mqtt dump [--save FILE.json] [--record FILE.jsonl [--duration D]] [--overwrite] [--no-redact] [--redact-names]
 bambu mqtt pushall
 bambu mqtt version
 ```
@@ -1665,11 +1665,11 @@ bambu mqtt version
 |---|---|---|---|
 | `sub` | Tap: print each message on `device/<SERIAL>/report` as NDJSON `{"at","topic","payload"}` (`--pretty` for humans, with changed keys highlighted). `--merged` prints the merged document after each delta instead. `request` taps other clients' commands (`#` is accepted locally [R3 §1]). `--filter print.gcode_state` keeps only messages containing that path. | subscribe only; no `pushall` unless `--pushall` | safe |
 | `pub` | Publish one JSON object to `device/<SERIAL>/request`. The JSON is parsed and re-serialised (never forwarded as raw text: malformed JSON may make the printer drop the connection [R3 §8.1]); `sequence_id` is injected unless `--no-seq`; top-level key must be one of `print, pushing, info, system, camera, xcam` (`upgrade`, `security` need `--unsafe`). `--wait-reply` prints the echoed reply. Sent as core `RawJson` through the same guard as everything else: a payload recognisable as a catalog command (`print.gcode_line`, `print.stop`, `print.project_file`, …) is held to that command's readiness, and a `gcode_line` goes through the G-code classifier, so this is not a way to move the toolhead during a job (10-arch §7.4). | [R3 §2] | typed ("type `publish`") |
-| `dump` | One-shot: connect, `pushall`, print the full merged `print` document (`-o raw` semantics) plus the `get_version` reply. `--record` appends every received message as JSONL until `--duration` or Ctrl-C: the fixture format for parser tests and for `--replay` [R3 §9, R5 §A6]. Redaction is **on by default** here (serial, IP in `net.info[].ip`, `sn` fields, Wi-Fi SSID, account, cloud print and spool ids; the access code always; job and file names with `--redact-names`), because dumps become fixtures and bug reports; `--no-redact` is for local debugging and prints a warning. | [R3 §3, §5] | safe |
-| `pushall` | Manual `pushing.pushall` (`version: 1, push_target: 1`), refused if one was sent in the last 5 s [R3 §3]. | [R3 §3] | safe |
+| `dump` | Connect, `pushall`, `get_version`, and print the merged `print` document with the `info` reply beside it: indented by default, as one line in a pipe with `-o raw`, as `report` of `kind: MqttDump` with `--json`. Messages that nothing else reads are under `_other`. `--save` writes the document to a file instead; `--record` writes every message of the session in both directions as JSONL until `--duration` or Ctrl-C (exit 130, the file is whole): the fixture format for parser tests and for `--replay` [R3 §9, R5 §A6]. A file that exists needs `--overwrite` (exit 6). Redaction is **on by default** here (serials, addresses, Wi-Fi SSID, `http(s)` links, mail and hardware addresses, account, certificate, cloud print and spool ids; the access code always), because dumps become fixtures and bug reports. Names of jobs and files stay, and a hint says so; `--redact-names` or the global `--redact` replaces them. `--no-redact` is for local debugging: it warns, and its files are `0600`. | [R3 §3, §5] | safe |
+| `pushall` | `pushing.pushall` (`version: 1, push_target: 1`) and wait for the full report. Every connection begins with one, so this is that one and no second is sent [R3 §3]. JSON: `kind: PushAll` with `fields` and `afterMs`. `--dry-run` shows the request. | [R3 §3] | safe |
 | `version` | Raw `info.get_version` reply. | [R3 §5] | safe |
 
-**Exit:** R / W, 130. Example:
+`dump` and `pushall` are built; the others are backlog. **Exit:** R / W, 6, 130. Example:
 ```
 $ bambu mqtt sub --pretty --count 2
 15:14:57.212  device/030XXXX…/report

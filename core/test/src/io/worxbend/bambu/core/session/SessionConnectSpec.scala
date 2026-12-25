@@ -68,6 +68,17 @@ final class SessionConnectSpec extends AnyFunSuite:
         Using.resource(SimRig(settings = settings).online()): rig =>
           assert(rig.wire.sent.map(_.payload.obj.head._2("sequence_id").str) == expected)
 
+  test("the tap gets every message in both directions, from the first request on"):
+    val heard = AtomicReference(Vector.empty[String])
+    val tap   = new SessionTap:
+      private def note(way: String, payload: ujson.Obj): Unit =
+        val _ = heard.updateAndGet(_ :+ s"$way ${payload.value.head._1}")
+      def received(payload: ujson.Obj): Unit                  = note("<-", payload)
+      def sent(payload: ujson.Obj): Unit                      = note("->", payload)
+    Using.resource(SimRig(settings = LongLived.copy(tap = tap)).online()): _ =>
+      assert(heard.get.take(2) == Vector("-> info", "-> pushing"), heard.get)
+      assert(heard.get.contains("<- info") && heard.get.contains("<- print"))
+
   test("the event of being online finds the whole state"):
     Using.resource(SimRig().settle()): rig =>
       val events = rig.subscribe()

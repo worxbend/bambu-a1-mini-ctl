@@ -3,6 +3,7 @@ package io.worxbend.bambu.app
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.OpenSession
 import io.worxbend.bambu.cli.SessionProvider
+import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
@@ -15,7 +16,6 @@ import io.worxbend.bambu.core.port.PrinterConnector
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.SessionLoop
-import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.SimClock
@@ -82,10 +82,10 @@ final class RedactionSpec extends AnyFunSuite:
     def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
       Right((printer, WireQuirks()))
 
-    def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
+    def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] =
       val time      = SimClock(ctx.clock.now())
       val simulator = SimConnector(Scenarios.default, time)
-      val settings  = SessionSettings(mode)
+      val settings  = SessionSettings(wish.mode, tap = wish.tap)
       val isBroken  = ctx.globals.connection.host.contains("broken")
       time.run(1)
       Right(
