@@ -103,6 +103,13 @@ final class SafetyMatrixSpec extends AnyFunSuite, BeforeAndAfterAll:
       options  <- Seq(Nil, Seq("-y"), Seq("-y", "--force"), Seq("-y", "--while-paused", "--force"))
     do refused(6, command, scenario, options*)
 
+  test("--while-paused lets filament through while a job is paused, and only then"):
+    val unload = Command.UnloadFilament(220)
+    refused(6, unload, "runout", "-y")
+    refused(6, unload, "benchy", "-y", "--while-paused")
+    refused(7, unload, "runout", "--while-paused", "--no-input")
+    runs(unload, "runout", "-y", "--while-paused")
+
   test("nothing is jogged before it is homed"):
     motion
       .filter:

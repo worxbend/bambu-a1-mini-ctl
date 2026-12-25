@@ -83,6 +83,11 @@ final class TempCmdSpec extends AnyFunSuite:
     val script             = run("--json")
     assert(script.exit == 6 && ujson.read(script.err)("kind").str == "Error", script)
 
+  test("when the first target fails the second is not sent"):
+    val sessions = StubSessions(Left(BambuError.CommandRejected("SetNozzleTemp", "no", None)))
+    val result   = Shell(sessions = sessions)("temp", "set", "--nozzle=220", "--bed=60", "--demo=idle")
+    assert(result.exit == 6 && result.err.startsWith("error: ") && sessions.sent.size == 1, result)
+
   test("not confirmed is a failure"):
     val silence = StubSessions(Right(CommandOutcome.Unconfirmed(4.seconds)))
     assert(Shell(sessions = silence)("temp", "set", "--bed=60", "--demo=idle").exit == 4)
