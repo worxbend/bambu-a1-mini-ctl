@@ -3,6 +3,7 @@ package io.worxbend.bambu.sim.net
 import java.io.IOException
 import java.net.InetAddress
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.ExtendedSSLSession
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLContext
@@ -18,8 +19,12 @@ final case class Handshake(protocol: String, cipherSuite: String, serverNames: V
 /** A TLS server on 127.0.0.1, and never on another address, that gives every connection its own virtual thread. */
 final private[net] class TlsListener private (server: SSLServerSocket) extends AutoCloseable:
   private val connections = ConcurrentHashMap.newKeySet[SSLSocket]()
+  private val completed   = AtomicReference(Vector.empty[Handshake])
 
   def port: Int = server.getLocalPort
+
+  /** Those that both sides have agreed to, in that order. */
+  def handshakes: Vector[Handshake] = completed.get
 
   def close(): Unit =
     server.close()
@@ -40,6 +45,7 @@ final private[net] class TlsListener private (server: SSLServerSocket) extends A
       if server.isClosed then throw IOException("the server was closed")
       socket.startHandshake()
       val seen = TlsListener.handshakeOf(socket)
+      val _    = completed.updateAndGet(_ :+ seen)
       log(s"$name: handshake ${seen.protocol} ${seen.cipherSuite} sni=${seen.serverNames.mkString("[", ",", "]")}")
       serve(socket)
     catch case error: IOException => log(s"$name: connection ended: $error")

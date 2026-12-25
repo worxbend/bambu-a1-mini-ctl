@@ -126,7 +126,7 @@ object ProbeCmd extends PlainCommand:
       passed(ctx, "the idle connection stayed up")
 
   private def serveMqtt(ctx: AppContext): Int =
-    val broker = SimBroker.start(0, AccessCode, ctx.out.println): message =>
+    val broker = SimBroker.answering(0, AccessCode, ctx.out.println): message =>
       Seq((message.topic.replace("/request", "/report"), message.payload))
     ctx.out.println(s"port ${broker.port}")
     waitForever()

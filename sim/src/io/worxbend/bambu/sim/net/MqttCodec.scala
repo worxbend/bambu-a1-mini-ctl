@@ -22,7 +22,7 @@ enum MqttPacket:
   case PingResp
   case Disconnect
 
-/** The server's half of the MQTT 3.1.1 framing: decodes what clients send, encodes what a broker answers. */
+/** MQTT 3.1.1 framing, for both sides of a connection. */
 object MqttCodec:
   import MqttPacket.*
 
@@ -33,6 +33,7 @@ object MqttCodec:
   private val UsernameFlag     = 0x80
   private val PasswordFlag     = 0x40
   private val WillFlag         = 0x04
+  private val CleanSession     = 0x02
 
   /** The next packet, or `None` when the client closed the connection between two packets. */
   def read(in: InputStream): Option[MqttPacket] = in.read() match
@@ -55,12 +56,31 @@ object MqttCodec:
         out.writeUTF(topic)
         if qos > 0 then out.writeShort(id)
         out.write(payload)
-    case other                            => throw IOException(s"a broker never sends $other")
+    case connect: Connect                 => frame(1, 0)(encodeConnect(connect, _))
+    case Subscribe(id, filters)           => frame(8, 2): out =>
+        out.writeShort(id)
+        filters.foreach: (filter, qos) =>
+          out.writeUTF(filter)
+          out.writeByte(qos)
+    case PingReq                          => frame(12, 0)(_ => ())
+    case Disconnect                       => frame(14, 0)(_ => ())
+
+  /** Whether a subscription to `filter` covers `topic`: `+` stands for one level, `#` for all that are left. */
+  def matches(filter: String, topic: String): Boolean =
+    @tailrec def go(wanted: List[String], levels: List[String]): Boolean = (wanted, levels) match
+      case ("#" :: Nil, _)                                               => true
+      case (want :: more, level :: rest) if want == "+" || want == level => go(more, rest)
+      case (Nil, Nil)                                                    => true
+      case _                                                             => false
+    go(filter.split("/", -1).toList, topic.split("/", -1).toList)
 
   private def decode(kind: Int, flags: Int, body: Array[Byte]): MqttPacket =
     val in = DataInputStream(ByteArrayInputStream(body))
     kind match
       case 1     => decodeConnect(in)
+      case 2     =>
+        in.readUnsignedByte()
+        ConnAck(in.readUnsignedByte())
       case 3     =>
         val qos   = (flags >> 1) & 3
         val topic = in.readUTF()
@@ -70,7 +90,9 @@ object MqttCodec:
       case 8     =>
         val id = in.readUnsignedShort()
         Subscribe(id, Vector.unfold(in)(rest => Option.when(rest.available > 0)((rest.readUTF(), rest.read()) -> rest)))
+      case 9     => SubAck(in.readUnsignedShort(), in.readAllBytes().toVector.map(_ & 0xff))
       case 12    => PingReq
+      case 13    => PingResp
       case 14    => Disconnect
       case other => throw IOException(s"unsupported MQTT packet type $other")
 
@@ -85,6 +107,16 @@ object MqttCodec:
     val username  = Option.when((flags & UsernameFlag) != 0)(in.readUTF())
     val password  = Option.when((flags & PasswordFlag) != 0)(in.readUTF())
     Connect(clientId, username, password, keepAlive)
+
+  private def encodeConnect(connect: Connect, out: DataOutputStream): Unit =
+    out.writeUTF("MQTT")
+    out.writeByte(ProtocolLevel311)
+    out.writeByte(
+      CleanSession | connect.username.fold(0)(_ => UsernameFlag) | connect.password.fold(0)(_ => PasswordFlag),
+    )
+    out.writeShort(connect.keepAliveSeconds)
+    out.writeUTF(connect.clientId)
+    (connect.username ++ connect.password).foreach(out.writeUTF)
 
   @tailrec
   private def readLength(in: InputStream, shift: Int, value: Int): Int =

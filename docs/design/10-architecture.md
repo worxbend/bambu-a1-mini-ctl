@@ -2863,6 +2863,10 @@ committed only after redaction and review; fixtures derived from other projects'
 | `SimConnector extends PrinterConnector` (stage A) | in-memory `MqttPort` (callbacks from a sim thread, so threading is realistic), `FileStore` over an in-memory tree seeded with two sliced 3MFs, one unsliced file and a timelapse (transfers progress at a simulated 150 kB/s), `CameraSource`, `Discovery` returning one announcement | `--demo`, `--replay`, all `core`/`cli`/`tui`/`app` tests, README captures |
 | `SimServer` (stage B) | loopback-only TLS servers on ephemeral ports with the throwaway `sim-printer.p12` (CN `03SIM0000000000`, issued through an intermediate and a root CA, both **without a keyUsage extension**, like the BBL CA): `SimBroker` (MQTT 3.1.1 subset on `MqttCodec`: CONNECT/CONNACK with `bblp` + code check, SUBSCRIBE, PUBLISH QoS 0/1, PINGREQ, DISCONNECT; records the SNI and the negotiated protocol of each handshake), `SimFtps` (implicit TLS; USER PASS PBSZ PROT TYPE PASV LIST NLST SIZE STOR RETR DELE MKD QUIT; optional `requireSessionReuse` comparing `SSLSession` ids; optional spurious 426), `SimCamera` (auth packet check, framed JPEGs), `SimSsdp` (sends the NOTIFY text to `127.0.0.1` only) | `protocol` adapter tests, native smoke in CI, `bambu sim serve` for manual end-to-end runs |
 
+`SimBroker.start(port, log)(open)` puts MQTT in front of a `SimConnector`: every client gets an `MqttPort` of its own from
+`open(accessCode)`, so a wrong code, a client id that shows up twice and a lost Wi-Fi link end the way they do in memory.
+`SimBroker.answering` is a broker without a printer, for tests of the transport.
+
 `SimConnector(scenario, clock)` is one printer; its life starts when it is made. `SimConnector.target` is the
 `PrinterTarget` to connect with (profile `demo`, address 192.0.2.1, access code `00000000`); another access code is
 rejected on every channel. All callbacks run on the thread that advances the clock. Calls that take time (`download`,

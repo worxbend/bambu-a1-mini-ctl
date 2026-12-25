@@ -30,3 +30,30 @@ final class MqttCodecSpec extends AnyFunSuite:
       MqttCodec.read(ByteArrayInputStream(MqttCodec.encode(MqttPacket.Publish("t", payload, 1, 513)))) match
         case Some(MqttPacket.Publish("t", decoded, 1, 513)) => assert(decoded.sameElements(payload))
         case other                                          => fail(s"size $size: $other")
+
+  test("every packet survives a round trip"):
+    Seq(
+      MqttPacket.Connect("bambu-1", Some("bblp"), Some("00000000"), 30),
+      MqttPacket.Connect("anonymous", None, None, 0),
+      MqttPacket.ConnAck(5),
+      MqttPacket.PubAck(0xffff),
+      MqttPacket.Subscribe(1, Vector("device/+/report" -> 0, "#" -> 1)),
+      MqttPacket.SubAck(1, Vector(0, 1, 0x80)),
+      MqttPacket.PingReq,
+      MqttPacket.PingResp,
+      MqttPacket.Disconnect,
+    ).foreach(packet => assert(MqttCodec.read(ByteArrayInputStream(MqttCodec.encode(packet))).contains(packet)))
+
+  test("a CONNECT is laid out as the specification shows"):
+    val name  = Seq(0, 4) ++ "MQTT".map(_.toInt)
+    val flags = 0x80 | 0x40 | 0x02 // user name, password, clean session
+    val body  = name ++ Seq(4, flags, 0, 30) ++ Seq(0, 1, 'c'.toInt) ++ Seq(0, 1, 'u'.toInt) ++ Seq(0, 1, 'p'.toInt)
+    val bytes = MqttCodec.encode(MqttPacket.Connect("c", Some("u"), Some("p"), 30))
+    assert(bytes.toSeq.map(_.toInt & 0xff) == Seq(0x10, body.size) ++ body)
+
+  test("topic filters"):
+    val topic = "device/03SIM0000000000/report"
+    Seq(topic, "#", "device/#", "device/+/report", "+/+/+", s"$topic/#").foreach: filter =>
+      assert(MqttCodec.matches(filter, topic), filter)
+    Seq("device", "device/+", "report/#", "device/+/request", "+", s"$topic/", "").foreach: filter =>
+      assert(!MqttCodec.matches(filter, topic), filter)

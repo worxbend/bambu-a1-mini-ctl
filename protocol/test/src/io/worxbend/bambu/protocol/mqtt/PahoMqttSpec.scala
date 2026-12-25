@@ -26,7 +26,9 @@ final class PahoMqttSpec extends AnyFunSuite:
   private def withBroker[A](test: (SimBroker, () => Vector[String]) => A): A =
     val log = ConcurrentLinkedQueue[String]()
     Using.resource(
-      SimBroker.start(0, AccessCode, line => log.add(line): Unit)(message => Seq(("report", message.payload.reverse))),
+      SimBroker.answering(0, AccessCode, line => log.add(line): Unit)(message =>
+        Seq(("report", message.payload.reverse)),
+      ),
     )(broker => test(broker, () => log.asScala.toVector))
 
   private def client(broker: SimBroker, serial: String = SimTls.Serial, accessCode: String = AccessCode): PahoMqtt =
