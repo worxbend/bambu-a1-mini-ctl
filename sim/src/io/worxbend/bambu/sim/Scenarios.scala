@@ -27,6 +27,14 @@ object Scenarios:
     steps = Vector.empty,
   )
 
+  val monitorOnly: Scenario = Scenario(
+    name = "monitor-only",
+    description = "the job of benchy with Developer Mode off: the printer refuses every command but the light",
+    steps = BenchyJob.steps,
+    quirks = SimQuirks(developerMode = false),
+    cue = 30.minutes,
+  )
+
   val flakyWifi: Scenario = Scenario(
     name = "flaky-wifi",
     description = "the job of benchy over a Wi-Fi link that drops for 5 seconds every 40 seconds",
@@ -36,8 +44,16 @@ object Scenarios:
     cue = 30.minutes + 10.seconds,
   )
 
+  val legacyFirmware: Scenario = Scenario(
+    name = "legacy-firmware",
+    description = "the job of benchy on firmware that does not say whether commands need a signature",
+    steps = BenchyJob.steps,
+    quirks = SimQuirks(noAuthFlags = true),
+    cue = 30.minutes,
+  )
+
   /** In the order in which they are listed to the user. */
-  val all: Vector[Scenario] = Vector(benchy, idle, flakyWifi)
+  val all: Vector[Scenario] = Vector(benchy, idle, monitorOnly, flakyWifi, legacyFirmware)
 
   val default: Scenario = benchy
 
