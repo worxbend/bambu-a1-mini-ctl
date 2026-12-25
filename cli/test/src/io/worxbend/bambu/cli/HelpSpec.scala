@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.core.Golden
+import io.worxbend.bambu.core.error.ErrorKind
 import io.worxbend.tui.terminal.ColorDepth
 
 import org.scalatest.funsuite.AnyFunSuite
@@ -27,6 +28,7 @@ final class HelpSpec extends AnyFunSuite:
       check(command, bambu)(command, "--help"),
     )
     Seq("set", "off").foreach(command => check(s"temp-$command", bambu)("temp", command, "--help"))
+    Seq("safety", "exit-codes").foreach(topic => check(s"topic-$topic", bambu)("help", topic))
     check("options", bambu)("help", "options")
     check("topics", bambu)("help", "topics")
 
@@ -47,9 +49,10 @@ final class HelpSpec extends AnyFunSuite:
 
   test("no line is wider than the terminal"):
     Seq(72, 100).foreach: width =>
-      Seq(Seq("--help"), Seq("help", "options"), Seq("tui", "--help"), Seq("stop", "--help")).foreach: argv =>
-        val lines = Shell(width = width)(argv*).out.linesIterator
-        assert(lines.filter(_.length > width).toVector == Vector.empty, s"$argv at $width")
+      Seq(Seq("--help"), Seq("help", "options"), Seq("tui", "--help"), Seq("stop", "--help"), Seq("help", "safety"))
+        .foreach: argv =>
+          val lines = Shell(width = width)(argv*).out.linesIterator
+          assert(lines.filter(_.length > width).toVector == Vector.empty, s"$argv at $width")
 
   test("colour only when asked for, ASCII only when asked for"):
     val escape  = "\u001b["
@@ -67,6 +70,11 @@ final class HelpSpec extends AnyFunSuite:
       text,
     )
     assert(text.forall(_ < 128))
+
+  test("help exit-codes knows every code"):
+    val listed =
+      bambu("help", "exit-codes").out.linesIterator.map(_.trim.takeWhile(_.isDigit)).filter(_.nonEmpty).map(_.toInt)
+    assert(listed.toVector == 0 +: ErrorKind.values.map(_.exitCode).toVector)
 
   test("the banner greets a person at a colour terminal that is wide enough"):
     def terminal(width: Int, colors: ColorDepth) = Shell(width = width, colors = colors, interactive = true)

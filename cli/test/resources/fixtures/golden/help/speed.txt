@@ -20,6 +20,6 @@ Examples:
 
 Safety: never asks · needs Developer Mode · state PREPARE, SLICING, RUNNING or PAUSE
 Exit codes: 0 ok · 4 no connection to the printer · 6 refused, such as in the wrong state
-  9 Developer Mode off
+  9 Developer Mode off · see 'bambu help exit-codes'
 
 Global options such as --json and --demo: 'bambu help options'

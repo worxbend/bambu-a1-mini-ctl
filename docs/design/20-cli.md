@@ -263,7 +263,7 @@ Numbers use `String.format(Locale.ROOT, …)` [R1 §7]. Width via `CharWidth`, n
 
 ## 4. Exit codes
 
-Stable; printed by `bambu help exit-codes` and in the root help footer (`exitCodeList`). The numbers are
+Stable; printed by `bambu help exit-codes`, to which the help of every command that changes something points. The numbers are
 `ErrorKind.exitCode` in core (10-arch §5.7, table in §9); this table repeats them with CLI examples and must not
 diverge. A test iterates `ErrorKind.values` and compares with `help exit-codes`.
 
@@ -539,6 +539,7 @@ Safety: typed confirmation (type "stop") · needs Developer Mode
   state PREPARE, SLICING, RUNNING or PAUSE
 Exit codes: 0 ok · 4 no connection to the printer or no confirmation from it
   6 refused, such as in the wrong state · 7 not confirmed by you · 9 Developer Mode off
+  see 'bambu help exit-codes'
 
 Global options such as --json and --demo: 'bambu help options'
 ```
@@ -548,7 +549,8 @@ from the catalog entries of its core commands, so help cannot drift from behavio
 leaves the inherited ones out); the last line points to `bambu help options`, which lists all of them by group.
 
 `bambu help <topic>`: `exit-codes`, `options`, `output`, `safety`, `setup` (the Developer Mode steps),
-`environment`, `scripting` (waybar/tmux/starship snippets), `topics`.
+`environment`, `scripting` (waybar/tmux/starship snippets), `topics`. `safety` lists the commands of the build with their rules
+from the catalog. `output`, `setup`, `environment` and `scripting` come with what they are about.
 
 ## 8. Command reference
 
@@ -1726,7 +1728,7 @@ JSON: `{"kind":"Version","version","commit","buildDate","runtime":"native|jvm","
 |---|---|
 | `bambu __complete <kind> [PREFIX]` | Dynamic completion values (§10). No network. Exit 0 always. |
 | `bambu __man [DIR]` | Generate man pages / Markdown reference from the `CommandSpec` tree (docs build). |
-| `bambu __tiers` | Print the tier and guard table as JSON, straight from core's `CommandCatalog` (source for the safety matrix test, `help safety`, and the check that `docs/design/commands.tsv` matches the code). |
+| `bambu __tiers` | Print the tier and guard table as JSON, straight from core's `CommandCatalog`: per core command `command`, `cli` (the command lines of this build that send it), `tier`, `typedWord`, `readiness`, `developerMode`, `wire` (source for the safety matrix test, `help safety`, and the check that `docs/design/commands.tsv` matches the code). |
 | `bambu __sim <SCENARIO> [--after DURATION] [--frames N] [--speed N]` | Connect to the simulator and print what it reports as a redacted recording (10-arch §13.2). `--after` lets the scenario run before connecting, `--frames` stops after N messages from the printer. The pace is `--speed` times real time; without it real time, or as fast as possible with `--frames`. How the `streams/sim-*.jsonl` fixtures are generated. No network. |
 | `bambu __project <FILE.json\|FILE.jsonl>` | Feed a report fixture or recording through the real merge + projection and print the resulting `PrinterState` as JSON. No network. The file holds one payload, an array of payloads, or one payload or recording line (10-arch §13.2) per line. The JSON follows the model's Scala names and is not a stable format; times count from the epoch, one second per frame unless a recording says otherwise. An unreadable file, or one without a status report, is exit 2. |
 
@@ -1831,7 +1833,7 @@ cli/src/io/worxbend/bambu/cli/
   dsl/              CommandDsl.scala  SpecBuilder.scala  Converters.scala
   help/             HelpText.scala
   render/           JsonModel.scala  CommandResult.scala
-  commands/         VersionCmd  HelpCmd  TuiCmd  StatusCmd  PauseCmd  ResumeCmd  StopCmd  AckOpts  Action  ActionCommand  Dispatch  JobControl  SpeedCmd  LightCmd  TempCmd  ...
+  commands/         VersionCmd  HelpCmd  HelpTopics  TuiCmd  StatusCmd  PauseCmd  ResumeCmd  StopCmd  AckOpts  Action  ActionCommand  Dispatch  JobControl  SpeedCmd  LightCmd  TempCmd  ...
   commands/hidden/  ProbeCmd  ProjectCmd  TiersCmd
 ```
 picocli types do not leave the `cli` package; commands hand immutable request values to core [R2 §3.2].
@@ -2010,7 +2012,8 @@ Output: one candidate per line, `value<TAB>description` (description used by zsh
 
 1. **Golden help**: every command's `--help` with `Ansi.OFF`, width 100 [R5 §A3.11]; the root help also at
    width 72 and with the banner (`Console.render` output is deterministic).
-2. **Safety matrix** generated from `__tiers`: every `confirm`/`typed` command returns 7 under `--no-input`
+2. **Safety matrix** (`SafetyMatrixSpec`) over every command of the catalog; those without a command line yet go through the same
+   `Dispatch`: every `confirm`/`typed` command returns 7 under `--no-input`
    without `-y`; `pause` returns 0 with no `-y` and no terminal; every W command returns 9 when the simulator is in
    `monitor-only`; `light` does not; `jog`, `home` and motion `gcode` return 6 in `RUNNING` **and** `PAUSE` with and
    without `--force`; `jog` returns 6 (`not_homed`) on the unhomed `idle` scenario; `__tiers` equals

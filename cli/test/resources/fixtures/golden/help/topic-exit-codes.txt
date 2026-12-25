@@ -1,0 +1,18 @@
+  0  ok              It worked. A printer that already was as you wanted counts, too.
+  1  internal        A bug in this tool.
+  2  usage           Wrong options or arguments.
+  3  config          No printer is set up, or the settings cannot be used.
+  4  unreachable     No connection, or the printer did not confirm what was sent.
+  5  auth            Wrong access code, or another printer than the configured one.
+  6  rejected        The printer refused, or this tool did: wrong state, over a limit.
+  7  not-confirmed   A confirmation was needed and not given; -y gives it.
+  8  job-failed      The job that was waited for failed or was cancelled.
+  9  developer-mode  The printer takes commands only in Developer Mode.
+ 10  unsupported     The printer or this build cannot do that.
+ 11  tls-trust       The certificate is not that of your printer.
+ 12  partial         Some of several files failed.
+124  deadline        The time of --timeout is over.
+130  interrupted     Ctrl+C.
+
+With -o json an error is one document on standard error, with this code
+as 'exit', a stable 'code' and a 'hint'.

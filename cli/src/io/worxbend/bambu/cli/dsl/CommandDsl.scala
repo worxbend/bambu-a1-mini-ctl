@@ -67,6 +67,15 @@ trait CommandDef:
   /** Declares arguments and options on `spec` and returns the action, which reads their values once they are parsed. */
   def build(spec: SpecBuilder): Invocation
 
+object CommandDef:
+
+  /** Every command below `commands` that sends something, with its full name without `bambu`: `temp set`. */
+  def sending(commands: Seq[CommandDef]): Vector[(String, CommandDef)] =
+    def below(parent: String)(command: CommandDef): Vector[(String, CommandDef)] =
+      val path = parent + command.name
+      Option.when(command.core.nonEmpty)(path -> command).toVector ++ command.subcommands.flatMap(below(s"$path "))
+    commands.toVector.filterNot(_.hidden).flatMap(below(""))
+
 /** A command without arguments and options of its own. */
 trait PlainCommand extends CommandDef:
   def run: Invocation

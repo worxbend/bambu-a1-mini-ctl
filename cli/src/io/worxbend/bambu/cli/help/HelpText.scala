@@ -183,24 +183,27 @@ object HelpText:
     val rules = safety.fold("")(text => s"\n${text(help)}")
     s"$shown$rules\nGlobal options such as ${option(help, "--json")} and ${option(help, "--demo")}: '${AppInfo.Binary} help options'\n"
 
-  private def safety(help: Help, sends: Vector[Command], separator: String): String = facts(
-    help,
-    "Safety",
-    Safety.facts(sends),
-    separator,
-  ) + facts(help, "Exit codes", Safety.exitCodes(sends), separator)
+  private def safety(help: Help, sends: Vector[Command], separator: String): String =
+    val codes = Safety.exitCodes(sends) :+ s"see '${AppInfo.Binary} help exit-codes'"
+    headed(help, "Safety", Safety.facts(sends), separator) + headed(help, "Exit codes", codes, separator)
 
   private def exampleRows(examples: Seq[(String, String)]): String =
     val width = examples.map(_._1.length).max
     examples.map((line, effect) => s"  ${line.padTo(width, ' ')}   $effect\n").mkString
 
   /** `Safety: one · two`, broken between two facts where the line is full. */
-  private def facts(help: Help, heading: String, facts: Vector[String], separator: String): String =
-    val width = help.commandSpec().usageMessage().width()
-    val lines = facts.tail.foldLeft(Vector(s"$heading: ${facts.head}")): (lines, fact) =>
+  private def headed(help: Help, heading: String, items: Vector[String], separator: String): String =
+    val text = facts(s"$heading:", items, separator, help.commandSpec().usageMessage().width(), indent = 2)
+    s"${bold(help, s"$heading:")}${text.drop(heading.length + 1)}\n"
+
+  /** `start one · two` on lines of at most `width` columns, each of them after the first indented by `indent`. */
+  def facts(start: String, items: Vector[String], separator: String, width: Int, indent: Int): String = items.tail
+    .foldLeft(Vector(s"$start ${items.head}")): (lines, fact) =>
       val joined = s"${lines.last} $separator $fact"
-      if joined.length <= width then lines.init :+ joined else lines :+ s"  $fact"
-    s"${bold(help, s"$heading:")}${lines.mkString("\n").drop(heading.length + 1)}\n"
+      if joined.length <= width then lines.init :+ joined else lines :+ s"${" " * indent}$fact"
+    .mkString("\n")
+
+  def heading(line: CommandLine, text: String): String = bold(line.getHelp, text)
 
   private def bold(help: Help, text: String): String   = help.colorScheme().ansi().string(s"@|bold $text|@")
   private def option(help: Help, text: String): String = help.colorScheme().optionText(text).toString

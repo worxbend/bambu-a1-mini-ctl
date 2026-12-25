@@ -1,2 +1,4 @@
-options  The options that every command accepts
-topics   This list
+options     The options that every command accepts
+safety      When a command asks, and what it refuses
+exit-codes  What the exit code of a command means
+topics      This list

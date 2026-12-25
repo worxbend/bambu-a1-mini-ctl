@@ -20,6 +20,6 @@ Examples:
 
 Safety: asks during a job and above the soft maximum · needs Developer Mode · any state
 Exit codes: 0 ok · 4 no connection to the printer or no confirmation from it · 6 refused
-  7 not confirmed by you · 9 Developer Mode off
+  7 not confirmed by you · 9 Developer Mode off · see 'bambu help exit-codes'
 
 Global options such as --json and --demo: 'bambu help options'

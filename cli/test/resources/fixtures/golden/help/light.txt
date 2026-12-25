@@ -19,6 +19,6 @@ Examples:
   bambu light toggle   for a key binding
 
 Safety: never asks · works without Developer Mode · any state
-Exit codes: 0 ok · 4 no connection to the printer · 6 refused
+Exit codes: 0 ok · 4 no connection to the printer · 6 refused · see 'bambu help exit-codes'
 
 Global options such as --json and --demo: 'bambu help options'

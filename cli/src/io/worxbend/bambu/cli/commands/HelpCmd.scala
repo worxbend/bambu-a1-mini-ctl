@@ -12,8 +12,8 @@ import io.worxbend.bambu.core.AppInfo
 
 import picocli.CommandLine
 
-/** `bambu help [COMMAND...]` is that command's `--help`; `bambu help TOPIC` prints a guide. */
-object HelpCmd extends CommandDef:
+/** `bambu help [COMMAND...]` is that command's `--help`; `bambu help TOPIC` prints a guide. `commands` are those of the tool. */
+final class HelpCmd(commands: () => Seq[CommandDef]) extends CommandDef:
   val name: String    = "help"
   val summary: String = "Help for a command or topic"
 
@@ -23,12 +23,24 @@ object HelpCmd extends CommandDef:
     "bambu help topics"  -> "the list of guides",
   )
 
-  final private case class Topic(name: String, summary: String, print: CommandLine => String)
+  final private case class Topic(name: String, summary: String, print: (AppContext, CommandLine) => String)
 
-  private lazy val topics: Vector[Topic] = Vector(
-    Topic("options", "The options that every command accepts", HelpText.globalOptions),
-    Topic("topics", "This list", _ => topicList),
+  private val topics: Vector[Topic] = Vector(
+    Topic("options", "The options that every command accepts", (_, root) => HelpText.globalOptions(root)),
+    Topic("safety", "When a command asks, and what it refuses", safety),
+    Topic("exit-codes", "What the exit code of a command means", (_, root) => guide(root, HelpTopics.exitCodes)),
+    Topic("topics", "This list", (_, _) => topicList),
   )
+
+  private def safety(ctx: AppContext, root: CommandLine): String =
+    def facts(start: String, items: Vector[String]): String =
+      HelpText.facts(start, items, ctx.glyphs.separator, ctx.width, indent = start.length + 1)
+    guide(root, HelpTopics.safety(commands(), facts))
+
+  private def guide(root: CommandLine, lines: Vector[String]): String = lines
+    .map(line => if line.endsWith(":") && !line.startsWith(" ") then HelpText.heading(root, line) else line)
+    .map(_ + "\n")
+    .mkString
 
   def build(spec: SpecBuilder): Invocation =
     val words = spec.arguments("<COMMAND>", Converters.text, required = false, "A command, or one of the topics.")
@@ -42,7 +54,7 @@ object HelpCmd extends CommandDef:
         line.usage(ctx.out)
         ExitCodes.Ok
       case (None, Some(topic)) =>
-        ctx.out.print(topic.print(root))
+        ctx.out.print(topic.print(ctx, root))
         ExitCodes.Ok
       case (None, None)        => Errors.usage(
           ctx,

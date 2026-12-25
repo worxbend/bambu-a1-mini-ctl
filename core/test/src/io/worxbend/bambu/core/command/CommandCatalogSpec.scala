@@ -72,6 +72,11 @@ final class CommandCatalogSpec extends AnyFunSuite:
     val inFile = rows.flatMap(_.commands).map(_.takeWhile(_ != '(')).toSet
     assert(CommandSamples.caseNames -- inFile == Set("StartPushing"))
 
+  test("the examples cover every command and every tier that a command can have"):
+    def rules(commands: Vector[Command]) = commands.map(c => (c.productPrefix, CommandCatalog.meta(c).tier)).toSet
+    assert(CommandCatalog.examples.map(_.productPrefix).toSet == CommandSamples.caseNames)
+    assert(rules(CommandCatalog.examples) == rules(samples))
+
   test("only typed commands have a word to type"):
     for command <- samples do
       assert(CommandCatalog.typedWord(command).isDefined == (CommandCatalog.meta(command).tier == Tier.Typed), command)

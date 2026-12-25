@@ -1,5 +1,10 @@
 package io.worxbend.bambu.core.command
 
+import io.worxbend.bambu.core.model.LightMode
+import io.worxbend.bambu.core.model.PrinterModel
+import io.worxbend.bambu.core.model.SpeedLevel
+import io.worxbend.bambu.core.model.TrayRef
+
 import scala.concurrent.duration.*
 
 /**
@@ -62,6 +67,63 @@ object CommandCatalog:
       val hasSlot = payload.value.values.exists(_.objOpt.exists(_.contains("sequence_id")))
       print(Tier.Typed, Readiness.Always, if hasSlot then AckMode.Reply else AckMode.NoWait)
         .copy(wireClass = payload.value.keys.headOption.getOrElse(""))
+
+  /** One command of each kind, or of each tier when that depends on the action. For tables of all rules. */
+  val examples: Vector[Command] =
+    val slot = new TrayRef.Slot(0, 0)
+    val file = RemotePath.parse("/example.gcode.3mf").fold(reason => throw IllegalStateException(reason), identity)
+    Vector(
+      Command.PushAll,
+      Command.GetVersion,
+      Command.StartPushing,
+      Command.Pause,
+      Command.Resume,
+      Command.Stop,
+      Command.SetSpeed(SpeedLevel.Standard),
+      Command.SkipObjects(Vector(1)),
+      Command.StartProject(
+        ProjectFile(
+          file,
+          plate = 1,
+          subtaskName = "",
+          useAms = false,
+          amsMapping = Vector.empty,
+          BedType.Auto,
+          bedLeveling = true,
+          flowCalibration = false,
+          vibrationCalibration = false,
+          timelapse = false,
+          skipObjects = Vector.empty,
+          slicedFor = Some(PrinterModel.A1Mini.code),
+          mappingGuessed = false,
+        ),
+      ),
+      Command.StartGcodeFile(file),
+      Command.SetLight(LightMode.On),
+      Command.SetNozzleTemp(0),
+      Command.SetBedTemp(0),
+      Command.Cooldown,
+      Command.SetFan(Fan.Part, 0),
+      Command.Home(Axis.values.toSet),
+      Command.Jog(Axis.X, 1, 600),
+      Command.Extrude(1, 60),
+      Command.MotorsOff,
+      Command.LoadFilament(slot, 220),
+      Command.UnloadFilament(220),
+      Command.Filament(FilamentAction.Retry),
+      Command.Filament(FilamentAction.Continue),
+      Command.Filament(FilamentAction.Abort),
+      Command.SetTrayFilament(slot, FilamentSetting("GFL99", "PLA", "FFFFFFFF", 190, 240)),
+      Command.ReadRfid(slot),
+      Command.Calibrate(Set(CalibrationStep.BedLeveling)),
+      Command.SetPrintOption(PrintOption.Sound, enabled = true),
+      Command.SetXcam("buildplate_marker_detector", enabled = true, haltPrint = true),
+      Command.SetRecording(enabled = true),
+      Command.SetTimelapse(enabled = true),
+      Command.SetNozzle(0.4, NozzleKind.StainlessSteel),
+      Command.RawGcode(Vector("M400")),
+      Command.RawJson(ujson.Obj("info" -> ujson.Obj("sequence_id" -> "", "command" -> "get_version"))),
+    )
 
   /** The word a user types to release a command of tier `Typed`. */
   def typedWord(command: Command): Option[String] = command match
