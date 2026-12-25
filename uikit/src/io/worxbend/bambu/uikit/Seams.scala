@@ -8,3 +8,12 @@ import io.worxbend.tui.core.RgbaImage
  */
 trait JpegDecoder:
   def decode(jpeg: Array[Byte]): Either[String, RgbaImage]
+
+/** Everything the TUI is given. It grows to the full list of 10-arch section 3.1 as the pieces come into existence. */
+final case class TuiDeps(jpeg: Option[JpegDecoder])
+
+/** How the CLI opens the TUI without depending on it: `tui` implements this and `app` hands it over. */
+trait TuiLauncher:
+
+  /** Runs the TUI until the user leaves it. Returns the process exit code. */
+  def launch(deps: TuiDeps): Int

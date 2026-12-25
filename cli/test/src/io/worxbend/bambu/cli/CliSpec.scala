@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.cli.commands.TuiCmd
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.tui.terminal.ColorDepth
@@ -33,11 +34,14 @@ final class CliSpec extends AnyFunSuite:
 
   private def execute(argv: String*): Result = executeWith(ColorDepth.NoColor)(argv*)
 
-  private def executeWith(colors: ColorDepth)(argv: String*): Result =
+  private def executeWith(colors: ColorDepth, interactive: Boolean = false, commands: Seq[CommandDef] = tree)(
+      argv: String*,
+  ): Result =
     val out  = StringWriter()
     val err  = StringWriter()
-    val ctx  = AppContext(PrintWriter(out, true), PrintWriter(err, true), Map.empty, 100, colors, interactive = false)
-    val exit = Cli.commandLine(ctx, tree).execute(argv*)
+    val ctx  =
+      AppContext(PrintWriter(out, true), PrintWriter(err, true), Map.empty, 100, colors, interactive, jpeg = None)
+    val exit = Cli.commandLine(ctx, commands).execute(argv*)
     Result(exit, out.toString, err.toString)
 
   test("a command's result is the exit code"):
@@ -70,3 +74,8 @@ final class CliSpec extends AnyFunSuite:
   test("help is styled only when the context has colour"):
     assert(!execute("--help").out.contains("\u001b["))
     assert(executeWith(ColorDepth.Ansi256)("--help").out.contains("\u001b["))
+
+  test("tui opens the launcher at a terminal and returns its exit code"):
+    val commands = Seq(TuiCmd(_ => 42))
+    assert(executeWith(ColorDepth.NoColor, interactive = true, commands)("tui").exit == 42)
+    assert(executeWith(ColorDepth.NoColor, interactive = false, commands)("tui").exit == ExitCodes.Usage)

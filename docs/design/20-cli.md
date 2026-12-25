@@ -1739,6 +1739,9 @@ As built so far (`cli/dsl/CommandDsl.scala`, since M0-05): `CommandDef` has `nam
 and `Invocation` is `AppContext => Int`, because `BambuError` does not exist before M1-02. M3-09 and M3-10 grow it to
 the shape above. The help and version flags are declared by hand: picocli's `mixinStandardHelpOptions` reads an
 annotated class through reflection, which the native image must not need.
+`app` calls `Cli.run(ctx, launcher, argv): Int`, not `Cli.build`, so that no picocli type leaves `cli`. `AppContext`
+carries the build's `jpeg` decoder, from which `TuiCmd` builds `TuiDeps`. `AppContext.interactive` means that standard
+input **and** standard output are terminals: the TUI needs both.
 
 `Cli.build(ctx: AppContext, launcher: TuiLauncher): CommandLine` walks the `CommandDef` tree, creates each
 `CommandSpec.wrapWithoutInspection(runner)`, applies the shared settings (§9.6) and returns the root.

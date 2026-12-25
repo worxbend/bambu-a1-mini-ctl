@@ -14,4 +14,5 @@ Needs only a shell with `curl` and git: `./mill` downloads the build tool and JD
 ./mill __.compile
 ./mill __.test
 ./mill app.run --help
+./mill app.run tui          # a first screen; q quits
 ```

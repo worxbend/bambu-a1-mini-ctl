@@ -1,10 +1,12 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.cli.commands.TuiCmd
 import io.worxbend.bambu.cli.commands.VersionCmd
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.CommandDsl
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.core.AppInfo
+import io.worxbend.bambu.uikit.TuiLauncher
 import io.worxbend.tui.terminal.ColorDepth
 
 import scala.jdk.CollectionConverters.ListHasAsScala
@@ -24,13 +26,13 @@ object Cli:
    * Runs one command line and returns the process exit code. Never exits the process and never throws for a failure of
    * the command.
    */
-  def run(ctx: AppContext, argv: Vector[String]): Int =
-    try commandLine(ctx, commands).execute(argv*)
+  def run(ctx: AppContext, launcher: TuiLauncher, argv: Vector[String]): Int =
+    try commandLine(ctx, commands(launcher)).execute(argv*)
     finally
       ctx.out.flush()
       ctx.err.flush()
 
-  private def commands: Seq[CommandDef] = Seq(VersionCmd)
+  private def commands(launcher: TuiLauncher): Seq[CommandDef] = Seq(TuiCmd(launcher), VersionCmd)
 
   private[cli] def commandLine(ctx: AppContext, commands: Seq[CommandDef]): CommandLine =
     val root = CommandDsl.withVersion(CommandDsl.spec(rootCommand(commands), ctx), VersionCmd.shortLine)

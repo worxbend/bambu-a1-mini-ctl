@@ -17,8 +17,8 @@ final class HelloCliSpec extends AnyFunSuite:
   private def run(interactive: Boolean)(argv: String*): Result =
     val out  = ByteArrayOutputStream()
     val err  = ByteArrayOutputStream()
-    val ctx  = AppContext.ofProcess(out, err, env = Map.empty).copy(width = 100, interactive = interactive)
-    val exit = Wiring.run(argv.toVector, Platform(jpeg = None), ctx)
+    val ctx  = AppContext.ofProcess(out, err, env = Map.empty, jpeg = None).copy(width = 100, interactive = interactive)
+    val exit = Wiring.run(argv.toVector, ctx)
     Result(exit, out.toString(UTF_8), err.toString(UTF_8))
 
   test("--version prints one line with the build's version"):
@@ -44,6 +44,9 @@ final class HelloCliSpec extends AnyFunSuite:
     assert(result.exit == 2 && result.out.isEmpty)
     assert(result.err.startsWith("error: unknown option: '--versoin'"), result.err)
     assert(result.err.contains("--version"))
+
+  test("tui without a terminal is exit 2 and draws nothing"):
+    assert(bambu("tui") == Result(2, "", "error: the dashboard needs a terminal\n"))
 
   test("no command: help at a terminal, a usage error in a script"):
     assert(run(interactive = true)().exit == 0)

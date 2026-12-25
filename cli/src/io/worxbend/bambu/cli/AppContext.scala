@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.uikit.JpegDecoder
 import io.worxbend.tui.dsl.Console
 import io.worxbend.tui.terminal.ColorDepth
 import io.worxbend.tui.terminal.StandardOutput
@@ -21,7 +22,9 @@ import java.nio.charset.StandardCharsets
  * @param colors
  *   the one colour decision shared by picocli and Glyphora
  * @param interactive
- *   whether standard output is a terminal
+ *   whether a person is at a terminal: both standard input and standard output are one
+ * @param jpeg
+ *   the camera frame decoder of this build, if it has one
  */
 final case class AppContext(
     out: PrintWriter,
@@ -30,6 +33,7 @@ final case class AppContext(
     width: Int,
     colors: ColorDepth,
     interactive: Boolean,
+    jpeg: Option[JpegDecoder],
 )
 
 object AppContext:
@@ -38,11 +42,17 @@ object AppContext:
    * The context of a real process. Text is UTF-8 whatever the locale says: in the `C` locale the JVM would otherwise
    * replace every non-ASCII character with `?`.
    */
-  def ofProcess(out: OutputStream, err: OutputStream, env: Map[String, String]): AppContext = AppContext(
+  def ofProcess(
+      out: OutputStream,
+      err: OutputStream,
+      env: Map[String, String],
+      jpeg: Option[JpegDecoder],
+  ): AppContext = AppContext(
     out = PrintWriter(out, true, StandardCharsets.UTF_8),
     err = PrintWriter(err, true, StandardCharsets.UTF_8),
     env = env,
     width = Console.detectedWidth(env),
     colors = Console.detectedColors(env),
-    interactive = StandardOutput.isTerminal,
+    interactive = StandardOutput.isTerminal && StandardOutput.isInputTerminal,
+    jpeg = jpeg,
   )
