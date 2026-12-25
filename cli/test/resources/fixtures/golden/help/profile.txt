@@ -1,6 +1,6 @@
 Usage: bambu profile [OPTIONS] <command>
 
-Printers: add, list, use, show, remove
+Printers: add, list, use, show, remove, trust
 
 Without a subcommand it lists them.
 
@@ -14,6 +14,7 @@ Commands:
   show        One printer in full, without its access code
   remove, rm  Forget a printer and its access code
   set-code    Store the access code of a printer
+  trust       Look at the certificate of a printer and trust it
 
 Examples:
   bambu profile                 every printer; * marks the one that commands use

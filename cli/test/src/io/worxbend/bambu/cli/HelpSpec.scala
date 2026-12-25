@@ -22,6 +22,7 @@ final class HelpSpec extends AnyFunSuite:
     check("root", bambu)("--help")
     check("root-72", Shell(width = 72))("--help")
     check("help", bambu)("help", "--help")
+    check("setup", bambu)("setup", "--help")
     check("tui", bambu)("tui", "--help")
     check("status", bambu)("status", "--help")
     Seq("pause", "resume", "stop", "speed", "light", "temp", "print", "inspect", "config", "completion").foreach(
@@ -33,11 +34,11 @@ final class HelpSpec extends AnyFunSuite:
       check(s"files-$command", bambu)("files", command, "--help"),
     )
     check("profile", bambu)("profile", "--help")
-    Seq("add", "list", "use", "show", "remove", "set-code").foreach(command =>
+    Seq("add", "list", "use", "show", "remove", "set-code", "trust").foreach(command =>
       check(s"profile-$command", bambu)("profile", command, "--help"),
     )
     Seq("path", "view", "validate").foreach(command => check(s"config-$command", bambu)("config", command, "--help"))
-    Seq("safety", "exit-codes").foreach(topic => check(s"topic-$topic", bambu)("help", topic))
+    Seq("safety", "exit-codes", "setup").foreach(topic => check(s"topic-$topic", bambu)("help", topic))
     check("options", bambu)("help", "options")
     check("topics", bambu)("help", "topics")
 

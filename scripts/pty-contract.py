@@ -279,6 +279,12 @@ def progress(start):
         expect(len(run.out) == 900_000 and run.err == b"" and run.screen == b"", f"something besides the file; {run}")
 
 
+def setup_left(start):
+    with start("setup", stdout="terminal") as run:
+        run.until(b"Address of the printer").type("\x03").end(130)
+        expect(run.err == b"" and not run.config.exists(), f"it saved something, or an error; {run}")
+
+
 CHECKS = {
     "stdout holds one document and nothing else": data_only,
     "yes or no is asked on the terminal": confirm("yes-no", (b"[y/N]", "y")),
@@ -290,6 +296,7 @@ CHECKS = {
     "nobody to ask: exit 7, stdin untouched": nobody_to_ask,
     "an access code is not shown": secret,
     "the echo is back after Ctrl+C and --timeout": secret_interrupted,
+    "setup asks on the terminal, and Ctrl+C leaves nothing behind": setup_left,
     "status --watch: q leaves, the terminal is restored": watch_left(lambda run: run.type("q")),
     "status --watch: Ctrl+C leaves, the terminal is restored": watch_left(lambda run: run.type("\x03")),
     "status --watch: SIGINT leaves, the terminal is restored": watch_left(lambda run: run.process.send_signal(signal.SIGINT)),

@@ -27,24 +27,12 @@ object PinStore:
     def load(profile: String): Result[Option[String]]           = Right(None)
     def save(profile: String, spkiSha256: String): Result[Unit] = Right(())
 
-/** Lets a person decide about a certificate that no known authority has signed. */
-trait TrustPrompt:
-
-  /**
-   * Called within the handshake, before anything secret is sent, on the thread that connects.
-   *
-   * @param reason
-   *   why the certificate was not trusted
-   */
-  def isAccepted(target: PrinterTarget, presented: CertInfo, reason: String): Boolean
-
 /**
  * One TLS context per printer for the whole process. All channels must share it: an FTPS data connection can only resume
  * the TLS session of its control connection within one context.
  */
 final class TlsContexts(
     pins: PinStore,
-    prompt: Option[TrustPrompt] = None,
     anchors: => Set[X509Certificate] = TlsContexts.bambuLab,
 ):
   private val contexts   = ConcurrentHashMap[(String, Serial, TrustPolicy), SSLContext]()
@@ -57,7 +45,7 @@ final class TlsContexts(
   /** TLS 1.2 only: some Bambu firmware hangs on a TLS 1.3 ClientHello (docs/research/04 section 1.1). */
   private def create(target: PrinterTarget): SSLContext =
     val tls = SSLContext.getInstance("TLSv1.2")
-    tls.init(Array.empty, Array(PrinterTrustManager(target, roots, pins, prompt)), SecureRandom())
+    tls.init(Array.empty, Array(PrinterTrustManager(target, roots, pins)), SecureRandom())
     tls
 
 object TlsContexts:

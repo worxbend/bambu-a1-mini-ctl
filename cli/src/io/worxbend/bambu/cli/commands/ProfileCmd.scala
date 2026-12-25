@@ -4,9 +4,11 @@ import io.worxbend.bambu.cli.AccessCodes
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.Confirm
 import io.worxbend.bambu.cli.Dialog
+import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.Note
 import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.OutputFormat
+import io.worxbend.bambu.cli.PrinterContact
 import io.worxbend.bambu.cli.Rendered
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Conv
@@ -20,29 +22,37 @@ import io.worxbend.bambu.config.AccessCodeSource
 import io.worxbend.bambu.config.CodeOrigin
 import io.worxbend.bambu.config.CredentialsFile
 import io.worxbend.bambu.config.EnvNames
+import io.worxbend.bambu.config.LearnedPin
 import io.worxbend.bambu.config.Profile
 import io.worxbend.bambu.config.ProfileOrigin
+import io.worxbend.bambu.config.ProfileState
 import io.worxbend.bambu.config.ProfileWriter
 import io.worxbend.bambu.config.Profiles
 import io.worxbend.bambu.config.ResolvedCode
 import io.worxbend.bambu.config.SecretTool
 import io.worxbend.bambu.config.StateStore
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.core.model.PrinterModel
+import io.worxbend.bambu.core.model.PrinterState
+import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.model.TrustPolicy
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
 
+import scala.annotation.tailrec
+
 /** `bambu profile` (20-cli section 8.1). On its own it is `bambu profile list`. */
 object ProfileCmd extends PlainCommand:
   val name: String                             = "profile"
-  val summary: String                          = "Printers: add, list, use, show, remove"
+  val summary: String                          = "Printers: add, list, use, show, remove, trust"
   override val description: Seq[String]        = Seq("Without a subcommand it lists them.")
   override val group: Group                    = Group.GetStarted
   override val formats: Set[OutputFormat]      = Set(OutputFormat.Human, OutputFormat.Json)
-  override val subcommands: Seq[CommandDef]    = Seq(AddCmd, ListCmd, UseCmd, ShowCmd, RemoveCmd, SetCodeCmd)
+  override val subcommands: Seq[CommandDef]    =
+    Seq(AddCmd, ListCmd, UseCmd, ShowCmd, RemoveCmd, SetCodeCmd, ProfileTrustCmd)
   override val examples: Seq[(String, String)] = Seq(
     "bambu profile"               -> "every printer; * marks the one that commands use",
     "bambu profile add mini"      -> "asks for the address, the serial number and the access code",
@@ -51,13 +61,13 @@ object ProfileCmd extends PlainCommand:
 
   def run: Invocation = list
 
-  private val Name: Conv[String]                = Conv(Profile.parseName)
-  private val Model: Conv[PrinterModel]         = Conv.oneOf(Seq(PrinterModel.A1Mini, PrinterModel.A1))(_.code)
-  private val Existing                          = Converters.text
-  private def stores(all: AccessCodeSource*)    = Conv.oneOf(all)(_.label)
-  private val AnyStore: Conv[AccessCodeSource]  =
+  private[commands] val Name: Conv[String]               = Conv(Profile.parseName)
+  private val Model: Conv[PrinterModel]                  = Conv.oneOf(Seq(PrinterModel.A1Mini, PrinterModel.A1))(_.code)
+  private[commands] val Existing                         = Converters.text
+  private def stores(all: AccessCodeSource*)             = Conv.oneOf(all)(_.label)
+  private[commands] val AnyStore: Conv[AccessCodeSource] =
     stores(AccessCodeSource.Keyring, AccessCodeSource.File, AccessCodeSource.Nowhere)
-  private val RealStore: Conv[AccessCodeSource] = stores(AccessCodeSource.Keyring, AccessCodeSource.File)
+  private val RealStore: Conv[AccessCodeSource]          = stores(AccessCodeSource.Keyring, AccessCodeSource.File)
 
   // ---- looking
 
@@ -96,21 +106,21 @@ object ProfileCmd extends PlainCommand:
           Rendered.Document(view.showJson(profile, current, pin), _ => view.card(profile, current, pin, reveal.value))
 
   /** The profile `named`, or else the one that commands use. */
-  private def chosen(ctx: AppContext, named: Option[String]): Result[Profile] = named match
+  private[commands] def chosen(ctx: AppContext, named: Option[String]): Result[Profile] = named match
     case Some(name) => ctx.user.profiles.flatMap(_.find(name, s"'$name'"))
     case None       => ctx.user.selected(ctx.globals.connection.printer)
 
   // ---- changing
 
   /** `--dry-run` is about messages to the printer, and a demo has no profiles; neither may change real files. */
-  private def changing(ctx: AppContext)(change: => Result[Rendered]): Result[Rendered] =
+  private[commands] def changing(ctx: AppContext)(change: => Result[Rendered]): Result[Rendered] =
     val option =
       if ctx.globals.confirm.dryRun then Some("--dry-run")
       else if ctx.globals.demo.isDefined || ctx.globals.replay.isDefined then Some("a simulated printer")
       else None
     option.fold(change)(what => Left(BambuError.WrongUsage(s"this changes your settings; it does not work with $what")))
 
-  private def store(ctx: AppContext): StateStore = StateStore(ctx.user.paths.stateFile)
+  private[commands] def store(ctx: AppContext): StateStore = StateStore(ctx.user.paths.stateFile)
 
   private def result(
       action: String,
@@ -131,6 +141,10 @@ object ProfileCmd extends PlainCommand:
     ctx => Output.marked(ctx, ctx.glyphs.ok, ctx.theme.ok, text),
     notes,
   )
+
+  private[commands] def isNew(known: Profiles)(raw: String): Either[String, String] = Profile
+    .parseName(raw)
+    .filterOrElse(known.get(_).isEmpty, s"there is a profile '$raw' already")
 
   private object AddCmd extends CommandDef:
     val name: String                             = "add"
@@ -158,29 +172,36 @@ object ProfileCmd extends PlainCommand:
             name    <- named.value.fold(Dialog.ask(ctx, "Name of the profile", "NAME", Some("mini"))(isNew(known)))(
                          isNew(known)(_).left.map(BambuError.WrongUsage(_, Some("bambu profile remove, or another name"))),
                        )
-            printer <- printer(ctx)
-            source  <- storage.value.fold(whereToStore(ctx))(Right(_))
-            profile  = printer.copy(
+            asked   <- printer(ctx)
+            printer  = asked.copy(
                          name = name,
                          model = model.value.getOrElse(PrinterModel.A1Mini),
-                         accessCode = source,
+                         ports = ctx.sessions.lan.fold(asked.ports)(_.ports),
                          origin = ProfileOrigin.OwnFile,
                        )
-            code    <- if source == AccessCodeSource.Nowhere then Right(None) else newCode(ctx, profile).map(Some(_))
-            _       <- code.map(found => keep(ctx, profile, found)).getOrElse(Right(()))
-            _       <- new ProfileWriter(ctx.user.paths).save(profile, known)
-            _       <- if use.value then store(ctx).update(_.copy(currentProfile = Some(name))) else Right(())
+            contact <- if noVerify.value then Right(None) else PrinterContact(ctx, printer).map(Some(_))
+            key     <- contact.fold(Right(None))(met => unsaved(ctx)(met.greet().flatMap(met.settle(_, Right(None)))))
+            source  <- storage.value.fold(whereToStore(ctx))(Right(_))
+            profile  = printer.copy(accessCode = source)
+            wanted   = source != AccessCodeSource.Nowhere || (contact.isDefined && canCode(ctx))
+            code    <- if wanted then newCode(ctx, profile).map(Some(_)) else Right(None)
+            tested  <- contact
+                         .zip(code)
+                         .fold(Right(None)): (met, code) =>
+                           unsaved(ctx)(login(ctx, profile, code)(met.login(_, key))).map(Some(_))
+            stored   = tested.fold(code)((code, _) => Some(code))
+            state    = tested.map((_, state) => state)
+            saved    = profile.copy(model = model.value.orElse(state.map(_.identity.model)).getOrElse(profile.model))
+            _       <- stored.fold(Right(()))(keep(ctx, saved, _))
+            _       <- new ProfileWriter(ctx.user.paths).save(saved, known)
+            _       <- if contact.isDefined || use.value then remember(ctx, saved, key, state, use.value) else Right(())
           yield result(
             "add",
-            profile,
-            s"profile '$name' saved, access code: ${kept(source, code)}",
-            notes(ctx, profile, known, use.value, noVerify.value),
-            Vector("verified" -> false),
+            saved,
+            s"profile '$name' saved, access code: ${kept(source, stored)}",
+            notes(ctx, saved, known, use.value, contact.isDefined, state),
+            Vector("verified" -> state.isDefined),
           )
-
-    private def isNew(known: Profiles)(raw: String): Either[String, String] = Profile
-      .parseName(raw)
-      .filterOrElse(known.get(_).isEmpty, s"there is a profile '$raw' already")
 
     /** Host, serial number and trust, from options and variables or else from the person. */
     private def printer(ctx: AppContext): Result[Profile] =
@@ -208,13 +229,72 @@ object ProfileCmd extends PlainCommand:
     private def kept(source: AccessCodeSource, code: Option[ResolvedCode]): String =
       code.fold("asked for every time")(found => s"${place(source)}${from(found.origin)}")
 
-    private def notes(ctx: AppContext, profile: Profile, known: Profiles, use: Boolean, unverified: Boolean) =
-      val untested = Option.unless(unverified):
-        Note.Warning("the connection was not tested, this version cannot do that yet; --no-verify says that you know")
+    private def notes(
+        ctx: AppContext,
+        profile: Profile,
+        known: Profiles,
+        use: Boolean,
+        wasMet: Boolean,
+        state: Option[PrinterState],
+    ): Vector[Note] =
+      val untested = Option.when(wasMet && state.isEmpty):
+        Note.Warning("only the certificate was tested: there was no access code to try")
       val insecure = Option.when(profile.trust == TrustPolicy.Insecure):
         Note.Warning("--tls insecure: any device on the network can pose as this printer and get the access code")
+      val other    = state
+        .map(_.identity.model)
+        .filter(_ != profile.model)
+        .map: actual =>
+          Note.Warning(s"the printer says that it is a ${actual.label}, not a ${profile.model.label}")
       val choose   = Option.when(!use && known.all.nonEmpty)(Note.Hint(s"to use it: bambu profile use ${profile.name}"))
-      insecure.toVector ++ untested ++ (if use then outranked(ctx, profile.name) else Vector.empty) ++ choose
+      insecure.toVector ++ untested ++ other ++ (if use then outranked(ctx, profile.name) else Vector.empty) ++
+        state.flatMap(watching) ++ choose
+
+  /** Verification comes before saving, so that a profile that exists has worked once. */
+  private def unsaved[A](ctx: AppContext)(tested: Result[A]): Result[A] =
+    tested.left.foreach: error =>
+      if ctx.globals.output.isForPeople && error != BambuError.ConfirmationDeclined then
+        Output.print(
+          ctx,
+          Note.Hint("the printer was tried first and nothing was saved; --no-verify saves without that"),
+        )
+    tested
+
+  /** What the owner of a printer in monitor-only mode should know. */
+  private def watching(state: PrinterState): Option[Note] = Option.when(state.control != ControlAuth.Open):
+    Note.Hint("Developer Mode is off: this tool can watch the printer, but not control it; see: bambu help setup")
+
+  private[commands] val WrongCode = "the printer does not accept this access code"
+
+  /** Tries the code; one that somebody has just typed may be typed again. */
+  @tailrec
+  private[commands] def login(ctx: AppContext, profile: Profile, code: ResolvedCode, more: Int = 2)(
+      attempt: Secret => Result[PrinterState],
+  ): Result[(ResolvedCode, PrinterState)] = attempt(code.code) match
+    case Right(state)                                                                     => Right((code, state))
+    case Left(BambuError.AuthRejected(_)) if more > 0 && code.origin == CodeOrigin.Prompt =>
+      Dialog.tell(ctx, s"  $WrongCode")
+      newCode(ctx, profile) match
+        case Right(next) => login(ctx, profile, next, more - 1)(attempt)
+        case Left(error) => Left(error)
+    case Left(error)                                                                      => Left(error)
+
+  /** Keeps what the first connection has taught. Whatever was known about a printer of that name is not about this one. */
+  private[commands] def remember(
+      ctx: AppContext,
+      profile: Profile,
+      key: Option[String],
+      state: Option[PrinterState],
+      use: Boolean,
+  ): Result[Unit] =
+    val pin = key.filter(_ => profile.trust == TrustPolicy.Ca).map(LearnedPin(_, ctx.clock.now()))
+    store(ctx)
+      .update: before =>
+        val after = before.withProfile(profile.name)(_ =>
+          ProfileState(pin = pin, lastFirmware = state.flatMap(_.identity.firmware)),
+        )
+        if use then after.copy(currentProfile = Some(profile.name)) else after
+      .map(_ => ())
 
   private object UseCmd extends CommandDef:
     val name: String                        = "use"
@@ -231,7 +311,7 @@ object ProfileCmd extends PlainCommand:
           yield result("use", profile, s"commands use '${profile.name}' now", outranked(ctx, profile.name))
 
   /** What decides before the memory of `bambu profile use` (10-arch section 14.2). */
-  private def outranked(ctx: AppContext, name: String): Vector[Note] =
+  private[commands] def outranked(ctx: AppContext, name: String): Vector[Note] =
     val variable            = ctx.env.get(EnvNames.Printer).filterNot(_.isBlank).map(EnvNames.Printer -> _.trim)
     val project             = ctx.user.config.toOption.flatMap(_.projectDefaultProfile).map(".bambu.conf" -> _)
     // either may be the beginning of a name
@@ -287,24 +367,34 @@ object ProfileCmd extends PlainCommand:
       ctx =>
         changing(ctx):
           for
-            known  <- ctx.user.profiles
-            before <- chosen(ctx, named.value)
-            source <- storage.value.fold(usual(ctx, before))(Right(_))
-            after   = before.copy(accessCode = source)
+            known        <- ctx.user.profiles
+            before       <- chosen(ctx, named.value)
+            source       <- storage.value.fold(usual(ctx, before))(Right(_))
+            after         = before.copy(accessCode = source)
             // before the question: the answer would be lost
-            _      <- if after == before then Right(before) else new ProfileWriter(ctx.user.paths).own(before.name, known)
-            code   <- newCode(ctx, after)
-            _      <- keep(ctx, after, code)
-            _      <- if after == before then Right(()) else new ProfileWriter(ctx.user.paths).save(after, known)
+            _            <- if after == before then Right(before) else new ProfileWriter(ctx.user.paths).own(before.name, known)
+            typed        <- newCode(ctx, after)
+            tested       <- PrinterContact(ctx, after).flatMap(met => login(ctx, after, typed)(met.login)) match
+                              case Right((code, state))                              => Right((code, Right(state)))
+                              case Left(error: BambuError.AuthRejected)              => Left(error)
+                              case Left(error: BambuError.ConfirmationDeclined.type) => Left(error)
+                              case Left(error)                                       => Right((typed, Left(error)))
+            (code, state) = tested
+            _            <- keep(ctx, after, code)
+            _            <- if after == before then Right(()) else new ProfileWriter(ctx.user.paths).save(after, known)
           yield
             val old = if after == before then Vector.empty else forget(ctx, before, known)
             result(
               "set-code",
               after,
               s"access code of '${after.name}' stored: ${place(source)}${from(code.origin)}",
-              old,
-              Vector("verified" -> false),
+              state.fold(error => Vector(untested(error)), watching(_).toVector) ++ old,
+              Vector("verified" -> state.isRight),
             )
+
+    /** The printer may well be off when its new code is stored. */
+    private def untested(error: BambuError): Note =
+      Note.Warning(s"the code was not tested: ${Errors.describe(error).message}")
 
     /** Where the profile keeps its code; it may be a place that this command cannot write to. */
     private def usual(ctx: AppContext, profile: Profile): Result[AccessCodeSource] = profile.accessCode match
@@ -320,23 +410,25 @@ object ProfileCmd extends PlainCommand:
       ),
     )
 
-  private def askWhere(ctx: AppContext, places: Conv[AccessCodeSource]): Result[AccessCodeSource] =
+  private[commands] def askWhere(ctx: AppContext, places: Conv[AccessCodeSource]): Result[AccessCodeSource] =
     val hasKeyring = SecretTool.isAvailable(ctx.env)
     val preset     = Option.when(hasKeyring)(AccessCodeSource.Keyring.label)
     Dialog.ask(ctx, s"Keep the access code in (${places.candidates.mkString(", ")})", "--store", preset)(places.parse)
 
+  /** Whether there is a code to get without the stored one. */
+  private def canCode(ctx: AppContext): Boolean = ctx.globals.connection.accessCode.isDefined ||
+    Seq(EnvNames.AccessCodeFile, EnvNames.AccessCode).flatMap(ctx.env.get).exists(!_.isBlank) || Dialog.isPossible(ctx)
+
   /** The code to store: never the stored one, only what this command line, a variable or the person says. */
   private def newCode(ctx: AppContext, profile: Profile): Result[ResolvedCode] =
-    val isGiven = ctx.globals.connection.accessCode.isDefined ||
-      Seq(EnvNames.AccessCodeFile, EnvNames.AccessCode).flatMap(ctx.env.get).exists(!_.isBlank)
-    if isGiven || Dialog.isPossible(ctx) then
-      AccessCodes.resolve(ctx, profile.copy(accessCode = AccessCodeSource.Nowhere))
+    if canCode(ctx) then AccessCodes.resolve(ctx, profile.copy(accessCode = AccessCodeSource.Nowhere))
     else Left(BambuError.WrongUsage("no access code given", Some("use --access-code-stdin or --access-code-file")))
 
-  private def keep(ctx: AppContext, profile: Profile, code: ResolvedCode): Result[Unit] = profile.accessCode match
-    case AccessCodeSource.Keyring => keyring(ctx).flatMap(_.store(profile.serial, code.code))
-    case AccessCodeSource.File    => new CredentialsFile(ctx.user.paths).store(profile.name, code.code)
-    case _                        => Right(())
+  private[commands] def keep(ctx: AppContext, profile: Profile, code: ResolvedCode): Result[Unit] =
+    profile.accessCode match
+      case AccessCodeSource.Keyring => keyring(ctx).flatMap(_.store(profile.serial, code.code))
+      case AccessCodeSource.File    => new CredentialsFile(ctx.user.paths).store(profile.name, code.code)
+      case _                        => Right(())
 
   /** Removes the stored code. That it stays behind is worth a warning, not a failure. */
   private def forget(ctx: AppContext, profile: Profile, known: Profiles): Vector[Note] =
@@ -352,7 +444,7 @@ object ProfileCmd extends PlainCommand:
   private def keyring(ctx: AppContext): Result[SecretTool] =
     ctx.user.config.map(config => new SecretTool(ctx.env, config.settings.connection.helpers.keyring))
 
-  private def place(source: AccessCodeSource): String = source match
+  private[commands] def place(source: AccessCodeSource): String = source match
     case AccessCodeSource.Keyring => "in the keyring"
     case _                        => "in credentials.conf"
 

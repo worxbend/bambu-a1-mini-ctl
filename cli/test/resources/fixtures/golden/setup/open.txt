@@ -1,0 +1,49 @@
+Set up your printer
+
+This connects to your printer over your own network, checks that it works, and
+saves how to reach it on this computer. Nothing goes over the internet and nothing
+on the printer changes. Ctrl+C ends it at any time; nothing is saved before the end.
+
+You need three things from the screen of the printer:
+  Settings > WLAN     the address, such as four numbers with dots
+  Settings > Device   the serial number; that of an A1 mini starts with 030
+  Settings > WLAN     the access code; sometimes shown only in LAN Only Mode
+
+Watching the printer needs no more than that. To control it (pause, temperatures,
+print), LAN Only Mode and Developer Mode have to be on. That has a price; you are
+told about it below if it matters, and can choose to only watch.
+'bambu help setup' explains both now.
+
+1. Where is the printer?
+Address of the printer: 127.0.0.1
+Serial number: 03SIM0000000000
+
+  Looking for a printer at 127.0.0.1 ...
+✔ It is your printer: Bambu Lab has signed its certificate for this serial number.
+
+2. The access code
+  On the printer: Settings > WLAN.
+Access code (it does not show while you type): 
+
+  Logging in and asking for its status ...
+✔ Connected: Bambu Lab A1 mini, firmware 01.08.01.00.
+✔ It takes commands from this tool.
+  Developer Mode is on, or the firmware is too old to have one. That means: whoever
+  is in your network and knows the access code can control the printer. Keep the
+  code to yourself.
+
+Name for this printer [mini]: 
+
+Where should the access code be kept?
+  keyring   in the password store of your desktop
+  file      in <HOME>/.config/bambu-a1-mini-ctl/credentials.conf,
+            which only you can read
+  none      nowhere; you are asked for it every time
+Keep the access code in (keyring, file, none): file
+
+✔ Saved as 'mini'. Commands use this printer from now on.
+
+Next:
+  bambu status   what the printer is doing
+  bambu tui      the same, live and full screen
+  bambu --help   everything else

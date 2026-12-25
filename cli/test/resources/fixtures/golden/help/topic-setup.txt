@@ -1,0 +1,36 @@
+'bambu setup' connects this tool to your printer. It asks for the address, the
+serial number and the access code, all of which the screen of the printer shows.
+
+What works without any change to the printer:
+  status, progress, messages, filaments and the light
+
+What needs LAN Only Mode and Developer Mode:
+  pause, resume, stop, speed, temperatures, print
+  (not before firmware 01.05.00.00, which came with these rules)
+
+What they cost:
+  LAN Only Mode cuts the printer off from the servers of Bambu Lab. While it is on:
+    - Bambu Handy, the phone app, does not work, not even at home
+    - there is no way to watch or print from outside your network
+    - prints no longer appear in your history in the cloud
+    - the printer finds no firmware updates; they go on the SD card by hand
+    Bambu Studio and OrcaSlicer still work in your network, with the access code.
+
+  Developer Mode is offered only while LAN Only Mode is on. The printer then takes
+  commands also from programs that Bambu Lab has not approved, such as this one:
+    - whoever is in your network and knows the access code can control the printer:
+      heat it, move it, start and stop prints
+    - Bambu Lab gives no help with problems that come from such programs
+
+  Both can be switched off again at the printer.
+
+How to:
+  To switch them on, at the printer (the names may differ a little):
+    1. Settings > WLAN: switch LAN Only Mode on
+    2. switch the printer off and on again, not while it prints
+    3. Settings > WLAN: switch Developer Mode on
+    4. read the access code there again: LAN Only Mode has changed it
+  5. bambu profile set-code     stores the new code of a printer that is set up
+
+Whether it has worked: bambu setup says so, and so does every command that the
+printer refuses. The options of the command: bambu setup --help

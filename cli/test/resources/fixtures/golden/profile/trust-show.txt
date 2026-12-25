@@ -1,0 +1,10 @@
+mini: certificates of Bambu Lab, and only the key of the first connection
+pinned   nothing yet
+
+The printer shows now:
+subject  CN=03SIM0000000000
+issuer   CN=SIM DEVICE CA,O=bambu-a1-mini-ctl simulator
+valid    2026-12-25 to 2126-12-01
+sha256   5dd3d30452c66e403ed907bb0989c8389966890bf8969977ff97477144aa9090
+key      sha256:38dff5da7432bbe434a847fd8806577d53e71e642d8ca5b01dcd911827808a7e
+signed   by Bambu Lab

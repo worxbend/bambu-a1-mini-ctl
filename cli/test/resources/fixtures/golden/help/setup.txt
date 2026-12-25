@@ -1,0 +1,20 @@
+Usage: bambu setup [OPTIONS]
+
+Set up your printer, step by step
+
+It asks for the address, the serial number and the access code, tries them, and saves them as a
+profile. It also says whether Developer Mode is on, which this tool needs to control the printer,
+and what that costs.
+
+It changes nothing on the printer. For scripts there is 'bambu profile add'.
+
+Options:
+  -h, --help          Show this help.
+      --name <NAME>   How you will call the printer (default: it asks).
+
+Examples:
+  bambu setup               asks for everything
+  bambu setup --name shed   a second printer
+  bambu help setup          what LAN Only Mode and Developer Mode are, and what they cost
+
+Global options such as --json and --demo: 'bambu help options'

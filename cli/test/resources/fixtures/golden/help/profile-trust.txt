@@ -1,0 +1,21 @@
+Usage: bambu profile trust [OPTIONS] [<NAME>]
+
+Look at the certificate of a printer and trust it
+
+The first connection pins the key of the printer, and from then on nothing else is accepted. Bambu
+Lab signs these certificates; one that this tool cannot check is your decision, once. Only a TLS
+handshake is done, no login.
+
+Arguments:
+  <NAME>   Which printer, if not the one that commands use.
+
+Options:
+  -h, --help    Show this help.
+      --reset   Forget the pinned key and decide again.
+      --show    Only look, and change nothing.
+
+Examples:
+  bambu profile trust --show         the pinned key and the certificate that the printer shows now
+  bambu profile trust mini --reset   after a reset or a repair has given the printer a new key
+
+Global options such as --json and --demo: 'bambu help options'

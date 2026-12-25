@@ -12,7 +12,7 @@ import io.worxbend.bambu.core.AppInfo
 
 import picocli.CommandLine
 
-/** `bambu help [COMMAND...]` is that command's `--help`; `bambu help TOPIC` prints a guide. `commands` are those of the tool. */
+/** `bambu help [COMMAND...]` is that command's `--help`; `bambu help TOPIC` prints a guide, also of a topic named like a command. `commands` are those of the tool. */
 final class HelpCmd(commands: () => Seq[CommandDef]) extends CommandDef:
   val name: String    = "help"
   val summary: String = "Help for a command or topic"
@@ -29,6 +29,11 @@ final class HelpCmd(commands: () => Seq[CommandDef]) extends CommandDef:
 
   private val topics: Vector[Topic] = Vector(
     Topic("options", "The options that every command accepts", (_, root) => HelpText.globalOptions(root)),
+    Topic(
+      "setup",
+      "What the printer needs for this tool, and what that costs",
+      (_, root) => guide(root, SetupTexts.Topic),
+    ),
     Topic("safety", "When a command asks, and what it refuses", safety),
     Topic("exit-codes", "What the exit code of a command means", (_, root) => guide(root, HelpTopics.exitCodes)),
     Topic("topics", "This list", (_, _) => topicList),
@@ -52,13 +57,13 @@ final class HelpCmd(commands: () => Seq[CommandDef]) extends CommandDef:
     val command = words.foldLeft(Option(root))((line, word) => line.flatMap(l => Option(l.getSubcommands.get(word))))
     val topic   = topics.find(topic => words == Vector(topic.name))
     (command, topic) match
-      case (Some(line), _)     =>
-        line.usage(ctx.out)
-        ExitCodes.Ok
-      case (None, Some(topic)) =>
+      case (_, Some(topic))   =>
         ctx.out.print(topic.print(ctx, root))
         ExitCodes.Ok
-      case (None, None)        => Errors.usage(
+      case (Some(line), None) =>
+        line.usage(ctx.out)
+        ExitCodes.Ok
+      case (None, None)       => Errors.usage(
           ctx,
           s"no command or topic '${words.mkString(" ")}'",
           s"try '${AppInfo.Binary} --help' or '${AppInfo.Binary} help topics'",

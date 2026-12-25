@@ -1,0 +1,31 @@
+Set up your printer
+
+This connects to your printer over your own network, checks that it works, and
+saves how to reach it on this computer. Nothing goes over the internet and nothing
+on the printer changes. Ctrl+C ends it at any time; nothing is saved before the end.
+
+You need three things from the screen of the printer:
+  Settings > WLAN     the address, such as four numbers with dots
+  Settings > Device   the serial number; that of an A1 mini starts with 030
+  Settings > WLAN     the access code; sometimes shown only in LAN Only Mode
+
+Watching the printer needs no more than that. To control it (pause, temperatures,
+print), LAN Only Mode and Developer Mode have to be on. That has a price; you are
+told about it below if it matters, and can choose to only watch.
+'bambu help setup' explains both now.
+
+1. Where is the printer?
+Address of the printer: 127.0.0.1
+Serial number: 03SIM0000000000
+
+  Looking for a printer at 127.0.0.1 ...
+No authority that this tool knows has signed the printer's certificate (Path does not chain with any of the trust anchors).
+  subject  CN=03SIM0000000000
+  issuer   CN=SIM DEVICE CA,O=bambu-a1-mini-ctl simulator
+  valid    2026-12-25 to 2126-12-01
+  sha256   5dd3d30452c66e403ed907bb0989c8389966890bf8969977ff97477144aa9090
+  key      sha256:38dff5da7432bbe434a847fd8806577d53e71e642d8ca5b01dcd911827808a7e
+It names your serial number, but anybody can write that.
+In your own network, at an address that you have read from the printer, it is most likely your printer.
+Where others could have a device of theirs answer, say no: it would get the access code.
+Trust this certificate, and only its key from now on? [y/N] no

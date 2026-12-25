@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.config.LearnedPin
 import io.worxbend.bambu.config.Profile
 import io.worxbend.bambu.config.ProfileOrigin
+import io.worxbend.bambu.config.ProfilePorts
 import io.worxbend.bambu.config.SniMode
 import io.worxbend.bambu.config.StateStore
 import io.worxbend.bambu.core.command.TemperaturePath
@@ -21,6 +22,7 @@ import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.protocol.LanConnector
 import io.worxbend.bambu.protocol.LanRoute
 import io.worxbend.bambu.protocol.tls.PinStore
+import io.worxbend.bambu.protocol.tls.PrinterTrust
 import io.worxbend.bambu.protocol.tls.TlsContexts
 
 import java.security.cert.X509Certificate
@@ -30,9 +32,18 @@ import java.security.cert.X509Certificate
  *
  * @param anchors
  *   who may sign the certificate of a printer
+ * @param ports
+ *   those of a printer that nobody has set up yet
  */
-final class LanSessions(anchors: => Set[X509Certificate] = TlsContexts.bambuLab) extends SessionProvider:
+final class LanSessions(
+    anchors: => Set[X509Certificate] = TlsContexts.bambuLab,
+    private[cli] val ports: ProfilePorts = ProfilePorts(),
+) extends SessionProvider:
   import LanSessions.*
+
+  private[cli] lazy val trust: PrinterTrust = PrinterTrust(anchors)
+
+  override def lan: Option[LanSessions] = Some(this)
 
   def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
     for
@@ -41,13 +52,16 @@ final class LanSessions(anchors: => Set[X509Certificate] = TlsContexts.bambuLab)
     yield
       if plan.profile.trust == TrustPolicy.Insecure then
         Log.warn("tls", "the printer's certificate is not verified: any device on the network can pose as the printer")
-      val connector = LanConnector(TlsContexts(plan.pins, anchors = anchors), _ => plan.route)
-      OpenSession(
-        SessionLoop.start(connector, plan.profile.target(code.code), plan.settings, ctx.clock),
-        ctx.clock,
-        plan.limits,
-        OpenSession.limit(plan.settings),
-      )
+      connect(ctx, plan, code.code)
+
+  private[cli] def connect(ctx: AppContext, plan: Plan, code: Secret): OpenSession =
+    val connector = LanConnector(TlsContexts(plan.pins, anchors = anchors), _ => plan.route)
+    OpenSession(
+      SessionLoop.start(connector, plan.profile.target(code), plan.settings, ctx.clock),
+      ctx.clock,
+      plan.limits,
+      OpenSession.limit(plan.settings),
+    )
 
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     plan(ctx, SessionMode.OneShot, temperatures).map: plan =>
@@ -68,8 +82,21 @@ object LanSessions:
       config    <- ctx.user.config
       profiles  <- ctx.user.profiles
       selection <- profiles.select(ctx.globals.connection.target, ctx.env, config, state)
-      profile    = selection.profile
-      limits    <- Limits.merge(profile.model, profile.limits, config.settings.safety.guard)
+      plan      <- planFor(ctx, selection.profile, mode, temperatures)
+    yield plan
+
+  /** For a printer that need not be stored. */
+  private[cli] def planFor(
+      ctx: AppContext,
+      profile: Profile,
+      mode: SessionMode = SessionMode.OneShot,
+      temperatures: Option[TemperaturePath] = None,
+  ): Result[Plan] =
+    for
+      state    <- ctx.user.state
+      config   <- ctx.user.config
+      profiles <- ctx.user.profiles
+      limits   <- Limits.merge(profile.model, profile.limits, config.settings.safety.guard)
     yield
       // What was learned belongs to the stored printer, not to another one that borrows its profile with `--serial`.
       val isStored = profile.origin != ProfileOrigin.AdHoc &&

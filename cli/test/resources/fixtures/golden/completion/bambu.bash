@@ -97,6 +97,7 @@ function compReplyArray() {
 # to generate possible options and subcommands for the last specified subcommand.
 function _complete_bambu() {
   # Edge case: if command line has no space after subcommand, then don't assume this subcommand is selected (remkop/picocli#1468).
+  if [ "${COMP_LINE}" = "${COMP_WORDS[0]} setup" ];    then _picocli_bambu; return $?; fi
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} profile" ];    then _picocli_bambu; return $?; fi
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} status" ];    then _picocli_bambu; return $?; fi
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} st" ];    then _picocli_bambu; return $?; fi
@@ -123,6 +124,7 @@ function _complete_bambu() {
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} profile remove" ];    then _picocli_bambu_profile; return $?; fi
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} profile rm" ];    then _picocli_bambu_profile; return $?; fi
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} profile set-code" ];    then _picocli_bambu_profile; return $?; fi
+  if [ "${COMP_LINE}" = "${COMP_WORDS[0]} profile trust" ];    then _picocli_bambu_profile; return $?; fi
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} temp show" ];    then _picocli_bambu_temp; return $?; fi
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} temp set" ];    then _picocli_bambu_temp; return $?; fi
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} temp off" ];    then _picocli_bambu_temp; return $?; fi
@@ -139,87 +141,91 @@ function _complete_bambu() {
   if [ "${COMP_LINE}" = "${COMP_WORDS[0]} config validate" ];    then _picocli_bambu_config; return $?; fi
 
   # Find the longest sequence of subcommands and call the bash function for that subcommand.
-  local cmds0=(profile)
-  local cmds1=(status)
-  local cmds2=(st)
-  local cmds3=(tui)
-  local cmds4=(print)
-  local cmds5=(inspect)
-  local cmds6=(pause)
-  local cmds7=(resume)
-  local cmds8=(stop)
-  local cmds9=(speed)
-  local cmds10=(temp)
-  local cmds11=(light)
-  local cmds12=(files)
-  local cmds13=(sim)
-  local cmds14=(config)
-  local cmds15=(completion)
-  local cmds16=(version)
-  local cmds17=(help)
-  local cmds18=(profile add)
-  local cmds19=(profile list)
-  local cmds20=(profile ls)
-  local cmds21=(profile use)
-  local cmds22=(profile show)
-  local cmds23=(profile remove)
-  local cmds24=(profile rm)
-  local cmds25=(profile set-code)
-  local cmds26=(temp show)
-  local cmds27=(temp set)
-  local cmds28=(temp off)
-  local cmds29=(temp cooldown)
-  local cmds30=(files ls)
-  local cmds31=(files upload)
-  local cmds32=(files put)
-  local cmds33=(files download)
-  local cmds34=(files get)
-  local cmds35=(files rm)
-  local cmds36=(sim serve)
-  local cmds37=(config path)
-  local cmds38=(config view)
-  local cmds39=(config validate)
+  local cmds0=(setup)
+  local cmds1=(profile)
+  local cmds2=(status)
+  local cmds3=(st)
+  local cmds4=(tui)
+  local cmds5=(print)
+  local cmds6=(inspect)
+  local cmds7=(pause)
+  local cmds8=(resume)
+  local cmds9=(stop)
+  local cmds10=(speed)
+  local cmds11=(temp)
+  local cmds12=(light)
+  local cmds13=(files)
+  local cmds14=(sim)
+  local cmds15=(config)
+  local cmds16=(completion)
+  local cmds17=(version)
+  local cmds18=(help)
+  local cmds19=(profile add)
+  local cmds20=(profile list)
+  local cmds21=(profile ls)
+  local cmds22=(profile use)
+  local cmds23=(profile show)
+  local cmds24=(profile remove)
+  local cmds25=(profile rm)
+  local cmds26=(profile set-code)
+  local cmds27=(profile trust)
+  local cmds28=(temp show)
+  local cmds29=(temp set)
+  local cmds30=(temp off)
+  local cmds31=(temp cooldown)
+  local cmds32=(files ls)
+  local cmds33=(files upload)
+  local cmds34=(files put)
+  local cmds35=(files download)
+  local cmds36=(files get)
+  local cmds37=(files rm)
+  local cmds38=(sim serve)
+  local cmds39=(config path)
+  local cmds40=(config view)
+  local cmds41=(config validate)
 
-  if CompWordsContainsArray "${cmds39[@]}"; then _picocli_bambu_config_validate; return $?; fi
-  if CompWordsContainsArray "${cmds38[@]}"; then _picocli_bambu_config_view; return $?; fi
-  if CompWordsContainsArray "${cmds37[@]}"; then _picocli_bambu_config_path; return $?; fi
-  if CompWordsContainsArray "${cmds36[@]}"; then _picocli_bambu_sim_serve; return $?; fi
-  if CompWordsContainsArray "${cmds35[@]}"; then _picocli_bambu_files_rm; return $?; fi
-  if CompWordsContainsArray "${cmds34[@]}"; then _picocli_bambu_files_get; return $?; fi
-  if CompWordsContainsArray "${cmds33[@]}"; then _picocli_bambu_files_download; return $?; fi
-  if CompWordsContainsArray "${cmds32[@]}"; then _picocli_bambu_files_put; return $?; fi
-  if CompWordsContainsArray "${cmds31[@]}"; then _picocli_bambu_files_upload; return $?; fi
-  if CompWordsContainsArray "${cmds30[@]}"; then _picocli_bambu_files_ls; return $?; fi
-  if CompWordsContainsArray "${cmds29[@]}"; then _picocli_bambu_temp_cooldown; return $?; fi
-  if CompWordsContainsArray "${cmds28[@]}"; then _picocli_bambu_temp_off; return $?; fi
-  if CompWordsContainsArray "${cmds27[@]}"; then _picocli_bambu_temp_set; return $?; fi
-  if CompWordsContainsArray "${cmds26[@]}"; then _picocli_bambu_temp_show; return $?; fi
-  if CompWordsContainsArray "${cmds25[@]}"; then _picocli_bambu_profile_setcode; return $?; fi
-  if CompWordsContainsArray "${cmds24[@]}"; then _picocli_bambu_profile_rm; return $?; fi
-  if CompWordsContainsArray "${cmds23[@]}"; then _picocli_bambu_profile_remove; return $?; fi
-  if CompWordsContainsArray "${cmds22[@]}"; then _picocli_bambu_profile_show; return $?; fi
-  if CompWordsContainsArray "${cmds21[@]}"; then _picocli_bambu_profile_use; return $?; fi
-  if CompWordsContainsArray "${cmds20[@]}"; then _picocli_bambu_profile_ls; return $?; fi
-  if CompWordsContainsArray "${cmds19[@]}"; then _picocli_bambu_profile_list; return $?; fi
-  if CompWordsContainsArray "${cmds18[@]}"; then _picocli_bambu_profile_add; return $?; fi
-  if CompWordsContainsArray "${cmds17[@]}"; then _picocli_bambu_help; return $?; fi
-  if CompWordsContainsArray "${cmds16[@]}"; then _picocli_bambu_version; return $?; fi
-  if CompWordsContainsArray "${cmds15[@]}"; then _picocli_bambu_completion; return $?; fi
-  if CompWordsContainsArray "${cmds14[@]}"; then _picocli_bambu_config; return $?; fi
-  if CompWordsContainsArray "${cmds13[@]}"; then _picocli_bambu_sim; return $?; fi
-  if CompWordsContainsArray "${cmds12[@]}"; then _picocli_bambu_files; return $?; fi
-  if CompWordsContainsArray "${cmds11[@]}"; then _picocli_bambu_light; return $?; fi
-  if CompWordsContainsArray "${cmds10[@]}"; then _picocli_bambu_temp; return $?; fi
-  if CompWordsContainsArray "${cmds9[@]}"; then _picocli_bambu_speed; return $?; fi
-  if CompWordsContainsArray "${cmds8[@]}"; then _picocli_bambu_stop; return $?; fi
-  if CompWordsContainsArray "${cmds7[@]}"; then _picocli_bambu_resume; return $?; fi
-  if CompWordsContainsArray "${cmds6[@]}"; then _picocli_bambu_pause; return $?; fi
-  if CompWordsContainsArray "${cmds5[@]}"; then _picocli_bambu_inspect; return $?; fi
-  if CompWordsContainsArray "${cmds4[@]}"; then _picocli_bambu_print; return $?; fi
-  if CompWordsContainsArray "${cmds3[@]}"; then _picocli_bambu_tui; return $?; fi
-  if CompWordsContainsArray "${cmds2[@]}"; then _picocli_bambu_st; return $?; fi
-  if CompWordsContainsArray "${cmds1[@]}"; then _picocli_bambu_status; return $?; fi
-  if CompWordsContainsArray "${cmds0[@]}"; then _picocli_bambu_profile; return $?; fi
+  if CompWordsContainsArray "${cmds41[@]}"; then _picocli_bambu_config_validate; return $?; fi
+  if CompWordsContainsArray "${cmds40[@]}"; then _picocli_bambu_config_view; return $?; fi
+  if CompWordsContainsArray "${cmds39[@]}"; then _picocli_bambu_config_path; return $?; fi
+  if CompWordsContainsArray "${cmds38[@]}"; then _picocli_bambu_sim_serve; return $?; fi
+  if CompWordsContainsArray "${cmds37[@]}"; then _picocli_bambu_files_rm; return $?; fi
+  if CompWordsContainsArray "${cmds36[@]}"; then _picocli_bambu_files_get; return $?; fi
+  if CompWordsContainsArray "${cmds35[@]}"; then _picocli_bambu_files_download; return $?; fi
+  if CompWordsContainsArray "${cmds34[@]}"; then _picocli_bambu_files_put; return $?; fi
+  if CompWordsContainsArray "${cmds33[@]}"; then _picocli_bambu_files_upload; return $?; fi
+  if CompWordsContainsArray "${cmds32[@]}"; then _picocli_bambu_files_ls; return $?; fi
+  if CompWordsContainsArray "${cmds31[@]}"; then _picocli_bambu_temp_cooldown; return $?; fi
+  if CompWordsContainsArray "${cmds30[@]}"; then _picocli_bambu_temp_off; return $?; fi
+  if CompWordsContainsArray "${cmds29[@]}"; then _picocli_bambu_temp_set; return $?; fi
+  if CompWordsContainsArray "${cmds28[@]}"; then _picocli_bambu_temp_show; return $?; fi
+  if CompWordsContainsArray "${cmds27[@]}"; then _picocli_bambu_profile_trust; return $?; fi
+  if CompWordsContainsArray "${cmds26[@]}"; then _picocli_bambu_profile_setcode; return $?; fi
+  if CompWordsContainsArray "${cmds25[@]}"; then _picocli_bambu_profile_rm; return $?; fi
+  if CompWordsContainsArray "${cmds24[@]}"; then _picocli_bambu_profile_remove; return $?; fi
+  if CompWordsContainsArray "${cmds23[@]}"; then _picocli_bambu_profile_show; return $?; fi
+  if CompWordsContainsArray "${cmds22[@]}"; then _picocli_bambu_profile_use; return $?; fi
+  if CompWordsContainsArray "${cmds21[@]}"; then _picocli_bambu_profile_ls; return $?; fi
+  if CompWordsContainsArray "${cmds20[@]}"; then _picocli_bambu_profile_list; return $?; fi
+  if CompWordsContainsArray "${cmds19[@]}"; then _picocli_bambu_profile_add; return $?; fi
+  if CompWordsContainsArray "${cmds18[@]}"; then _picocli_bambu_help; return $?; fi
+  if CompWordsContainsArray "${cmds17[@]}"; then _picocli_bambu_version; return $?; fi
+  if CompWordsContainsArray "${cmds16[@]}"; then _picocli_bambu_completion; return $?; fi
+  if CompWordsContainsArray "${cmds15[@]}"; then _picocli_bambu_config; return $?; fi
+  if CompWordsContainsArray "${cmds14[@]}"; then _picocli_bambu_sim; return $?; fi
+  if CompWordsContainsArray "${cmds13[@]}"; then _picocli_bambu_files; return $?; fi
+  if CompWordsContainsArray "${cmds12[@]}"; then _picocli_bambu_light; return $?; fi
+  if CompWordsContainsArray "${cmds11[@]}"; then _picocli_bambu_temp; return $?; fi
+  if CompWordsContainsArray "${cmds10[@]}"; then _picocli_bambu_speed; return $?; fi
+  if CompWordsContainsArray "${cmds9[@]}"; then _picocli_bambu_stop; return $?; fi
+  if CompWordsContainsArray "${cmds8[@]}"; then _picocli_bambu_resume; return $?; fi
+  if CompWordsContainsArray "${cmds7[@]}"; then _picocli_bambu_pause; return $?; fi
+  if CompWordsContainsArray "${cmds6[@]}"; then _picocli_bambu_inspect; return $?; fi
+  if CompWordsContainsArray "${cmds5[@]}"; then _picocli_bambu_print; return $?; fi
+  if CompWordsContainsArray "${cmds4[@]}"; then _picocli_bambu_tui; return $?; fi
+  if CompWordsContainsArray "${cmds3[@]}"; then _picocli_bambu_st; return $?; fi
+  if CompWordsContainsArray "${cmds2[@]}"; then _picocli_bambu_status; return $?; fi
+  if CompWordsContainsArray "${cmds1[@]}"; then _picocli_bambu_profile; return $?; fi
+  if CompWordsContainsArray "${cmds0[@]}"; then _picocli_bambu_setup; return $?; fi
 
   # No subcommands were specified; generate completions for the top-level command.
   _picocli_bambu; return $?;
@@ -231,7 +237,7 @@ function _picocli_bambu() {
   local curr_word=${COMP_WORDS[COMP_CWORD]}
   local prev_word=${COMP_WORDS[COMP_CWORD-1]}
 
-  local commands="profile status st tui print inspect pause resume stop speed temp light files sim config completion version help"
+  local commands="setup profile status st tui print inspect pause resume stop speed temp light files sim config completion version help"
   local flag_opts="'-h' '--help' '-V' '--version' '--access-code' '--access-code-stdin' '--allow-insecure-permissions' '--json' '--no-color' '--ascii' '--redact' '-q' '--quiet' '-v' '--verbose' '--debug' '-y' '--yes' '--no-input' '-n' '--dry-run' '--offline' '--force' '--while-paused'"
   local arg_opts="'-p' '--printer' '--profile' '--host' '--serial' '--access-code-file' '--tls' '--tls-pin' '--config' '-o' '--output' '--field' '--color' '--timeout' '--demo' '--demo-speed' '--replay'"
   local MODE_option_args=("ca" "pin" "insecure") # --tls values
@@ -312,13 +318,103 @@ function _picocli_bambu() {
   fi
 }
 
+# Generates completions for the options and subcommands of the `setup` subcommand.
+function _picocli_bambu_setup() {
+  # Get completion data
+  local curr_word=${COMP_WORDS[COMP_CWORD]}
+  local prev_word=${COMP_WORDS[COMP_CWORD-1]}
+
+  local commands=""
+  local flag_opts="'-h' '--help' '--access-code' '--access-code-stdin' '--allow-insecure-permissions' '--json' '--no-color' '--ascii' '--redact' '-q' '--quiet' '-v' '--verbose' '--debug' '-y' '--yes' '--no-input' '-n' '--dry-run' '--offline' '--force' '--while-paused'"
+  local arg_opts="'--name' '-p' '--printer' '--profile' '--host' '--serial' '--access-code-file' '--tls' '--tls-pin' '--config' '-o' '--output' '--field' '--color' '--timeout' '--demo' '--demo-speed' '--replay'"
+  local MODE_option_args=("ca" "pin" "insecure") # --tls values
+  local FORMAT_option_args=("human" "wide" "plain" "json" "ndjson" "raw") # --output values
+  local WHEN_option_args=("auto" "always" "never") # --color values
+  local SCENARIO_option_args=("benchy" "idle" "monitor-only" "runout" "first-layer-fail" "flaky-wifi" "legacy-firmware") # --demo values
+
+  type compopt &>/dev/null && compopt +o default
+
+  case ${prev_word} in
+    '--name')
+      return
+      ;;
+    '-p'|'--printer'|'--profile')
+      return
+      ;;
+    '--host')
+      return
+      ;;
+    '--serial')
+      return
+      ;;
+    '--access-code-file')
+      local IFS=$'\n'
+      type compopt &>/dev/null && compopt -o filenames
+      COMPREPLY=( $( compgen -f -- "${curr_word}" ) ) # files
+      return $?
+      ;;
+    '--tls')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${MODE_option_args[@]}" ) )
+      return $?
+      ;;
+    '--tls-pin')
+      return
+      ;;
+    '--config')
+      local IFS=$'\n'
+      type compopt &>/dev/null && compopt -o filenames
+      COMPREPLY=( $( compgen -f -- "${curr_word}" ) ) # files
+      return $?
+      ;;
+    '-o'|'--output')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${FORMAT_option_args[@]}" ) )
+      return $?
+      ;;
+    '--field')
+      return
+      ;;
+    '--color')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${WHEN_option_args[@]}" ) )
+      return $?
+      ;;
+    '--timeout')
+      return
+      ;;
+    '--demo')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${SCENARIO_option_args[@]}" ) )
+      return $?
+      ;;
+    '--demo-speed')
+      return
+      ;;
+    '--replay')
+      local IFS=$'\n'
+      type compopt &>/dev/null && compopt -o filenames
+      COMPREPLY=( $( compgen -f -- "${curr_word}" ) ) # files
+      return $?
+      ;;
+  esac
+
+  if [[ "${curr_word}" == -* ]]; then
+    COMPREPLY=( $(compgen -W "${flag_opts} ${arg_opts}" -- "${curr_word}") )
+  else
+    local positionals=""
+    local IFS=$'\n'
+    COMPREPLY=( $(compgen -W "${commands// /$'\n'}${IFS}${positionals}" -- "${curr_word}") )
+  fi
+}
+
 # Generates completions for the options and subcommands of the `profile` subcommand.
 function _picocli_bambu_profile() {
   # Get completion data
   local curr_word=${COMP_WORDS[COMP_CWORD]}
   local prev_word=${COMP_WORDS[COMP_CWORD-1]}
 
-  local commands="add list ls use show remove rm set-code"
+  local commands="add list ls use show remove rm set-code trust"
   local flag_opts="'-h' '--help' '--access-code' '--access-code-stdin' '--allow-insecure-permissions' '--json' '--no-color' '--ascii' '--redact' '-q' '--quiet' '-v' '--verbose' '--debug' '-y' '--yes' '--no-input' '-n' '--dry-run' '--offline' '--force' '--while-paused'"
   local arg_opts="'-p' '--printer' '--profile' '--host' '--serial' '--access-code-file' '--tls' '--tls-pin' '--config' '-o' '--output' '--field' '--color' '--timeout' '--demo' '--demo-speed' '--replay'"
   local MODE_option_args=("ca" "pin" "insecure") # --tls values
@@ -2635,6 +2731,93 @@ function _picocli_bambu_profile_setcode() {
       COMPREPLY=( $( compReplyArray "${WHERE_option_args[@]}" ) )
       return $?
       ;;
+    '-p'|'--printer'|'--profile')
+      return
+      ;;
+    '--host')
+      return
+      ;;
+    '--serial')
+      return
+      ;;
+    '--access-code-file')
+      local IFS=$'\n'
+      type compopt &>/dev/null && compopt -o filenames
+      COMPREPLY=( $( compgen -f -- "${curr_word}" ) ) # files
+      return $?
+      ;;
+    '--tls')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${MODE_option_args[@]}" ) )
+      return $?
+      ;;
+    '--tls-pin')
+      return
+      ;;
+    '--config')
+      local IFS=$'\n'
+      type compopt &>/dev/null && compopt -o filenames
+      COMPREPLY=( $( compgen -f -- "${curr_word}" ) ) # files
+      return $?
+      ;;
+    '-o'|'--output')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${FORMAT_option_args[@]}" ) )
+      return $?
+      ;;
+    '--field')
+      return
+      ;;
+    '--color')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${WHEN_option_args[@]}" ) )
+      return $?
+      ;;
+    '--timeout')
+      return
+      ;;
+    '--demo')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${SCENARIO_option_args[@]}" ) )
+      return $?
+      ;;
+    '--demo-speed')
+      return
+      ;;
+    '--replay')
+      local IFS=$'\n'
+      type compopt &>/dev/null && compopt -o filenames
+      COMPREPLY=( $( compgen -f -- "${curr_word}" ) ) # files
+      return $?
+      ;;
+  esac
+
+  if [[ "${curr_word}" == -* ]]; then
+    COMPREPLY=( $(compgen -W "${flag_opts} ${arg_opts}" -- "${curr_word}") )
+  else
+    local positionals=""
+    local IFS=$'\n'
+    COMPREPLY=( $(compgen -W "${commands// /$'\n'}${IFS}${positionals}" -- "${curr_word}") )
+  fi
+}
+
+# Generates completions for the options and subcommands of the `trust` subcommand.
+function _picocli_bambu_profile_trust() {
+  # Get completion data
+  local curr_word=${COMP_WORDS[COMP_CWORD]}
+  local prev_word=${COMP_WORDS[COMP_CWORD-1]}
+
+  local commands=""
+  local flag_opts="'-h' '--help' '--reset' '--show' '--access-code' '--access-code-stdin' '--allow-insecure-permissions' '--json' '--no-color' '--ascii' '--redact' '-q' '--quiet' '-v' '--verbose' '--debug' '-y' '--yes' '--no-input' '-n' '--dry-run' '--offline' '--force' '--while-paused'"
+  local arg_opts="'-p' '--printer' '--profile' '--host' '--serial' '--access-code-file' '--tls' '--tls-pin' '--config' '-o' '--output' '--field' '--color' '--timeout' '--demo' '--demo-speed' '--replay'"
+  local MODE_option_args=("ca" "pin" "insecure") # --tls values
+  local FORMAT_option_args=("human" "wide" "plain" "json" "ndjson" "raw") # --output values
+  local WHEN_option_args=("auto" "always" "never") # --color values
+  local SCENARIO_option_args=("benchy" "idle" "monitor-only" "runout" "first-layer-fail" "flaky-wifi" "legacy-firmware") # --demo values
+
+  type compopt &>/dev/null && compopt +o default
+
+  case ${prev_word} in
     '-p'|'--printer'|'--profile')
       return
       ;;

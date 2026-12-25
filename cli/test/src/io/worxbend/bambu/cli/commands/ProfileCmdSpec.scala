@@ -14,7 +14,7 @@ import java.nio.file.attribute.PosixFilePermissions
 
 import org.scalatest.funsuite.AnyFunSuite
 
-/** Everything is below a temporary home, and the keyring is the fake of `config`. */
+/** Without a network, so nothing is verified; `ProfileVerifySpec` does that. The keyring is the fake of `config`. */
 final class ProfileCmdSpec extends AnyFunSuite, TempHome:
 
   private object CliGolden extends Golden("cli")
@@ -22,7 +22,7 @@ final class ProfileCmdSpec extends AnyFunSuite, TempHome:
   private val Code   = "k7Qz91xw"
   private val Serial = "03SIM0000000000"
   private val Bin    = Path.of(sys.env("MILL_WORKSPACE_ROOT"), "config/test/resources/bin")
-  private val target = Seq("--host", "printer.example", "--serial", Serial)
+  private val target = Seq("--host", "printer.example", "--serial", Serial, "--no-verify")
 
   private def bambu(argv: String*): Shell.Result                                                               = bambuWith()(argv*)
   private def bambuWith(env: Map[String, String] = Map.empty, stdin: String = "")(argv: String*): Shell.Result =
@@ -42,8 +42,7 @@ final class ProfileCmdSpec extends AnyFunSuite, TempHome:
     assert(JsonSchema.load(schema).violations(document) == Vector.empty)
     document
 
-  private def add(name: String, more: String*): Shell.Result =
-    bambu(Seq("profile", "add", name, "--no-verify") ++ target ++ more*)
+  private def add(name: String, more: String*): Shell.Result = bambu(Seq("profile", "add", name) ++ target ++ more*)
 
   private def keyring: Map[String, String] =
     val items                     = Files.createDirectories(home.resolve("keyring"))
@@ -78,7 +77,7 @@ final class ProfileCmdSpec extends AnyFunSuite, TempHome:
     )
     val change = json("profile-change")(stored)
     assert(change("codeSource").str == "file" && !change("verified").bool)
-    assert(change("warnings").arr.map(_.str).exists(_.contains("not tested")))
+    assert(change("warnings").arr.isEmpty)
     assert(credentials.contains(Code) && !Files.readString(file("mini")).contains(Code))
     assert(StateStore(paths.stateFile).load().exists(_.currentProfile.contains("mini")))
     val env    = keyring + ("BAMBU_ACCESS_CODE" -> s"$Code-2")
@@ -95,7 +94,8 @@ final class ProfileCmdSpec extends AnyFunSuite, TempHome:
     assert(!Files.exists(file("mini")) && credentials.isEmpty)
 
   test("in a terminal add asks for what is missing, again when the answer cannot be, and hides nothing it stored"):
-    val (result, tty) = asked()("", "300.1.1.1", "printer.example", Serial, "file", Code)("profile", "add")
+    val (result, tty) =
+      asked()("", "300.1.1.1", "printer.example", Serial, "file", Code)("profile", "add", "--no-verify")
     assert(ok(result).startsWith("✔ profile 'mini' saved"))
     CliGolden.check("profile/add-dialog.txt", tty.screen)
     assert(credentials.contains(Code) && !(result.out + result.err + tty.screen).contains(Code))
@@ -107,7 +107,7 @@ final class ProfileCmdSpec extends AnyFunSuite, TempHome:
 
   test("no answer ends add, and nothing is written"):
     for answers <- Seq(Seq(), Seq("mini"), Seq("mini", "printer.example", Serial, "file")) do
-      val (result, _) = asked()(answers*)("profile", "add")
+      val (result, _) = asked()(answers*)("profile", "add", "--no-verify")
       assert(result.exit == 7 && !Files.exists(paths.configDir), answers)
 
   test("where nobody can be asked, what is missing is a usage error"):
@@ -125,7 +125,7 @@ final class ProfileCmdSpec extends AnyFunSuite, TempHome:
 
   test("add takes the address from the variables too, and never replaces a profile"):
     val env    = Map("BAMBU_HOST" -> "printer.example", "BAMBU_SERIAL" -> Serial)
-    assert(bambuWith(env)("profile", "add", "mini").exit == 0)
+    assert(bambuWith(env)("profile", "add", "mini", "--no-verify").exit == 0)
     val before = Files.readString(file("mini"))
     val again  = bambu(Seq("profile", "add", "mini", "--host", "other.example", "--serial", Serial)*)
     assert(again.exit == ExitCodes.Usage && again.err.contains("there is a profile 'mini' already"))

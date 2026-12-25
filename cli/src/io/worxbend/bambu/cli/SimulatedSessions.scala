@@ -23,6 +23,7 @@ import java.nio.file.Path
 
 /** `--demo` and `--replay`: no network, no settings of the user. Everything else is left to `real`. */
 final class SimulatedSessions(real: SessionProvider) extends SessionProvider:
+  override def lan: Option[LanSessions] = real.lan
 
   def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
     val settings = SessionSettings(mode, quirks = quirks(temperatures))

@@ -226,8 +226,8 @@ A command lists the formats it supports; an unsupported one is exit 2.
   - removes control and format characters from what it asks, because names come from files and from the printer;
   - never falls back to stdin, never echoes a secret. No tty, `--no-input`, stdin not a tty, or `CI` set → the caller returns
     `ConfirmationRequired` (exit 7, with the exact flag to add) or `no_access_code` (exit 3).
-- Glyphora `Prompt.*` (select lists, the `setup` wizard's task lines) is allowed only when stdout **and** stdin are
-  terminals and `CI` is unset, i.e. in `setup` and interactive `profile add`, which have no machine output.
+- `setup` and an interactive `profile add` ask with the same plain questions; what they have to say goes to the terminal,
+  too (`Dialog.tell`), so that it stands between the questions. Glyphora's `Prompt.*` is not used.
 - Progress bars and spinners: rendered with `Console.render(view, width, colors, theme): String` and written to the
   command's **err** writer, only when stderr is a terminal [R5 §B3.2]. `uikit.views.TransferLine` draws name, bar, bytes,
   rate and time left. `test -t 2` says whether it is a terminal: neither the JDK nor Glyphora does.
@@ -457,7 +457,7 @@ The block letters need colour and Unicode; without either, or in a pipe, one tit
 Usage: bambu [OPTIONS] <command> [ARGS]
 
 GET STARTED
-  setup        Find your printer and create a profile (wizard)
+  setup        Set up your printer, step by step
   discover     Listen for printers announcing themselves on the LAN
   profile      Manage printer profiles: add, list, use, show, remove
   doctor       Check connectivity, trust, credentials and Developer Mode
@@ -552,8 +552,8 @@ from the catalog entries of its core commands, so help cannot drift from behavio
 leaves the inherited ones out); the last line points to `bambu help options`, which lists all of them by group.
 
 `bambu help <topic>`: `exit-codes`, `options`, `output`, `safety`, `setup` (the Developer Mode steps),
-`environment`, `scripting` (waybar/tmux/starship snippets), `topics`. `safety` lists the commands of the build with their rules
-from the catalog. `output`, `setup`, `environment` and `scripting` come with what they are about.
+`environment`, `scripting` (waybar/tmux/starship snippets), `topics`. A topic goes before a command of the same name: `help setup` is the guide, `setup --help` the options. `safety` lists the commands of the build with their rules
+from the catalog. `output`, `environment` and `scripting` come with what they are about.
 
 ## 8. Command reference
 
@@ -567,51 +567,37 @@ to every command marked W.
 #### `bambu setup`
 
 ```
-bambu setup [--name NAME] [--discover-timeout 8s] [--no-discover]
+bambu setup [--name NAME]
 ```
-**This is the one first-run flow.** `profile add` is its non-interactive form; the bare command and every
-`no_profile` error point here. Steps (each a spinner line; needs stdout and stdin on a terminal, so Glyphora
-`Prompt.*` is allowed here, §3.3):
+**This is the one first-run flow.** `profile add` is its non-interactive form; every `no_profile` error points here. The
+whole conversation is on the terminal (§3.3) and needs stdin and stdout to be one; elsewhere it is exit 2 with the
+`profile add` form. Nothing is saved before the last step, and nothing on the printer changes. Its texts are in
+`SetupTexts`, the goldens `cli/test/resources/fixtures/golden/setup/*.txt` show whole conversations. Steps:
 
-1. `discover` (passive listen) → pick a printer, or type host and serial.
-2. Access code: masked input; where to find it is printed (`Settings → WLAN` on the printer screen).
-3. TLS handshake: CA + `CN == serial` check, or the TOFU prompt with the fingerprint; store the SPKI pin.
-4. MQTT connect, `get_version`, one `pushall`; read `fun` / `flag3` → `ControlAuth` (10-arch §7.6).
-5. **If control is not open**, explain before saving, verbatim:
-   - what works now: status, HMS, AMS view, camera, the light;
-   - what needs Developer Mode: pause/stop, temperatures, motion, printing from this tool;
-   - the exact on-printer path: `Settings → WLAN → LAN Only Mode: on` → power-cycle → `Developer Mode: on` ⚑HW
-     (menu labels and whether every A1 mini configuration has the toggle are unverified [R3 §7.2, §7.4]);
-   - the consequences: LAN Only Mode disconnects Bambu Handy and the cloud; **toggling LAN Only Mode generates a
-     new access code** [R4 §6.4], so the code just entered must be re-entered afterwards
-     (`bambu profile set-code`);
-   - then offer: `[m] continue monitor-only   [r] I changed it, re-check   [q] quit without saving`.
-6. Where to store the code: `keyring` (default when `secret-tool` and a session bus exist), `file`
-   (`credentials.conf`, 0600), or `none` (ask every time). Never chosen silently.
-7. Save the profile to `profiles.d/<name>.conf`, make it current, print the capability matrix of `doctor`.
+1. What it does, and where on the printer the three things are that it asks for (`Settings > WLAN`, `Settings > Device`).
+   Some firmware shows the access code only in LAN Only Mode [R3 §7.4], so both modes are mentioned at once.
+2. Address and serial number; `--host` and `--serial` are the presets. Then a TLS handshake: CA and `CN == serial`, or the
+   question of 10-arch §10.1 with the fingerprint. `-y` does not answer that one.
+3. Access code, not echoed. MQTT connect, `get_version`, one `pushall`; the model, the firmware and `ControlAuth`
+   (10-arch §7.6) come from the answers.
+4. **If control is not open**: what works now and what needs Developer Mode; what LAN Only Mode and Developer Mode do and
+   cost (no Bambu Handy, no access from outside, no cloud history, no firmware updates over the air [R3 §7.4]; whoever
+   knows the access code has full control); how to switch them on ⚑HW (the menu labels, and whether every A1 mini has the
+   switch, are unverified). Then `[m] go on and only watch   [r] I have switched them on, check again   [q] quit without
+   saving`. `r` asks for the access code again, because switching LAN Only Mode changes it [R4 §6.4]; an empty answer keeps
+   the old one. If control is open, a short warning that the access code is all that protects the printer.
+5. Name of the profile (`mini`, or `mini-2` where that is taken) and where to keep the code: `keyring` (the preset where
+   there is one), `file`, `none`. A keyring that fails is said, and asked about again.
+6. Save the profile to `profiles.d/<name>.conf`, the pin and the firmware to `state.json`, and make it current.
 
-**Maps to:** SSDP listen [R4 §3], trust model [R4 §6.2], connect sequence [R3 §1.2], `fun`/`flag3` [R3 §4.13].
-**Tier:** safe (writes local config only; sends only `get_version` and `pushall`). **Exit:** R + 7 (cancelled).
-Needs a tty; without one → exit 2 with the `profile add` flag form. v0.1 may ship steps 2-7 with manual host entry
-and add step 1 when `discover` lands (ROADMAP M6).
+After a failed step 2 or 3 it says what to look at and offers `[r] try again   [q] quit without saving`.
 
-```
-$ bambu setup
-  Listening for printers on UDP 2021/1990 …  found 1 in 4.1 s
+Listening for printers (`--discover-timeout`, `--no-discover`) comes before step 2 with `discover` (M6-11).
 
-  ❯ A1 mini  "Workshop Mini"   192.0.2.10   030XXXX…XXXX   -45 dBm   LAN mode
-    enter address manually
-
-  Access code (printer: Settings → WLAN): ••••••••
-  ✔ TLS: chain trusted (BBL CA), certificate CN matches serial · pinned sha256 9F:2C:…:41
-  ✔ MQTT: connected, firmware 01.08.01.00, model A1 mini (N1)
-  ✔ Developer Mode: on, control commands enabled
-  ✔ Saved profile "mini" (current)
-
-  › bambu status     › bambu tui     › bambu doctor
-```
-*Selected row accent + bold; `✔` success; fingerprint muted; next-step hints muted.*
-JSON: not supported (interactive); scripts use `discover --json` + `profile add`.
+**Maps to:** trust model [R4 §6.2], connect sequence [R3 §1.2], `fun`/`flag3` [R3 §4.13].
+**Tier:** safe (writes local config only; sends only `get_version` and `pushall`). **Exit:** 0 2 3 7 (cancelled). `--demo`,
+`--replay` and `--dry-run` are refused as by the other commands that write settings.
+JSON: not supported (interactive); scripts use `profile add`.
 
 #### `bambu discover`
 
@@ -667,19 +653,20 @@ bambu profile trust [NAME] [--reset] [--show]
 ```
 | Subcommand | Behaviour | Maps to |
 |---|---|---|
-| `add` | With a tty it asks for whatever is missing: name, address, serial number, where to keep the access code, the code. Without one a missing value is exit 2. `--host`, `--serial`, `--tls`, `--tls-pin` and their variables describe the printer; the code comes from the §2.3 sources. `--store keyring` runs `secret-tool store` with the code on stdin [R4 §6.3]; `--store file` writes `credentials.conf` (0600); `--store none` (the default without a tty) stores nothing. An access-code option without `--store` is exit 2 there, not a code that is silently dropped. A failed keyring store is an error, not a fall-back to the file, and leaves no profile. A profile that exists is never replaced. `--no-verify` skips the connection test. | local config; verification = [R3 §1.2] |
+| `add` | With a tty it asks for whatever is missing: name, address, serial number, where to keep the access code, the code. Without one a missing value is exit 2. `--host`, `--serial`, `--tls`, `--tls-pin` and their variables describe the printer; the code comes from the §2.3 sources. `--store keyring` runs `secret-tool store` with the code on stdin [R4 §6.3]; `--store file` writes `credentials.conf` (0600); `--store none` (the default without a tty) stores nothing. An access-code option without `--store` is exit 2 there, not a code that is silently dropped. A failed keyring store is an error, not a fall-back to the file, and leaves no profile. A profile that exists is never replaced. `--no-verify` skips the connection test. Without it the printer is tried before anything is saved: the certificate, for which a person may be asked (a script names the key with `--tls-pin`; `-y` is no answer), then a login with the code. A code that was typed may be typed again twice. Without any code only the certificate is tested. The model is what the printer reports unless `--model` is given. | local config; verification = [R3 §1.2] |
 | `list` | `*` marks the printer that commands use, whatever decided that (10-arch §14.2); `current` in JSON. | local |
 | `list --check` | Adds a reachability column: TCP 8883 connect + TLS + CONNACK per profile, 3 s each, sequential. | [R3 §1] |
 | `use` | Sets `currentProfile` in `state.json` (atomic write). Warns when `BAMBU_PRINTER` or `.bambu.conf` still chooses another. | local |
 | `show` | Fields as stored; code shown as `********` (source named), serial masked unless `--reveal-serial`. `--json` has the whole serial unless `--redact`. | local |
 | `remove` | Takes the full name only. Removes the file, the stored code and what `state.json` knows; a keyring entry stays while another profile has the same serial there. | local |
-| `set-code` | Prompts (or §2.3 sources) and stores the new code where the last one is, or where `--store` says; the old copy is removed. A profile whose code comes from a variable or a command needs `--store`. Validates with one MQTT connect. | CONNACK [R3 §1.2] |
-| `trust` | `--show`: print pinned SPKI hash and the live certificate (subject, issuer, validity, SHA-256). Default: TOFU prompt and pin. `--reset`: drop the pin, re-run CA + CN validation. | [R4 §6.2] |
+| `set-code` | Prompts (or §2.3 sources) and stores the new code where the last one is, or where `--store` says; the old copy is removed. A profile whose code comes from a variable or a command needs `--store`. Tries it with one MQTT connect first: a code that the printer rejects is not stored (exit 5), one that could not be tried is, with a warning. | CONNACK [R3 §1.2] |
+| `trust` | A TLS handshake only, never a login. `--show`: the pinned key and the certificate that the printer shows now (subject, issuer, validity, SHA-256, who signed); changes nothing, and has the exit code of what a connection would run into. Default: pins the key if the authority vouches for it or the user, or `-y`, accepts it (10-arch §10.1); another key than the pinned one is an error. `--reset`: decides again as if nothing were pinned; the old key goes only when there is a new one. A key in the profile (`tls.mode = pin`) is replaced there, an `insecure` profile becomes `ca`; both need a profile that the tool has written. | [R4 §6.2] |
 
-Until M6-06 nothing here connects: `add` and `set-code` report `"verified": false`, `add` warns about it unless
-`--no-verify` is given, and `--check`, `--from-discovery` and `trust` do not exist. `add`, `use`, `remove` and `set-code`
-refuse `--dry-run`, `--demo` and `--replay` (exit 2), which would otherwise change real files. They print
-`{"kind":"ProfileChange","action","name","codeSource","warnings":[]}`. Profiles in `config.conf` are the user's:
+`"verified"` in the JSON of `add` and `set-code` says whether a login has worked. `profile list --check` and
+`--from-discovery` do not exist yet (M6-11). `add`, `use`, `remove`, `set-code` and `trust` refuse `--dry-run`, `--demo` and
+`--replay` (exit 2), which would otherwise change real files. The first four print
+`{"kind":"ProfileChange","action","name","codeSource","verified","warnings":[]}`, `trust` prints
+`{"kind":"ProfileTrust","action","name","pinned","certificate","signedByBambu"}`. Profiles in `config.conf` are the user's:
 `remove`, and `set-code` with another `--store`, refuse them (exit 3).
 
 **Tier:** safe, `remove` typed (the profile name). **Exit:** R (config-only subcommands: 0 2 3 7).
@@ -1890,7 +1877,7 @@ Source layout (one file per top-level command; `docs/ROADMAP.md` names the files
 ```
 cli/src/io/worxbend/bambu/cli/
   Cli.scala  AppContext.scala  GlobalOpts.scala  OutputFormat.scala  ExitCodes.scala  Errors.scala  Output.scala  Tty.scala  Confirm.scala  Safety.scala
-  SessionProvider.scala  SimulatedSessions.scala  LanSessions.scala  OpenResources.scala  StateFeed.scala
+  SessionProvider.scala  SimulatedSessions.scala  LanSessions.scala  PrinterContact.scala  OpenResources.scala  StateFeed.scala
   dsl/              CommandDsl.scala  SpecBuilder.scala  Converters.scala
   help/             HelpText.scala
   render/           JsonModel.scala  CommandResult.scala

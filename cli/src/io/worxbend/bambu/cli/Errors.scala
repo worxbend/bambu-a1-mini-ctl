@@ -81,7 +81,7 @@ object Errors:
     ExitCodes.Internal
 
   /** An access code never appears, addresses and serials do unless `--redact` is given. */
-  private def redacted(ctx: AppContext): String => String =
+  private[cli] def redacted(ctx: AppContext): String => String =
     Log.redactor.withIdentifiers(ctx.globals.output.redact).text(_)
 
   private def printTrace(ctx: AppContext, error: Throwable): Unit =

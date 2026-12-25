@@ -27,6 +27,9 @@ trait SessionProvider:
   /** The printer that `open` would connect to and how it wants its commands. The access code may be missing. */
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)]
 
+  /** The way to printers on the network that need not be set up yet; `None` where there is nothing but simulated ones. */
+  def lan: Option[LanSessions] = None
+
 /**
  * A session and what exists only for it.
  *

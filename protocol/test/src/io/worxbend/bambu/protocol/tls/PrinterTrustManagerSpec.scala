@@ -44,10 +44,9 @@ final class PrinterTrustManagerSpec extends AnyFunSuite:
       chain: Seq[X509Certificate],
       trust: TrustPolicy = TrustPolicy.Ca,
       pins: PinStore = Pins(),
-      prompt: Option[TrustPrompt] = None,
       anchors: Set[X509Certificate] = Set(root),
   ): Result[Unit] =
-    val manager = PrinterTrustManager(SimConnector.target.copy(trust = trust), anchors, pins, prompt)
+    val manager = PrinterTrustManager(SimConnector.target.copy(trust = trust), anchors, pins)
     try Right(manager.checkServerTrusted(chain.toArray, "RSA"))
     catch case error: CertificateException => Left(TrustFailure.behind(error).getOrElse(fail(error)))
 
@@ -122,45 +121,19 @@ final class PrinterTrustManagerSpec extends AnyFunSuite:
     assert(problem(check(Seq(certificate("impostor")), TrustPolicy.Pin(pin))) == TrustProblem.KeyChanged)
     assert(learned.saved.get.isEmpty)
 
-  test("nobody is asked about a changed key"):
-    val prompt: TrustPrompt = (_, _, _) => fail("asked")
-    assert(
-      problem(
-        check(Seq(printer), pins = Pins(Right(Some("ab" * 32))), prompt = Some(prompt)),
-      ) == TrustProblem.KeyChanged,
-    )
-
   test("pins that cannot be read are not taken for no pins"):
     assert(check(Seq(printer), pins = Pins(Left(unsaved))) == Left(unsaved))
 
-  // ---- asking
+  // ---- why
 
-  test("a person may accept an unknown authority, and the key is pinned"):
-    val asked               = AtomicReference(Vector.empty[(CertInfo, String)])
-    val prompt: TrustPrompt = (_, presented, reason) =>
-      asked.updateAndGet(_ :+ (presented -> reason))
-      true
-    val pins                = Pins()
-    assert(check(Seq(selfSigned), pins = pins, prompt = Some(prompt)) == Right(()))
-    assert(pins.saved.get == Vector("demo" -> pin))
-    asked.get match
-      case Vector((presented, reason)) =>
-        assert(presented == CertInfo.of(selfSigned) && reason.nonEmpty)
-        assert(presented.commonNames == Vector("03SIM0000000000"))
-      case other                       => fail(s"unexpected: $other")
-
-  test("a no is a no, and an accepted key that cannot be stored is an error"):
-    val pins = Pins()
-    assert(
-      problem(check(Seq(selfSigned), pins = pins, prompt = Some((_, _, _) => false))) == TrustProblem.UnknownIssuer,
-    )
-    assert(pins.saved.get.isEmpty)
-    val full = Pins(saving = Left(unsaved))
-    assert(check(Seq(selfSigned), pins = full, prompt = Some((_, _, _) => true)) == Left(unsaved))
-
-  test("nobody is asked about a genuine certificate of another device"):
-    val prompt: TrustPrompt = (_, _, _) => fail("asked")
-    assert(problem(check(Seq(certificate("other-device")), prompt = Some(prompt))) == TrustProblem.OtherDevice)
+  test("it is known who vouches for the printer, and that a pin needs nobody"):
+    def judge(chain: Seq[X509Certificate], trust: TrustPolicy = TrustPolicy.Ca, pinned: Option[String] = None) =
+      PrinterTrust(Set(root)).judge(SimConnector.target.copy(trust = trust), chain, Right(pinned))
+    val chain                                                                                                  = Seq(printer)
+    assert(judge(chain) == Right(TrustBasis.Authority(CertInfo.of(root))))
+    assert(judge(chain, pinned = Some(pin)) == Right(TrustBasis.KnownKey))
+    assert(judge(Seq(selfSigned), TrustPolicy.Pin(pin)) == Right(TrustBasis.KnownKey))
+    assert(judge(Seq(selfSigned), TrustPolicy.Insecure) == Right(TrustBasis.Nothing))
 
   // ---- the rest
 

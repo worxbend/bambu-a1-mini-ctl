@@ -2503,7 +2503,7 @@ and M6-11. In the CLI `LanSessions` makes one connector per session (20-cli §9.
 
 ### 10.1 TLS trust (`protocol.tls`)
 
-`TlsContexts(pins: PinStore, prompt: Option[TrustPrompt]).forPrinter(target): Result[SSLContext]` — one context per
+`TlsContexts(pins: PinStore).forPrinter(target): Result[SSLContext]` — one context per
 profile, serial and trust policy, cached in the `TlsContexts`, handed to MQTT, FTPS and camera (a shared context is also what
 makes FTPS session resumption possible). `PinStore` is a trait of `protocol`, which cannot see `config`; `app` puts
 `StateStore` behind it. `PinStore.Forgetful` is for ad hoc targets, about which nothing is remembered.
@@ -2532,7 +2532,7 @@ makes FTPS session resumption possible). `PinStore` is a trait of `protocol`, wh
   - Test (ROADMAP M0-08, then M6): `SimBroker` records the SNI and protocol of every handshake; a loopback spec
     asserts what each `quirks.sni` mode actually put on the wire.
 - FTPS keeps the default (Commons Net creates its own sockets; the session cache key must stay `host:990`).
-- `PrinterTrustManager extends X509ExtendedTrustManager`, `checkServerTrusted` in this order (research 04 §6.2):
+- `PrinterTrustManager extends X509ExtendedTrustManager`; `PrinterTrust.judge` decides for it in this order (research 04 §6.2):
   1. `TrustPolicy.Pin(hex)`, or with `TrustPolicy.Ca` a pin in the `PinStore`: accept iff
      `sha256(leaf.getPublicKey.getEncoded)` matches. Mismatch → `TrustRejected(…, KeyChanged)`; hint
      `bambu profile trust --reset`. A store that cannot be read is an error, not "no pin".
@@ -2540,11 +2540,14 @@ makes FTPS session resumption possible). `PinStore` is a trait of `protocol`, wh
      anchors, revocation off), then the leaf subject must have exactly one `CN`, equal to the profile serial. Success
      stores the SPKI pin; if that fails the connection goes on, and the authority decides again next time. A valid chain
      with another `CN` → `TrustRejected(…, OtherDevice)`, and nobody is asked.
-  3. PKIX failure with a `TrustPrompt`: it gets the target, the `CertInfo` (subject, issuer, `CN`s, validity, SHA-256 of
-     the certificate and of its key) and the reason; on accept store the pin. Without a prompt:
-     `TrustRejected(…, UnknownIssuer)`. The prompt runs inside the handshake, so only commands that connect for this
-     question (`setup`, `profile trust`) have one: in a session the connect timeout would pass while the user reads.
+  3. PKIX failure: `TrustRejected(…, UnknownIssuer)`.
   4. `TrustPolicy.Insecure`: accept, log a warning every run (`LanSessions`), disable `IpFollower`, store nothing.
+- **Trust on first use** is a question of the CLI, not of the handshake, whose time limit would pass while the user reads.
+  `TlsProbe` makes one connection that goes no further than the handshake: it accepts every certificate, sends nothing and
+  returns a `TlsGreeting` (protocol, cipher, SNI sent, chain). `PrinterTrust.judge` then says what a session would. Only an
+  `UnknownIssuer` is put to the user, with subject, issuer, validity and the SHA-256 of certificate and key
+  (`cli.PrinterContact.settle`: `setup`, `profile add`, `profile trust`); a yes pins the key. The login that follows is a
+  new connection that accepts nothing but this key, so the access code goes to nobody else.
 - A refusal is thrown as `TrustFailure`, a `CertificateException` that carries the `BambuError` through JSSE and Paho;
   adapters get it back with `TrustFailure.behind(error)`. The access code is sent after the handshake, so never to a
   server that was refused.
@@ -2560,7 +2563,7 @@ makes FTPS session resumption possible). `PinStore` is a trait of `protocol`, wh
 
 JDK 25 PKIX accepts the BBL CA although it has no keyUsage extension: `TlsContextsSpec` validates the published
 intermediate of a newer model up to the root of 2022. **UNVERIFIED and its fallback:** which chain the A1 mini presents.
-If PKIX rejects it, step 3 (trust on first use, with the fingerprint shown) still yields a pinned, working profile;
+If PKIX rejects it, trust on first use, with the fingerprint shown, still yields a pinned, working profile;
 `doctor` prints the exact PKIX reason and the `openssl s_client` command to compare.
 
 ### 10.2 FTPS (`protocol.ftps`)

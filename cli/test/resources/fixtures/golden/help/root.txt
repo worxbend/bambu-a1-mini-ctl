@@ -3,7 +3,8 @@ bambu <VERSION> - local control for the Bambu Lab A1 mini
 Usage: bambu [OPTIONS] <command> [ARGS]
 
 GET STARTED
-  profile      Printers: add, list, use, show, remove
+  setup        Set up your printer, step by step
+  profile      Printers: add, list, use, show, remove, trust
 
 MONITOR
   status       Show printer and job status      tui          Open the live dashboard

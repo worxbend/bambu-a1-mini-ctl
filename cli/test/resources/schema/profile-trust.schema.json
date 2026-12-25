@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "what bambu profile trust prints with -o json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "action", "name", "pinned", "certificate", "signedByBambu"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "ProfileTrust" },
+    "action": { "enum": ["show", "trust", "reset"] },
+    "name": { "type": "string" },
+    "pinned": { "type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$" },
+    "certificate": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["subject", "issuer", "validFrom", "validUntil", "sha256", "key"],
+      "properties": {
+        "subject": { "type": "string" },
+        "issuer": { "type": "string" },
+        "validFrom": { "type": "string" },
+        "validUntil": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "key": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+      }
+    },
+    "signedByBambu": { "type": ["boolean", "null"] }
+  }
+}

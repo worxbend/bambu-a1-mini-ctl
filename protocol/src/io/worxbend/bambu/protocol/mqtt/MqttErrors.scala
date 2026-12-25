@@ -2,15 +2,7 @@ package io.worxbend.bambu.protocol.mqtt
 
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
-import io.worxbend.bambu.protocol.tls.TrustFailure
-
-import java.io.EOFException
-import java.io.IOException
-import java.net.ConnectException
-import java.net.NoRouteToHostException
-import java.net.SocketTimeoutException
-import java.net.UnknownHostException
-import javax.net.ssl.SSLException
+import io.worxbend.bambu.protocol.NetErrors
 
 import scala.concurrent.duration.FiniteDuration
 
@@ -43,31 +35,10 @@ private[mqtt] object MqttErrors:
    *   what took too long, if that is it
    */
   def describe(error: Throwable, operation: String, endpoint: String, waited: FiniteDuration): BambuError =
-    val causes                    = chain(error)
-    def unreachable(why: String)  = BambuError.Unreachable(Channel.Mqtt, endpoint, why)
-    def meaning(cause: Throwable) = cause match
-      case paho: MqttException                                                   => paho.getReasonCode match
-          case code if NotAuthorized(code) => Some(BambuError.AuthRejected(Channel.Mqtt))
-          case ServerUnavailable           => Some(BambuError.Busy(Channel.Mqtt, "the server is unavailable"))
-          case TimedOut                    => Some(BambuError.Timeout(operation, waited))
-          case code if NoConnection(code)  => Some(BambuError.ConnectionLost(Channel.Mqtt, reason(paho)))
-          case _                           => None
-      case _: (ConnectException | NoRouteToHostException | UnknownHostException) => Some(unreachable(reason(cause)))
-      case tls: SSLException                                                     => Some(unreachable(s"TLS: ${reason(tls)}"))
-      case io: IOException                                                       => Some(BambuError.ConnectionLost(Channel.Mqtt, reason(io)))
-      case _                                                                     => None
-    TrustFailure
-      .behind(error)
-      .orElse(causes.collectFirst { case _: SocketTimeoutException => BambuError.Timeout(operation, waited) })
-      .orElse(causes.flatMap(meaning).headOption)
-      .getOrElse(BambuError.Unexpected("MQTT", error))
-
-  /** The innermost exception names the problem. */
-  def reason(error: Throwable): String = chain(error).lastOption match
-    case Some(_: EOFException)               => "the printer closed the connection"
-    case Some(unknown: UnknownHostException) => s"unknown host ${unknown.getMessage}"
-    case Some(cause)                         => Option(cause.getMessage).filter(_.nonEmpty).getOrElse(cause.getClass.getSimpleName)
-    case None                                => "closed"
-
-  private def chain(error: Throwable): Vector[Throwable] =
-    Vector.unfold(Option(error))(_.map(current => (current, Option(current.getCause))))
+    NetErrors(Channel.Mqtt, endpoint).describe(error, operation, waited):
+      case paho: MqttException if NotAuthorized(paho.getReasonCode)       => BambuError.AuthRejected(Channel.Mqtt)
+      case paho: MqttException if paho.getReasonCode == ServerUnavailable =>
+        BambuError.Busy(Channel.Mqtt, "the server is unavailable")
+      case paho: MqttException if paho.getReasonCode == TimedOut          => BambuError.Timeout(operation, waited)
+      case paho: MqttException if NoConnection(paho.getReasonCode)        =>
+        BambuError.ConnectionLost(Channel.Mqtt, NetErrors.reason(paho))

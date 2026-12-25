@@ -1,4 +1,5 @@
 options     The options that every command accepts
+setup       What the printer needs for this tool, and what that costs
 safety      When a command asks, and what it refuses
 exit-codes  What the exit code of a command means
 topics      This list

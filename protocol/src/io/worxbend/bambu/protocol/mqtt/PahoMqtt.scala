@@ -6,6 +6,7 @@ import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.port.MqttPort
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.protocol.NetErrors
 
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -110,7 +111,7 @@ final class PahoMqtt(
 
   private def callback: MqttCallback = new MqttCallback:
     def connectionLost(cause: Throwable): Unit                    =
-      if !closed.get then onLoss.get()(BambuError.ConnectionLost(Channel.Mqtt, MqttErrors.reason(cause)))
+      if !closed.get then onLoss.get()(BambuError.ConnectionLost(Channel.Mqtt, NetErrors.reason(cause)))
     def messageArrived(topic: String, message: MqttMessage): Unit =
       // Paho ends the connection when this throws
       try onArrival.get()(topic, message.getPayload)

@@ -10,6 +10,13 @@ object Dialog:
 
   def isPossible(ctx: AppContext): Boolean = ctx.withTty(_ => ()).isDefined
 
+  /** Says something where the questions are asked. */
+  def tell(ctx: AppContext, lines: String*): Unit = show(ctx, lines.map(ctx.printable)*)
+
+  /** Like [[tell]], for lines that are laid out and coloured already. */
+  def show(ctx: AppContext, lines: String*): Unit =
+    val _ = ctx.withTty(tty => tty.write(lines.map(_ + "\n").mkString))
+
   /**
    * Asks until the answer is one that `parse` accepts; it says what is wrong with the others. No answer at all ends the
    * command.
