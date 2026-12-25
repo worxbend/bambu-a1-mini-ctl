@@ -1,0 +1,802 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu status -o json",
+  "description": "Unknown values are null, hardware that the printer does not have is left out. New keys may join in later versions.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "kind",
+    "observedAt",
+    "printer",
+    "connection",
+    "state",
+    "stage",
+    "job",
+    "temps",
+    "fans",
+    "speed",
+    "lights",
+    "filament",
+    "errors",
+    "device"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "Status"
+    },
+    "observedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(Z|[+-]\\d\\d:\\d\\d)$"
+    },
+    "printer": {
+      "type": "object",
+      "required": [
+        "profile",
+        "model",
+        "modelCode",
+        "serial",
+        "host",
+        "firmware"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "profile": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "modelCode": {
+          "type": "string"
+        },
+        "serial": {
+          "type": "string"
+        },
+        "host": {
+          "type": "string"
+        },
+        "firmware": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "connection": {
+      "type": "object",
+      "required": [
+        "state",
+        "complete",
+        "snapshotAgeMs",
+        "wifiSignalDbm",
+        "developerMode",
+        "controlAllowed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "state": {
+          "enum": [
+            "connected",
+            "connecting",
+            "syncing",
+            "reconnecting",
+            "disconnected",
+            "failed",
+            "closed"
+          ]
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "snapshotAgeMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "wifiSignalDbm": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "developerMode": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "controlAllowed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "state": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "gcode_state as the printer sends it: IDLE, PREPARE, SLICING, RUNNING, PAUSE, FINISH, FAILED, INIT, OFFLINE or a newer word",
+      "pattern": "^.+$"
+    },
+    "stage": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "code",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        }
+      }
+    },
+    "job": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "name",
+        "file",
+        "type",
+        "plate",
+        "percent",
+        "layer",
+        "remainingSeconds",
+        "eta",
+        "startedAt",
+        "preparePercent",
+        "skippedObjects"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string"
+        },
+        "plate": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "percent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "layer": {
+          "type": "object",
+          "required": [
+            "current",
+            "total"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "current": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "total": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        },
+        "remainingSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "eta": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(Z|[+-]\\d\\d:\\d\\d)$"
+        },
+        "startedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d(Z|[+-]\\d\\d:\\d\\d)$"
+        },
+        "preparePercent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "skippedObjects": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "temps": {
+      "type": "object",
+      "required": [
+        "nozzle",
+        "bed"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "nozzle": {
+          "$ref": "#/$defs/heater"
+        },
+        "bed": {
+          "$ref": "#/$defs/heater"
+        },
+        "chamber": {
+          "type": "object",
+          "required": [
+            "current"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "current": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "fans": {
+      "type": "object",
+      "required": [
+        "partPercent",
+        "heatbreakPercent"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "partPercent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "heatbreakPercent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "auxPercent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "chamberPercent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "speed": {
+      "type": "object",
+      "required": [
+        "level",
+        "name",
+        "magnitudePercent"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 4
+        },
+        "name": {
+          "enum": [
+            "silent",
+            "standard",
+            "sport",
+            "ludicrous",
+            null
+          ]
+        },
+        "magnitudePercent": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "lights": {
+      "type": "object",
+      "required": [
+        "chamber"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "chamber": {
+          "enum": [
+            "on",
+            "off",
+            "flashing",
+            null
+          ]
+        }
+      }
+    },
+    "filament": {
+      "type": "object",
+      "required": [
+        "active",
+        "ams",
+        "external",
+        "atToolhead"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "active": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "source",
+            "trayId"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "enum": [
+                "ams",
+                "external"
+              ]
+            },
+            "trayId": {
+              "type": "integer"
+            },
+            "unit": {
+              "type": "integer"
+            },
+            "slot": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "ams": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "unit",
+              "kind",
+              "slots"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "unit": {
+                "type": "integer"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "slots": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/slot"
+                }
+              }
+            }
+          }
+        },
+        "external": {
+          "$ref": "#/$defs/external"
+        },
+        "atToolhead": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "errors": {
+      "type": "object",
+      "required": [
+        "printError",
+        "hms"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "printError": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "code",
+            "value",
+            "message"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[0-9A-F]{4}_[0-9A-F]{4}$"
+            },
+            "value": {
+              "type": "integer"
+            },
+            "message": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "hms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "code",
+              "module",
+              "severity",
+              "message"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "pattern": "^HMS(_[0-9A-F]{4}){4}$"
+              },
+              "module": {
+                "type": "string"
+              },
+              "severity": {
+                "type": "string"
+              },
+              "message": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "device": {
+      "type": "object",
+      "required": [
+        "sdCard",
+        "nozzle",
+        "homed",
+        "camera"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "sdCard": {
+          "enum": [
+            "none",
+            "normal",
+            "abnormal",
+            "readonly",
+            null
+          ]
+        },
+        "nozzle": {
+          "type": "object",
+          "required": [
+            "diameterMm",
+            "type"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "diameterMm": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "homed": {
+          "type": "object",
+          "required": [
+            "x",
+            "y",
+            "z"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "x": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "y": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "z": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        },
+        "camera": {
+          "type": "object",
+          "required": [
+            "recording",
+            "timelapse"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "recording": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "timelapse": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "heater": {
+      "type": "object",
+      "required": [
+        "current",
+        "target"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "current": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "target": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "slot": {
+      "type": "object",
+      "required": [
+        "slot",
+        "trayId",
+        "present",
+        "type",
+        "name",
+        "profileId",
+        "color",
+        "remainPercent",
+        "rfid",
+        "nozzleTempMin",
+        "nozzleTempMax",
+        "k"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "slot": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "trayId": {
+          "type": "integer"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "profileId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9A-F]{8}$"
+        },
+        "remainPercent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "rfid": {
+          "type": "boolean"
+        },
+        "nozzleTempMin": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "nozzleTempMax": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "k": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "external": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "trayId",
+        "present",
+        "type",
+        "name",
+        "profileId",
+        "color",
+        "remainPercent",
+        "rfid",
+        "nozzleTempMin",
+        "nozzleTempMax",
+        "k"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "trayId": {
+          "type": "integer"
+        },
+        "present": {
+          "type": "boolean"
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "profileId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^#[0-9A-F]{8}$"
+        },
+        "remainPercent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "rfid": {
+          "type": "boolean"
+        },
+        "nozzleTempMin": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "nozzleTempMax": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "k": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}

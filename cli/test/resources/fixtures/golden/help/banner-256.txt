@@ -6,7 +6,7 @@
 [1mUsage:[21m[0m bambu [OPTIONS] <command> [ARGS]
 
 [1mMONITOR[21m[0m
-  [1m[38;5;81mtui[39m[21m[0m          Open the live dashboard
+  [1m[38;5;81mtui[39m[21m[0m          Open the live dashboard          [1m[38;5;81mstatus[39m[21m[0m       Show printer and job status
 
 [1mTOOL[21m[0m
   [1m[38;5;81mversion[39m[21m[0m      Version and build details        [1m[38;5;81mhelp[39m[21m[0m         Help for a command or topic

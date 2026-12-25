@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.cli.commands.HelpCmd
+import io.worxbend.bambu.cli.commands.StatusCmd
 import io.worxbend.bambu.cli.commands.TuiCmd
 import io.worxbend.bambu.cli.commands.VersionCmd
 import io.worxbend.bambu.cli.commands.hidden.ProbeCmd
@@ -45,7 +46,7 @@ object Cli:
       ctx.err.flush()
 
   private[cli] def commands(launcher: TuiLauncher): Seq[CommandDef] =
-    Seq(TuiCmd(launcher), VersionCmd, HelpCmd, ProbeCmd, ProjectCmd, SimCmd)
+    Seq(TuiCmd(launcher), StatusCmd, VersionCmd, HelpCmd, ProbeCmd, ProjectCmd, SimCmd)
 
   private[cli] def commandLine(ctx: AppContext, commands: Seq[CommandDef]): CommandLine =
     val root = CommandDsl.withVersion(CommandDsl.spec(rootCommand(commands), ctx), VersionCmd.shortLine)

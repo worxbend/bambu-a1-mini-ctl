@@ -40,6 +40,9 @@ check 0 out 'Usage: bambu tui' tui --help
 check 2 err 'bogus-flag' --bogus-flag
 check 2 err 'no command given'
 check 2 err 'needs a terminal' tui
+check 0 out '○ IDLE' status --demo=idle
+check 0 out '"kind":"Status"' status --demo=idle --json
+check 0 out 'RUNNING' status --demo --field state
 
 # the stage and fault tables are resources, which a native image has only if its metadata names them
 printf '%s\n' '{"print":{"msg":0,"gcode_state":"PAUSE","stg_cur":6,"hms":[{"attr":50331904,"code":65543}]}}' \

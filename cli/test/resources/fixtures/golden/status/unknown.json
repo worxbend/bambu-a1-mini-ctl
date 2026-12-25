@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "kind": "Status",
+  "observedAt": "2026-01-02T15:14:58+01:00",
+  "printer": {
+    "profile": "mini",
+    "model": "A1 mini",
+    "modelCode": "N1",
+    "serial": "03SIM0000000000",
+    "host": "192.0.2.10",
+    "firmware": null
+  },
+  "connection": {
+    "state": "disconnected",
+    "complete": false,
+    "snapshotAgeMs": null,
+    "wifiSignalDbm": null,
+    "developerMode": null,
+    "controlAllowed": false
+  },
+  "state": null,
+  "stage": null,
+  "job": null,
+  "temps": {
+    "nozzle": {
+      "current": null,
+      "target": null
+    },
+    "bed": {
+      "current": null,
+      "target": null
+    }
+  },
+  "fans": {
+    "partPercent": null,
+    "heatbreakPercent": null
+  },
+  "speed": {
+    "level": null,
+    "name": null,
+    "magnitudePercent": null
+  },
+  "lights": {
+    "chamber": null
+  },
+  "filament": {
+    "active": null,
+    "ams": [],
+    "external": null,
+    "atToolhead": null
+  },
+  "errors": {
+    "printError": null,
+    "hms": []
+  },
+  "device": {
+    "sdCard": null,
+    "nozzle": {
+      "diameterMm": null,
+      "type": null
+    },
+    "homed": {
+      "x": null,
+      "y": null,
+      "z": null
+    },
+    "camera": {
+      "recording": null,
+      "timelapse": null
+    }
+  }
+}

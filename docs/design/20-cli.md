@@ -164,6 +164,9 @@ A command lists the formats it supports; an unsupported one is exit 2.
 
 ### 3.2 JSON conventions
 
+- `--field PATH` reads a value of the document: `job.layer.current`, `filament.ams.0.slots.1.type` (positions in a list
+  count from 0). One value per line in the order of the options: text without quotes, an unknown value as `null`, an
+  object as compact JSON. With `-o json` text keeps its quotes. A path that the document does not have is exit 2.
 - Top-level object, never a bare array: `{"schemaVersion":1,"kind":"<Kind>", ...}`. Lists use `"items":[...]`.
 - camelCase keys; units in the key name (`remainingSeconds`, `wifiSignalDbm`, `diameterMm`, `usedGrams`).
 - Timestamps RFC 3339 with offset. Durations in seconds. Temperatures °C as numbers.
@@ -765,10 +768,10 @@ bambu status [--watch[=INTERVAL]] [-o human|wide|line|waybar|template|plain|json
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `--watch[=INTERVAL]` | duration, optional | off; `1s` when given bare | Stay connected and re-render on change, at most once per interval. tty: inline live view; otherwise one line / NDJSON object per change. |
-| `--section` | list | `job,temps,filament,errors` (`wide`: all) | Panels to show in `human`. |
-| `--template` | text | — | `{path}` placeholders from the JSON model, plus helpers `{job.remaining}` (`27m`), `{job.eta}` (`15:42`), `{state.icon}`, `{bar:10}`. |
+| `--section` (later) | list | `job,temps,filament,errors` (`wide`: all) | Panels to show in `human`. |
+| `--template` (backlog) | text | — | `{path}` placeholders from the JSON model, plus helpers `{job.remaining}` (`27m`), `{job.eta}` (`15:42`), `{state.icon}`, `{bar:10}`. |
 | `--cached[=MAX_AGE]` | duration | off; `30s` bare | **Backlog (10-arch §10.7).** Do not connect: read the snapshot cache (`$XDG_CACHE_HOME/bambu-a1-mini-ctl/snapshot-<profile>.json`, 0600, redacted, written atomically by any connected long-running command: `tui`, `status --watch`, `events`, `wait`). Older than `MAX_AGE` → state `stale`, exit 4. For shell prompts: target < 10 ms native [R5 §B4 #21]. |
-| `--no-pushall` | flag | off | Connect and render from deltas only (diagnostics). |
+| `--no-pushall` (later) | flag | off | Connect and render from deltas only (diagnostics). |
 
 **Maps to:** connect, `info.get_version` + `pushing.pushall` once, wait for the `msg: 0` report, deep-merge
 deltas [R3 §1.2, §3]; fields of [R3 §4]. One-shot never repeats `pushall` within a connection. `--watch` sends `pushing.start`
@@ -843,11 +846,12 @@ JSON (`kind: Status`; this is also the model `--field`, `--template`, `plain` an
   "fans": {"partPercent":100,"heatbreakPercent":100},
   "speed": {"level":2,"name":"standard","magnitudePercent":100},
   "lights": {"chamber":"on"},
-  "filament": {"active":{"source":"ams","slot":2,"trayId":1},
+  "filament": {"active":{"source":"ams","unit":0,"slot":2,"trayId":1},
     "ams":[{"unit":0,"kind":"ams-lite","slots":[
       {"slot":1,"trayId":0,"present":true,"type":"PLA","name":"Bambu PLA Basic","profileId":"GFA00","color":"#FFFFFFFF",
        "remainPercent":68,"rfid":true,"nozzleTempMin":190,"nozzleTempMax":230,"k":0.02}]}],
-    "external":{"trayId":254,"present":false},"atToolhead":true},
+    "external":{"trayId":254,"present":false,"type":null,"name":null,"profileId":null,"color":null,"remainPercent":null,
+                "rfid":false,"nozzleTempMin":null,"nozzleTempMax":null,"k":null},"atToolhead":true},
   "errors": {"printError":null,"hms":[]},
   "device": {"sdCard":"normal","nozzle":{"diameterMm":0.4,"type":"stainless_steel"},
              "homed":{"x":true,"y":true,"z":true},"camera":{"recording":false,"timelapse":false}}
@@ -860,6 +864,9 @@ unknown → `"stage <n>"`); `percent` ← `mc_percent` (forced 0 during `PREPARE
 `sdCard` ← `home_flag` bits 8–9 → `none|normal|abnormal|readonly`; `homed` ← bits 0–2; `developerMode` ←
 `!signatureRequired` [R3 §4.13]; `active` ← `tray_now` (254 → `{"source":"external"}`, 255 → `null`);
 `kind` ← `get_version` module `ams_f1/0` → `ams-lite` [R3 §4.7]; `atToolhead` ← `hw_switch_state != 0`.
+`snapshotAgeMs` ← age of the last report; `errors.printError` is as in `HmsList` (§8.3.4), an entry of
+`errors.hms` as in the events (§8.3.3), and the routine code of the first-layer inspection is left out; `job` stays after the job has ended (look at `state`), its `eta` is then
+`null`; an empty slot and an empty external spool have every key, with `null` values.
 Numbers are parsed leniently (number or numeric string) [R3 §4]. `chamber_temper`, aux and chamber fans are
 omitted on `N1`.
 

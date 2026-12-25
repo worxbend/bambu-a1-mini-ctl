@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "kind": "Status",
+  "observedAt": "2026-01-02T15:14:58+01:00",
+  "printer": {
+    "profile": "mini",
+    "model": "A1 mini",
+    "modelCode": "N1",
+    "serial": "03SIM0000000000",
+    "host": "192.0.2.10",
+    "firmware": "01.08.01.00"
+  },
+  "connection": {
+    "state": "connected",
+    "complete": true,
+    "snapshotAgeMs": 412,
+    "wifiSignalDbm": -48,
+    "developerMode": true,
+    "controlAllowed": true
+  },
+  "state": "IDLE",
+  "stage": {
+    "code": 0,
+    "name": "idle"
+  },
+  "job": null,
+  "temps": {
+    "nozzle": {
+      "current": 27.8125,
+      "target": 0
+    },
+    "bed": {
+      "current": 29.75,
+      "target": 0
+    }
+  },
+  "fans": {
+    "partPercent": 0,
+    "heatbreakPercent": 0
+  },
+  "speed": {
+    "level": 2,
+    "name": "standard",
+    "magnitudePercent": 100
+  },
+  "lights": {
+    "chamber": "off"
+  },
+  "filament": {
+    "active": null,
+    "ams": [
+      {
+        "unit": 0,
+        "kind": "ams-lite",
+        "slots": [
+          {
+            "slot": 1,
+            "trayId": 0,
+            "present": true,
+            "type": "PLA",
+            "name": null,
+            "profileId": "P0000001",
+            "color": "#76D9F4FF",
+            "remainPercent": 100,
+            "rfid": false,
+            "nozzleTempMin": 190,
+            "nozzleTempMax": 240,
+            "k": 0.02
+          },
+          {
+            "slot": 2,
+            "trayId": 1,
+            "present": true,
+            "type": "PLA",
+            "name": null,
+            "profileId": "P0000002",
+            "color": "#FFF144FF",
+            "remainPercent": 100,
+            "rfid": false,
+            "nozzleTempMin": 190,
+            "nozzleTempMax": 240,
+            "k": 0.02
+          },
+          {
+            "slot": 3,
+            "trayId": 2,
+            "present": true,
+            "type": "PLA",
+            "name": null,
+            "profileId": "P0000001",
+            "color": "#FF80FFFF",
+            "remainPercent": 100,
+            "rfid": false,
+            "nozzleTempMin": 190,
+            "nozzleTempMax": 240,
+            "k": 0.02
+          },
+          {
+            "slot": 4,
+            "trayId": 3,
+            "present": true,
+            "type": "PLA",
+            "name": null,
+            "profileId": "P0000002",
+            "color": "#0ACC38FF",
+            "remainPercent": 100,
+            "rfid": false,
+            "nozzleTempMin": 190,
+            "nozzleTempMax": 240,
+            "k": 0.02
+          }
+        ]
+      }
+    ],
+    "external": {
+      "trayId": 254,
+      "present": true,
+      "type": "PLA",
+      "name": null,
+      "profileId": "GFA00",
+      "color": "#FFFFFFFF",
+      "remainPercent": null,
+      "rfid": false,
+      "nozzleTempMin": 190,
+      "nozzleTempMax": 240,
+      "k": 0.02
+    },
+    "atToolhead": false
+  },
+  "errors": {
+    "printError": null,
+    "hms": []
+  },
+  "device": {
+    "sdCard": "normal",
+    "nozzle": {
+      "diameterMm": 0.4,
+      "type": "stainless_steel"
+    },
+    "homed": {
+      "x": true,
+      "y": true,
+      "z": true
+    },
+    "camera": {
+      "recording": false,
+      "timelapse": false
+    }
+  }
+}

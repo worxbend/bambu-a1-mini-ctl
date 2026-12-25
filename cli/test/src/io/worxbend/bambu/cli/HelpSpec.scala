@@ -22,6 +22,7 @@ final class HelpSpec extends AnyFunSuite:
     check("root-72", Shell(width = 72))("--help")
     check("help", bambu)("help", "--help")
     check("tui", bambu)("tui", "--help")
+    check("status", bambu)("status", "--help")
     check("options", bambu)("help", "options")
     check("topics", bambu)("help", "topics")
 

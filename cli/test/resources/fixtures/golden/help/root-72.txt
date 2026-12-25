@@ -4,6 +4,7 @@ Usage: bambu [OPTIONS] <command> [ARGS]
 
 MONITOR
   tui          Open the live dashboard
+  status       Show printer and job status
 
 TOOL
   version      Version and build details

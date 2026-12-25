@@ -1,0 +1,13 @@
+Usage: bambu status [OPTIONS]
+
+Show printer and job status
+
+Options:
+  -h, --help   Show this help.
+
+Examples:
+  bambu status                       progress, temperatures, filament and problems
+  bambu status --field job.percent   one value for a script
+  bambu status --demo --json         the whole model, from a simulated printer
+
+Global options such as --json and --demo: 'bambu help options'
