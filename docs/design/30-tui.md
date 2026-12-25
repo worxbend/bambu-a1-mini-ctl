@@ -1694,9 +1694,9 @@ Animations are referenced elsewhere in this doc as A01..A30.
   and disarms it when a frame asks for nothing. If `config.tickRate` *is* set the demand is ignored and the runner ticks
   at that fixed rate forever [G `AnimationClock.scala:71-84` and its header comment]. Toasts, effects and pending key
   sequences keep the ambient ticker alive on their own, so they need no tick rate either
-  [G `TuiApp.scala:318-320, 407-408, 1204-1205`]. (Research 01 gap 15 says toasts need a tick rate; the 0.20.0 source says
-  otherwise. If that proves wrong in a real terminal, the fallback is `tickRate = 100.millis` plus draining the bridge
-  in `onTick`; then the animation frame rate equals the tick rate and idle costs 10 wake-ups/s without repaints.)
+  [G `TuiApp.scala:318-320, 407-408, 1204-1205`]. Measured by
+  `TickSpikeSpec` (ROADMAP M0-07) on the headless backend and once in a real pseudo-terminal: one draw per 80 ms while a
+  spinner is up, a toast leaves on time, and no draw at all when nothing moves (numbers in 10-arch §0).
 - **Tick granularity (this fixes every duration below).** Effects, toasts and `animateTo` tweens are not in the
   element tree; while one is alive the ambient ticker runs at `AnimationClock.DefaultInterval` = **80 ms**
   [G `AnimationClock.scala:56`, `AmbientTicker.scala` `retarget`]. A custom widget may ask for a shorter interval with
@@ -2357,7 +2357,7 @@ document belongs to v0.1 and in which roadmap milestone each part lands.
 
 | Roadmap milestone | TUI content |
 |---|---|
-| M0 | spike: hello `TuiApp` launched from picocli; one spinner with no `tickRate`; confirms the three facts of section 5.1 or selects the `tickRate` fallback |
+| M0 | spike: hello `TuiApp` launched from picocli; one spinner with no `tickRate`; confirmed the three facts of section 5.1 |
 | M4 | first vertical slice on `--demo`: `Launcher`, `UiState`, `Msg`, `Update`, `RenderBridge`, shell, text-only Dashboard, `p`/`X`/`L`/`v` through the guard, `KeymapSpec`, golden frames at 120x36 and 80x24 |
 | M6 (gate G1) | the same dashboard against the real printer, read-only: connecting / lost / auth-rejected states, stale handling, monitor-only banner |
 | M7 (gate G2) | control commands on hardware, CLI first (light, then pause/resume/stop); the same actions are re-checked from the TUI in M9-09 |
@@ -2370,8 +2370,8 @@ gate makes it additive.
 
 ## 9. Open questions and UNVERIFIED items (TUI lane)
 
-1. Ambient ticks without a `tickRate`, toasts expiring on them, and zero idle draws: read in the 0.20.0 source, not run.
-   Step 0 settles it; fallback described in 5.1.
+1. Settled by M0-07: ambient ticks run without a `tickRate`, toasts expire on them, and an idle screen draws nothing
+   (5.1).
 2. `pixelImage` at about 1 fps (flicker, CPU, tmux) and the owner's terminal emulator: decides the default camera mode.
 3. Whether a native-image build is a release goal: if yes, the camera preview is JVM-only until a pure JPEG decoder exists.
 4. Whole-`view` re-evaluation cost at 20 fps with `memo` in place: targets in 5.4 are unmeasured.

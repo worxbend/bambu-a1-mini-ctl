@@ -499,7 +499,7 @@ Rules that bite:
 - **No tick rate needed for built-in animated widgets**: reading the ambient `AnimationClock` registers frame
   demand; the app auto-arms a ticker at the shortest interval any on-screen widget requested and disarms it when
   nothing animates (about 10 Hz cadence when unconfigured). `onTick` is *not* called by these negotiated ticks.
-- Toasts need ticks to expire -> set a `tickRate` if using `notify`.
+- Toasts age on the same negotiated ticks, so `notify` needs no `tickRate` either (measured, ROADMAP M0-07).
 - All speeds are wall-clock (`frameDuration`), independent of tick rate.
 - `AnimationClock.elapsed(using ReactiveScope)`, `.elapsedEvery(interval)`, `.peek`, `.freezeAt(d)`, `.resume()`.
 - `Stopwatch` / `Timer(30.seconds)` (`tick(delta)`, `justExpired()`, `remaining`, `formatted`) — caller-advanced from `onTick`.
@@ -841,7 +841,7 @@ as in `examples/weather/.../Main.scala`.
 | 12 | `dataTable` has no mouse-wheel behaviour | minor UX | `.onMouseEvent` to page |
 | 13 | `TuiApp.main` is final and ignores args | cannot be the picocli entry | picocli owns `main`; call `app.run()` |
 | 14 | `Console` shadows `scala.Console` under the DSL import | surprising compile errors / wrong stream | use `System.err` / `scala.Console` explicitly |
-| 15 | Toasts need a `tickRate`; `onTick` not driven by ambient animation ticks | silent "toast never disappears" | always configure `tickRate` (100 ms) in the main app |
+| 15 | `onTick` is not driven by ambient animation ticks (toasts are: they expire without a `tickRate`) | app code in `onTick` never runs without a `tickRate` | app-owned timers, no `tickRate` |
 | 16 | Only JUL is bridged into `LogRing`; SLF4J/logback output goes to captured stdout or needs our own appender | MQTT/TLS library logs | **Local** appender -> `LogRing.log`; upstream candidate (`Slf4jBridge` as separate module) |
 | 17 | Scala 3.9.0 + JDK 25 hard floor; Scala-only API | constrains toolchain; no Java TUI code | whole TUI module in Scala 3.9; core/protocol module may be Java or Scala |
 | 18 | Pre-1.0: minor versions break source | upgrade cost | pin exact version; read `website/docs/versioning.md` per bump |

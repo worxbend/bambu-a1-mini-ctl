@@ -130,6 +130,10 @@ object tui extends BambuModule:
     def moduleDeps = super.moduleDeps ++ Seq(sim)
     def mvnDeps    = super.mvnDeps() ++ Seq(Deps.glyphoraTest)
 
+    /** Tests tagged `slow` measure real time: `slow` and `testOnly` run them, the default run does not. */
+    override def testForked(args: String*) = super.testForked((Seq("-l", "slow") ++ args)*)
+    def slow(args: String*)                = super.testForked((Seq("-n", "slow") ++ args)*)
+
 /** Wiring and the AWT-free entry point (`Main`). This is what the native image links. */
 object app extends BambuModule:
   def moduleDeps = Seq(cli, tui)

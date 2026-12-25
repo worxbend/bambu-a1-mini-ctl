@@ -58,6 +58,7 @@ contract sources of section 5 (four-value `Tier`, `ConfirmStyle`, `NotHomed`, th
 | Native: any reachable `javax.imageio.ImageIO` call **crashes the process** (`NoClassDefFoundError: java/awt/GraphicsEnvironment` raised through JNI as a fatal error, not catchable), adds 14 MB and five `libawt*.so` sidecar files | **VERIFIED** (this drives ADR-13) |
 | Startup: native `--version` about 4 ms, native full probe about 9 ms; JVM jar `--version` about 90 ms | **VERIFIED** (10-run loops) |
 | Real TLS handshake, MQTT session, FTPS and camera against a printer | **NOT TESTED** (needs hardware; section 19) |
+| Glyphora ambient ticks without `config.tickRate`: a spinner animates, a toast expires, a still screen is never repainted | **VERIFIED** (M0-07, `TickSpikeSpec`, real time): spinner 25 draws in 2 s (one per 80 ms), a 1000 ms toast gone after 1045 ms, 0 draws in 3 s when idle, after the spinner and after the toast. Same behaviour from the JLine backend under a pseudo-terminal: 0 bytes written in 3 s when idle. No `tickRate` fallback needed |
 | Commons Net under native image beyond constructing `FTPSClient` | **NOT TESTED** |
 | `linux-arm64` native build | **NOT TESTED** |
 
