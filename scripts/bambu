@@ -1,0 +1,6 @@
+#!/bin/sh
+# Launcher for the jar distribution: runs the bambu.jar that lies next to this file.
+here="$(dirname "$(readlink -f "$0")")"
+# BAMBU_JAVA_OPTS is split into words on purpose
+# shellcheck disable=SC2086
+exec java --enable-native-access=ALL-UNNAMED ${BAMBU_JAVA_OPTS:-} -jar "${here}/bambu.jar" "$@"

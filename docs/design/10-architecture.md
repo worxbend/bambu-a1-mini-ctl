@@ -386,7 +386,8 @@ Boundary rules, enforced by `scripts/check-boundaries.sh` in CI (plain `grep`, l
 4. `com.typesafe.config.` is imported only under `config/`.
 5. `javax.imageio.` and `java.awt.` are imported only under `desktop/`.
 6. `tui/` never imports `…bambu.protocol`, `…bambu.config` or `…bambu.cli`. It receives a `TuiDeps` value.
-7. `ujson.write` of a request object happens only in `core/…/command/CommandEncoder.scala`.
+7. `ujson.write` of a request object happens only in `core/…/command/CommandEncoder.scala` (reviewed by hand: a grep cannot tell a
+   request object from other JSON).
 
 How the two halves meet without depending on each other (`cli` does not depend on `tui`):
 
@@ -427,7 +428,7 @@ final case class TuiDeps(
 object Main:
   def main(args: Array[String]): Unit = System.exit(Wiring.run(args.toVector, Platform(jpeg = None)))
 // desktop
-object JvmMain:
+object JvmMain:                          // `jpeg = None` until the camera milestone (M11) adds the decoder
   def main(args: Array[String]): Unit = System.exit(Wiring.run(args.toVector, Platform(jpeg = Some(ImageIoJpegDecoder))))
 ```
 
@@ -3030,7 +3031,8 @@ Same shape for `protocol` (`io/worxbend/bambu/protocol/**`), `config` (`io/worxb
 
 ### 16.5 CI gates (GitHub Actions)
 
-`checks.yml` on push to `main`, pull requests and manual dispatch (full file in 17.4):
+`checks.yml` on push to `main`, pull requests and manual dispatch (target file in 17.4; the committed file holds only
+the steps whose scripts exist, so 6, 8 and `smoke-pty.py` join with their own tasks):
 
 1. `./mill --no-daemon mill.scalalib.scalafmt/checkFormatAll`
 2. `./mill --no-daemon __.fix --check`
@@ -3340,26 +3342,8 @@ updates:
         patterns: ["*"]
 ```
 
-`scripts/check-boundaries.sh` (core of it)
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-fail=0
-deny() { # deny <pattern> <description> <allowed path regex>
-  local hits
-  hits="$(grep -rnE "^import $1" --include='*.scala' core protocol config sim uikit cli tui app desktop | grep -vE "$3" || true)"
-  if [[ -n "${hits}" ]]; then echo "boundary violation: $2"; echo "${hits}"; fail=1; fi
-}
-deny 'picocli\.'                'picocli outside cli/'                 '^cli/'
-deny 'io\.worxbend\.tui\.'      'Glyphora outside uikit/, tui/, cli/'  '^(uikit|tui|cli)/'
-deny 'org\.eclipse\.paho\.'     'Paho outside protocol/'               '^protocol/'
-deny 'org\.apache\.commons\.net\.' 'Commons Net outside protocol/'     '^protocol/'
-deny 'com\.typesafe\.config\.'  'Typesafe Config outside config/'      '^config/'
-deny 'javax\.imageio\.|java\.awt\.' 'AWT/ImageIO outside desktop/'      '^desktop/'
-deny 'io\.worxbend\.bambu\.(protocol|config|cli)\.' 'protocol, config and cli are imported only by themselves, cli, app, desktop' '^(protocol|config|cli|app|desktop)/'
-exit "${fail}"
-```
+`scripts/check-boundaries.sh`: the file itself is the reference. It covers rules 1-6 of 3.1 (imports and fully qualified
+uses, comments ignored), the `Console.print` rule of 20-cli §9.6 and the fixture patterns of 15.2.
 
 Agent rules to carry in `CLAUDE.md` (research 02 §8.5 plus this document; `AGENTS.md` is a one-line pointer to it):
 
@@ -3443,6 +3427,7 @@ jobs:
       - name: Smoke test jar
         run: |
           set -euo pipefail
+          export PATH="${JAVA_HOME_25_X64}/bin:${PATH}"   # the default `java` of the runner image is older
           scripts/smoke-cli.sh --jar dist/bambu.jar
           python3 -m pip install --quiet -r scripts/requirements.txt
           python3 scripts/smoke-pty.py --jar dist/bambu.jar

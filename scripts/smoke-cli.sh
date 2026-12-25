@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Runs the packaged tool the way a user does and asserts exit codes and output.
+# Usage: scripts/smoke-cli.sh --jar <bambu.jar> | --bin <bambu>
+set -euo pipefail
+
+case "${1:-}:${2:+set}" in
+  --jar:set) run=(java --enable-native-access=ALL-UNNAMED -jar "$2") ;;
+  --bin:set) run=("$(realpath "$2")") ;;
+  *) echo "usage: scripts/smoke-cli.sh --jar <bambu.jar> | --bin <bambu>" >&2; exit 2 ;;
+esac
+[[ -f "$2" ]] || { echo "no such file: $2" >&2; exit 2; }
+
+work="$(mktemp -d)"
+trap 'rm -rf "${work}"' EXIT
+# never the user's own settings
+export XDG_CONFIG_HOME="${work}/config" XDG_STATE_HOME="${work}/state"
+export XDG_DATA_HOME="${work}/data" XDG_CACHE_HOME="${work}/cache"
+failed=0
+
+check() { # check <expected exit code> <stream: out|err> <expected text> [argument...]
+  local want="$1" stream="$2" text="$3" code=0
+  shift 3
+  timeout 60 "${run[@]}" "$@" </dev/null >"${work}/out" 2>"${work}/err" || code=$?
+  if [[ "${code}" -ne "${want}" ]]; then
+    echo "FAIL bambu $* exited ${code}, expected ${want}"
+  elif ! grep -qF -- "${text}" "${work}/${stream}"; then
+    echo "FAIL bambu $* did not print '${text}' on std${stream}"
+  else
+    echo "ok   bambu $*"
+    return
+  fi
+  sed 's/^/     /' "${work}/out" "${work}/err"
+  failed=1
+}
+
+check 0 out 'bambu 0.' --version
+check 0 out 'tui' --help
+check 0 out 'glyphora' version
+check 0 out 'Usage: bambu tui' tui --help
+check 2 err 'bogus-flag' --bogus-flag
+check 2 err 'no command given'
+check 2 err 'needs a terminal' tui
+
+exit "${failed}"

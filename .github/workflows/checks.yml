@@ -1,0 +1,82 @@
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  COURSIER_REPOSITORIES: https://repo.maven.apache.org/maven2
+
+jobs:
+  test:
+    name: Format, lint, test, jar smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Mill fetches its own JDKs (.mill-jvm-version, and GraalVM for the native module); no setup-java step.
+      - name: Cache Mill, Coursier and toolchains
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.cache/coursier
+            ~/.cache/mill
+            ~/.mill
+          key: ${{ runner.os }}-${{ runner.arch }}-mill-${{ hashFiles('build.mill', 'mill', '.mill-version', '.mill-jvm-version', '.scalafmt.conf', '.scalafix.conf') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-mill-
+
+      - name: Module boundaries and fixture hygiene
+        run: scripts/check-boundaries.sh
+
+      - name: Check formatting
+        run: ./mill --no-daemon mill.scalalib.scalafmt/checkFormatAll
+
+      - name: Scalafix
+        run: ./mill --no-daemon __.fix --check
+
+      - name: Compile with warnings as errors
+        run: ./mill --no-daemon __.compile
+
+      - name: Run tests
+        run: ./mill --no-daemon __.test
+
+      - name: Build jar
+        run: ./mill --no-daemon desktop.writeAssembly
+
+      # The jar needs Java 25; the default `java` of the runner image is older.
+      - name: Smoke test jar
+        run: PATH="${JAVA_HOME_25_X64}/bin:${PATH}" scripts/smoke-cli.sh --jar dist/bambu.jar
+
+      - name: Upload jar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: bambu-jar
+          path: dist/bambu.jar
+          if-no-files-found: error
+
+  actionlint:
+    name: Lint workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7  # v2.2.0
