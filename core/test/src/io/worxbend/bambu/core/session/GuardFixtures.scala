@@ -38,6 +38,7 @@ object GuardFixtures extends Assertions:
     sdCard = Some(SdCard.Normal),
     homeFlags = Some(HomeFlags(0x107)),
     control = ControlAuth.Open,
+    nozzle = Nozzle(Some(0.4), Some("stainless_steel")),
   )
 
   /** How `golden/guard-matrix.tsv` spells a verdict. */
@@ -58,5 +59,6 @@ object GuardFixtures extends Assertions:
         case GuardViolation.NotOnline               => "offline"
         case GuardViolation.SdCardMissing           => "no-sd"
         case GuardViolation.WrongPrinterModel(_, _) => "wrong-model"
+        case GuardViolation.WrongNozzle(_, _)       => "wrong-nozzle"
         case GuardViolation.FileInUse(_)            => "in-use"
         case GuardViolation.NotHomed(_)             => "not-homed"

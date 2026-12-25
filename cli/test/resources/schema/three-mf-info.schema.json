@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu inspect -o json",
+  "description": "`null` is a value that the file does not name. `printerCheck` is there with --printer-check only. `slot` and `trayId` are `null` where no spool stands out. New keys may join in later versions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "file",
+    "sliced",
+    "slicer",
+    "plates"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "ThreeMfInfo"
+    },
+    "file": {
+      "type": "string"
+    },
+    "sliced": {
+      "const": true
+    },
+    "slicer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "client",
+        "version"
+      ],
+      "properties": {
+        "client": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "plates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/plate"
+      }
+    },
+    "printerCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "printer",
+        "modelCode",
+        "nozzleDiameterMm",
+        "plates"
+      ],
+      "properties": {
+        "printer": {
+          "type": "string"
+        },
+        "modelCode": {
+          "type": "string"
+        },
+        "nozzleDiameterMm": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "plates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "index",
+              "fits",
+              "problems",
+              "mapping"
+            ],
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "fits": {
+                "type": "boolean"
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "mapping": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/mapping"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "plate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "predictionSeconds",
+        "weightGrams",
+        "printerModelId",
+        "nozzleDiameters",
+        "layers",
+        "supportUsed",
+        "labelObjects",
+        "gcodeBytes",
+        "gcodeMd5",
+        "filaments",
+        "objects",
+        "warnings"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "predictionSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "weightGrams": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "printerModelId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nozzleDiameters": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "layers": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "supportUsed": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "labelObjects": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "gcodeBytes": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "gcodeMd5": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "filaments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/filament"
+          }
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/object"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "filament": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "profileId",
+        "type",
+        "color",
+        "usedGrams",
+        "usedMeters"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "profileId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "usedGrams": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "usedMeters": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "skipped"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "skipped": {
+          "type": "boolean"
+        }
+      }
+    },
+    "mapping": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "filament",
+        "type",
+        "color",
+        "slot",
+        "trayId",
+        "match"
+      ],
+      "properties": {
+        "filament": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "color": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "slot": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "trayId": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "match": {
+          "enum": [
+            "profile+color",
+            "color",
+            "material",
+            "unknown",
+            "mismatch",
+            null
+          ]
+        }
+      }
+    }
+  }
+}

@@ -37,3 +37,13 @@ final class FmtSpec extends AnyFunSuite:
       Seq("…", "...").foreach: mark =>
         val cut = Fmt.ellipsis("日本語日本語日本語 benchy.3mf", width, mark)
         assert(CharWidth.of(cut) <= width, s"$width: $cut")
+
+  test("exact durations, weights and sizes"):
+    assert(
+      Seq(0, 50, 2530, 3600, 5430).map(s => Fmt.exact(s.seconds)) == Seq("0s", "50s", "42m 10s", "1h", "1h 30m 30s"),
+    )
+    assert(Fmt.grams(6) == "6.00 g")
+    assert(
+      Seq(0L, 999L, 412_600L, 999_949L, 999_950L, 1_992_114L, 999_950_000L).map(Fmt.bytes) ==
+        Seq("0 B", "999 B", "412.6 kB", "999.9 kB", "1.0 MB", "2.0 MB", "1.0 GB"),
+    )

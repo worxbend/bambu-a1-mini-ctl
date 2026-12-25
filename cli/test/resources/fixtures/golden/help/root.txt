@@ -9,6 +9,7 @@ MONITOR
   status       Show printer and job status      tui          Open the live dashboard
 
 PRINT
+  inspect      Plates, time, filament of a sliced 3MF
   pause        Pause the running job            resume       Continue a paused job
   stop         Cancel the job (irreversible)
   speed        Silent, standard, sport, ludicrous

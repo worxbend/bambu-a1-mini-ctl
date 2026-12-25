@@ -1,0 +1,7 @@
+cube+clip.gcode.3mf · sliced with BambuStudio 02.02.00.85 · for A1 mini (N1), 0.4 mm nozzle
+PLATE  TIME        WEIGHT   LAYERS  FILAMENTS                                       OBJECTS  SUPPORT  SKIPPABLE
+1      1h 30m 30s  23.45 g  150     #1 PLA #F4EE2A 23.45 g                                1  no       yes
+3      42m 10s     9.10 g   80      #1 PLA #F4EE2A 6.00 g · #2 PETG #1F79E5 3.10 g        1  yes      yes
+
+Objects on plate 1:  123 benchy.stl
+Objects on plate 3:  206 clip.stl   311 cube.stl (skipped)

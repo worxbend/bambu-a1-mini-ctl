@@ -1135,6 +1135,8 @@ final case class ProjectFile(
     skipObjects: Vector[Int],
     /** `printer_model_id` of the 3MF (`N1`), `None` when it names none. For the guard, never sent. */
     slicedFor: Option[String],
+    /** The nozzle diameters the 3MF was sliced for, empty when it names none. For the guard, never sent. */
+    slicedForNozzles: Vector[Double],
     /** Nobody chose `amsMapping`, so the guard has the user check it. Never sent. */
     mappingGuessed: Boolean,
 )
@@ -1437,6 +1439,9 @@ enum GuardViolation:
   case NotOnline
   case SdCardMissing
   case WrongPrinterModel(expected: String, actual: String)
+
+  /** Diameters in millimetres. `installed` is what the printer reports, `slicedFor` is empty when the file has none. */
+  case WrongNozzle(installed: Option[Double], slicedFor: Vector[Double])
   case FileInUse(path: String)
 
   /** A jog was asked for an axis whose `home_flag` bit is clear (`axes` = the unhomed letters, e.g. "XY"). */
@@ -1560,19 +1565,25 @@ object BambuError:
   final case class FileFailure(path: String, detail: String, replyCode: Option[Int]) extends BambuError:
     def kind    = ErrorKind.Rejected
     def message = s"$path: $detail${replyCode.fold("")(c => s" (FTP $c)")}"
-  final case class ProtocolViolation(channel: Channel, detail: String)               extends BambuError:
+
+  /** A local file that no printer can start: it is not sliced, or lacks the plate that was asked for. */
+  final case class NotPrintable(file: String, why: String, override val hint: Option[String] = None) extends BambuError:
+    def kind    = ErrorKind.Rejected
+    def message = s"$file $why"
+
+  final case class ProtocolViolation(channel: Channel, detail: String)        extends BambuError:
     def kind    = ErrorKind.Internal
     def message = s"$channel: unexpected data from printer: $detail"
-  final case class JobEnded(name: String, outcome: String)                           extends BambuError:
+  final case class JobEnded(name: String, outcome: String)                    extends BambuError:
     def kind    = ErrorKind.JobFailed
     def message = s"job '$name' ended: $outcome"
-  final case class DeadlineExceeded(operation: String, after: FiniteDuration)        extends BambuError:
+  final case class DeadlineExceeded(operation: String, after: FiniteDuration) extends BambuError:
     def kind    = ErrorKind.Deadline
     def message = s"$operation did not finish within ${after.toSeconds} s"
-  final case class PartialFailure(succeeded: Int, failed: Vector[String])            extends BambuError:
+  final case class PartialFailure(succeeded: Int, failed: Vector[String])     extends BambuError:
     def kind    = ErrorKind.Partial
     def message = s"$succeeded succeeded, ${failed.size} failed: ${failed.mkString(", ")}"
-  final case class Unexpected(where: String, cause: Throwable)                       extends BambuError:
+  final case class Unexpected(where: String, cause: Throwable)                extends BambuError:
     def kind    = ErrorKind.Internal
     def message = s"internal error in $where: ${cause.getClass.getSimpleName}: ${cause.getMessage}"
 ```
@@ -2252,7 +2263,8 @@ than it takes to type a word; `freshness.complete == false` still refuses.
    `control == Unknown` → `StaleState` (7.6). No override exists.
 4. **Model**: command not applicable to the model (aux/chamber fan, chamber temperature on `A1Mini` and `A1`) →
    `Unsupported` at encode time; `StartProject` whose 3MF `printer_model_id` (`ProjectFile.slicedFor`) differs or is
-   missing → `WrongPrinterModel` (override: `force`).
+   missing → `WrongPrinterModel`; whose nozzle diameters (`ProjectFile.slicedForNozzles`) are missing or differ from the
+   one that the printer reports, or that reports none → `WrongNozzle` (override of both: `force`).
 5. **Readiness** against `gcodeState` (catalog in 7.4, matrix in 8.3) → `PrinterBusy` or `NothingToControl`.
    `overrides.allowWhilePrinting` relaxes `NotBusy` only to `JobPaused`, never to `Running`/`Prepare`/`Slicing`, and
    only for `LoadFilament`, `UnloadFilament`, `Extrude`, and raw G-code whose lines are all Fan, Thermal or Extrusion.
@@ -2293,7 +2305,7 @@ What the flags map to (`GuardOverrides`; the only three relaxations that exist):
 
 | Flag (20-cli §2.1) | Field | Lifts | Never lifts |
 |---|---|---|---|
-| `--force` | `force` | `WrongPrinterModel`, `StaleState` from freshness (step 2) | readiness, Developer Mode, `NotHomed`, limits, confirmation (it adds a typed one) |
+| `--force` | `force` | `WrongPrinterModel`, `WrongNozzle`, `StaleState` from freshness (step 2) | readiness, Developer Mode, `NotHomed`, limits, confirmation (it adds a typed one) |
 | `--while-paused` | `allowWhilePrinting` | `NotBusy` → `JobPaused` for `filament load/unload`, `extrude`/`retract`, thermal raw G-code | anything while `Running`, `Prepare`, `Slicing` |
 | `--unsafe` | `unsafeGcode` | G-code classes `Blocked` and `Unknown` (8.4); `RawJson` top-level keys `upgrade`, `security` | limits on `S` values, readiness |
 
@@ -2603,10 +2615,13 @@ that the tests and `__probe ftps` can show that `SimFtps` refuses it. M8 complet
 ### 10.5 3MF (`core.threemf`)
 
 `ThreeMf.open(path): Result[ThreeMf]` with `plates: Vector[PlateInfo]` — `java.util.zip.ZipFile` plus StAX with DTDs
-and external entities disabled. Plates are enumerated from entries matching `^Metadata/plate_(\d+)\.gcode$`; metadata
+and external entities disabled. Plates are enumerated from entries matching `^Metadata/plate_([1-9]\d{0,3})\.gcode$`; metadata
 from `Metadata/slice_info.config` (`prediction` seconds, `weight` grams, per-filament `id`/`type`/`color`/`used_g`,
 `printer_model_id`, objects with `identify_id`), fallback to the G-code header block. Entry reads are capped
-(config 4 MiB, thumbnail 8 MiB). No sliced plate → `Unsupported("printing this file", "it is not sliced")`.
+(config 4 MiB, thumbnail 8 MiB). Opening a file
+without a sliced plate → `NotPrintable` (exit 6). A file that says two different things is refused as damaged: two
+entries with one name, a plate, a filament or a key that is there twice with different values. The reader used here and
+the one in the printer might not pick the same.
 `ProjectFile` is built from a `PlateInfo` plus the user's tray choices; the default mapping proposes, for each
 filament, the loaded tray with the same material and nearest colour, and always goes through a confirmation that
 shows the mapping (research 03 §8.2).
@@ -4046,7 +4061,7 @@ position of the finding in the review JSON.
 
 | # | Finding | Resolution in this document |
 |---|---|---|
-| 1 | Motion / raw G-code during a job specified three ways | Section 8 is the single rule. `--force` lifts only `WrongPrinterModel` and freshness (8.1 flag table). No motion in `PREPARE`/`SLICING`/`RUNNING`/`PAUSE`, no override (8.3). Paused-state filament operations behind `allowWhilePrinting` = `--while-paused` |
+| 1 | Motion / raw G-code during a job specified three ways | Section 8 is the single rule. `--force` lifts only `WrongPrinterModel`, `WrongNozzle` and freshness (8.1 flag table). No motion in `PREPARE`/`SLICING`/`RUNNING`/`PAUSE`, no override (8.3). Paused-state filament operations behind `allowWhilePrinting` = `--while-paused` |
 | 2 | Three different core APIs | Section 5 + the seam file in 3.1 are the only contract; old names listed as non-existent in 3.1 and in `00-contracts.md`. `ConfirmRequest.style: ConfirmStyle` (YesNo, TypedWord, Checklist) added and compiled; no double-press style |
 | 3 | Command tree differs per document | 20-cli's tree adopted: `profile …`, top-level `pause`/`resume`/`stop`, `print <FILE>`, `mqtt dump --record`. `status --refresh` and `--require-ack` removed. Catalog 7.4 carries the CLI path per command; `commands.tsv` generated from it. `sim serve` kept and added to 20-cli §8.10.3; the tool-log command is 20-cli's `logs tool` (was `debug logs` here) |
 | 4 | `ControlAuth.Unknown` can block forever | 7.6 rewritten; `Capabilities.controlAuthOnFullFrame` compiled in 5.2; scenario `legacy-firmware`, quirk `noAuthFlags` |

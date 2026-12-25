@@ -94,4 +94,4 @@ tui	-	by action	-	-	-	v0.1
 version	-	safe	local	no	-	v0.1
 help	-	safe	local	no	-	v0.1
 (TUI only) motors off	MotorsOff	caution	NotBusy	yes	gcode_line M84 (UNVERIFIED)	backlog, ui.experimental
-(any) --force	-	raises the tier to typed:force	lifts only WrongPrinterModel and StaleState	-	-	-
+(any) --force	-	raises the tier to typed:force	lifts only WrongPrinterModel, WrongNozzle and StaleState	-	-	-

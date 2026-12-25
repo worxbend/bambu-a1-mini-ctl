@@ -119,6 +119,11 @@ exit 6
 error: /cache/x.3mf: Failed to open file. (FTP 550)
 {"schemaVersion":1,"kind":"Error","code":"file","exit":6,"message":"/cache/x.3mf: Failed to open file. (FTP 550)","hint":null,"details":{"path":"/cache/x.3mf","ftpCode":550}}
 
+exit 6
+error: model.3mf is not sliced (no Metadata/plate_N.gcode)
+› export a sliced file
+{"schemaVersion":1,"kind":"Error","code":"not_printable","exit":6,"message":"model.3mf is not sliced (no Metadata/plate_N.gcode)","hint":"export a sliced file","details":{"file":"model.3mf"}}
+
 exit 1
 error: Camera: unexpected data from printer: frame of 0 bytes
 {"schemaVersion":1,"kind":"Error","code":"protocol","exit":1,"message":"Camera: unexpected data from printer: frame of 0 bytes","hint":null,"details":{"channel":"camera"}}
@@ -199,6 +204,14 @@ error: no usable SD card
 exit 6
 error: file was sliced for N2S (A1), this printer is N1 (A1 mini)
 {"schemaVersion":1,"kind":"Error","code":"model_mismatch","exit":6,"message":"file was sliced for N2S (A1), this printer is N1 (A1 mini)","hint":null,"details":{"command":"start project","expected":"N1","actual":"N2S"}}
+
+exit 6
+error: file was sliced for a 0.2 mm nozzle, this printer has 0.4 mm
+{"schemaVersion":1,"kind":"Error","code":"nozzle_mismatch","exit":6,"message":"file was sliced for a 0.2 mm nozzle, this printer has 0.4 mm","hint":null,"details":{"command":"start project","installed":0.4,"slicedFor":[0.2]}}
+
+exit 6
+error: file was sliced for an unknown nozzle, this printer does not report its own
+{"schemaVersion":1,"kind":"Error","code":"nozzle_mismatch","exit":6,"message":"file was sliced for an unknown nozzle, this printer does not report its own","hint":null,"details":{"command":"start project","installed":null,"slicedFor":[]}}
 
 exit 6
 error: /cache/benchy.3mf belongs to the running job

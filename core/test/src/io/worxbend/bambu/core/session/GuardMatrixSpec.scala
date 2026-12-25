@@ -11,6 +11,7 @@ import io.worxbend.bambu.core.model.Heater
 import io.worxbend.bambu.core.model.HmsError
 import io.worxbend.bambu.core.model.HomeFlags
 import io.worxbend.bambu.core.model.LinkState
+import io.worxbend.bambu.core.model.Nozzle
 import io.worxbend.bambu.core.model.PrintError
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.SdCard
@@ -68,6 +69,19 @@ final class GuardMatrixSpec extends AnyFunSuite:
     Row("start-project (SD card unknown)", Command.StartProject(CommandSamples.project), _.copy(sdCard = None)),
     Row("start-project (for an A1)", Command.StartProject(CommandSamples.project.copy(slicedFor = Some("N2S")))),
     Row("start-project (for an unknown model)", Command.StartProject(CommandSamples.project.copy(slicedFor = None))),
+    Row(
+      "start-project (for a 0.2 nozzle)",
+      Command.StartProject(CommandSamples.project.copy(slicedForNozzles = Vector(0.2))),
+    ),
+    Row(
+      "start-project (for an unknown nozzle)",
+      Command.StartProject(CommandSamples.project.copy(slicedForNozzles = Vector.empty)),
+    ),
+    Row(
+      "start-project (nozzle not reported)",
+      Command.StartProject(CommandSamples.project),
+      _.copy(nozzle = Nozzle(None, None)),
+    ),
     Row("start-project (mapping guessed)", Command.StartProject(CommandSamples.project.copy(mappingGuessed = true))),
     Row("set-nozzle-temp (281)", Command.SetNozzleTemp(281)),
     Row("set-nozzle-temp (301)", Command.SetNozzleTemp(301)),

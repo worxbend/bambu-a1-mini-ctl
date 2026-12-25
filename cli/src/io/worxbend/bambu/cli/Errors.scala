@@ -182,6 +182,7 @@ object Errors:
       case ConfirmationDeclined                   => plain("cancelled")()
       case FileFailure(path, _, replyCode)        =>
         plain("file")("path" -> path, "ftpCode" -> replyCode.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
+      case NotPrintable(file, _, _)               => plain("not_printable")("file" -> file)
       case ProtocolViolation(channel, _)          => plain("protocol")("channel" -> name(channel))
       case JobEnded(job, outcome)                 => plain("job_failed")("job" -> job, "outcome" -> outcome)
       case DeadlineExceeded(operation, after)     =>
@@ -268,6 +269,14 @@ object Errors:
         report("model_mismatch", s"file was sliced for ${model(actual)}, this printer is ${model(expected)}")(
           "expected" -> expected,
           "actual"   -> actual,
+        )
+      case WrongNozzle(installed, slicedFor)   =>
+        val wanted =
+          if slicedFor.isEmpty then "an unknown nozzle" else s"a ${slicedFor.distinct.mkString(" and ")} mm nozzle"
+        val own    = installed.fold("this printer does not report its own")(own => s"this printer has $own mm")
+        report("nozzle_mismatch", s"file was sliced for $wanted, $own")(
+          "installed" -> installed.fold[ujson.Value](ujson.Null)(ujson.Num(_)),
+          "slicedFor" -> ujson.Arr.from(slicedFor),
         )
       case FileInUse(path)                     =>
         report("file_in_use", s"$path belongs to the running job", "wait until the job has ended")("path" -> path)

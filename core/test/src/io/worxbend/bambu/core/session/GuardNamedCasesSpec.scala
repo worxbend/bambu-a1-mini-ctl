@@ -149,6 +149,16 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
     assert(request.consequence.contains("sliced for N2S"))
     assert(request.consequence.contains("Bed levelling is off"), "the word replaces the checklist, not its content")
 
+  test("force starts a file for another nozzle and says so"):
+    def consequence(diameters: Vector[Double], installed: Option[Double]): String =
+      val file  = Command.StartProject(CommandSamples.project.copy(slicedForNozzles = diameters))
+      val state = ready().copy(nozzle = Nozzle(installed, None))
+      assert(evaluate(file, state) == Verdict.Refused(GuardViolation.WrongNozzle(installed, diameters)))
+      asked(evaluate(file, state, GuardOverrides(force = true))).consequence
+    assert(consequence(Vector(0.2), Some(0.4)).contains("sliced for a 0.2 mm nozzle; the printer has 0.4 mm."))
+    assert(consequence(Vector(0.4, 0.6), Some(0.4)).contains("sliced for a 0.4 and 0.6 mm nozzle"))
+    assert(consequence(Vector.empty, None).contains("an unknown nozzle; the printer does not say which it has."))
+
   test("while-paused lets through filament changes and extrusion in PAUSE only, and asks"):
     val paused  = GuardOverrides(allowWhilePrinting = true)
     val allowed = Vector("load-filament", "load-filament-external", "unload-filament", "extrude", "retract")

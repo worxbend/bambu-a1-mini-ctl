@@ -59,6 +59,10 @@ object JsonModel:
   private[cli] def number(value: Option[Double]): ujson.Value =
     optional(value.filter(_.isFinite))(value => ujson.Num(math.rint(value * 10000) / 10000))
 
+  /** `#RRGGBBAA` */
+  private[render] def color(value: Option[Rgba]): ujson.Value =
+    optional(value)(color => ujson.Str(color.hex + f"${color.a}%02X"))
+
   private[render] def bool(value: Option[Boolean]): ujson.Value = optional(value)(ujson.Bool(_))
 
   /** `MotionController` is `motion-controller`. */
@@ -189,7 +193,7 @@ final private class StatusDocument(state: PrinterState, target: PrinterTarget, n
     json("type") = text(tray.material)
     json("name") = text(tray.brand)
     json("profileId") = text(tray.filamentId)
-    json("color") = optional(tray.color)(color => ujson.Str(color.hex + f"${color.a}%02X"))
+    json("color") = color(tray.color)
     json("remainPercent") = int(tray.remainPercent)
     json("rfid") = tray.rfidTagged
     json("nozzleTempMin") = int(tray.nozzleTempMin)

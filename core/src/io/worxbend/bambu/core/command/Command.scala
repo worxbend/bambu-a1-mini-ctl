@@ -86,6 +86,8 @@ final case class ProjectFile(
     skipObjects: Vector[Int],
     /** `printer_model_id` of the 3MF (`N1`), `None` when it names none. For the guard, never sent. */
     slicedFor: Option[String],
+    /** The nozzle diameters the 3MF was sliced for, empty when it names none. For the guard, never sent. */
+    slicedForNozzles: Vector[Double],
     /** Nobody chose `amsMapping`, so the guard has the user check it. Never sent. */
     mappingGuessed: Boolean,
 )

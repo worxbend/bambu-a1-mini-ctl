@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.cli.commands.CompletionCmd
 import io.worxbend.bambu.cli.commands.ConfigCmd
 import io.worxbend.bambu.cli.commands.HelpCmd
+import io.worxbend.bambu.cli.commands.InspectCmd
 import io.worxbend.bambu.cli.commands.LightCmd
 import io.worxbend.bambu.cli.commands.PauseCmd
 import io.worxbend.bambu.cli.commands.ProfileCmd
@@ -96,6 +97,7 @@ object Cli:
       ProfileCmd,
       StatusCmd,
       TuiCmd(launcher),
+      InspectCmd,
       PauseCmd,
       ResumeCmd,
       StopCmd,

@@ -1,0 +1,21 @@
+Usage: bambu inspect [OPTIONS] FILE
+
+Plates, time, filament of a sliced 3MF
+
+Arguments:
+  FILE   A sliced .gcode.3mf or .3mf.
+
+Options:
+  -h, --help                 Show this help.
+      --plate <N>            Only this plate.
+      --objects              List the objects of each plate and their ids.
+      --printer-check        Connect and compare with the printer and its filaments.
+      --thumbnail[=<FILE>]   Write the picture of the plate to a PNG, or without a file draw it.
+
+Examples:
+  bambu inspect benchy.gcode.3mf                     one line per plate
+  bambu inspect benchy.gcode.3mf --objects           with what --skip-objects takes
+  bambu inspect benchy.gcode.3mf --printer-check     would it fit, and which spool
+  bambu inspect benchy.gcode.3mf --thumbnail=a.png   save the picture of the plate
+
+Global options such as --json and --demo: 'bambu help options'

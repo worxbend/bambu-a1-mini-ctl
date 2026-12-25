@@ -15,7 +15,6 @@ import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Fmt
 import io.worxbend.bambu.uikit.Glyphs
 import io.worxbend.tui.core.CharWidth
-import io.worxbend.tui.core.Color
 import io.worxbend.tui.core.Span
 import io.worxbend.tui.core.Style
 import io.worxbend.tui.dsl.*
@@ -330,11 +329,7 @@ object StatusView:
       if !tray.loaded then Vector(label, Span("empty", muted))
       else
         val material = Span(tray.material.getOrElse(glyphs.unknown).padTo(4, ' '), if full then bold else text)
-        val color    = tray.color.toVector.flatMap: color =>
-          val swatch = Option.when(theme.colored && glyphs != Glyphs.Ascii)(
-            Span("██ ", Style.fg(Color.rgb(color.r, color.g, color.b))),
-          )
-          Span("  ", text) +: swatch.toVector :+ Span(color.hex, muted)
+        val color    = tray.color.toVector.flatMap(color => Span("  ", text) +: Swatch(color))
         val left     = Vector(Span("  ", text), tray.remainPercent.fold(unknown)(percent => Span(s"$percent %", text)))
         val known    = Vector(label, material) ++ color
         val room     = width - Indent.length - LabelWidth - 2 - widthOf(known) - widthOf(left)

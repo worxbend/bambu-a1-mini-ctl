@@ -56,6 +56,9 @@ enum GuardViolation:
   case NotOnline
   case SdCardMissing
   case WrongPrinterModel(expected: String, actual: String)
+
+  /** Diameters in millimetres. `installed` is what the printer reports, `slicedFor` is empty when the file has none. */
+  case WrongNozzle(installed: Option[Double], slicedFor: Vector[Double])
   case FileInUse(path: String)
 
   /** A jog was asked for an axis whose `home_flag` bit is clear (`axes` = the unhomed letters, e.g. "XY"). */
@@ -179,18 +182,24 @@ object BambuError:
   final case class FileFailure(path: String, detail: String, replyCode: Option[Int]) extends BambuError:
     def kind    = ErrorKind.Rejected
     def message = s"$path: $detail${replyCode.fold("")(c => s" (FTP $c)")}"
-  final case class ProtocolViolation(channel: Channel, detail: String)               extends BambuError:
+
+  /** A local file that no printer can start: it is not sliced, or lacks the plate that was asked for. */
+  final case class NotPrintable(file: String, why: String, override val hint: Option[String] = None) extends BambuError:
+    def kind    = ErrorKind.Rejected
+    def message = s"$file $why"
+
+  final case class ProtocolViolation(channel: Channel, detail: String)        extends BambuError:
     def kind    = ErrorKind.Internal
     def message = s"$channel: unexpected data from printer: $detail"
-  final case class JobEnded(name: String, outcome: String)                           extends BambuError:
+  final case class JobEnded(name: String, outcome: String)                    extends BambuError:
     def kind    = ErrorKind.JobFailed
     def message = s"job '$name' ended: $outcome"
-  final case class DeadlineExceeded(operation: String, after: FiniteDuration)        extends BambuError:
+  final case class DeadlineExceeded(operation: String, after: FiniteDuration) extends BambuError:
     def kind    = ErrorKind.Deadline
     def message = s"$operation did not finish within ${after.toSeconds} s"
-  final case class PartialFailure(succeeded: Int, failed: Vector[String])            extends BambuError:
+  final case class PartialFailure(succeeded: Int, failed: Vector[String])     extends BambuError:
     def kind    = ErrorKind.Partial
     def message = s"$succeeded succeeded, ${failed.size} failed: ${failed.mkString(", ")}"
-  final case class Unexpected(where: String, cause: Throwable)                       extends BambuError:
+  final case class Unexpected(where: String, cause: Throwable)                extends BambuError:
     def kind    = ErrorKind.Internal
     def message = s"internal error in $where: ${cause.getClass.getSimpleName}: ${cause.getMessage}"

@@ -95,6 +95,7 @@ object CommandCatalog:
           timelapse = false,
           skipObjects = Vector.empty,
           slicedFor = Some(PrinterModel.A1Mini.code),
+          slicedForNozzles = Vector(0.4),
           mappingGuessed = false,
         ),
       ),

@@ -159,9 +159,7 @@ final class DefaultCommandGuard private[session] (
   private def model(command: Command, state: PrinterState, overrides: GuardOverrides): Option[GuardViolation] =
     command match
       case Command.StartProject(file) if !overrides.force =>
-        val printer = state.identity.model.code
-        Option.unless(file.slicedFor.contains(printer)):
-          GuardViolation.WrongPrinterModel(expected = printer, actual = file.slicedFor.getOrElse("unknown"))
+        PrinterFit.model(file.slicedFor, state).orElse(PrinterFit.nozzle(file.slicedForNozzles, state))
       case _                                              => None
 
   private def readiness(needed: Readiness, relaxed: Boolean, state: GcodeState): Option[GuardViolation] =

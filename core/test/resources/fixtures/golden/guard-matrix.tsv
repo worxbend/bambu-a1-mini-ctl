@@ -274,6 +274,21 @@ start-project (for an unknown model)	Open	force	typed:force	typed:force	typed:fo
 start-project (for an unknown model)	Open	while-paused	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
 start-project (for an unknown model)	Open	unsafe	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
 start-project (for an unknown model)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project (for a 0.2 nozzle)	Open	-	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle
+start-project (for a 0.2 nozzle)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project (for a 0.2 nozzle)	Open	while-paused	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle
+start-project (for a 0.2 nozzle)	Open	unsafe	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle
+start-project (for a 0.2 nozzle)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project (for an unknown nozzle)	Open	-	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle
+start-project (for an unknown nozzle)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project (for an unknown nozzle)	Open	while-paused	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle
+start-project (for an unknown nozzle)	Open	unsafe	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle
+start-project (for an unknown nozzle)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project (nozzle not reported)	Open	-	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle
+start-project (nozzle not reported)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+start-project (nozzle not reported)	Open	while-paused	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle
+start-project (nozzle not reported)	Open	unsafe	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle	wrong-nozzle
+start-project (nozzle not reported)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 start-project (mapping guessed)	Open	-	checklist	checklist	checklist	busy	busy	busy	busy	busy	busy	busy
 start-project (mapping guessed)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 start-project (mapping guessed)	Open	while-paused	checklist	checklist	checklist	busy	busy	busy	busy	busy	busy	busy
@@ -534,6 +549,12 @@ start-project (for an A1)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mod
 start-project (for an A1)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 start-project (for an unknown model)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 start-project (for an unknown model)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (for a 0.2 nozzle)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (for a 0.2 nozzle)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (for an unknown nozzle)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (for an unknown nozzle)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (nozzle not reported)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (nozzle not reported)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 start-project (mapping guessed)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 start-project (mapping guessed)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 set-nozzle-temp (281)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
@@ -704,6 +725,12 @@ start-project (for an A1)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	st
 start-project (for an A1)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 start-project (for an unknown model)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 start-project (for an unknown model)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (for a 0.2 nozzle)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (for a 0.2 nozzle)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (for an unknown nozzle)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (for an unknown nozzle)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (nozzle not reported)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (nozzle not reported)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 start-project (mapping guessed)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 start-project (mapping guessed)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 set-nozzle-temp (281)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale

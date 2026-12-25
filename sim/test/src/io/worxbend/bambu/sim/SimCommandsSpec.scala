@@ -62,6 +62,7 @@ final class SimCommandsSpec extends AnyFunSuite:
     timelapse = false,
     skipObjects = Vector(42),
     slicedFor = Some("N1"),
+    slicedForNozzles = Vector(0.4),
     mappingGuessed = false,
   )
 

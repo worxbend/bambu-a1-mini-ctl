@@ -24,6 +24,23 @@ object Fmt:
     else if seconds < 3600 then s"${seconds / 60}m"
     else s"${seconds / 3600}h ${seconds % 3600 / 60}m"
 
+  /** To the second: `1h 30m 30s`, `42m 10s`. */
+  def exact(value: FiniteDuration): String =
+    val seconds = value.toSeconds.max(0)
+    val parts   = Vector(seconds / 3600 -> "h", seconds % 3600 / 60 -> "m", seconds % 60 -> "s").filter(_._1 > 0)
+    if parts.isEmpty then "0s" else parts.map((count, unit) => s"$count$unit").mkString(" ")
+
+  /** `23.45 g` */
+  def grams(value: Double): String = String.format(Locale.ROOT, "%.2f g", value)
+
+  /** `812 B`, `412.6 kB`, `2.0 MB`; a kB is 1000 bytes. */
+  def bytes(value: Long): String =
+    // what `decimal` would round up to 1000.0 is one of the next unit
+    if value < 1000 then s"$value B"
+    else if value < 999_950 then s"${decimal(value / 1e3)} kB"
+    else if value < 999_950_000 then s"${decimal(value / 1e6)} MB"
+    else s"${decimal(value / 1e9)} GB"
+
   private val Clock   = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
   private val Weekday = DateTimeFormatter.ofPattern("EEE HH:mm", Locale.ENGLISH)
 

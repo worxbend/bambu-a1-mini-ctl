@@ -8,6 +8,7 @@ import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.model.Job
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.core.threemf.FilamentMapping
 
 /** What a confirmation says: the title asks, the consequence states what happens if the answer is yes. */
 private[session] object ConfirmText:
@@ -41,14 +42,31 @@ private[session] object ConfirmText:
 
   def consequence(command: Command, state: PrinterState, limits: Limits, overrides: GuardOverrides): String =
     val forced     = Option.when(overrides.force):
-      val foreign = command match
-        case Command.StartProject(file) if !file.slicedFor.contains(state.identity.model.code) =>
-          s" The file was sliced for ${file.slicedFor.fold("an unknown model")(plain)}, not for this printer."
-        case _                                                                                 => ""
-      s"Forced: the state of the printer may be out of date.$foreign"
+      ("Forced: the state of the printer may be out of date." +: foreign(command, state)).mkString(" ")
     val unverified = Option.unless(limits.verifiedForModel):
       s"The limits for ${plain(state.identity.model.label)} are unverified; those of the A1 mini apply."
     (effect(command, state, limits) ++ situation(command, state) ++ forced ++ unverified).mkString(" ")
+
+  /** In what way a file was made for another printer. */
+  private def foreign(command: Command, state: PrinterState): Vector[String] = command match
+    case Command.StartProject(file) =>
+      val model  = PrinterFit
+        .model(file.slicedFor, state)
+        .map: _ =>
+          s"The file was sliced for ${file.slicedFor.fold("an unknown model")(plain)}, not for this printer."
+      val nozzle = PrinterFit
+        .nozzle(file.slicedForNozzles, state)
+        .map: _ =>
+          val wanted    =
+            if file.slicedForNozzles.isEmpty then "an unknown nozzle"
+            else s"a ${millimetres(file.slicedForNozzles)} nozzle"
+          val installed =
+            state.nozzle.diameterMm.fold("does not say which it has")(own => s"has ${millimetres(Vector(own))}")
+          s"The file was sliced for $wanted; the printer $installed."
+      model.toVector ++ nozzle
+    case _                          => Vector.empty
+
+  private def millimetres(diameters: Vector[Double]): String = s"${diameters.distinct.mkString(" and ")} mm"
 
   /** The points of a print to tick off one by one; empty when there is nothing unusual about it. */
   def checklist(command: Command, state: PrinterState): Vector[String] = command match
@@ -143,12 +161,7 @@ private[session] object ConfirmText:
         s"filament ${index + 1} from ${source(ref)}$material"
     if !file.useAms || used.isEmpty then "everything from the external spool" else used.mkString(", ")
 
-  /** Slots are counted from 1, as on the printer. */
-  private def source(tray: TrayRef): String = tray match
-    case TrayRef.External         => "the external spool"
-    case TrayRef.Slot(0, slot)    => s"slot ${slot + 1}"
-    case TrayRef.Slot(unit, slot) => s"AMS $unit slot ${slot + 1}"
-    case TrayRef.NoTray           => "no tray"
+  private def source(tray: TrayRef): String = FilamentMapping.place(tray)
 
   private def counted(n: Int, noun: String): String = if n == 1 then s"1 $noun" else s"$n ${noun}s"
 

@@ -34,6 +34,7 @@ object CommandSamples:
     timelapse = false,
     skipObjects = Vector.empty,
     slicedFor = Some("N1"),
+    slicedForNozzles = Vector(0.4),
     mappingGuessed = false,
   )
 

@@ -92,7 +92,7 @@ headings below are help headings only.
 | `--no-input` | flag | auto-on when stdin is not a tty or `CI` is set | `BAMBU_NO_INPUT=1` | Never prompt; a needed confirmation becomes exit 7. |
 | `-n, --dry-run` | flag | off | | Resolve everything, run local checks, print what would be sent (topic + JSON, FTP verbs), send nothing. Connects read-only unless `--offline`. |
 | `--offline` | flag | off | | With `--dry-run`: do not connect at all (skips the guard, says so). A command that has to connect, such as `status` or one without `--dry-run`, refuses with exit 2. |
-| `--force` | flag | off | — (never from env or config) | Maps to `GuardOverrides.force`. Lifts exactly two refusals: a 3MF sliced for another model (`WrongPrinterModel`) and a stale state (`StaleState` from freshness). It **never** lifts a `gcode_state` precondition (no motion, homing or new job while a job is active or paused), `NotHomed`, a limit or the Developer Mode check, and it turns the confirmation into a typed one (word `force`). |
+| `--force` | flag | off | — (never from env or config) | Maps to `GuardOverrides.force`. Lifts exactly three refusals: a 3MF sliced for another model (`WrongPrinterModel`) or nozzle (`WrongNozzle`), and a stale state (`StaleState` from freshness). It **never** lifts a `gcode_state` precondition (no motion, homing or new job while a job is active or paused), `NotHomed`, a limit or the Developer Mode check, and it turns the confirmation into a typed one (word `force`). |
 | `--while-paused` | flag | off | — | Maps to `GuardOverrides.allowWhilePrinting`: permits `filament load/unload`, `extrude`/`retract` and thermal raw G-code while the job is `PAUSE`d (still asks). No effect while `RUNNING`/`PREPARE`. |
 | `--timeout <DURATION>` | `DurationConverter` (`800ms`, `8s`, `2m`, `1h30m`) | none | `BAMBU_TIMEOUT` | Overall deadline for the whole invocation → exit 124. It does not replace the three phase timeouts (connect 5 s, first report 8 s, command reply 5 s; config keys `connection.*`, 10-arch §14.5). |
 | `--config <PATH>` | path | discovery | `BAMBU_CONFIG` | Use this config file instead of the discovered one. |
@@ -328,7 +328,7 @@ exit 9). The "Override" column lists the **only** ways around a rule (10-arch §
 | `homed` | the jogged axis' `home_flag` bit is set; a Z jog also needs X and Y [R3 §4.12]. Refusal `not_homed`, hint `bambu home` | none |
 | `limits` | nozzle ≤ 300, bed ≤ 80, jog ≤ 10 mm per call and the per-second travel budget, extrude ≤ `safety.extrude-max-length-mm` (10, hard 50), fan 0–100 % | none (config can only lower) |
 | `sd-present` | `home_flag` bits 8–9 == 1 (normal) for `print` and uploads; the A1 mini cannot print without a card [R4 §0] | none |
-| `model-match` | 3MF `printer_model_id == N1` and nozzle diameter equals `nozzle_diameter` [R4 §4.1] | `--force` (typed) |
+| `model-match` | 3MF `printer_model_id == N1` and `nozzle_diameters` equals the reported `nozzle_diameter`; what either side does not say counts as a mismatch [R4 §4.1] | `--force` (typed) |
 | `not-in-use` | remote file to delete/overwrite is not the running job's file (`gcode_file`, `subtask_name`) [R3 §8.2] | none |
 | `hms-clear` | `resume` shows active `print_error`/HMS and asks; not a hard block | `-y` |
 | `gcode-blocklist` | `M112 M500 M501 M502 M997 M999` and unknown words refused [R5 §B1.4] | `--unsafe` (typed) |
@@ -410,6 +410,7 @@ Catalogue (`code` is the JSON error code; texts are normative for golden tests):
 | `printer_rejected` | 6 | `error: printer rejected 'project_file': <reason>` / `  err_code <n>` |
 | `not_printable` | 6 | `error: model.3mf is not sliced (no Metadata/plate_N.gcode)` / `› export a sliced file from Bambu Studio/Orca: File → Export → Export plate sliced file` [R4 §4.1] |
 | `model_mismatch` | 6 | `error: file was sliced for N2S (A1), this printer is N1 (A1 mini)` |
+| `nozzle_mismatch` | 6 | `error: file was sliced for a 0.2 mm nozzle, this printer has 0.4 mm`; also when the file or the printer does not say |
 | `no_sd_card` | 6 | `error: no usable SD card` |
 | `needs_confirmation` | 7 | `error: 'stop' needs confirmation and no terminal is available` / `› re-run with --yes` |
 | `keyring_unavailable` | 3 | `error: access code not available from keyring: secret-tool timed out after 3s` / `› <the way to store it>` |
@@ -1103,8 +1104,8 @@ Flow [R4 §4.4]:
    filament on the terminal (`cli.Tty`); with `--no-input` or no terminal → exit 6 `› pass --ams-map`. A wrong mapping does not fail on the printer,
    it pauses and waits [R3 §6.5], hence the strictness.
 4. **Preflight summary** and confirmation (tier `confirm`; a guessed mapping or `--no-bed-leveling` turns it into
-   a checklist: each line must be acknowledged, `-y` acknowledges all). A file sliced for another model is refused
-   (`model_mismatch`) unless the global `--force` is given, which makes the confirmation typed (`force`).
+   a checklist: each line must be acknowledged, `-y` acknowledges all). A file sliced for another model or
+   nozzle is refused (`model_mismatch`, `nozzle_mismatch`) unless the global `--force` is given, which makes the confirmation typed (`force`).
 5. **Upload** over FTPS: `DELE` (ignore 550) → `STOR` → accept 226 or 426 → `SIZE` must equal the local size
    [R4 §1.3, §1.7]. Progress on stderr.
 6. **Start**: publish `project_file` with `url: "file:///sdcard/<path>"`, `subtask_name` = name without
@@ -1168,13 +1169,17 @@ with a file = write the PNG. **Tier:** safe. **Exit:** 0, 2, 6 (`not_printable`)
 ```
 $ bambu inspect cube+clip.gcode.3mf --objects
 cube+clip.gcode.3mf · sliced with BambuStudio 02.02.00.85 · for A1 mini (N1), 0.4 mm nozzle
-PLATE  TIME        WEIGHT    LAYERS  FILAMENTS                               OBJECTS  SUPPORT  SKIPPABLE
-1      1h 30m 30s  23.45 g   150     #1 PLA ██ #F4EE2A 23.45 g               1        no       yes
-3      42m 10s     9.10 g    80      #1 PLA ██ #F4EE2A 6.0 g · #2 PETG ██ #1F79E5 3.1 g   2   yes   yes
+PLATE  TIME        WEIGHT   LAYERS  FILAMENTS                                             OBJECTS  SUPPORT  SKIPPABLE
+1      1h 30m 30s  23.45 g  150     #1 PLA ██ #F4EE2A 23.45 g                                   1  no       yes
+3      42m 10s     9.10 g   80      #1 PLA ██ #F4EE2A 6.00 g · #2 PETG ██ #1F79E5 3.10 g        2  yes      yes
 
+Objects on plate 1:  123 benchy.stl
 Objects on plate 3:  206 clip.stl   311 cube.stl
 ```
 JSON `kind: ThreeMfInfo`: `{"file","sliced":true,"slicer":{"client","version"},"plates":[{"index","predictionSeconds","weightGrams","printerModelId","nozzleDiameters","layers","supportUsed","labelObjects","gcodeBytes","gcodeMd5","filaments":[{"id","profileId","type","color","usedGrams","usedMeters"}],"objects":[{"id","name","skipped"}],"warnings":[…]}]}`.
+`--printer-check` adds `"printerCheck":{"printer","modelCode","nozzleDiameterMm","plates":[{"index","fits","problems":[{"code","message"}],"mapping":[…]}]}`
+with the codes of section 6 and the mapping entries of `PrintResult` (§8.4.1); it does not change the exit code. `--thumbnail` is
+for one plate, and drawing needs a terminal with colours. `--redact` hides the names of the file and of the objects.
 
 #### 8.4.3 `bambu pause` / `bambu resume` / `bambu stop`
 

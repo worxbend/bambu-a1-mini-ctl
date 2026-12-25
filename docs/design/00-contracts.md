@@ -56,6 +56,8 @@ not yet written as code.
 | `PendingAcks`, `Request`, `Task`, `CommandGoal` (internal) | core . `core.session` | §7.4 | code |
 | `Io` (virtual-thread executor) | core . `core.session` | §7.1 | code |
 | `LinkMachine`, `Backoff`, `MqttLink`, `SessionTimer`, `SessionChannels` (internal) | core . `core.session` | §7 | code |
+| `ThreeMf`, `PlateInfo`, `FilamentUse`, `FilamentMapping`, `FilamentSource`, `FilamentFit` | core . `core.threemf` | 10-arch §10.5 | code |
+| `PrinterFit` | core . `core.session` | §8.1 step 4 | code |
 | `FileGuard`, `HeaterWatch` | core . `core.session` | §8 | prose |
 | `TuiLauncher`, `CommandRunner`, `Ticker`, `JpegDecoder`, `UiStateStore`, `UiPrefs`, `UiSettings`, `LaunchOptions`, `LogRingSource`, `TuiDeps` | uikit . `uikit` | §3.1 | stub (`uikit/Seams.scala` compiles against Glyphora 0.20.0) |
 | `Cli`, `AppContext`, `GlobalOpts`, `OutputFormat`; `CommandDef`, `Invocation`, `SpecBuilder`, `Conv` (`cli.dsl`) | cli . `cli` | 20-cli §9 | code |

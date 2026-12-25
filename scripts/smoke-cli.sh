@@ -113,6 +113,22 @@ printf '%s\n' '{"print":{"msg":0,"gcode_state":"PAUSE","stg_cur":6,"hms":[{"attr
 check 0 out 'paused: filament runout' __project "${work}/report.json"
 check 0 out 'The heatbed temperature is abnormal' __project "${work}/report.json"
 
+# XML, ZIP and PNG readers of the JDK and of Glyphora
+python3 - "${work}/clip.gcode.3mf" <<'PYTHON'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w", zipfile.ZIP_DEFLATED) as archive:
+    archive.writestr("Metadata/plate_3.gcode", "; HEADER_BLOCK_START\n; total layer number: 80\n; HEADER_BLOCK_END\n")
+    archive.writestr("Metadata/slice_info.config", """<config><plate><metadata key="index" value="3"/>
+      <metadata key="printer_model_id" value="N1"/><metadata key="nozzle_diameters" value="0.4"/>
+      <filament id="1" tray_info_idx="GFA00" type="PLA" color="#FF6A13" used_g="6.0"/></plate></config>""")
+with zipfile.ZipFile(sys.argv[1] + ".bad", "w") as archive:
+    archive.writestr("Metadata/plate_1.gcode", "")
+    archive.writestr("Metadata/slice_info.config", '<!DOCTYPE a [<!ENTITY b SYSTEM "file:///etc/hostname">]><a>&b;</a>')
+PYTHON
+check 0 out '#1 PLA #FF6A13 6.00 g' inspect "${work}/clip.gcode.3mf"
+check 0 out 'sliced for this printer' inspect "${work}/clip.gcode.3mf" --printer-check --demo=idle
+check 6 err 'it declares or uses entities' inspect "${work}/clip.gcode.3mf.bad"
+
 if "${loopback}"; then
   "${run[@]}" sim serve --scenario benchy --port-file "${work}/ports" -v >"${work}/sim.conf" 2>"${work}/sim.log" &
   server=$!

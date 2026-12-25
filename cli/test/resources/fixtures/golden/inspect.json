@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "kind": "ThreeMfInfo",
+  "file": "cube+clip.gcode.3mf",
+  "sliced": true,
+  "slicer": {
+    "client": "BambuStudio",
+    "version": "02.02.00.85"
+  },
+  "plates": [
+    {
+      "index": 1,
+      "predictionSeconds": 5430,
+      "weightGrams": 23.45,
+      "printerModelId": "N1",
+      "nozzleDiameters": [
+        0.4
+      ],
+      "layers": 150,
+      "supportUsed": false,
+      "labelObjects": true,
+      "gcodeBytes": 234,
+      "gcodeMd5": null,
+      "filaments": [
+        {
+          "id": 1,
+          "profileId": "GFA00",
+          "type": "PLA",
+          "color": "#F4EE2AFF",
+          "usedGrams": 23.45,
+          "usedMeters": 7.86
+        }
+      ],
+      "objects": [
+        {
+          "id": 123,
+          "name": "benchy.stl",
+          "skipped": false
+        }
+      ],
+      "warnings": [
+        "bed_temperature_too_high_than_filament"
+      ]
+    },
+    {
+      "index": 3,
+      "predictionSeconds": 2530,
+      "weightGrams": 9.1,
+      "printerModelId": "N1",
+      "nozzleDiameters": [
+        0.4
+      ],
+      "layers": 80,
+      "supportUsed": true,
+      "labelObjects": true,
+      "gcodeBytes": 234,
+      "gcodeMd5": null,
+      "filaments": [
+        {
+          "id": 1,
+          "profileId": "GFA00",
+          "type": "PLA",
+          "color": "#F4EE2AFF",
+          "usedGrams": 6,
+          "usedMeters": 2.01
+        },
+        {
+          "id": 2,
+          "profileId": "GFG99",
+          "type": "PETG",
+          "color": "#1F79E5FF",
+          "usedGrams": 3.1,
+          "usedMeters": 1.02
+        }
+      ],
+      "objects": [
+        {
+          "id": 206,
+          "name": "clip.stl",
+          "skipped": false
+        },
+        {
+          "id": 311,
+          "name": "cube.stl",
+          "skipped": true
+        }
+      ],
+      "warnings": []
+    }
+  ]
+}
