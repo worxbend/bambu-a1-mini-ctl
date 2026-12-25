@@ -9,7 +9,7 @@
     "kind": { "const": "DoctorReport" },
     "printer": { "type": ["string", "null"] },
     "ok": { "type": "boolean" },
-    "exit": { "enum": [0, 3, 4, 5, 6, 9, 11] },
+    "exit": { "enum": [0, 3, 4, 5, 6, 7, 9, 11] },
     "checks": {
       "type": "array",
       "items": {
@@ -19,7 +19,8 @@
         "properties": {
           "id": {
             "enum": [
-              "config", "code", "tcp-mqtt", "tls", "mqtt-auth", "identity", "report", "developer-mode", "sd-card", "health"
+              "config", "code", "tcp-mqtt", "tls", "mqtt-auth", "identity", "report", "developer-mode", "sd-card", "health",
+              "ftps", "ftps-write"
             ]
           },
           "status": { "enum": ["ok", "warn", "fail", "skip"] },

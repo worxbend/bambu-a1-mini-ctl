@@ -47,8 +47,8 @@ Keep the access code in (keyring, file, none): file
   watch: status, messages, filaments                ✔
   the light                                         ✔
   control: pause, stop, speed, temperatures, print  ✔
-  files: list, download                             ?      not tried
-  files: upload, delete                             ?      not tried
+  files: list, download                             ?      not tried: bambu doctor --ftp
+  files: upload, delete                             ?      not tried: bambu doctor --ftp --write-test
 
 Next:
   bambu status   what the printer is doing

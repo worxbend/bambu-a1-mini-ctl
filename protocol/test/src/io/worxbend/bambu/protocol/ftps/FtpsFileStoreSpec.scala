@@ -143,6 +143,10 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
       assert(upload(store, bytes(3), "/missing/a.3mf").left.exists(refusedWith(553)))
       assert(store.list(path("/")).isRight && server.connections == 1)
 
+  test("the reply to FEAT is for people, whatever it is"):
+    withStore(Server()): store =>
+      assert(store.features() == Right("502 FEAT is not implemented") && store.list(path("/")).isRight)
+
   // ---- uploads
 
   test("a file that exists is deleted first"):

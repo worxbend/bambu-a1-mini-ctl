@@ -2,6 +2,7 @@ package io.worxbend.bambu.protocol
 
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandOutcome
+import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.error.ErrorKind
@@ -56,7 +57,7 @@ final class LanConnectorSpec extends AnyFunSuite:
 
     def connector(pins: PinStore = PinStore.Forgetful, isTrusted: Boolean = true, name: Option[String] = None) =
       val anchors = if isTrusted then Set(simRoot) else TlsContexts.bambuLab
-      LanConnector(TlsContexts(pins, anchors = anchors), _ => LanRoute(server.mqttPort, name))
+      LanConnector(TlsContexts(pins, anchors = anchors), _ => LanRoute(server.mqttPort, name, server.ftpsPort))
 
     def withSession[A](
         connector: LanConnector = connector(),
@@ -145,10 +146,22 @@ final class LanConnectorSpec extends AnyFunSuite:
       Seq(None, Some(SimTls.Serial)).foreach(name => assert(rig.connect(rig.connector(name = name)).isRight))
       assert(rig.server.handshakes.flatMap(_.serverNames) == Vector("127.0.0.1", SimTls.Serial))
 
-  test("files, camera and discovery say that they are not there yet"):
+  test("the files are those of the same printer, and the same trust decides about them"):
+    withRig(): rig =>
+      val root                                                            = RemotePath.parse("/").fold(fail(_), identity)
+      def names(connector: LanConnector, target: PrinterTarget = printer) =
+        connector.files(target).flatMap(files => Using.resource(files)(_.list(root))).map(_.map(_.path.name))
+      assert(names(rig.connector()).exists(_.contains("benchy.gcode.3mf")))
+      assert(
+        names(rig.connector(), printer.copy(accessCode = Secret.of("99999999"))) == Left(
+          BambuError.AuthRejected(Channel.Ftps),
+        ),
+      )
+      assert(names(rig.connector(isTrusted = false)).left.exists(_.kind == ErrorKind.TlsTrust))
+
+  test("camera and discovery say that they are not there yet"):
     val connector = LanConnector(TlsContexts(PinStore.Forgetful))
     val answers   = Seq(
-      connector.files(printer),
       connector.camera(printer).open(),
       connector.camera(printer).snapshot(1.second),
       connector.discovery.listen(1.second, _ => ()),

@@ -694,13 +694,14 @@ bambu doctor [--fix] [--terminal] [--ftp [--write-test]] [--camera] [--all] [--b
 | Option | Default | Meaning |
 |---|---|---|
 | `--ftp` / `--camera` | off | Add the FTPS and camera checks (each opens one extra connection). `--all` = both + `--terminal`. |
-| `--write-test` | off | With `--ftp`: after a `[y/N]`, `STOR` a 1-byte `/bambu-ctl-doctor.tmp`, check `SIZE`, `DELE` it. The only write `doctor` can perform; refused while a job is active. Answers whether uploads work in the printer's current mode [R4 §6.4]. |
+| `--write-test` | off | With `--ftp`: after a `[y/N]`, `STOR` a 1-byte `/bambu-ctl-doctor.tmp`, check `SIZE`, `DELE` it (`FileOperation.WriteTest`, 10-arch §7.4). The only write `doctor` can perform; refused while a job is active. Answers whether uploads work in the printer's current mode [R4 §6.4]. |
 | `--terminal` | off | Terminal capability report (colour depth, Unicode tier, kitty/iTerm2 graphics, size), modelled on Glyphora's `examples/doctor` [R1 §13]. No network. |
 | `--fix` | off | Offer safe repairs: `chmod 600` credentials, re-pin after confirmation, update host from a discovery match whose certificate matches the pin [R4 §3.3]. |
 | `--bundle` | — | Write a redacted zip (doctor JSON, tool log tail, `info --json`) for bug reports. |
 
-Built so far: the command without options (checks 1-10). The options come with M8-08 (`--ftp`), M11 (`--camera`) and
-after v0.1.
+Built so far: checks 1-12, `--ftp` and `--write-test`. `--camera` comes with M11, the other options after v0.1.
+`--write-test` without `--ftp` is exit 2. With `--dry-run` nothing is stored. A no to the question skips the check; without a
+terminal and `-y` it has failed with exit 7.
 
 Checks, in order (each `ok` / `warn` / `fail` / `skip`). They follow the way to the printer: after a failure whatever
 depends on it is skipped. The access code is sent only after the certificate has passed. With `--demo` and `--replay`
@@ -718,13 +719,14 @@ the checks 1-4 are skipped, because there is no network.
 | 8 | `developer-mode` | `fun` bit 29, else `flag3 & 0x10`; firmware ≥ 01.05.00.00 context | [R3 §4.13, §7.1] |
 | 9 | `sd-card` | `home_flag` bits 8–9 | [R3 §4.12] |
 | 10 | `health` | `print_error`, HMS entries, Wi-Fi signal (< -75 dBm warns) | [R3 §4.6, §4.9] |
-| 11 | `ftps` (opt) | Implicit TLS on 990, login, `PBSZ 0`/`PROT P`, `LIST /` with resumed data session; reports whether resumption happened and the `FEAT` reply | [R4 §1.1–1.6] |
-| 12 | `camera` (opt) | TLS on 6000, auth packet, first frame size and dimensions, time to first frame | [R4 §2.1] |
-| 13 | `discovery` (opt, `--all`) | Announcement for this serial heard within 8 s; `Location` equals profile host | [R4 §3] |
+| 11 | `ftps` (opt) | Implicit TLS on 990, login, `PBSZ 0`/`PROT P`, `LIST /` over a connection of its own; `sessionResumed` says whether the data connection resumed the TLS session, `warn` if not; `feat` is the reply to `FEAT`, asked last and only here | [R4 §1.1–1.6] |
+| 12 | `ftps-write` (opt, `--write-test`) | A 1-byte file is stored, has that size and is deleted; skipped when `ftps` has failed | [R4 §1.3, §6.4] |
+| 13 | `camera` (opt) | TLS on 6000, auth packet, first frame size and dimensions, time to first frame | [R4 §2.1] |
+| 14 | `discovery` (opt, `--all`) | Announcement for this serial heard within 8 s; `Location` equals profile host | [R4 §3] |
 
 **Tier:** safe; sends only `get_version` and one `pushall` (`--write-test`: confirm). `doctor` never sends a
 control command to find out whether control works; it reads `fun`/`flag3`. **Exit:** 0 all ok/warn; otherwise the
-code of the first failed check (3, 4, 5, 9, 11).
+code of the first failed check (3, 4, 5, 6, 7, 9, 11).
 
 After the checks `doctor` prints the **capability matrix** (10-arch §14.6), the one place a new user sees what
 works in the printer's current mode. `setup` ends with the same matrix. The camera gets its rows with M11.
@@ -753,8 +755,8 @@ bambu doctor · profile mini · 192.0.2.10
   watch: status, messages, filaments                ✔
   the light                                         ✔
   control: pause, stop, speed, temperatures, print  ✘      Developer Mode
-  files: list, download                             ?      not tried
-  files: upload, delete                             ?      not tried
+  files: list, download                             ?      not tried: bambu doctor --ftp
+  files: upload, delete                             ?      not tried: bambu doctor --ftp --write-test
 ```
 *Names of the checks muted; `✔` success, `⚠` warning, `✘` error bold; hint lines indented, muted.* With `--verbose` the
 facts behind every check follow it, one per line: the certificate with issuer, the authority that signed it, `namesSerial`
@@ -2209,7 +2211,7 @@ Decisions needed from the owner or `10-architecture.md`:
 | External spool load/unload `target` (254 vs 255) | [R3 §6.8, §10 q8] | `filament load ext` gated behind an extra confirmation until verified |
 | Jog sign for Y/Z | [R3 §6.4] | convention fixed in §8.5.5, 1 mm test first |
 | Plain `.gcode` printing | [R3 §6.6, R4 §4.1] | `--raw-gcode` experimental, later |
-| FTPS session reuse, `FEAT`, `RNFR/RNTO`, `MKD`, free space | [R4 §1.2, §8] | always resume; `mv` reports unsupported; `du` shows usage only; `doctor --ftp` reports findings |
+| FTPS session reuse, `FEAT`, `RNFR/RNTO`, `MKD`, free space | [R4 §1.2, §8] | always resume; `mv` reports unsupported; `du` shows usage only; `doctor --ftp` reports whether the session was resumed and the reply to `FEAT` |
 | FTPS writes and camera with Developer Mode off | [R4 §6.4] | write failure maps to exit 9 when `signatureRequired` |
 | SD layout (`/image`, `/timelapse/thumbnail`, `/data/Metadata`) and timelapse container | [R4 §1.4, §5.1] | every directory optional; accept `.mp4 .avi .mov` |
 | Camera resolution, fps, viewer limit; `pixelImage` at 1 fps | [R4 §2.1, R1 §17] | dimensions read from the JPEG; one connection; `show` is "later" |

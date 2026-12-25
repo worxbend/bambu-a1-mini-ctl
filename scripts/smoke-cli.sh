@@ -166,6 +166,18 @@ if "${loopback}"; then
   check 0 out '"command":"stop"' stop --yes --dry-run
   check 7 err "'stop' needs confirmation" stop
   check 0 out '"state":"FAILED"' stop --yes --json
+  # the job has ended, so the card may be written to
+  check 0 out 'benchy.gcode.3mf' files ls
+  check 0 out 'size verified' files upload "${work}/clip.gcode.3mf"
+  check 0 out 'size verified' files download /clip.gcode.3mf --to "${work}/back.gcode.3mf"
+  cmp -s "${work}/clip.gcode.3mf" "${work}/back.gcode.3mf" && echo "ok   the file has come back unchanged" ||
+    { echo "FAIL the file has come back changed"; failed=1; }
+  check 0 out 'deleted' files rm /clip.gcode.3mf --yes
+  check 0 out 'the printer takes commands' doctor
+  check 0 out 'sessionResumed  true' doctor --ftp -v
+  check 0 out 'was stored, checked and deleted' doctor --ftp --write-test --yes
+  check 0 out '<SERIAL>' mqtt dump
+  check 0 out 'print started' print "${work}/clip.gcode.3mf" --yes
   # whom the tool does not trust, and who does not trust the tool
   check 11 err 'key sha256:' status --tls ca
   check 11 err 'certificate changed' status --tls-pin "sha256:$(printf 'ab%.0s' {1..32})"

@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli.commands
 
+import io.worxbend.bambu.cli.FakeTty
 import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.NetworkPrinter
 import io.worxbend.bambu.cli.NetworkPrinter.Code
@@ -15,6 +16,8 @@ import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.Step
 
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import java.time.Instant
@@ -37,13 +40,19 @@ final class DoctorSpec extends AnyFunSuite, TempHome:
     profile(printer)
     test(printer)
 
-  private def profile(printer: NetworkPrinter, serial: String = Serial, more: String = ""): Unit =
-    val _ = put(
+  private def profile(
+      printer: NetworkPrinter,
+      serial: String = Serial,
+      more: String = "",
+      ftps: Option[Int] = None,
+  ): Unit =
+    val ftpsPort = ftps.getOrElse(printer.server.ftpsPort)
+    val _        = put(
       paths.profilesDir.resolve("mini.conf"),
       s"""host = "$Host"
          |serial = "$serial"
          |access-code { source = none }
-         |ports { mqtt = ${printer.server.mqttPort} }
+         |ports { mqtt = ${printer.server.mqttPort}, ftps = $ftpsPort }
          |$more""".stripMargin,
     )
 
@@ -55,7 +64,8 @@ final class DoctorSpec extends AnyFunSuite, TempHome:
       .stable(result.out, home)
       .replace(printer.server.mqttPort.toString, "<PORT>")
       .replaceAll("in \\d+ ms", "in <N> ms")
-      .replaceAll("(latencyMs|afterMs)( +)\\d+", "$1$2<N>")
+      .replaceAll("(latencyMs|afterMs|tookMs)( +)\\d+", "$1$2<N>")
+      .replaceAll("listed in \\d+\\.\\d s", "listed in <N> s")
       .replaceAll("after \\d+\\.\\d s", "after <N> s")
     CliGolden.check(s"doctor/$name.txt", text)
 
@@ -170,6 +180,65 @@ final class DoctorSpec extends AnyFunSuite, TempHome:
       profile(printer, more = "tls { mode = insecure }")
       val result = doctor(printer)("--json")
       assert(result.exit == 0 && statuses(result)("tls") == "warn")
+
+  // ---- files
+
+  private def works(result: Shell.Result): Vector[ujson.Value] =
+    json(result)("capabilities").arr.map(_("available")).toVector
+
+  test("--ftp lists the card over a connection of its own, and changes nothing"):
+    withPrinter(): printer =>
+      val result  = doctor(printer)("--ftp", "--verbose")
+      assert(result.exit == 0, result)
+      golden("files", printer, result)
+      val report  = doctor(printer)("--ftp", "--json")
+      val details = check(report, "ftps")("details")
+      assert(details("sessionResumed") == ujson.True && details("directories") == ujson.Arr("cache", "timelapse"))
+      assert(works(report).takeRight(2) == Vector(ujson.True, ujson.Null))
+      assert(!printer.log.exists(line => Seq("STOR", "DELE", "MKD").exists(verb => line.startsWith(s"ftps: > $verb"))))
+
+  test("without --ftp nobody asks for files"):
+    withPrinter(): printer =>
+      assert(doctor(printer)().exit == 0 && !printer.log.exists(_.startsWith("ftps:")))
+      val result = doctor(printer)("--write-test")
+      assert(result.exit == 2 && result.err.contains("--write-test needs --ftp"), result)
+
+  test("--write-test asks, and leaves nothing behind"):
+    withPrinter(): printer =>
+      val refused = doctor(printer)("--ftp", "--write-test", "--json")
+      assert(refused.exit == 7 && statuses(refused)("ftps-write") == "fail", refused)
+      def stored  = printer.log.filter(_.contains("bambu-ctl-doctor.tmp")).map(_.split(' ')(2))
+      assert(stored.isEmpty)
+      val no      = FakeTty("n")
+      val said    = printer.person(no, withCode)("doctor", "--ftp", "--write-test")
+      assert(said.exit == 0 && said.out.contains("you said no") && stored.isEmpty, said)
+      assert(no.screen.contains("Store a 1-byte file on the SD card"), no.screen)
+      val dry     = doctor(printer)("--ftp", "--write-test", "--dry-run")
+      assert(dry.exit == 0 && dry.out.contains("--dry-run stores nothing") && stored.isEmpty, dry)
+      val done    = doctor(printer)("--ftp", "--write-test", "--yes")
+      assert(done.exit == 0 && stored == Vector("DELE", "STOR", "SIZE", "DELE"), done)
+      golden("write-test", printer, done)
+
+  test("--write-test does not run next to a job"):
+    withPrinter(Scenarios.benchy): printer =>
+      val result = doctor(printer)("--ftp", "--write-test", "--yes", "--json")
+      assert(result.exit == 6 && statuses(result)("ftps") == "ok", result)
+      assert(check(result, "ftps-write")("summary").str.contains("RUNNING"))
+      assert(!printer.log.exists(_.startsWith("ftps: > STOR")))
+
+  test("files that cannot be reached are one problem, not all of it"):
+    withPrinter(): printer =>
+      profile(printer, ftps = Some(freePort()))
+      val result = doctor(printer)("--ftp", "--write-test", "--yes", "--json")
+      assert(result.exit == 4 && statuses(result)("ftps") == "fail" && statuses(result)("ftps-write") == "skip", result)
+      assert(works(result) == Vector(ujson.True, ujson.True, ujson.True, ujson.False, ujson.Null))
+
+  /** Of 127.0.0.1, where nobody listens now. */
+  private def freePort(): Int = Using.resource(ServerSocket(0, 1, InetAddress.getLoopbackAddress))(_.getLocalPort)
+
+  test("a simulated printer without a network has files all the same"):
+    val result = Shell()("doctor", "--demo=idle", "--ftp", "--write-test", "--yes", "--json")
+    assert(result.exit == 0 && statuses(result)("ftps") == "ok" && statuses(result)("ftps-write") == "ok", result)
 
   test("--redact leaves nothing that names the printer"):
     withPrinter(): printer =>

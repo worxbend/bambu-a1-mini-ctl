@@ -27,6 +27,9 @@ enum FileOperation:
    */
   case Delete(paths: Vector[RemotePath], byPattern: Boolean = false)
 
+  /** A small file is stored and deleted again, to see whether the printer allows that. */
+  case WriteTest(path: RemotePath)
+
 enum FileVerdict:
   case Allowed
   case NeedsConfirmation(request: ConfirmRequest)
@@ -48,6 +51,8 @@ object FileGuard:
     val busy = operation match
       case FileOperation.Upload(_, whilePrinting) if !whilePrinting && !isIdle(state) =>
         Some(GuardViolation.PrinterBusy(DefaultCommandGuard.label(state.gcodeState)))
+      case FileOperation.WriteTest(_) if !isIdle(state)                               =>
+        Some(GuardViolation.PrinterBusy(DefaultCommandGuard.label(state.gcodeState)))
       case _                                                                          => None
     recheck(operation, state)
       .orElse(busy)
@@ -62,8 +67,8 @@ object FileGuard:
       .orElse(Option.unless(state.freshness.complete)(GuardViolation.StaleState(Duration.Zero)))
     unknown.orElse:
       operation match
-        case FileOperation.Upload(to, _)    => inUse(to, state)
-            .orElse(Option.unless(state.sdCard.contains(SdCard.Normal))(GuardViolation.SdCardMissing))
+        case FileOperation.Upload(to, _)    => inUse(to, state).orElse(cardless(state))
+        case FileOperation.WriteTest(path)  => inUse(Vector(path), state).orElse(cardless(state))
         case FileOperation.Delete(paths, _) => inUse(paths, state)
 
   /**
@@ -76,6 +81,9 @@ object FileGuard:
 
   /** Whether it looks like something that can be printed. */
   def isPrintable(name: String): Boolean = folded(name).endsWith(".3mf") || folded(name).endsWith(".gcode")
+
+  private def cardless(state: PrinterState): Option[GuardViolation] =
+    Option.unless(state.sdCard.contains(SdCard.Normal))(GuardViolation.SdCardMissing)
 
   private def inUse(paths: Vector[RemotePath], state: PrinterState): Option[GuardViolation] =
     paths.find(isInUse(_, state)).map(path => GuardViolation.FileInUse(path.value))
@@ -111,6 +119,9 @@ object FileGuard:
             if isIdle(state) then "What has the same name on the card is replaced."
             else s"A job is active ($label): the transfer slows the printer down and can disturb the print."
           ConfirmRequest(title, what, ConfirmStyle.YesNo)
+      case FileOperation.WriteTest(path)          =>
+        val title = s"Store a 1-byte file on the SD card (${ConfirmText.plain(path.value)}) and delete it again?"
+        Some(ConfirmRequest(title, "", ConfirmStyle.YesNo))
       case FileOperation.Delete(Vector(), _)      => None
       case FileOperation.Delete(paths, byPattern) =>
         val count = paths.size

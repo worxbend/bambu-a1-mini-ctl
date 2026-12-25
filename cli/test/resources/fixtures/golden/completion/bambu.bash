@@ -514,7 +514,7 @@ function _picocli_bambu_doctor() {
   local prev_word=${COMP_WORDS[COMP_CWORD-1]}
 
   local commands=""
-  local flag_opts="'-h' '--help' '--access-code' '--access-code-stdin' '--allow-insecure-permissions' '--json' '--no-color' '--ascii' '--redact' '-q' '--quiet' '-v' '--verbose' '--debug' '-y' '--yes' '--no-input' '-n' '--dry-run' '--offline' '--force' '--while-paused'"
+  local flag_opts="'-h' '--help' '--ftp' '--write-test' '--access-code' '--access-code-stdin' '--allow-insecure-permissions' '--json' '--no-color' '--ascii' '--redact' '-q' '--quiet' '-v' '--verbose' '--debug' '-y' '--yes' '--no-input' '-n' '--dry-run' '--offline' '--force' '--while-paused'"
   local arg_opts="'-p' '--printer' '--profile' '--host' '--serial' '--access-code-file' '--tls' '--tls-pin' '--config' '-o' '--output' '--field' '--color' '--timeout' '--demo' '--demo-speed' '--replay'"
   local MODE_option_args=("ca" "pin" "insecure") # --tls values
   local FORMAT_option_args=("human" "wide" "plain" "json" "ndjson" "raw") # --output values

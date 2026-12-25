@@ -3,15 +3,21 @@ Usage: bambu doctor [OPTIONS]
 Check the connection and what the printer allows
 
 It checks the settings, the network, the certificate, the access code, Developer Mode and the
-health of the printer, and then says what works. It only reads. The exit code is that of the first
-check that failed.
+health of the printer, and then says what works. It only reads, unless --write-test is given. The
+exit code is that of the first check that failed.
+
+--ftp tries the files as well, over a connection of its own. --write-test goes one step further and
+asks first: it stores a file of one byte on the SD card and deletes it again.
 
 Options:
-  -h, --help   Show this help.
+  -h, --help         Show this help.
+      --ftp          Also log in to the file server and list the SD card.
+      --write-test   With --ftp: store a 1-byte file and delete it again, after a question.
 
 Examples:
   bambu doctor                   when something does not work
   bambu doctor --verbose         with the facts behind every check
+  bambu doctor --ftp             whether files can be read, too
   bambu doctor --json --redact   for a bug report, without address and serial number
 
 Global options such as --json and --demo: 'bambu help options'

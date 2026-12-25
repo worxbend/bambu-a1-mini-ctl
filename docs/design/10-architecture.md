@@ -1978,7 +1978,7 @@ object SessionLoop:
 | `bambu-connect-<profile>` (one virtual thread per attempt) | `MqttLink.open`: connect and subscribe, then posts `Opened` | touch state |
 | `bambu-timer` (one platform daemon thread, `ScheduledExecutorService`) | posts `Tick` every 250 ms | touch state |
 | caller threads (CLI main, `bambu-io-N` virtual threads of `core.session.Io`) | `send`, `refresh`, `awaitState`, file transfers: post a request with a `CompletableFuture`, then wait on it | touch state; run on Glyphora's render thread or its `Async` pool |
-| `bambu-ftps-<profile>` (one virtual thread) | executes file operations in order | — |
+| `bambu-ftps-idle` (a virtual thread per operation) | closes a file connection that nobody uses any more | — |
 | `bambu-camera-<profile>` (one virtual thread) | reads frames | — |
 
 The inbox is a `LinkedBlockingQueue[Msg]`. At most 2048 of its messages may be frames; the callback thread drops what
@@ -2159,6 +2159,7 @@ through `core.session.FileGuard` and the same `ConfirmRequest` type, so both UIs
 | upload | `files upload`, the upload phase of `print` | Caution | SD card `Normal`; refused while `gcodeState.isBusy` unless `safety.allow-upload-while-printing` or `--while-printing`; not the active job's file |
 | make directory | `files mkdir` | Safe | SD card `Normal` |
 | delete one file | `files rm`, `timelapse rm` | Confirm | not the active job's file |
+| write test (store 1 byte, `SIZE`, delete) | `doctor --ftp --write-test` | Confirm | SD card `Normal`; refused while `gcodeState.isBusy` |
 | delete by glob or more than 5 files | `files rm --glob`, `timelapse prune` | Typed (the file count) | same |
 | rename | `files mv` (later) | Confirm | same |
 | remove a profile | `profile remove` | Typed (the profile name) | local only |
@@ -2438,7 +2439,7 @@ Lines are joined with `\n` and a trailing `\n`; total payload capped at 4096 byt
 ### 8.5 Files
 
 - `FileGuard.evaluate(operation, state, limits)` is `Allowed`, `NeedsConfirmation(request)` or `Refused(violation)` for a
-  `FileOperation` (`Upload`, `Delete`). There is no `Approved` for files: the `FileStore` of a session asks
+  `FileOperation` (`Upload`, `Delete`, `WriteTest`). There is no `Approved` for files: the `FileStore` of a session asks
   `FileGuard.recheck` itself before every upload and delete, so nothing touches the active job's file even when a UI
   forgets to ask. Whether the user agreed to an upload during a job is only in `evaluate`.
 - The CLI puts the questions through `cli.commands.FileConsent` and asks once for all files of a command.
@@ -2518,9 +2519,9 @@ with a one-key `Cooldown`; `status` prints a warning line.
 ### 10.0 `LanConnector` (`protocol`)
 
 `LanConnector(tls: TlsContexts, route: PrinterTarget => LanRoute)` is the `PrinterConnector` for real printers. A
-`LanRoute` holds what is not part of a `PrinterTarget`: the port and the SNI from `ports` and `quirks` of the profile.
-Making a port contacts nobody; its `connect` does. `files`, `camera` and `discovery` answer `Unsupported` until M8, M11
-and M6-11. In the CLI `LanSessions` makes one connector per session (20-cli §9.2).
+`LanRoute` holds what is not part of a `PrinterTarget`: the ports and the SNI from `ports` and `quirks` of the profile, and
+`FtpsOptions` from the settings under `ftps`. Making a port contacts nobody; its `connect`, or the first file operation, does.
+`camera` and `discovery` answer `Unsupported` until M11 and M6-11. In the CLI `LanSessions` makes one connector per session (20-cli §9.2).
 
 ### 10.1 TLS trust (`protocol.tls`)
 
@@ -3246,7 +3247,7 @@ Three phase timeouts, each a config key in `connection` and a field of `SessionS
 `core` and `protocol` expose the checks; the CLI/TUI only render them: config and permission validation; TCP reach of
 8883 / 990 / 6000; TLS chain result with the exact PKIX reason, leaf CN, SPKI fingerprint, negotiated protocol and
 cipher, the SNI value sent; CONNACK code; model and firmware from `get_version`; `ControlAuth` with the raw `fun` and
-`flag3` values; SD card state; FTPS login + `PWD` (+ optional `FEAT` probe with `--probe`); camera first-frame
+`flag3` values; SD card state; FTPS login, listing of `/`, whether the TLS session was resumed, and the reply to `FEAT`; camera first-frame
 latency and resolution; discovery listen result; terminal capabilities (Glyphora's own doctor data); whether this
 build can decode JPEG (ADR-13). `uikit.views.DoctorCheck(id, title, status, summary, hints, details)` is one of them.
 
@@ -3321,7 +3322,7 @@ shaped values next to `access`, and fails on a hit.
 `protocol/test/src/…/live/*LiveSpec.scala`, base trait `LiveSpec`: it finds the printer, and its tests
 are **cancelled** when not enabled (they still compile in every build). The tests themselves are in traits such as
 `ReadOnlyTests`, which `ReadOnlyTestsSpec` also runs against `SimServer` in every build. Each adapter brings its live test
-with it: so far there are the certificate and the session. What they note down for the hardware log is redacted.
+with it: so far there are the certificate, the session and the files. What they note down for the hardware log is redacted.
 
 | Variable | Effect |
 |---|---|
@@ -3329,7 +3330,7 @@ with it: so far there are the certificate and the session. What they note down f
 | `BAMBU_LIVE_HOST`, `BAMBU_LIVE_SERIAL`, `BAMBU_LIVE_ACCESS_CODE_FILE` | target (never from a committed file) |
 | `BAMBU_LIVE_TLS_PIN` | `sha256:<hex>`, should the bundled authorities not vouch for the printer (H8) |
 | `BAMBU_LIVE_WRITE=1` | additionally: light off → on → restore; upload a 1 KiB file to `/bambu-ctl-live-test.txt`, verify, delete; `Cooldown` when idle. Refuses to run unless `gcodeState` is `Idle`/`Finish`/`Failed` |
-| `BAMBU_LIVE_FTPS_NO_REUSE=1` | one extra run without `installReuse()` to answer whether the A1 mini enforces session reuse |
+| `BAMBU_LIVE_FTPS_NO_REUSE=1` | one extra test of `FtpsLiveSpec` without `installReuse()` to answer whether the A1 mini enforces session reuse; it notes the answer and passes either way |
 
 New fixtures are recorded with `bambu mqtt dump --record`.
 

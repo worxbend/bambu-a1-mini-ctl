@@ -21,6 +21,7 @@ import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.protocol.LanConnector
 import io.worxbend.bambu.protocol.LanRoute
+import io.worxbend.bambu.protocol.ftps.FtpsOptions
 import io.worxbend.bambu.protocol.tls.PinStore
 import io.worxbend.bambu.protocol.tls.PrinterTrust
 import io.worxbend.bambu.protocol.tls.TlsContexts
@@ -54,14 +55,15 @@ final class LanSessions(
         Log.warn("tls", "the printer's certificate is not verified: any device on the network can pose as the printer")
       connect(ctx, plan.copy(settings = plan.settings.copy(tap = wish.tap)), code.code)
 
-  private[cli] def connect(ctx: AppContext, plan: Plan, code: Secret): OpenSession =
-    val connector = LanConnector(TlsContexts(plan.pins, anchors = anchors), _ => plan.route)
-    OpenSession(
-      SessionLoop.start(connector, plan.profile.target(code), plan.settings, ctx.clock),
-      ctx.clock,
-      plan.limits,
-      OpenSession.limit(plan.settings),
-    )
+  private[cli] def connector(plan: Plan): LanConnector =
+    LanConnector(TlsContexts(plan.pins, anchors = anchors), _ => plan.route)
+
+  private[cli] def connect(ctx: AppContext, plan: Plan, code: Secret): OpenSession = OpenSession(
+    SessionLoop.start(connector(plan), plan.profile.target(code), plan.settings, ctx.clock),
+    ctx.clock,
+    plan.limits,
+    OpenSession.limit(plan.settings),
+  )
 
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     plan(ctx, SessionMode.OneShot, temperatures).map: plan =>
@@ -70,10 +72,18 @@ final class LanSessions(
 object LanSessions:
 
   /** Everything about a connection but the access code, which may take a question to get. */
-  final private[cli] case class Plan(profile: Profile, settings: SessionSettings, limits: Limits, pins: PinStore):
+  final private[cli] case class Plan(
+      profile: Profile,
+      settings: SessionSettings,
+      limits: Limits,
+      pins: PinStore,
+      ftps: FtpsOptions = FtpsOptions(),
+  ):
     def route: LanRoute = LanRoute(
       mqttPort = profile.ports.mqtt,
       serverName = Option.when(profile.quirks.sni == SniMode.Serial)(profile.serial.value),
+      ftpsPort = profile.ports.ftps,
+      ftps = ftps,
     )
 
   private[cli] def plan(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[Plan] =
@@ -123,6 +133,12 @@ object LanSessions:
         ),
         limits,
         if isStored then StoredPins(StateStore(ctx.user.paths.stateFile), ctx.clock) else PinStore.Forgetful,
+        FtpsOptions(
+          connectTimeout = link.connectTimeout,
+          dataTimeout = link.ftps.dataTimeout,
+          idleClose = link.ftps.idleClose,
+          noopKeepalive = link.ftps.noopKeepalive,
+        ),
       )
 
   /** The keys in `state.json`. */

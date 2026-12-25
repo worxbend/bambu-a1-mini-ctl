@@ -11,6 +11,7 @@ import io.worxbend.bambu.core.model.TrustPolicy
 import io.worxbend.bambu.core.session.Sequencer
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.protocol.LanRoute
+import io.worxbend.bambu.protocol.ftps.FtpsOptions
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.net.SimServer
@@ -100,6 +101,19 @@ final class LanSessionsSpec extends AnyFunSuite, TempHome:
       assert(bambuWith(LanSessions())("status", "--field", "state").out == "PAUSE\n")
       assert(pin.isEmpty, "a pin of the user needs no other one")
 
+  test("files go to the card of the printer and back"):
+    Using.resource(SimServer.start(Scenarios.idle)): server =>
+      profile("mini", server.mqttPort, s"ports { ftps = ${server.ftpsPort} }")
+      val content = "0123456789" * 1000
+      val _       = Files.writeString(home.resolve("Teil + W\u00fcrfel.gcode"), content)
+      val up      = bambu("files", "upload", "Teil + W\u00fcrfel.gcode")
+      assert(up.exit == 0 && up.out.contains("size verified"), up)
+      assert(bambu("files", "ls").out.contains("Teil + W\u00fcrfel.gcode"))
+      val down    = bambu("files", "download", "/Teil + W\u00fcrfel.gcode", "--to", "back.gcode")
+      assert(down.exit == 0 && Files.readString(home.resolve("back.gcode")) == content, down)
+      assert(bambu("files", "rm", "/Teil + W\u00fcrfel.gcode", "--yes").exit == 0)
+      assert(!bambu("files", "ls").out.contains("Teil"))
+
   test("--tls insecure works, and says each time what that means"):
     withPrinter: (port, _) =>
       profile("mini", port)
@@ -119,6 +133,7 @@ final class LanSessionsSpec extends AnyFunSuite, TempHome:
   test("the settings of the user reach the session"):
     config("""connection { connect-timeout = 7s, first-report-timeout = 9s, command-timeout = 6s, keep-alive = 20s }
              |connection { refresh-min-interval = 40s, quiet-after = 50s, backoff { initial = 2s, max = 20s } }
+             |connection.ftps { data-timeout = 12s, idle-close = 13s, noop-keepalive = 14s }
              |safety { max-state-age = 11s, nozzle-soft-max = 250 }""".stripMargin)
     profile("mini", 18883, "limits { nozzle-max = 260 }\nquirks { sni = serial, project-url = ftp }")
     val made     = plan(context())
@@ -130,7 +145,9 @@ final class LanSessionsSpec extends AnyFunSuite, TempHome:
     assert(settings.maxStateAge == 11.seconds && settings.limits.contains(made.limits))
     assert(made.limits.nozzleMax == 260 && made.limits.nozzleSoftMax == 250)
     assert(settings.quirks.projectUrl == ProjectUrl.Ftp)
-    assert(made.route == LanRoute(18883, Some(serial.value)))
+    val files    =
+      FtpsOptions(7.seconds, dataTimeout = 12.seconds, idleClose = 13.seconds, noopKeepalive = Some(14.seconds))
+    assert(made.route == LanRoute(18883, Some(serial.value), ftps = files))
 
   test("two runs do not number their requests alike"):
     profile("mini", 8883)

@@ -19,5 +19,5 @@ bambu doctor · profile mini · 127.0.0.1
   watch: status, messages, filaments                ✘      a login, see above
   the light                                         ✘      a login, see above
   control: pause, stop, speed, temperatures, print  ✘      a login, see above
-  files: list, download                             ?      not tried
-  files: upload, delete                             ?      not tried
+  files: list, download                             ?      not tried: bambu doctor --ftp
+  files: upload, delete                             ?      not tried: bambu doctor --ftp --write-test

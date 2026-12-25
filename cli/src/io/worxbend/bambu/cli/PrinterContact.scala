@@ -10,6 +10,7 @@ import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
+import io.worxbend.bambu.protocol.ftps.FtpsFileStore
 import io.worxbend.bambu.protocol.tls.CertInfo
 import io.worxbend.bambu.protocol.tls.PinStore
 import io.worxbend.bambu.protocol.tls.TlsGreeting
@@ -96,6 +97,9 @@ final private[cli] class PrinterContact private (ctx: AppContext, lan: LanSessio
 
   /** A session with what is known about the printer; it is the caller's to close. */
   def open(code: Secret): OpenSession = lan.connect(ctx, plan, code)
+
+  /** The files without a session around them; they are the caller's to close. */
+  def files(code: Secret): Result[FtpsFileStore] = lan.connector(plan).files(plan.profile.target(code))
 
   private def login(code: Secret, pins: PinStore): Result[PrinterState] =
     ctx.resources.using(lan.connect(ctx, plan.copy(pins = pins), code)): opened =>

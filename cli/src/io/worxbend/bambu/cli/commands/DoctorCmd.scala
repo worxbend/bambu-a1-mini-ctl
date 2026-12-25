@@ -21,6 +21,7 @@ import io.worxbend.bambu.config.CodeOrigin
 import io.worxbend.bambu.config.CredentialsFile
 import io.worxbend.bambu.config.Profile
 import io.worxbend.bambu.config.ResolvedCode
+import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.ErrorKind
 import io.worxbend.bambu.core.error.TrustProblem
@@ -29,8 +30,11 @@ import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.SdCard
 import io.worxbend.bambu.core.model.TrustPolicy
+import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.FileOperation
 import io.worxbend.bambu.core.session.SessionMode
+import io.worxbend.bambu.protocol.ftps.FtpsFileStore
 import io.worxbend.bambu.protocol.tls.TlsGreeting
 import io.worxbend.bambu.protocol.tls.TrustBasis
 import io.worxbend.bambu.uikit.views.Capability
@@ -39,6 +43,7 @@ import io.worxbend.bambu.uikit.views.DoctorCheck
 import io.worxbend.bambu.uikit.views.DoctorView
 import io.worxbend.tui.core.Span
 
+import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.util.Locale
 
@@ -51,7 +56,10 @@ object DoctorCmd extends CommandDef:
   val summary: String                          = "Check the connection and what the printer allows"
   override val description: Seq[String]        = Seq(
     "It checks the settings, the network, the certificate, the access code, Developer Mode and the health of the " +
-      "printer, and then says what works. It only reads. The exit code is that of the first check that failed.",
+      "printer, and then says what works. It only reads, unless --write-test is given. The exit code is that of the " +
+      "first check that failed.",
+    "--ftp tries the files as well, over a connection of its own. --write-test goes one step further and asks first: it " +
+      "stores a file of one byte on the SD card and deletes it again.",
   )
   override val group: Group                    = Group.GetStarted
   // it has to say what is wrong with them
@@ -60,10 +68,25 @@ object DoctorCmd extends CommandDef:
   override val examples: Seq[(String, String)] = Seq(
     "bambu doctor"                 -> "when something does not work",
     "bambu doctor --verbose"       -> "with the facts behind every check",
+    "bambu doctor --ftp"           -> "whether files can be read, too",
     "bambu doctor --json --redact" -> "for a bug report, without address and serial number",
   )
 
-  def build(spec: SpecBuilder): Invocation = examine
+  def build(spec: SpecBuilder): Invocation =
+    val ftp   = spec.flag("--ftp")("Also log in to the file server and list the SD card.")
+    val write = spec.flag("--write-test")("With --ftp: store a 1-byte file and delete it again, after a question.")
+    ctx =>
+      if write.value && !ftp.value then
+        Left(BambuError.WrongUsage("--write-test needs --ftp", Some("bambu doctor --ftp --write-test")))
+      else examine(ctx, Wanted(ftp.value, write.value))
+
+  final private case class Wanted(files: Boolean, writeTest: Boolean):
+    def ids: Vector[String] = Titles
+      .map(_._1)
+      .filter:
+        case FilesId     => files
+        case WriteTestId => writeTest
+        case _           => true
 
   // ---- findings
 
@@ -91,6 +114,9 @@ object DoctorCmd extends CommandDef:
         )
       case _                                                                            => usual
 
+  private val FilesId     = "ftps"
+  private val WriteTestId = "ftps-write"
+
   /** Every check in its order, with what people call it. */
   private val Titles = Vector(
     "config"         -> "settings",
@@ -103,6 +129,8 @@ object DoctorCmd extends CommandDef:
     "developer-mode" -> "developer mode",
     "sd-card"        -> "sd card",
     "health"         -> "health",
+    FilesId          -> "files",
+    WriteTestId      -> "upload test",
   )
   private val Title  = Titles.toMap
 
@@ -127,23 +155,26 @@ object DoctorCmd extends CommandDef:
 
   // ---- the way to the printer
 
-  private def examine(ctx: AppContext): Result[Rendered] =
+  private def examine(ctx: AppContext, wanted: Wanted): Result[Rendered] =
     val isSimulated = ctx.globals.demo.isDefined || ctx.globals.replay.isDefined
-    val found       = if isSimulated then simulated(ctx) else real(ctx)
+    val found       = if isSimulated then simulated(ctx, wanted) else real(ctx, wanted)
     // whatever has failed then is no news
     if ctx.resources.isInterrupted then Left(BambuError.ConfirmationDeclined)
     else
-      val missing = Titles.map(_._1).filterNot(id => found.findings.exists(_.id == id))
+      val missing = wanted.ids.filterNot(id => found.findings.exists(_.id == id))
       Right(report(ctx, found.copy(findings = found.findings ++ missing.map(skipped("not checked")))))
 
-  private def simulated(ctx: AppContext): Examined =
+  private def simulated(ctx: AppContext, wanted: Wanted): Examined =
     Examined(None, Vector("config", "code", "tcp-mqtt", "tls").map(skipped("a simulated printer has none"))).and(
       ctx.sessions
         .open(ctx, SessionWish())
-        .fold(error => Examined(None, Vector(failed("mqtt-auth", error))), session(ctx, _)),
+        .fold(
+          error => Examined(None, Vector(failed("mqtt-auth", error))),
+          session(ctx, _)(opened => files(ctx, wanted, opened, opened.session.files, _ => ujson.Obj())),
+        ),
     )
 
-  private def real(ctx: AppContext): Examined = LanSessions.plan(ctx, SessionMode.OneShot, None) match
+  private def real(ctx: AppContext, wanted: Wanted): Examined = LanSessions.plan(ctx, SessionMode.OneShot, None) match
     case Left(error) => Examined(None, Vector(failed("config", error)))
     case Right(plan) =>
       val profile = plan.profile
@@ -151,7 +182,7 @@ object DoctorCmd extends CommandDef:
       val local   = Examined(Some(profile), Vector(settings(ctx, profile), access(profile, code)))
       PrinterContact(ctx, profile) match
         case Left(error)    => local.and(Examined(Some(profile), Vector(failed("tcp-mqtt", error))))
-        case Right(contact) => local.and(network(ctx, profile, contact, code))
+        case Right(contact) => local.and(network(ctx, wanted, profile, contact, code))
 
   private def settings(ctx: AppContext, profile: Profile): Finding =
     val file    = ctx.user.paths.configFile
@@ -181,6 +212,7 @@ object DoctorCmd extends CommandDef:
   /** The access code goes out only after the certificate has passed. */
   private def network(
       ctx: AppContext,
+      wanted: Wanted,
       profile: Profile,
       contact: PrinterContact,
       code: Result[ResolvedCode],
@@ -199,7 +231,9 @@ object DoctorCmd extends CommandDef:
         code match
           case _ if trust.status == CheckStatus.Fail => soFar
           case Left(_)                               => soFar.and(Examined(None, Vector(skipped("there is no access code to try")("mqtt-auth"))))
-          case Right(code)                           => soFar.and(session(ctx, contact.open(code.code)))
+          case Right(code)                           => soFar.and:
+              session(ctx, contact.open(code.code)): opened =>
+                files(ctx, wanted, opened, contact.files(code.code), facts)
 
   private def certificate(ctx: AppContext, profile: Profile, contact: PrinterContact, greeting: TlsGreeting): Finding =
     val pinned  = contact.pinned
@@ -240,45 +274,47 @@ object DoctorCmd extends CommandDef:
 
   // ---- what the printer says
 
-  private def session(ctx: AppContext, opening: OpenSession): Examined = ctx.resources.using(opening): opened =>
-    val start  = opened.clock.nanoTime()
-    val online = opened.session.awaitOnline(opened.onlineWithin)
-    val took   = (opened.clock.nanoTime() - start) / 1_000_000
-    online match
-      case Left(error: BambuError.AuthRejected)            => Examined(None, Vector(failed("mqtt-auth", error)))
-      case Left(error: BambuError.SerialMismatch)          =>
-        Examined(None, Vector(ok("mqtt-auth", "the printer accepts the access code"), failed("identity", error)))
-      case Left(BambuError.Timeout("first report", limit)) =>
-        val late = Finding(
-          "report",
-          Title("report"),
-          CheckStatus.Fail,
-          s"the printer takes the access code, but has not told its state within ${limit.toSeconds} s",
-          hints = Vector("compare the serial number with the one on the printer: Settings > Device"),
-          exit = ErrorKind.Unreachable.exitCode,
-        )
-        Examined(
-          None,
-          Vector(ok("mqtt-auth", "the printer accepts the access code"), skipped("no answer")("identity"), late),
-        )
-      case Left(error)                                     => Examined(None, Vector(failed("mqtt-auth", error)))
-      case Right(_)                                        => PrinterContact.identified(opened) match
-          case Left(error)  =>
-            Examined(None, Vector(ok("mqtt-auth", "the printer accepts the access code"), failed("identity", error)))
-          case Right(state) =>
-            opened.whenOnline()
-            Examined(
-              None,
-              Vector(
-                ok("mqtt-auth", "the printer accepts the access code"),
-                itself(opened, state),
-                ok("report", s"complete after ${seconds(took)}", ujson.Obj("afterMs" -> took.toDouble)),
-                developerMode(state, opened.session.rawDocument()),
-                sdCard(state),
-                health(state),
-              ),
-              Some(state),
-            )
+  /** `more` is for what can be tried once the printer has told its state. */
+  private def session(ctx: AppContext, opening: OpenSession)(more: OpenSession => Vector[Finding]): Examined =
+    ctx.resources.using(opening): opened =>
+      val start  = opened.clock.nanoTime()
+      val online = opened.session.awaitOnline(opened.onlineWithin)
+      val took   = (opened.clock.nanoTime() - start) / 1_000_000
+      online match
+        case Left(error: BambuError.AuthRejected)            => Examined(None, Vector(failed("mqtt-auth", error)))
+        case Left(error: BambuError.SerialMismatch)          =>
+          Examined(None, Vector(ok("mqtt-auth", "the printer accepts the access code"), failed("identity", error)))
+        case Left(BambuError.Timeout("first report", limit)) =>
+          val late = Finding(
+            "report",
+            Title("report"),
+            CheckStatus.Fail,
+            s"the printer takes the access code, but has not told its state within ${limit.toSeconds} s",
+            hints = Vector("compare the serial number with the one on the printer: Settings > Device"),
+            exit = ErrorKind.Unreachable.exitCode,
+          )
+          Examined(
+            None,
+            Vector(ok("mqtt-auth", "the printer accepts the access code"), skipped("no answer")("identity"), late),
+          )
+        case Left(error)                                     => Examined(None, Vector(failed("mqtt-auth", error)))
+        case Right(_)                                        => PrinterContact.identified(opened) match
+            case Left(error)  =>
+              Examined(None, Vector(ok("mqtt-auth", "the printer accepts the access code"), failed("identity", error)))
+            case Right(state) =>
+              opened.whenOnline()
+              Examined(
+                None,
+                Vector(
+                  ok("mqtt-auth", "the printer accepts the access code"),
+                  itself(opened, state),
+                  ok("report", s"complete after ${seconds(took)}", ujson.Obj("afterMs" -> took.toDouble)),
+                  developerMode(state, opened.session.rawDocument()),
+                  sdCard(state),
+                  health(state),
+                ) ++ more(opened),
+                Some(state),
+              )
 
   private def seconds(millis: Long): String = String.format(Locale.ROOT, "%.1f s", millis / 1000.0)
 
@@ -358,15 +394,108 @@ object DoctorCmd extends CommandDef:
     if problems.isEmpty && !isWeak then ok("health", summary, details)
     else warned("health", summary, details, problems*)
 
+  // ---- files
+
+  private def path(value: String): RemotePath =
+    RemotePath.parse(value).fold(why => throw IllegalStateException(why), identity)
+
+  private val Root     = path("/")
+  private val TestFile = path("/bambu-ctl-doctor.tmp")
+
+  private def files[A <: FileStore](
+      ctx: AppContext,
+      wanted: Wanted,
+      opened: OpenSession,
+      store: => Result[A],
+      facts: A => ujson.Obj,
+  ): Vector[Finding] =
+    if !wanted.files then Vector.empty
+    else
+      val listed = listing(ctx, opened, store, facts)
+      listed +: Option
+        .when(wanted.writeTest):
+          if listed.status == CheckStatus.Fail then skipped("not without the files")(WriteTestId)
+          else writeTest(ctx, opened)
+        .toVector
+
+  private val Resumed = "sessionResumed"
+
+  /** What only a real server has. `FEAT` comes last: nobody knows whether printers bear the question. */
+  private def facts(store: FtpsFileStore): ujson.Obj = ujson.Obj(
+    Resumed -> store.isSessionResumed.fold[ujson.Value](ujson.Null)(ujson.Bool(_)),
+    "feat"  -> JsonModel.text(store.features().toOption),
+  )
+
+  private def listing[A <: FileStore](
+      ctx: AppContext,
+      opened: OpenSession,
+      store: => Result[A],
+      facts: A => ujson.Obj,
+  ): Finding =
+    val start = opened.clock.nanoTime()
+    val found = store.flatMap: store =>
+      ctx.resources.using(store): store =>
+        store
+          .list(Root)
+          .map: entries =>
+            val took = (opened.clock.nanoTime() - start) / 1_000_000
+            (entries, took, facts(store))
+    found match
+      case Left(error: BambuError.AuthRejected) => failed(FilesId, error).copy(hints =
+          Vector(
+            "the login for the status takes the same code: in its current mode the printer keeps its files to itself",
+          ),
+        )
+      case Left(error)                          => failed(FilesId, error)
+      case Right((entries, took, details))      =>
+        val (folders, others) = entries.partition(_.directory)
+        val counted           = s"${count(others.size, "file", "files")} and " +
+          s"${count(folders.size, "directory", "directories")} in /, listed in ${seconds(took)}"
+        details("tookMs") = took.toDouble
+        details("directories") = ujson.Arr.from(folders.map(_.path.name))
+        details("files") = others.size
+        if details.value.get(Resumed).contains(ujson.False) then
+          warned(FilesId, counted, details, "the TLS session was not resumed: other printers refuse that")
+        else ok(FilesId, counted, details)
+
+  private def count(n: Int, one: String, many: String): String = s"$n ${if n == 1 then one else many}"
+
+  private def writeTest(ctx: AppContext, opened: OpenSession): Finding =
+    val details = ujson.Obj("path" -> TestFile.value)
+    FileConsent.judge(opened, "the upload test", FileOperation.WriteTest(TestFile)) match
+      case Left(error)                            => failed(WriteTestId, error, details)
+      case Right(_) if ctx.globals.confirm.dryRun => skipped("--dry-run stores nothing")(WriteTestId)
+      case Right(question)                        => FileConsent
+          .ask(ctx, "doctor --ftp --write-test", question)
+          .flatMap(_ => opened.session.files)
+          .flatMap(store => ctx.resources.using(store)(storeAndDelete)) match
+          case Right(())                             => ok(WriteTestId, "a file of 1 byte was stored, checked and deleted", details)
+          case Left(BambuError.ConfirmationDeclined) => skipped("you said no")(WriteTestId)
+          case Left(error)                           => failed(WriteTestId, error, details)
+
+  /** `upload` asks for the size itself. */
+  private def storeAndDelete(store: FileStore): Result[Unit] =
+    for
+      _ <- store.upload(ByteArrayInputStream(Array[Byte]('1')), 1, TestFile, (_, _) => ())
+      _ <- store.delete(TestFile)
+    yield ()
+
   private def described(id: String, text: Option[String]): String = s"$id${text.fold("")(text => s": $text")}"
 
   // ---- what works
 
   /** What a printer in this state lets the tool do. `None` when there was no login. */
   private[commands] def capabilities(state: Option[PrinterState]): Vector[Capability] =
-    val isIn  = state.isDefined
-    val free  = state.exists(_.control == ControlAuth.Open)
-    val login = if isIn then "" else "a login, see above"
+    capabilities(state, Vector.empty)
+
+  private def capabilities(state: Option[PrinterState], findings: Vector[Finding]): Vector[Capability] =
+    def tried(name: String, id: String, options: String): Capability = findings.find(_.id == id).map(_.status) match
+      case Some(CheckStatus.Ok | CheckStatus.Warn) => Capability(name, Some(true), "")
+      case Some(CheckStatus.Fail)                  => Capability(name, Some(false), s"see '${Title(id)}' above")
+      case Some(CheckStatus.Skip) | None           => Capability(name, None, s"not tried: bambu doctor $options")
+    val isIn                                                         = state.isDefined
+    val free                                                         = state.exists(_.control == ControlAuth.Open)
+    val login                                                        = if isIn then "" else "a login, see above"
     Vector(
       Capability("watch: status, messages, filaments", Some(isIn), login),
       Capability("the light", Some(isIn), login),
@@ -375,8 +504,8 @@ object DoctorCmd extends CommandDef:
         Some(free),
         if isIn && !free then "Developer Mode" else login,
       ),
-      Capability("files: list, download", None, "not tried"),
-      Capability("files: upload, delete", None, "not tried"),
+      tried("files: list, download", FilesId, "--ftp"),
+      tried("files: upload, delete", WriteTestId, "--ftp --write-test"),
     )
 
   /** Lines of the matrix, ready for the terminal. */
@@ -395,7 +524,7 @@ object DoctorCmd extends CommandDef:
   private def report(ctx: AppContext, found: Examined): Rendered =
     val clean                          = Errors.redacted(ctx)
     val exit                           = found.findings.find(_.status == CheckStatus.Fail).fold(ExitCodes.Ok)(_.exit)
-    val able                           = capabilities(found.state)
+    val able                           = capabilities(found.state, found.findings)
     val name                           = found.profile.map(_.name)
     val json                           = ujson.Obj(
       "schemaVersion" -> 1,

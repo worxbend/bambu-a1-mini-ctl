@@ -1,0 +1,23 @@
+bambu doctor · profile mini · 127.0.0.1
+
+  ✔ settings        valid (no config.conf, the defaults apply)
+  ✔ access code     from BAMBU_ACCESS_CODE
+  ✔ network         port <PORT> answers in <N> ms
+  ✔ certificate     TLSv1.2, the pinned key of this printer
+  ✔ login           the printer accepts the access code
+  ✔ printer         Bambu Lab A1 mini, firmware 01.08.01.00, the expected serial number
+  ✔ status report   complete after <N> s
+  ✔ developer mode  on: the printer takes commands
+  ✔ sd card         in place
+  ✔ health          Wi-Fi -52 dBm, no messages
+  ✔ files           2 files and 2 directories in /, listed in <N> s
+  ✔ upload test     a file of 1 byte was stored, checked and deleted
+
+  everything is fine
+
+  capability                                        works  needs
+  watch: status, messages, filaments                ✔
+  the light                                         ✔
+  control: pause, stop, speed, temperatures, print  ✔
+  files: list, download                             ✔
+  files: upload, delete                             ✔

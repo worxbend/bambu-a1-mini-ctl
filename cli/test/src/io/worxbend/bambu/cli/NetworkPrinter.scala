@@ -21,7 +21,7 @@ final class NetworkPrinter(scenario: Scenario, home: java.nio.file.Path, isGenui
   private val lines  = ConcurrentLinkedQueue[String]()
   val server         = SimServer.start(scenario, speed, log = line => lines.add(line): Unit)
   private val anchor = if isGenuine then Set(SimTls.rootCertificate()) else TlsContexts.bambuLab
-  val sessions       = LanSessions(anchor, ProfilePorts(mqtt = server.mqttPort))
+  val sessions       = LanSessions(anchor, ProfilePorts(mqtt = server.mqttPort, ftps = server.ftpsPort))
 
   /** What the printer has seen of its clients. */
   def log: Vector[String] = lines.asScala.toVector

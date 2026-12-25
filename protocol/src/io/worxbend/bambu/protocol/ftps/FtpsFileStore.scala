@@ -124,6 +124,14 @@ final class FtpsFileStore(
   def makeDirectory(path: RemotePath): Result[Unit] = operate("making a directory", options.controlTimeout): ftp =>
     if ftp.makeDirectory(path.value) then Right(()) else Left(refusal(ftp, path))
 
+  /**
+   * What the server says to `FEAT`, a refusal included. Only for a diagnosis: whether printers bear the command is not
+   * known (docs/research/04 section 1.2).
+   */
+  def features(): Result[String] = operate("asking for the features", options.controlTimeout): ftp =>
+    val _ = ftp.feat()
+    Right(ftp.getReplyString.linesIterator.map(_.trim).mkString("; "))
+
   def close(): Unit =
     closed.set(true)
     if turn.tryLock() then

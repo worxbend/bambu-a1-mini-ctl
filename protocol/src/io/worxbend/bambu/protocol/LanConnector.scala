@@ -6,10 +6,11 @@ import io.worxbend.bambu.core.port.CameraFrame
 import io.worxbend.bambu.core.port.CameraSource
 import io.worxbend.bambu.core.port.CameraStream
 import io.worxbend.bambu.core.port.Discovery
-import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.MqttPort
 import io.worxbend.bambu.core.port.PrinterConnector
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.protocol.ftps.FtpsFileStore
+import io.worxbend.bambu.protocol.ftps.FtpsOptions
 import io.worxbend.bambu.protocol.mqtt.PahoMqtt
 import io.worxbend.bambu.protocol.tls.TlsContexts
 
@@ -19,11 +20,16 @@ import scala.concurrent.duration.FiniteDuration
  * How to reach a printer beyond its address.
  *
  * @param mqttPort
- *   another one only for the simulator and for tunnels
+ *   other ports only for the simulator and for tunnels
  * @param serverName
- *   the SNI to send in place of the host
+ *   the SNI to send in place of the host, not for files
  */
-final case class LanRoute(mqttPort: Int = 8883, serverName: Option[String] = None)
+final case class LanRoute(
+    mqttPort: Int = 8883,
+    serverName: Option[String] = None,
+    ftpsPort: Int = 990,
+    ftps: FtpsOptions = FtpsOptions(),
+)
 
 /**
  * The real printers of the local network. Nothing is contacted before a port is told to connect, and all channels to one
@@ -37,7 +43,11 @@ final class LanConnector(tls: TlsContexts, route: PrinterTarget => LanRoute = _ 
       val way = route(target)
       PahoMqtt(target.host, way.mqttPort, context, LanConnector.Username, target.accessCode, way.serverName)
 
-  def files(target: PrinterTarget): Result[FileStore] = LanConnector.missing("files")
+  def files(target: PrinterTarget): Result[FtpsFileStore] = tls
+    .forPrinter(target)
+    .map: context =>
+      val way = route(target)
+      FtpsFileStore(target.host, way.ftpsPort, context, LanConnector.Username, target.accessCode, way.ftps)
 
   def camera(target: PrinterTarget): CameraSource = new CameraSource:
     def open(): Result[CameraStream]                           = LanConnector.missing("camera")
