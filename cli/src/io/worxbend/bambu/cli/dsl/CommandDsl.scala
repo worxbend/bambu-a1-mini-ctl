@@ -1,14 +1,27 @@
 package io.worxbend.bambu.cli.dsl
 
 import io.worxbend.bambu.cli.AppContext
+import io.worxbend.bambu.cli.GlobalOpts
+import io.worxbend.bambu.cli.OutputFormat
 
 import java.util.concurrent.Callable
 
 import picocli.CommandLine.Model.CommandSpec
 import picocli.CommandLine.Model.OptionSpec
+import picocli.CommandLine.ParameterException
 
 /** What a command does once its arguments are parsed. Returns the process exit code. */
 type Invocation = AppContext => Int
+
+/** The headings of the command list in `bambu --help`, in this order. */
+enum Group(val title: String):
+  case GetStarted  extends Group("GET STARTED")
+  case Monitor     extends Group("MONITOR")
+  case Print       extends Group("PRINT")
+  case Hardware    extends Group("HARDWARE")
+  case FilesCamera extends Group("FILES & CAMERA")
+  case Advanced    extends Group("ADVANCED")
+  case Tool        extends Group("TOOL")
 
 /**
  * One command, declared as data. [[CommandDsl.spec]] turns the tree into picocli's model without annotations or
@@ -17,22 +30,36 @@ type Invocation = AppContext => Int
 trait CommandDef:
   def name: String
 
+  def aliases: Seq[String] = Nil
+
   /** One line, shown in the parent's command list and at the top of the command's own help. */
   def summary: String
+
+  /** Paragraphs that follow the summary in the command's own help. */
+  def description: Seq[String] = Nil
+
+  /** Command lines and what each one does, shown at the end of the command's own help. */
+  def examples: Seq[(String, String)] = Nil
+
+  /** Where a top-level command appears in `bambu --help`. */
+  def group: Group = Group.Tool
 
   /** Whether help and "did you mean" leave this command out. It still runs. */
   def hidden: Boolean = false
 
+  /** What `-o` may ask of this command. Anything else is a usage error. */
+  def formats: Set[OutputFormat] = Set(OutputFormat.Human)
+
   def subcommands: Seq[CommandDef] = Nil
 
   /** Declares arguments and options on `spec` and returns the action, which reads their values once they are parsed. */
-  def build(spec: CommandSpec): Invocation
+  def build(spec: SpecBuilder): Invocation
 
 /** A command without arguments and options of its own. */
 trait PlainCommand extends CommandDef:
   def run: Invocation
 
-  final def build(spec: CommandSpec): Invocation = run
+  final def build(spec: SpecBuilder): Invocation = run
 
 object CommandDsl:
 
@@ -40,16 +67,23 @@ object CommandDsl:
   def spec(command: CommandDef, ctx: AppContext): CommandSpec =
     // picocli refuses to execute a spec without a user object, and uses a `Callable`'s result as the exit code. The
     // object must exist before the spec, and the action only after its arguments are declared on the spec.
-    lazy val action: Invocation      = command.build(spec)
-    lazy val callable: Callable[Int] = () => action(ctx)
+    lazy val action: Invocation      = command.build(SpecBuilder(spec))
+    lazy val callable: Callable[Int] = () =>
+      val globals = GlobalOpts.read(spec.root().commandLine().getParseResult)
+      requireFormat(command, spec, globals)
+      action(ctx.copy(globals = globals))
     lazy val spec                    = CommandSpec
       .wrapWithoutInspection(callable)
       .name(command.name)
+      .aliases(command.aliases*)
       .addOption(
         flag("-h", "--help").usageHelp(true).description("Show this help.").build(),
       )
     val _                            = action
-    val _                            = spec.usageMessage().description(command.summary).hidden(command.hidden)
+    val _                            = spec
+      .usageMessage()
+      .description((command.summary +: command.description.flatMap(Seq("", _)))*)
+      .hidden(command.hidden)
     command.subcommands.foreach(child => addSubcommand(spec, child, ctx))
     spec
 
@@ -63,3 +97,16 @@ object CommandDsl:
 
   private def flag(short: String, long: String): OptionSpec.Builder =
     OptionSpec.builder(short, long).arity("0").`type`(java.lang.Boolean.TYPE)
+
+  private def requireFormat(command: CommandDef, spec: CommandSpec, globals: GlobalOpts): Unit =
+    def reject(asked: String): Nothing =
+      val supported = OutputFormat.values.filter(command.formats).map(_.name).mkString(", ")
+      throw ParameterException(
+        spec.commandLine(),
+        s"'${spec.qualifiedName()}' does not support $asked (it can print: $supported)",
+      )
+    val json                           = Set(OutputFormat.Json, OutputFormat.Ndjson).exists(command.formats)
+    globals.output.format.foreach: format =>
+      // on a command that prints a stream, `--json` means one document per line
+      if !command.formats(format) && !(format == OutputFormat.Json && json) then reject(s"-o ${format.name}")
+    if globals.output.fields.nonEmpty && !json then reject("--field")

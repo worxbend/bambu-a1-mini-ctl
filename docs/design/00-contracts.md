@@ -53,7 +53,9 @@ not yet written as code.
 | `DefaultCommandGuard` (constructor `private[session]`) | core . `core.session` | §8 | code |
 | `Io` (virtual-thread executor), `JogGate`, `FileGuard`, `HeaterWatch`, `GcodeClassifier` | core . `core.session` | §7.1, §8 | prose |
 | `TuiLauncher`, `CommandRunner`, `Ticker`, `JpegDecoder`, `UiStateStore`, `UiPrefs`, `UiSettings`, `LaunchOptions`, `LogRingSource`, `TuiDeps` | uikit . `uikit` | §3.1 | stub (`uikit/Seams.scala` compiles against Glyphora 0.20.0) |
-| `AppContext`, `GlobalOpts`, `Tty`, `Cli`, `CommandDef`, `Invocation`, `Rendered` | cli . `cli` | 20-cli §9, 10-arch §3.1 | prose |
+| `Cli`, `AppContext`, `GlobalOpts`, `OutputFormat`; `CommandDef`, `Invocation`, `SpecBuilder`, `Conv` (`cli.dsl`) | cli . `cli` | 20-cli §9 | code |
+| `Tty`, `Rendered` | cli . `cli` | 20-cli §3.3, §9.2 | prose |
+| `Glyphs` | uikit . `uikit` | 20-cli §3.4 | code |
 | `RenderBridge` | tui . `tui` | 10-arch §11 | prose (15 lines of code in the doc) |
 | `BambuTui`, `UiState`, `Msg`, `Action`, `Update`, `CameraSlot`, `Motion` | tui . `tui` | 30-tui §6 | prose |
 | `AppPaths`, `Settings`, `Profile`, `Credentials`, `StateStore` | config . `config` | 10-arch §14 | prose |

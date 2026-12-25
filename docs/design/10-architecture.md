@@ -3331,7 +3331,8 @@ object cli extends BambuModule:
     )
     PathRef(Task.dest)
 
-  object test extends BambuTests
+  object test extends BambuTests:
+    def moduleDeps = super.moduleDeps ++ Seq(core.test)
 
 /** Full-screen Glyphora application. Talks to core ports only; never imports protocol or picocli. */
 object tui extends BambuModule:

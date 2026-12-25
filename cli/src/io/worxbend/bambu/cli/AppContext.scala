@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.uikit.Glyphs
 import io.worxbend.bambu.uikit.JpegDecoder
 import io.worxbend.tui.dsl.Console
 import io.worxbend.tui.terminal.ColorDepth
@@ -21,10 +22,14 @@ import java.nio.charset.StandardCharsets
  *   columns to lay text out in
  * @param colors
  *   the one colour decision shared by picocli and Glyphora
+ * @param ascii
+ *   whether to draw with ASCII characters only
  * @param interactive
  *   whether a person is at a terminal: both standard input and standard output are one
  * @param jpeg
  *   the camera frame decoder of this build, if it has one
+ * @param globals
+ *   the global options of the command line; the defaults until it is parsed
  */
 final case class AppContext(
     out: PrintWriter,
@@ -34,7 +39,10 @@ final case class AppContext(
     colors: ColorDepth,
     interactive: Boolean,
     jpeg: Option[JpegDecoder],
-)
+    ascii: Boolean = false,
+    globals: GlobalOpts = GlobalOpts(),
+):
+  def glyphs: Glyphs = if ascii then Glyphs.Ascii else Glyphs.Unicode
 
 object AppContext:
 
@@ -55,4 +63,5 @@ object AppContext:
     colors = Console.detectedColors(env),
     interactive = StandardOutput.isTerminal && StandardOutput.isInputTerminal,
     jpeg = jpeg,
+    ascii = Seq("BAMBU_ASCII", "GLYPHORA_ASCII").flatMap(env.get).exists(value => value.nonEmpty && value != "0"),
   )

@@ -1,0 +1,74 @@
+package io.worxbend.bambu.uikit
+
+/**
+ * The symbols of the visual language shared by the CLI and the TUI (20-cli section 3.4). Every symbol of
+ * [[Glyphs.Unicode]] is one cell wide.
+ */
+final case class Glyphs(
+    ok: String,
+    failed: String,
+    warning: String,
+    info: String,
+    /** Before a hint, and between a parent and its child. */
+    pointer: String,
+    active: String,
+    paused: String,
+    idle: String,
+    offline: String,
+    /** Marks the selected or loaded entry of a list. */
+    selected: String,
+    up: String,
+    down: String,
+    /** Between facts on one line. */
+    separator: String,
+    /** A value that is not known. */
+    unknown: String,
+    approximately: String,
+    ellipsis: String,
+    degree: String,
+    /** Signal strength, one symbol per bar, weakest first. */
+    signal: Vector[String],
+)
+
+object Glyphs:
+  val Unicode: Glyphs = Glyphs(
+    ok = "✔",
+    failed = "✘",
+    warning = "⚠",
+    info = "ℹ",
+    pointer = "›",
+    active = "●",
+    paused = "◐",
+    idle = "○",
+    offline = "◌",
+    selected = "▸",
+    up = "↑",
+    down = "↓",
+    separator = "·",
+    unknown = "—",
+    approximately = "≈",
+    ellipsis = "…",
+    degree = "°",
+    signal = Vector("▂", "▄", "▆", "█"),
+  )
+
+  val Ascii: Glyphs = Glyphs(
+    ok = "ok",
+    failed = "FAIL",
+    warning = "!",
+    info = "i",
+    pointer = ">",
+    active = "*",
+    paused = "~",
+    idle = "o",
+    offline = "x",
+    selected = ">",
+    up = "^",
+    down = "v",
+    separator = "-",
+    unknown = "-",
+    approximately = "~",
+    ellipsis = "...",
+    degree = "",
+    signal = Vector(".", "o", "O", "@"),
+  )

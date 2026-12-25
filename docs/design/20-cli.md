@@ -462,8 +462,8 @@ TOOL
   config       View and edit configuration    completion  bash, zsh, fish scripts
   version      Version and build details      help        Help for a command or topic
 
-Common options:  -p, --printer NAME   --json   -y, --yes   -n, --dry-run   -v   --help
-Run 'bambu <command> --help' for details, 'bambu help topics' for guides.
+Common options:  -p, --printer NAME   --json   -y, --yes   -n, --dry-run
+Run 'bambu <command> --help' for details, 'bambu help options' for more.
 ```
 
 - Banner: rendered once with Glyphora (`Console.render` of a block-letter view with a horizontal
@@ -491,10 +491,6 @@ Options:
       --no-wait             Do not wait for the printer to acknowledge
       --ack-timeout <DUR>   How long to wait for the acknowledgement (default: 8s)
 
-Global options:  (see 'bambu help options')
-  -p, --printer <NAME>      Profile to use
-      --json, -n, -v, -q …
-
 Examples:
   bambu stop                      ask, then cancel
   bambu stop -y --json            scripted
@@ -502,11 +498,13 @@ Examples:
 
 Safety: typed confirmation (type "stop") · needs Developer Mode · state PREPARE, SLICING, RUNNING or PAUSE
 Exit codes: 0 ok · 6 not printing · 7 not confirmed · 9 Developer Mode off · see 'bambu help exit-codes'
+
+Global options such as --json and --demo: 'bambu help options'
 ```
 
 Every command has `Examples:` (footer) and the `Safety:` line generated from its tier and guard list, so help
-cannot drift from behaviour. Global options are collapsed to one block in subcommand help (custom
-`SECTION_KEY_OPTION_LIST` renderer that prints inherited options compactly).
+cannot drift from behaviour. Global options are not listed in the help of a command (a `SECTION_KEY_OPTION_LIST` renderer
+leaves the inherited ones out); the last line points to `bambu help options`, which lists all of them by group.
 
 `bambu help <topic>`: `exit-codes`, `options`, `output`, `safety`, `setup` (the Developer Mode steps),
 `environment`, `scripting` (waybar/tmux/starship snippets), `topics`.
@@ -1701,75 +1699,66 @@ Two traps from the research that the DSL must encode once [R5 §A3.2]:
 `CommandSpec.wrapWithoutInspection(userObject)` (a spec without a user object fails at execute time), and
 setters are called with `null` before each parse and must treat it as "reset to default".
 
-### 9.2 `CliDsl` sketch (not compiled; shape only)
+### 9.2 The DSL (`cli/dsl`)
 
 ```scala
-package io.worxbend.bambu.cli
-
-enum Group { case GetStarted, Monitor, Print, Hardware, FilesCamera, Advanced, Tool, Hidden }
-enum Tier  { case Safe, Caution, Confirm, Typed }
-enum Guard { case DevMode, IdleOnly, IdleOrPaused, RunningOnly, HotEnough, Homed, Limits, SdPresent, NotInUse, ModelMatch }
-
-/** One command: picocli spec + the metadata help, safety and tests are generated from. */
+/** One command: picocli spec + the metadata help and tests are generated from. */
 trait CommandDef:
   def name: String
   def aliases: Seq[String]            = Nil
-  def group: Group
-  def tier: Tier                      = Tier.Safe
-  def guards: Set[Guard]              = Set.empty
   def summary: String                                   // one line, shown in the grouped command list
   def description: Seq[String]        = Nil
   def examples: Seq[(String, String)] = Nil             // invocation -> comment, rendered as the footer
-  def formats: Set[OutputFormat]      = OutputFormat.Standard
+  def group: Group                    = Group.Tool      // GetStarted Monitor Print Hardware FilesCamera Advanced Tool
+  def hidden: Boolean                 = false
+  def formats: Set[OutputFormat]      = Set(OutputFormat.Human)   // another -o is a usage error
   def subcommands: Seq[CommandDef]    = Nil
-  def build(b: SpecBuilder): Invocation                  // declare options/params, return the action
+  def build(spec: SpecBuilder): Invocation              // declare options/arguments, return the action
 
-/** Typed handles replace picocli field injection; values are read after parsing. */
-final class SpecBuilder(spec: CommandSpec):
-  def opt[A](names: String*)(desc: String, default: Option[A] = None, label: String = "", candidates: Candidates = Candidates.None)
-            (using Conv[A]): Arg[Option[A]]
-  def flag(names: String*)(desc: String, negatable: Boolean = false, default: Boolean = false): Arg[Boolean]
-  def count(names: String*)(desc: String): Arg[Int]                    // -v -vv -vvv
-  def param[A](label: String, arity: String = "1")(desc: String, candidates: Candidates = Candidates.None)(using Conv[A]): Arg[Seq[A]]
-  def mixin[M](m: MixinDef[M]): M                                       // CommandSpec.addMixin(name, m.spec)
-  def group(heading: String, exclusive: Boolean, multiplicity: String)(body: SpecBuilder => Unit): Unit   // ArgGroupSpec
+type Invocation = AppContext => Int                     // ctx.globals holds the parsed GlobalOpts
 
-type Invocation = AppContext => Either[BambuError, Rendered]         // never throws for expected failures
+/** Typed handles replace picocli field injection; `Arg.value` is read inside the action. */
+final class SpecBuilder:
+  def flag(names: String*)(description: String): Arg[Boolean]
+  def toggle(name: String, default: Boolean)(description: String): Arg[Boolean]                     // --name, --no-name
+  def option[A](names: String*)(label: String, conv: Conv[A], description: String): Arg[Option[A]]
+  def optionOr[A](names: String*)(label: String, conv: Conv[A], bare: String, description: String): Arg[Option[A]]  // --name[=VALUE]
+  def argument[A](label: String, conv: Conv[A], description: String): Arg[A]                        // also optionalArgument
+  def arguments[A](label: String, conv: Conv[A], required: Boolean, description: String): Arg[Vector[A]]
+  def group[A](exclusive: Boolean, required: Boolean)(declare: SpecBuilder => A): A                 // ArgGroupSpec
 ```
 
-As built so far (`cli/dsl/CommandDsl.scala`, since M0-05): `CommandDef` has `name`, `summary`, `hidden`, `subcommands` and
-`build(spec: CommandSpec): Invocation` (`PlainCommand` replaces `build` by `run` for a command without arguments), and `Invocation` is `AppContext => Int`, because `BambuError` does not exist before M1-02. M3-09 and M3-10 grow
-it to the shape above. The help and version flags are declared by hand: picocli's `mixinStandardHelpOptions` reads an
-annotated class through reflection, which the native image must not need.
+`PlainCommand` replaces `build` by `run` for a command without arguments. A mixin such as `AckOpts` is a function from
+`SpecBuilder` to its handles; picocli's own mixins are not needed. M3-10 changes the result of an `Invocation` to
+`Either[BambuError, Rendered]`; the first mutating command (M3-15) adds the core command from which tier, guards and the
+`Safety:` help line are read. The help and version flags are declared by hand: picocli's `mixinStandardHelpOptions` reads
+an annotated class through reflection, which the native image must not need. Positions of arguments are set explicitly:
+without them picocli 4.7.7 hands the first word to a following optional argument as well.
 `app` calls `Cli.run(ctx, launcher, argv): Int`, not `Cli.build`, so that no picocli type leaves `cli`. `AppContext`
 carries the build's `jpeg` decoder, from which `TuiCmd` builds `TuiDeps`. `AppContext.interactive` means that standard
 input **and** standard output are terminals: the TUI needs both.
 
-`Cli.build(ctx: AppContext, launcher: TuiLauncher): CommandLine` walks the `CommandDef` tree, creates each
-`CommandSpec.wrapWithoutInspection(runner)`, applies the shared settings (§9.6) and returns the root.
+`Cli.commandLine(ctx: AppContext, commands: Seq[CommandDef]): CommandLine` walks the `CommandDef` tree, creates each
+`CommandSpec.wrapWithoutInspection(runner)`, applies the shared settings (§9.6) and returns the root. Before each action
+it reads and validates the global options and refuses an `-o` the command does not list.
 The entry point is `app.Main` (10-arch §3.1): `System.exit(Wiring.run(args.toVector, Platform(jpeg = None)))`;
 nothing else calls `System.exit` [R5 §A3.10]. `AppContext` (the `PrinterConnector`, clock, environment map,
 stdin, the out/err `PrintWriter`s, terminal facts such as width, colour depth and "stdout is a terminal", config
 paths) is the single per-invocation context and the test seam: tests build one with `SimConnector`, `StringWriter`s,
 width 80 and no colour [R5 §A3.11]. `Tier` and the guard metadata of a command are not declared a second time in
 `cli`: `CommandDef.core: Option[Command => …]` names the core command(s) it sends and tier/readiness are read from
-`CommandCatalog` (the `enum Tier` in the sketch below is core's, re-exported).
+`CommandCatalog`.
 
-Source layout (one file per top-level command):
+Source layout (one file per top-level command; `docs/ROADMAP.md` names the files still to come):
 
 ```
 cli/src/io/worxbend/bambu/cli/
-  Cli.scala  CliDsl.scala  AppContext.scala  ExitCodes.scala  Errors.scala  Tty.scala  Confirm.scala     (Main lives in `app`)
-  mixin/      GlobalOpts.scala  ConnectionOpts.scala  OutputOpts.scala  ConfirmOpts.scala  AckOpts.scala  WatchOpts.scala  TransferOpts.scala
-  convert/    Conv.scala (Duration, Celsius, Percent, Slot, RemotePath, HexColor, HmsCode, Pin, Serial, Host, Size, AmsMap, JogToken)
-  complete/   Candidates.scala  CompleteCmd.scala  FishCompletion.scala  BashPostProcess.scala  CompletionCache.scala
-  help/       Banner.scala  GroupedCommandList.scala  ColorSchemes.scala  SafetyLine.scala  Topics.scala
-  defaults/   ConfigDefaultProvider.scala
-  render/     HumanRenderer.scala (Glyphora print mode)  JsonRenderer.scala  PlainRenderer.scala  LineTemplate.scala  Glyphs.scala
-  cmd/        SetupCmd  DiscoverCmd  ProfileCmd  DoctorCmd  TuiCmd  StatusCmd  WaitCmd  EventsCmd  HmsCmd  InfoCmd
-              PrintCmd  InspectCmd  JobCmds (pause/resume/stop)  SpeedCmd  SkipCmd  CalibrateCmd
-              TempCmd  FanCmd  LightCmd  HomeCmd  JogCmd  ExtrudeCmd  NozzleCmd  FilamentCmd  OptionsCmd
-              FilesCmd  TimelapseCmd  CameraCmd  LogsCmd  GcodeCmd  MqttCmd  ConfigCmd  CompletionCmd  VersionCmd  HelpCmd
+  Cli.scala  AppContext.scala  GlobalOpts.scala  OutputFormat.scala  ExitCodes.scala  Errors.scala  Output.scala  Tty.scala  Confirm.scala
+  dsl/              CommandDsl.scala  SpecBuilder.scala  Converters.scala
+  help/             HelpText.scala
+  render/           JsonModel.scala
+  commands/         VersionCmd  HelpCmd  TuiCmd  StatusCmd  PauseCmd  ResumeCmd  StopCmd  AckOpts  SpeedCmd  LightCmd  TempCmd  ...
+  commands/hidden/  ProbeCmd  ProjectCmd  TiersCmd
 ```
 picocli types do not leave the `cli` package; commands hand immutable request values to core [R2 §3.2].
 
@@ -1777,7 +1766,7 @@ picocli types do not leave the `cli` package; commands hand immutable request va
 
 | Name | Kind | Contents | Used by |
 |---|---|---|---|
-| `GlobalOpts` | mixin on root, every option a **plain** option with `scopeType = INHERIT` (no ArgGroup) | everything in §2.1 | all |
+| `GlobalOpts` | declared on the root, every option a **plain** option with `scopeType = INHERIT` (no ArgGroup) | everything in §2.1 | all |
 | `ConnectionOpts` | part of `GlobalOpts`; help heading only (custom option-list renderer, §7.2) | `-p`, `--host`, `--serial`, `--tls`, `--tls-pin`, `--access-code`, `--access-code-file`, `--access-code-stdin` | all |
 | `OutputOpts` | part of `GlobalOpts` | `-o`, `--json`, `--field`, `--color`, `--no-color`, `--ascii`, `--redact`, `-q`, `-v`, `--debug` | all |
 | `ConfirmOpts` | part of `GlobalOpts` (inherited so `bambu -y stop` and `bambu stop -y` both work) | `-y`, `--no-input`, `-n`, `--offline`, `--force`, `--while-paused` | all; meaningful on mutating ones |
@@ -1800,24 +1789,28 @@ value is recorded on the subcommand's `ParseResult`, not the root's. Therefore:
 - ArgGroups are used only for command-local options (the rows below).
 - Exclusivity between globals (`--json` vs `-o`; the three access-code sources; `--color` vs `--no-color`) is
   checked in one function, `GlobalOpts.validate(parseResult)`, which walks the `ParseResult` chain from root to
-  leaf and throws `ParameterException` (exit 2) on a conflict.
-- Every global is read through `GlobalOpts.value(parseResult, option)`, which returns the **deepest** match in that
-  chain (the subcommand's value wins over the root's).
+  leaf and throws `ParameterException` (exit 2) on a conflict. `GlobalOpts.read` calls it first.
+- `GlobalOpts.read(parseResult)` takes every global from the **deepest** match in that chain (the subcommand's value wins
+  over the root's), through `OptionSpec.typedValues` of that match and not `getValue`, because the inherited copies of an
+  option share one value. A repeated `--field` or `-v` counts at one place of the command line only.
 - Parse tests cover each global in both positions, and each exclusive pair in the four combinations
   (both before, both after, split either way).
 
 Negatable options (`--[no-]bed-leveling`, `--[no-]timelapse`, …) use `negatable(true)`; those that default
 to true are declared with `defaultValue = "true"` and `fallbackValue = "true"` as the picocli manual
-prescribes (`docs/index.adoc:852` in the v4.7.7 clone), and each one has a parse test for both forms.
+prescribes (`docs/index.adoc:852` in the v4.7.7 clone). `SpecBuilder.toggle` does this; its test covers both forms.
 
 ### 9.4 Converters
 
-`Conv[A]` is our type class wrapping `ITypeConverter[A]`; failures throw
-`CommandLine.TypeConversionException(msg)` → exit 2 with the message under the offending option [R5 §A3.4].
+`Conv[A]` turns a word into a value or a reason; `Conv.converter` adapts it to picocli's `ITypeConverter`, where the
+reason becomes a `CommandLine.TypeConversionException` → exit 2 with the message under the offending option [R5 §A3.4].
+Converters are plain values passed at the declaration (`Converters.duration`), not `given`s: several of them yield an
+`Int` or a `String`. `Converters` holds the ones v0.1 needs: `duration`, `celsius`, `speedLevel`, `slot`, `remotePath`,
+`serial`, `host`, `pin`. The other rows arrive with the first command that uses them.
 
 | Converter | Accepts | Rejects with |
 |---|---|---|
-| `DurationConv` | `500ms 8s 2m 1h30m`, bare seconds | `'5 minutes' is not a duration; use 5m` |
+| `DurationConv` | `500ms 8s 2m 1h30m`, bare seconds | `'5 minutes' is not a duration; write 500ms, 8s, 2m or 1h30m` (also for zero and for more than a year) |
 | `CelsiusConv` | `220`, `220C`, `220°C`; range per target is checked later by `CommandGuard` (needs the model) | non-integers |
 | `PercentConv` | `0..100`, optional `%`; `off` = 0, `max` = 100 for `fan set` | out of range |
 | `SlotConv` | `1..4`, `A1..D4`, `ext` → `SlotRef(unit, slot0)` / `External` | `0` (with the hint "slots are numbered from 1") |
@@ -1831,7 +1824,7 @@ prescribes (`docs/index.adoc:852` in the v4.7.7 clone), and each one has a parse
 | `SpeedLevelConv` | `silent standard sport ludicrous`, `1..4`, unique prefix | — |
 | `SizeConv` | `512k`, `10MB` | — |
 
-Enumerations are Scala enums converted by name (case-insensitive) through `Conv.ofEnum`, not
+Enumerations are Scala enums converted by name (case-insensitive) through `Conv.oneOf`, not
 `java.lang.Enum` reflection; their names are the completion candidates and the `${COMPLETION-CANDIDATES}` help text.
 
 ### 9.5 Default provider
@@ -1877,7 +1870,8 @@ cmd.setOut(ctx.out); cmd.setErr(ctx.err)           // PrintWriters owned by AppC
   (2) runs `GlobalOpts.validate`, then resolves the connection part of `AppContext` lazily (commands like
   `completion`, `help`, `version`, `config path`, `inspect` never touch config or network), (3) runs the
   `Invocation`, (4) maps `Either[BambuError, Rendered]` to output and exit code (`error.kind.exitCode`). Commands write only through the context's writers, never `println` [R5 §A3.11].
-- A pre-parse pass handles `--color`/`NO_COLOR` so that even usage errors are coloured correctly.
+- A pre-parse pass (`GlobalOpts.appearance`) handles `--color`, `--no-color`, `NO_COLOR` and `--ascii` so that even usage
+  errors are drawn correctly. `--color always` wins over `NO_COLOR` and means 16 colours when the terminal is unknown.
 - Version: `IVersionProvider` backed by `BuildInfo`.
 - SIGINT: a shutdown hook closes MQTT/FTPS/camera sockets (clean DISCONNECT so the broker frees the client
   slot [R3 §8.1]) and restores the cursor; exit 130.

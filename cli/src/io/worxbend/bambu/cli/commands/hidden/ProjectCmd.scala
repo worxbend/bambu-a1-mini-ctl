@@ -2,7 +2,9 @@ package io.worxbend.bambu.cli.commands.hidden
 
 import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.dsl.CommandDef
+import io.worxbend.bambu.cli.dsl.Converters
 import io.worxbend.bambu.cli.dsl.Invocation
+import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.PrinterState
@@ -22,27 +24,16 @@ import java.time.Instant
 
 import scala.util.Try
 
-import picocli.CommandLine.Model.CommandSpec
-import picocli.CommandLine.Model.PositionalParamSpec
-
 /** `bambu __project`: what the tool makes of a captured report. */
 object ProjectCmd extends CommandDef:
   val name: String             = "__project"
   val summary: String          = "Print the state that a captured report leads to, as JSON"
   override val hidden: Boolean = true
 
-  def build(spec: CommandSpec): Invocation =
-    val file = PositionalParamSpec
-      .builder()
-      .paramLabel("<FILE>")
-      .arity("1")
-      .required(true)
-      .`type`(classOf[String])
-      .description("Report payloads: a JSON document, or one per line.")
-      .build()
-    val _    = spec.addPositional(file)
+  def build(spec: SpecBuilder): Invocation =
+    val file = spec.argument("<FILE>", Converters.text, "Report payloads: a JSON document, or one per line.")
     ctx =>
-      read(file.getValue[String]).flatMap(project) match
+      read(file.value).flatMap(project) match
         case Right(state) =>
           ctx.out.print(CanonicalJson.render(state))
           ExitCodes.Ok

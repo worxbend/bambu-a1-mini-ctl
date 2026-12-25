@@ -1,0 +1,53 @@
+package io.worxbend.bambu.cli.commands
+
+import io.worxbend.bambu.cli.AppContext
+import io.worxbend.bambu.cli.ExitCodes
+import io.worxbend.bambu.cli.dsl.CommandDef
+import io.worxbend.bambu.cli.dsl.Converters
+import io.worxbend.bambu.cli.dsl.Invocation
+import io.worxbend.bambu.cli.dsl.SpecBuilder
+import io.worxbend.bambu.cli.help.HelpText
+import io.worxbend.bambu.core.AppInfo
+
+import picocli.CommandLine
+
+/** `bambu help [COMMAND...]` is that command's `--help`; `bambu help TOPIC` prints a guide. */
+object HelpCmd extends CommandDef:
+  val name: String    = "help"
+  val summary: String = "Help for a command or topic"
+
+  override val examples: Seq[(String, String)] = Seq(
+    "bambu help tui"     -> "the same as bambu tui --help",
+    "bambu help options" -> "the options that every command accepts",
+    "bambu help topics"  -> "the list of guides",
+  )
+
+  final private case class Topic(name: String, summary: String, print: CommandLine => String)
+
+  private lazy val topics: Vector[Topic] = Vector(
+    Topic("options", "The options that every command accepts", HelpText.globalOptions),
+    Topic("topics", "This list", _ => topicList),
+  )
+
+  def build(spec: SpecBuilder): Invocation =
+    val words = spec.arguments("<COMMAND>", Converters.text, required = false, "A command, or one of the topics.")
+    ctx => show(ctx, spec.root, words.value)
+
+  private def show(ctx: AppContext, root: CommandLine, words: Vector[String]): Int =
+    val command = words.foldLeft(Option(root))((line, word) => line.flatMap(l => Option(l.getSubcommands.get(word))))
+    val topic   = topics.find(topic => words == Vector(topic.name))
+    (command, topic) match
+      case (Some(line), _)     =>
+        line.usage(ctx.out)
+        ExitCodes.Ok
+      case (None, Some(topic)) =>
+        ctx.out.print(topic.print(root))
+        ExitCodes.Ok
+      case (None, None)        =>
+        ctx.err.println(s"error: no command or topic '${words.mkString(" ")}'")
+        ctx.err.println(s"${ctx.glyphs.pointer} try '${AppInfo.Binary} --help' or '${AppInfo.Binary} help topics'")
+        ExitCodes.Usage
+
+  private def topicList: String =
+    val width = topics.map(_.name.length).max
+    topics.map(topic => s"${topic.name.padTo(width, ' ')}  ${topic.summary}\n").mkString

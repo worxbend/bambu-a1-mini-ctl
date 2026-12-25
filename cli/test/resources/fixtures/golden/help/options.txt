@@ -1,0 +1,42 @@
+Global options, accepted before or after the command
+
+Printer selection:
+  -p, --printer, --profile <NAME>    Printer profile to use.
+      --host <HOST>                  Address of the printer, instead of the profile's.
+      --serial <SERIAL>              Serial number, instead of the profile's.
+      --access-code                  Prompt for the access code. Takes no value.
+      --access-code-file <PATH>      Read the access code from the first line of a file that only
+                                       you can read.
+      --access-code-stdin            Read the access code from one line of stdin.
+      --tls <MODE>                   How to verify the printer's certificate: ca, pin or insecure
+                                       (default: the profile's, else ca).
+      --tls-pin <sha256:HEX>         Public key that the printer's certificate must have.
+      --allow-insecure-permissions   Accept a credentials file that others can read.
+      --config <PATH>                Use this configuration file.
+
+Output:
+  -o, --output <FORMAT>   One of human, wide, plain, json, ndjson, raw (default: human).
+      --json              Same as -o json.
+      --field <PATH>      Print only this JSON field, such as job.percent; repeatable.
+      --color <WHEN>      Use colour: auto, always or never (default: auto).
+      --no-color          Same as --color never.
+      --ascii             Draw with ASCII characters only.
+      --redact            Mask serial number, address and job names.
+  -q, --quiet             Print essential data only.
+  -v, --verbose           Log more to standard error: -v info, -vv debug, -vvv every message.
+      --debug             Same as -vvv, with stack traces.
+
+Behaviour:
+  -y, --yes                  Answer yes to every confirmation.
+      --no-input             Never ask; fail where a question is needed.
+  -n, --dry-run              Show what would be sent, send nothing.
+      --offline              With --dry-run: do not even connect.
+      --force                Accept a file for another printer model and an outdated status.
+      --while-paused         Allow filament commands while a job is paused.
+      --timeout <DURATION>   Give up after this time, such as 30s or 2m.
+
+Without a printer:
+      --demo[=SCENARIO]   Use a simulated printer: benchy, idle, monitor-only, runout,
+                            first-layer-fail, flaky-wifi, legacy-firmware (default: benchy).
+      --demo-speed <N>    Run the simulation N times as fast.
+      --replay <FILE>     Use a recorded report stream; read-only.

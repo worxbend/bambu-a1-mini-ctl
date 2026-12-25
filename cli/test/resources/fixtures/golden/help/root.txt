@@ -1,0 +1,12 @@
+bambu <VERSION> - local control for the Bambu Lab A1 mini
+
+Usage: bambu [OPTIONS] <command> [ARGS]
+
+MONITOR
+  tui          Open the live dashboard
+
+TOOL
+  version      Version and build details        help         Help for a command or topic
+
+Common options:  -p, --printer NAME   --json   -y, --yes   -n, --dry-run
+Run 'bambu <command> --help' for details, 'bambu help options' for more.

@@ -1,0 +1,56 @@
+package io.worxbend.bambu.cli
+
+import io.worxbend.bambu.core.Golden
+import io.worxbend.tui.terminal.ColorDepth
+
+import org.scalatest.funsuite.AnyFunSuite
+
+/** What `--help` and `bambu help` print, from the real command tree. */
+final class HelpSpec extends AnyFunSuite:
+
+  private object HelpGolden extends Golden("cli")
+
+  private val bambu = Shell()
+
+  private def check(name: String, shell: Shell)(argv: String*): Unit =
+    val result = shell(argv*)
+    assert(result.exit == 0 && result.err.isEmpty)
+    HelpGolden.check(s"help/$name.txt", result.out.replace(BuildInfo.version, "<VERSION>"))
+
+  test("the help of the tool, of a command and of the global options"):
+    check("root", bambu)("--help")
+    check("root-72", Shell(width = 72))("--help")
+    check("help", bambu)("help", "--help")
+    check("tui", bambu)("tui", "--help")
+    check("options", bambu)("help", "options")
+    check("topics", bambu)("help", "topics")
+
+  test("help COMMAND is COMMAND --help"):
+    assert(bambu("help") == bambu("--help"))
+    assert(bambu("help", "tui") == bambu("tui", "--help"))
+    assert(bambu("help", "__probe", "mqtt") == bambu("__probe", "mqtt", "--help"))
+
+  test("help for something unknown is a usage error"):
+    assert(
+      bambu("help", "nonsense") ==
+        Shell.Result(2, "", "error: no command or topic 'nonsense'\n› try 'bambu --help' or 'bambu help topics'\n"),
+    )
+
+  test("help names every global option"):
+    val text = bambu("help", "options").out
+    assert(GlobalOpts.all.flatMap(_.names).filterNot(text.contains) == Vector.empty)
+
+  test("no line is wider than the terminal"):
+    Seq(72, 100).foreach: width =>
+      Seq(Seq("--help"), Seq("help", "options"), Seq("tui", "--help")).foreach: argv =>
+        val lines = Shell(width = width)(argv*).out.linesIterator
+        assert(lines.filter(_.length > width).toVector == Vector.empty, s"$argv at $width")
+
+  test("colour only when asked for, ASCII only when asked for"):
+    val escape  = "\u001b["
+    val colored = Shell(colors = ColorDepth.Ansi256)
+    assert(colored("--help").out.contains(s"${escape}1m${escape}38;5;81mtui"))
+    assert(colored("--help", "--no-color") == bambu("--help"))
+    assert(colored("--nope").err.contains(escape))
+    assert(bambu("--nope").err.contains("› try 'bambu --help'"))
+    assert(bambu("--nope", "--ascii").err.contains("> try 'bambu --help'"))

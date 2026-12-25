@@ -1,0 +1,16 @@
+Usage: bambu help [OPTIONS] [<COMMAND>...]
+
+Help for a command or topic
+
+Arguments:
+  <COMMAND>...   A command, or one of the topics.
+
+Options:
+  -h, --help   Show this help.
+
+Examples:
+  bambu help tui       the same as bambu tui --help
+  bambu help options   the options that every command accepts
+  bambu help topics    the list of guides
+
+Global options such as --json and --demo: 'bambu help options'
