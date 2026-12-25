@@ -145,7 +145,8 @@ final class CredentialsSpec extends AnyFunSuite, TempXdg:
     assert(error.message.contains("status 3") && !error.toString.contains("k7Qz91xw"))
     val missing = failure(resolver().resolve(profile(AccessCodeSource.Command(Vector("no-such-helper")))))
     assert(missing.message.contains("no-such-helper is not installed"))
-    val notRun  = put(root.resolve("not-a-program"), "\u0000", "rwx------").toString
+    // some shells run a file of any other content as an empty script
+    val notRun  = put(root.resolve("not-a-program"), "#!/no/such/interpreter\n", "rwx------").toString
     assert(
       failure(resolver().resolve(profile(AccessCodeSource.Command(Vector(notRun))))).message.contains("not-a-program"),
     )
