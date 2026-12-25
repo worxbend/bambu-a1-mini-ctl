@@ -62,6 +62,12 @@ final class SessionConnectSpec extends AnyFunSuite:
       assert(links(events).distinct.takeRight(2) == Vector(LinkState.Syncing, LinkState.Online))
       assert(rig.session.events.state == state)
 
+  test("a session counts its requests from where its settings say"):
+    Seq(LongLived -> Vector("40000", "40001"), LongLived.copy(firstSequence = 65535) -> Vector("65535", "40000"))
+      .foreach: (settings, expected) =>
+        Using.resource(SimRig(settings = settings).online()): rig =>
+          assert(rig.wire.sent.map(_.payload.obj.head._2("sequence_id").str) == expected)
+
   test("the event of being online finds the whole state"):
     Using.resource(SimRig().settle()): rig =>
       val events = rig.subscribe()

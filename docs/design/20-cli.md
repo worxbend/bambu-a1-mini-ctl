@@ -353,7 +353,8 @@ and **exit 4**, because a silent no-op `stop` is worse than a false failure. The
 `--no-wait` is the explicit opt-out.
 When the state has changed since the guard agreed, so that it would ask now, it is asked once more and so is the user.
 `commands/Dispatch.scala` is the one place that does all this for every command.
-`sequence_id` comes from our own counter starting at 40000, outside Studio's 20000–29999 [R3 §2].
+`sequence_id` comes from our own counter in 40000–65535, outside Studio's 20000–29999 [R3 §2]. With a real printer every
+run starts it somewhere else (10-arch §7.4).
 
 ### 5.4 `--dry-run`
 

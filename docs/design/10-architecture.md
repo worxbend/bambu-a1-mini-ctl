@@ -1712,6 +1712,8 @@ final case class SessionSettings(
     /** `None`: those of the printer's model with the default safety settings. */
     limits: Option[Limits] = None,
     quirks: WireQuirks = WireQuirks(),
+    /** The first `sequence_id`. `Sequencer.anywhere()` for a printer that has other clients. */
+    firstSequence: Int = Sequencer.First,
 )
 
 /** How a confirmation is presented. Core chooses the style; a UI only chooses how to draw it. */
@@ -1831,7 +1833,7 @@ All of this is `core.report`, pure and synchronous, called only from the session
 
 A reply is ours when its `sequence_id`, its top-level key and its `command` are those of a request that is still waited
 for. The number alone proves little: the printer numbers its reports too, Bambu Studio uses 20000-29999, and a second
-`bambu` process counts from 40000 like the first.
+`bambu` process uses the same range as the first, although it starts somewhere else (7.4).
 
 ### 6.3 `ReportDocument`: the merge rules
 
@@ -2009,8 +2011,10 @@ Connect sequence (research 03 §1.2), steps 1 and 2 on the connect thread, the r
 
 ### 7.4 Commands: sequence ids, acknowledgement, timeouts
 
-- `Sequencer`: starts at `40000`, increments by one, wraps from `65535` to `40000`. Never in `20000..29999`
-  (Bambu Studio's range). Wire form is the decimal **string**.
+- `Sequencer`: increments by one, wraps from `65535` to `40000`. Never in `20000..29999` (Bambu Studio's range). Wire
+  form is the decimal **string**. It starts at `SessionSettings.firstSequence`: with a real printer somewhere in the range
+  (`Sequencer.anywhere()`), because the printer sends every answer to all clients; at `40000` with the simulator and in
+  an `--offline` dry run, so that their output can be compared.
 - `CommandEncoder.encode(command, state, nextSeq, quirks): Either[BambuError, Vector[WirePayload]]` is the single place
   where request JSON is built, with field types exactly as in research 03 §6 (e.g. `print_speed.param` is a string,
   `calibration.option` an int). A command may yield several payloads; they are published in order, each when the one

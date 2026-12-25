@@ -35,6 +35,8 @@ final case class SessionSettings(
     /** `None`: those of the printer's model with the default safety settings. */
     limits: Option[Limits] = None,
     quirks: WireQuirks = WireQuirks(),
+    /** The first `sequence_id`. `Sequencer.anywhere()` for a printer that has other clients. */
+    firstSequence: Int = Sequencer.First,
 )
 
 /** How a confirmation is presented. Core chooses the style; a UI only chooses how to draw it. */

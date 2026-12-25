@@ -1,5 +1,6 @@
 package io.worxbend.bambu.core.session
 
+import java.util.concurrent.ThreadLocalRandom
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -17,6 +18,12 @@ final class Sequencer(start: Int = Sequencer.First):
 object Sequencer:
   val First = 40000
   val Last  = 65535
+
+  /**
+   * Where to start with a real printer. It tells every client what it answers to anybody, so two processes that both
+   * start at the beginning would take each other's answers for their own.
+   */
+  def anywhere(): Int = ThreadLocalRandom.current.nextInt(First, Last + 1)
 
   /** Whether the number is one of this range: from this process, or from another one of this tool. */
   def isOurs(sequenceId: String): Boolean = sequenceId.toIntOption.exists(n => n >= First && n <= Last)
