@@ -85,8 +85,13 @@ object Lenient:
 
   private def decimal(value: ujson.Value): Option[BigDecimal] = value match
     case ujson.Num(n)                => Option.when(n.isFinite)(BigDecimal(n))
-    case ujson.Str(Quantity(number)) => Try(BigDecimal(number)).toOption.filter(_.toDouble.isFinite)
+    case ujson.Str(Quantity(number)) => Try(BigDecimal(number)).toOption.flatMap(bounded)
     case _                           => None
+
+  /** `None` outside the range of a `Double`: writing out the digits of `1e-999999999` would take all memory. */
+  private def bounded(number: BigDecimal): Option[BigDecimal] =
+    if number.signum == 0 then Some(BigDecimal(0))
+    else Option.when(number.toDouble.isFinite && number.toDouble != 0.0)(number)
 
   extension (value: ujson.Value)
     /** The value under a path of object keys. `None` when a step is missing, `null` or not an object. */

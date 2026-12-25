@@ -32,6 +32,7 @@ final class ReportDocument:
 
   def apply(delta: ujson.Obj, full: Boolean): Unit =
     ReportDocument.mergeObject(merged, delta, ReportDocument.AmsPath, full)
+    if delta.at("ams").isDefined then ReportDocument.clearEmptySlots(merged)
     lastFrame.set(Some(ReportFrame(delta, full)))
     if full then fullSeen.set(true)
 
@@ -79,6 +80,18 @@ object ReportDocument:
           case None        => target.value += ujson.copy(element)
     case _                  => ()
 
+  /**
+   * A delta reports a removed spool only by its bit in `tray_exist_bits`. Its filament has to go too, or the next spool
+   * in that slot would inherit it. The tray becomes what a full frame sends for an empty slot.
+   */
+  private def clearEmptySlots(print: ujson.Obj): Unit = for
+    unit <- print.items("ams", "ams")
+    id   <- unit.at("id").flatMap(int)
+    tray <- unit.items("tray").flatMap(_.objOpt)
+    slot <- tray.get("id").flatMap(int)
+    if !AmsBits.hasSpool(print, id, slot)
+  do tray.keysIterator.toVector.filterNot(AmsBits.NoContent).foreach(tray.remove)
+
   private def idOf(element: ujson.Obj): Option[String] = element.text("id")
 
 /** Tells a full status frame from a delta (research 03 section 3). */
@@ -89,8 +102,27 @@ object FullFrame:
 
   /**
    * @param expected
-   *   whether this is the first status frame after our own `pushall`
+   *   whether the reply to our own `pushall` is still due. A delta can overtake it, so the frame must at least hold
+   *   `gcode_state`.
    */
   def is(print: ujson.Obj, expected: Boolean): Boolean = print.at("msg").flatMap(int) match
     case Some(kind) => kind == 0
-    case None       => expected || Landmarks.forall(print.at(_).isDefined)
+    case None       => (if expected then Seq("gcode_state") else Landmarks).forall(print.at(_).isDefined)
+
+/** The two bitfields that say which AMS units and slots are occupied. Only the four-slot units have bits. */
+private[report] object AmsBits:
+  private val Units        = 4
+  private val SlotsPerUnit = 4
+
+  /** What the tray object of an empty slot may still hold. */
+  val NoContent: Set[String] = Set("id", "state")
+
+  /** False only when the printer says that the unit is not there. */
+  def hasUnit(print: ujson.Obj, unit: Int): Boolean = unit >= Units || isSet(print, "ams_exist_bits", unit)
+
+  /** False only when the printer says that the slot is empty. */
+  def hasSpool(print: ujson.Obj, unit: Int, slot: Int): Boolean =
+    unit >= Units || slot >= SlotsPerUnit || isSet(print, "tray_exist_bits", unit * SlotsPerUnit + slot)
+
+  private def isSet(print: ujson.Obj, bits: String, index: Int): Boolean =
+    print.at("ams", bits).flatMap(hexLong).forall(mask => ((mask >> index) & 1L) == 1L)

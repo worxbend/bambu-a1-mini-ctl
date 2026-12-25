@@ -234,7 +234,10 @@ object Projector:
       capabilities: Capabilities,
       previous: ControlAuth,
   ): ControlAuth =
-    if frame.full || frame.carries("fun") || frame.carries("flag3") then capabilities.controlAuthOnFullFrame
+    // some firmware sends an empty `fun`, which says nothing
+    val carriesFlag =
+      frame.print.at("fun").flatMap(hexLong).isDefined || frame.print.at("flag3").flatMap(long).isDefined
+    if frame.full || carriesFlag then capabilities.controlAuthOnFullFrame
     else if doc.complete || capabilities.signatureRequired.isDefined then previous
     else ControlAuth.Unknown
 

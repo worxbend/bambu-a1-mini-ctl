@@ -33,6 +33,18 @@ final class ProjectorAuthSpec extends AnyFunSuite:
     assert(last(s"""{"msg":0,$devModeOff}""", s"""{"msg":1,$devModeOn}""").control == ControlAuth.Open)
     assert(last("""{"msg":0,"flag3":0}""", """{"msg":1,"flag3":16}""").control == ControlAuth.SignatureRequired)
 
+  test("control: an empty flag in a delta says nothing"):
+    val doc      = ReportDocument()
+    val open     = Projector.receive(doc, Fixtures.a1, json("""{"print":{"msg":0,"gcode_state":"IDLE"}}"""), Fixtures.Start)
+    val rejected = open.copy(control = ControlAuth.SignatureRequired)
+    val next     = Projector.receive(doc, rejected, json("""{"print":{"msg":1,"fun":""}}"""), Fixtures.Start)
+    assert(next.control == ControlAuth.SignatureRequired)
+
+  test("control: a delta that overtakes the reply to pushall does not open it"):
+    val states = replayPrints(json("""{"nozzle_temper":219}"""), json(s"""{"gcode_state":"IDLE",$devModeOff}"""))
+    assert(states.map(_.control) == Vector(ControlAuth.Unknown, ControlAuth.SignatureRequired))
+    assert(states.map(_.freshness.complete) == Vector(false, true))
+
   test("control: unknown until a full frame or a flag arrives"):
     assert(last("""{"msg":1,"gcode_state":"IDLE"}""").control == ControlAuth.Unknown)
     assert(last("""{"msg":1,"gcode_state":"IDLE"}""", """{"msg":0,"gcode_state":"IDLE"}""").control == ControlAuth.Open)

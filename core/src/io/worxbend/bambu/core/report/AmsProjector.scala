@@ -6,10 +6,6 @@ import io.worxbend.bambu.core.report.Lenient.*
 /** The filament part of the state: AMS units, the external spool and what the feeder is doing. */
 private[report] object AmsProjector:
 
-  /** Units whose trays have a bit in `tray_exist_bits`; the single-slot units count from 128 and have none. */
-  private val UnitsWithBits = 4
-  private val SlotsPerUnit  = 4
-
   /** More than any unit has. Bounds the padding below against a nonsense id. */
   private val MaxSlots = 16
 
@@ -17,7 +13,7 @@ private[report] object AmsProjector:
     units = print
       .items("ams", "ams")
       .flatMap(unit => unit.at("id").flatMap(int).filter(_ >= 0).map(_ -> unit))
-      .filter((id, _) => id >= UnitsWithBits || isSet(print, "ams_exist_bits", id))
+      .filter((id, _) => AmsBits.hasUnit(print, id))
       .sortBy((id, _) => id)
       .map((id, unit) => amsUnit(id, unit, print, kindOf(id, modules))),
     external = print.at("vt_tray").orElse(print.items("vir_slot").headOption).map(external),
@@ -39,9 +35,6 @@ private[report] object AmsProjector:
       case module if module.name == s"n3s/$id"    => AmsKind.Ht
     .getOrElse(AmsKind.Unknown(""))
 
-  private def isSet(print: ujson.Obj, bits: String, index: Int): Boolean =
-    print.at("ams", bits).flatMap(hexLong).forall(mask => ((mask >> index) & 1L) == 1L)
-
   private def amsUnit(id: Int, unit: ujson.Value, print: ujson.Obj, kind: AmsKind): AmsUnit =
     // an AMS lite has no such sensors and reports constants
     def measured[A](value: Option[A]): Option[A] = if kind == AmsKind.Lite then None else value
@@ -58,13 +51,12 @@ private[report] object AmsProjector:
       // `Ams.tray` finds a slot by its position, so a slot nobody mentioned still needs its place
       trays = (0 to bySlot.keys.maxOption.getOrElse(-1)).toVector.map: slot =>
         val ref     = TrayRef.Slot(id, slot)
-        val present = id >= UnitsWithBits || isSet(print, "tray_exist_bits", id * SlotsPerUnit + slot)
+        val present = AmsBits.hasSpool(print, id, slot)
         bySlot.get(slot).filter(tray => present && hasContent(tray)).fold(empty(ref))(filled(ref, _)),
     )
 
   /** An empty slot is `{"id":"1"}`; newer firmware may add a `state`. */
-  private def hasContent(tray: ujson.Value): Boolean =
-    tray.objOpt.exists(_.keysIterator.exists(key => key != "id" && key != "state"))
+  private def hasContent(tray: ujson.Value): Boolean = tray.objOpt.exists(_.keysIterator.exists(!AmsBits.NoContent(_)))
 
   /** Without a material the printer has been told nothing about the spool holder. */
   private def external(tray: ujson.Value): Tray =

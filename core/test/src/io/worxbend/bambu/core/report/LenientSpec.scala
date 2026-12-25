@@ -5,9 +5,15 @@ import io.worxbend.bambu.core.report.Lenient.*
 import java.nio.charset.StandardCharsets.ISO_8859_1
 import java.nio.charset.StandardCharsets.UTF_8
 
+import scala.concurrent.duration.DurationInt
+
+import org.scalatest.concurrent.Signaler
+import org.scalatest.concurrent.ThreadSignaler
+import org.scalatest.concurrent.TimeLimits.failAfter
 import org.scalatest.funsuite.AnyFunSuite
 
 final class LenientSpec extends AnyFunSuite:
+  private given Signaler = ThreadSignaler
 
   test("numbers and numeric strings read the same"):
     Seq(ujson.Num(42), ujson.Str("42"), ujson.Str(" 42 "), ujson.Str("42%"), ujson.Num(42.9)).foreach: value =>
@@ -30,6 +36,13 @@ final class LenientSpec extends AnyFunSuite:
     assert(Lenient.double(ujson.Num(Double.PositiveInfinity)).isEmpty)
     assert(Lenient.int(ujson.Num(863847839000.0)).isEmpty)
     assert(Lenient.long(ujson.Num(1e30)).isEmpty)
+
+  test("an absurd exponent is no trap"):
+    // a full expansion of these would take gigabytes
+    failAfter(5.seconds):
+      Seq("1e-999999999", "0e-999999999", "0e999999999", "1e999999999", "1e2147483647").foreach: text =>
+        assert(Lenient.int(ujson.Str(text)).forall(_ == 0), text)
+        assert(Lenient.double(ujson.Str(text)).forall(_ == 0.0), text)
 
   test("bool takes flags, numbers and the printer's words"):
     Seq(ujson.True, ujson.Num(1), ujson.Str("enable"), ujson.Str("on")).foreach: value =>

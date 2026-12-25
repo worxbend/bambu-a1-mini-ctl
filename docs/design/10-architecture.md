@@ -1749,8 +1749,11 @@ One `ujson.Obj` per session, reset on every (re)connect. `apply(delta: ujson.Obj
 | `hms`, `lights_report`, `stg`, `s_obj`, `vir_slot`, `filam_bak`, every other array | replace whole array | replace whole array |
 | `null` | ignored (never overwrites) | ignored |
 
-"Full" is decided by `FullFrame.is(print)`: `msg == 0`, **or** `msg` absent and this is the first status frame after our
-`pushall`, **or** (fallback when the A1 mini sends neither signal, research 03 §10 #6) the frame carries all of
+After either, a tray whose `tray_exist_bits` bit is clear keeps only `id` and `state`, as a full frame would send it. A
+delta reports a removed spool by that bit alone; without this the next spool in the slot would inherit its filament.
+
+"Full" is decided by `FullFrame.is(print)`: `msg == 0`, **or** `msg` absent while the reply to our `pushall` is still due
+and the frame carries `gcode_state` (a delta can overtake that reply), **or** (fallback when the A1 mini sends neither signal, research 03 §10 #6) the frame carries all of
 `gcode_state`, `nozzle_temper`, `bed_temper`, `ams`, `home_flag`. `Freshness.complete` turns true on the first full
 frame and stays true until the next reconnect.
 
@@ -1772,7 +1775,7 @@ One extractor per `PrinterState` field. Non-obvious rules, each with its own uni
 | fans | `ceil((v / 15 * 100) / 10) * 10` from string 0..15 (§4.4); aux and chamber are `None` on `A1Mini` and `A1` |
 | speed | `spd_lvl` 1..4; show `spd_mag` as reported (§4.5) |
 | stage | `StageTable.lookup(stg_cur)`; unknown → `Stage(n, s"stage $n", Other)`; 255 and -1 → idle; 0 ("printing") → idle while `gcode_state` is `IDLE`, `FINISH` or `FAILED` (§4.2) |
-| control | on a full frame: `capabilities.controlAuthOnFullFrame` (`fun` bit 29, else `flag3 & 0x10`, else `Open`); on a delta: the same when the delta carries `fun` or `flag3`, otherwise keep the previous value; `Unknown` only before the first full frame (7.6, §4.13) |
+| control | on a full frame: `capabilities.controlAuthOnFullFrame` (`fun` bit 29, else `flag3 & 0x10`, else `Open`); on a delta: the same when the delta carries a readable `fun` or `flag3` (an empty `fun` says nothing), otherwise keep the previous value; `Unknown` only before the first full frame (7.6, §4.13) |
 | sdCard | `home_flag` bits 8-9, else legacy `sdcard` bool (§4.12) |
 | ams.active/target | `tray_now`/`tray_tar` through `TrayRef.fromGlobal` (§4.7) |
 | ams.units[].kind | from the `get_version` module name (`ams_f1/<id>` → `Lite`, `ams/` → `Standard`, `n3f/` → `Pro2`, `n3s/` → `Ht`), not assumed; `Unknown("")` until that reply arrives (§4.7) |

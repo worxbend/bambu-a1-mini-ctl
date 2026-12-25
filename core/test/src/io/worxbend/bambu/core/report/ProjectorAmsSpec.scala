@@ -76,6 +76,16 @@ final class ProjectorAmsSpec extends AnyFunSuite:
     assert(removed.units.head.trays(1).material.isEmpty && removed.tray(TrayRef.Slot(0, 1)).exists(!_.loaded))
     assert(a1Then("""{"msg":1,"ams":{"ams_exist_bits":"0"}}""").units.isEmpty)
 
+  test("a spool that was taken out does not lend its filament to the next one"):
+    val swapped = a1Then(
+      """{"msg":1,"ams":{"tray_exist_bits":"d","ams":[{"id":"0","tray":[{"id":"1"}]}]}}""",
+      """{"msg":1,"ams":{"tray_exist_bits":"f","ams":[{"id":"0","tray":[{"id":"1","remain":-1}]}]}}""",
+    ).units.head.trays
+    assert(
+      swapped(1).loaded && swapped(1).material.isEmpty && swapped(1).color.isEmpty && swapped(1).filamentId.isEmpty,
+    )
+    assert(swapped(0).material.contains("PLA"))
+
   test("a slot keeps its position when slots before it were never mentioned"):
     val state = ams("""{"msg":1,"ams":{"ams":[{"id":"0","tray":[{"id":"2","tray_type":"PETG"}]}]}}""")
     assert(state.tray(TrayRef.Slot(0, 2)).flatMap(_.material).contains("PETG"))
