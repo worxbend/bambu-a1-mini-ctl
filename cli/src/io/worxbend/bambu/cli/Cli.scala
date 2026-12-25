@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.cli.commands.CompletionCmd
 import io.worxbend.bambu.cli.commands.ConfigCmd
 import io.worxbend.bambu.cli.commands.HelpCmd
 import io.worxbend.bambu.cli.commands.LightCmd
@@ -101,6 +102,7 @@ object Cli:
       TempCmd,
       LightCmd,
       ConfigCmd,
+      CompletionCmd,
       VersionCmd,
       HelpCmd(() => all),
       ProbeCmd,

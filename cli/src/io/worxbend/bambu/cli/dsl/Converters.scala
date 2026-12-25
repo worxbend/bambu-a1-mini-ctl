@@ -21,6 +21,9 @@ trait Conv[A]:
   /** Every accepted value, for help and shell completion. Empty when they cannot be listed. */
   def candidates: Vector[String] = Vector.empty
 
+  /** Whether it is the path of a local file. A shell completes those itself. */
+  def isFile: Boolean = false
+
 object Conv:
   def apply[A](read: String => Either[String, A]): Conv[A] = raw => read(raw)
 
@@ -30,6 +33,9 @@ object Conv:
     def parse(raw: String): Either[String, A] = values
       .find(value => name(value).equalsIgnoreCase(raw))
       .toRight(s"'$raw' is not one of ${candidates.mkString(", ")}")
+
+  /** The type of the option for picocli, which completes files where it is `Path`; [[converter]] does the reading. */
+  private[dsl] def typeOf(conv: Conv[?]): Class[?] = if conv.isFile then classOf[Path] else classOf[Object]
 
   /** The same rule in the form picocli calls. */
   private[cli] def converter[A](conv: Conv[A]): ITypeConverter[AnyRef] =
@@ -43,9 +49,11 @@ object Converters:
   val positiveInt: Conv[Int] =
     Conv(raw => raw.toIntOption.filter(_ > 0).toRight(s"'$raw' is not a whole number above 0"))
 
-  val path: Conv[Path] = Conv: raw =>
-    try Either.cond(raw.nonEmpty, Path.of(raw), "the path is empty")
-    catch case error: InvalidPathException => Left(s"'$raw' is not a path: ${error.getReason}")
+  val path: Conv[Path] = new Conv[Path]:
+    override val isFile: Boolean                 = true
+    def parse(raw: String): Either[String, Path] =
+      try Either.cond(raw.nonEmpty, Path.of(raw), "the path is empty")
+      catch case error: InvalidPathException => Left(s"'$raw' is not a path: ${error.getReason}")
 
   private val Duration = """(?:(\d{1,9})h)?(?:(\d{1,9})m)?(?:(\d{1,9})s)?(?:(\d{1,9})ms)?""".r
   private val Seconds  = """(\d{1,9})""".r

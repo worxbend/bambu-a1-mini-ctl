@@ -1720,7 +1720,9 @@ ui.theme               = frost                     state.json
 ```
 bambu completion <bash|zsh|fish> [--install]
 ```
-Prints the script on stdout; install hints on stderr (`bambu completion zsh > ~/.zfunc/_bambu`).
+Prints the script on stdout; the install hint (`bambu completion zsh > ~/.zfunc/_bambu`) goes to stderr, and only when
+stdout is a terminal: `source <(bambu completion bash)` in a startup file must stay silent. v0.1 has bash and zsh with
+static values; fish, `--install` and the dynamic kinds of §10 are later.
 `--install` writes to the conventional per-user location and says where. bash/zsh from
 `picocli.AutoComplete.bash("bambu", cmd)` post-processed for dynamic values; fish from our own generator
 (picocli 4.7.7 has none) [R5 §A3.7]. Details in §10. **Exit:** 0 2.
@@ -2033,6 +2035,9 @@ Output: one candidate per line, `value<TAB>description` (description used by zsh
   that contains a sentinel into `$(bambu __complete <kind> "${curr_word}" 2>/dev/null | cut -f1)`. The exact
   shape of the generated arrays is **UNVERIFIED** here: pin it with a golden test of the generated script and
   fail the build if a sentinel survives post-processing.
+  The generated header and prologue are replaced by our own: in zsh picocli's would switch on `COMPLETE_ALIASES` and
+  alias `compopt` for the whole shell. The zsh script starts with `#compdef bambu` and completes at once when `fpath`
+  loads it. A value that names a local file has the picocli type `Path`, which makes the script complete files.
 - **fish:** `FishCompletion.generate(spec)` walks `subcommands()`, `options()` (`names`, `description`,
   `completionCandidates`, `arity`) and emits `complete -c bambu -n '__fish_seen_subcommand_from …' -l … -d … -x -a '…'`;
   dynamic kinds become `-a '(bambu __complete <kind> (commandline -ct))'`.

@@ -61,6 +61,8 @@ check 0 out 'Nozzle' temp --demo=idle
 check 0 out 'nozzle target 220 °C · bed target 60 °C' temp set --nozzle 220 --bed 60 --demo=idle
 check 6 err '300' temp set --nozzle 301 --demo=idle --yes
 check 124 err 'error' status --watch --demo=idle --timeout 1s
+check 0 out 'complete -F _complete_bambu' completion bash
+check 0 out '#compdef bambu' completion zsh
 check 0 out 'not-confirmed' help exit-codes
 check 0 out 'temp set' help safety
 check 0 out '"kind":"Tiers"' __tiers --json

@@ -84,16 +84,16 @@ final class SpecBuilder private (spec: CommandSpec, add: ArgSpec => Any):
   private def positional[A](label: String, conv: Conv[A], description: String)(
       more: PositionalParamSpec.Builder => PositionalParamSpec.Builder,
   ): PositionalParamSpec =
-    val spec = more(
-      PositionalParamSpec
-        .builder()
-        .paramLabel(label)
-        .`type`(classOf[Object])
-        .converters(Conv.converter(conv))
-        .completionCandidates(conv.candidates.asJava)
-        .description(description),
-    ).build()
-    val _    = add(spec)
+    val builder = PositionalParamSpec
+      .builder()
+      .paramLabel(label)
+      .`type`(Conv.typeOf(conv))
+      .converters(Conv.converter(conv))
+      .description(description)
+    // picocli completes files only where there is no list of candidates, not even an empty one
+    val offered = if conv.candidates.isEmpty then builder else builder.completionCandidates(conv.candidates.asJava)
+    val spec    = more(offered).build()
+    val _       = add(spec)
     spec
 
 object SpecBuilder:
@@ -104,10 +104,11 @@ object SpecBuilder:
       label: String,
       conv: Conv[A],
       description: String,
-  ): OptionSpec.Builder = OptionSpec
-    .builder(names.toArray)
-    .paramLabel(label)
-    .`type`(classOf[Object])
-    .converters(Conv.converter(conv))
-    .completionCandidates(conv.candidates.asJava)
-    .description(description)
+  ): OptionSpec.Builder =
+    val builder = OptionSpec
+      .builder(names.toArray)
+      .paramLabel(label)
+      .`type`(Conv.typeOf(conv))
+      .converters(Conv.converter(conv))
+      .description(description)
+    if conv.candidates.isEmpty then builder else builder.completionCandidates(conv.candidates.asJava)

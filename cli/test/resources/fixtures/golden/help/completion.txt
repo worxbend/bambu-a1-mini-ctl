@@ -1,0 +1,18 @@
+Usage: bambu completion [OPTIONS] <SHELL>
+
+Shell completion for bash and zsh
+
+Prints a script to save where the shell looks for it. For zsh that is a directory in your fpath.
+
+Arguments:
+  <SHELL>   bash or zsh.
+
+Options:
+  -h, --help   Show this help.
+
+Examples:
+  bambu completion bash > ~/.local/share/bash-completion/completions/bambu   for bash
+  bambu completion zsh > ~/.zfunc/_bambu                                     for zsh
+  source <(bambu completion bash)                                            only in this shell
+
+Global options such as --json and --demo: 'bambu help options'
