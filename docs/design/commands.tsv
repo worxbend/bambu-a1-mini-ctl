@@ -1,0 +1,96 @@
+path	core_command	tier	readiness	developer_mode	wire	scope
+setup	-	safe	local	no	info.get_version + pushing.pushall (verification only)	v0.1
+discover	-	safe	local	no	UDP 2021/1990 passive listen	backlog
+profile add	-	safe	local	no	verification as setup	v0.1
+profile list	-	safe	local	no	-	v0.1
+profile use	-	safe	local	no	-	v0.1
+profile show	-	safe	local	no	-	v0.1
+profile remove	-	typed:<profile name>	local	no	-	v0.1
+profile rename	-	safe	local	no	-	backlog
+profile set-code	-	safe	local	no	-	v0.1
+profile trust	-	safe	local	no	TLS handshake only	v0.1
+doctor	GetVersion,PushAll	safe	Always	no	info.get_version, pushing.pushall	v0.1
+doctor --ftp --write-test	-	confirm	NotBusy	no	FTPS STOR/SIZE/DELE of a 1-byte file	v0.1
+status	PushAll	safe	Always	no	pushing.pushall (once per connection)	v0.1
+wait	-	safe	Always	no	subscription only	backlog
+events	-	safe	Always	no	subscription only	backlog
+hms list	-	safe	Always	no	subscription only	backlog
+hms explain	-	safe	local	no	-	backlog
+hms dismiss	(no Command yet)	confirm	Always	yes	print.clean_print_error (UNVERIFIED)	backlog
+info	GetVersion	safe	Always	no	info.get_version	backlog
+print	StartProject	confirm (checklist when mapping guessed; typed:force with --force)	NotBusy	yes	FTPS upload + print.project_file	v0.1
+print --raw-gcode	StartGcodeFile	confirm	NotBusy	yes	print.gcode_file	backlog
+inspect	-	safe	local	no	-	v0.1
+pause	Pause	safe	JobRunning	yes	print.pause	v0.1
+resume	Resume	caution (asks when an error is active)	JobPaused	yes	print.resume	v0.1
+stop	Stop	typed:stop	JobActive	yes	print.stop	v0.1
+speed	SetSpeed	safe	JobActive	yes	print.print_speed	v0.1
+skip	SkipObjects	confirm	JobActive	yes	print.skip_objects	backlog
+calibrate	Calibrate	confirm	NotBusy	yes	print.calibration	backlog
+temp show	-	safe	Always	no	subscription only	v0.1
+temp set --nozzle	SetNozzleTemp	caution (asks when busy or above soft max)	Always	yes	print.set_nozzle_temp | gcode_line M104	v0.1
+temp set --bed	SetBedTemp	caution (asks when busy or above soft max)	Always	yes	print.set_bed_temp | gcode_line M140	v0.1
+temp preheat	SetBedTemp,SetNozzleTemp	caution	Always	yes	as temp set	backlog
+temp off	Cooldown	safe	NotBusy	yes	gcode_line M104 S0 + M140 S0	v0.1
+fan show	-	safe	Always	no	subscription only	backlog
+fan set	SetFan	caution (asks when busy)	Always	yes	gcode_line M106	backlog
+light	SetLight	safe	Always	no	system.ledctrl	v0.1
+home	Home	confirm	NotBusy	yes	gcode_line G28	backlog
+jog	Jog	caution	NotBusy+Homed+JogGate	yes	gcode_line (M211/G91/G1 wrapper)	backlog
+extrude	Extrude	caution	NotBusy (JobPaused with --while-paused); nozzle>=170	yes	gcode_line M83 + G0 E	backlog
+retract	Extrude	caution	NotBusy (JobPaused with --while-paused); nozzle>=170	yes	gcode_line M83 + G0 E-	backlog
+nozzle show	-	safe	Always	no	subscription only	backlog
+nozzle set	SetNozzle	confirm	NotBusy	yes (assumed)	system.set_accessories	backlog
+filament list	-	safe	Always	no	subscription only	backlog
+filament load	LoadFilament	confirm	NotBusy (JobPaused with --while-paused)	yes	print.ams_change_filament	backlog
+filament unload	UnloadFilament	confirm	NotBusy (JobPaused with --while-paused)	yes	print.ams_change_filament	backlog
+filament set	SetTrayFilament	caution	NotBusy	yes	print.ams_filament_setting + print.extrusion_cali_sel	backlog
+filament rfid	ReadRfid	caution	NotBusy	yes	print.ams_get_rfid	backlog
+filament retry	Filament(Retry)	safe	AwaitsFilamentConfirm	yes	print.ams_control resume	backlog
+filament continue	Filament(Continue)	safe	AwaitsFilamentConfirm	yes	print.ams_control done	backlog
+filament abort	Filament(Abort)	caution	Always	yes	print.ams_control abort	backlog
+filament profiles	-	safe	local	no	-	backlog
+filament settings	SetPrintOption (+ ams_user_setting: no Command yet)	caution	Always	yes	print.ams_user_setting, print.print_option	backlog
+options list	-	safe	Always	no	subscription only	backlog
+options set	SetPrintOption | SetXcam	caution	Always	yes	print.print_option | xcam.xcam_control_set	backlog
+files ls	-	safe	Always	no	FTPS LIST	v0.1
+files tree	-	safe	Always	no	FTPS LIST	backlog
+files upload	-	caution	SD normal; not busy unless --while-printing	no (UNVERIFIED, H4)	FTPS DELE/STOR/SIZE	v0.1
+files download	-	safe	Always	no	FTPS SIZE/RETR	v0.1
+files rm	-	confirm (typed:<count> for a glob or more than 5 files)	not the active job's file	no (UNVERIFIED, H4)	FTPS DELE	v0.1
+files mv	-	confirm	not the active job's file	no (UNVERIFIED)	FTPS RNFR/RNTO (UNVERIFIED)	backlog
+files mkdir	-	safe	SD normal	no (UNVERIFIED)	FTPS MKD	backlog
+files du	-	safe	Always	no	FTPS LIST	backlog
+files inspect	-	safe	Always	no	FTPS RETR	backlog
+timelapse ls	-	safe	Always	no	FTPS LIST	backlog
+timelapse download	-	safe	Always	no	FTPS RETR	backlog
+timelapse rm	-	confirm	Always	no (UNVERIFIED)	FTPS DELE	backlog
+timelapse prune	-	typed:<count>	Always	no (UNVERIFIED)	FTPS DELE	backlog
+timelapse status	-	safe	Always	no	subscription only	backlog
+timelapse on|off	SetTimelapse	safe	Always	yes (assumed)	camera.ipcam_timelapse	backlog
+camera snapshot	-	safe	Always	no (UNVERIFIED, H4)	TCP 6000 auth + one frame	backlog
+camera show	-	safe	Always	no (UNVERIFIED, H4)	TCP 6000 stream	backlog
+camera record	-	safe	Always	no (UNVERIFIED, H4)	TCP 6000 stream	backlog
+camera status	-	safe	Always	no	subscription only	backlog
+camera recording on|off	SetRecording	safe	Always	yes (assumed)	camera.ipcam_record_set	backlog
+logs ls|download	-	safe	Always	no	FTPS LIST/RETR	backlog
+logs tool	-	safe	local	no	-	backlog
+gcode (Fan class)	RawGcode	caution	Always	yes	print.gcode_line	backlog
+gcode (Thermal class)	RawGcode	caution	Always (limits on S)	yes	print.gcode_line	backlog
+gcode (Motion class)	RawGcode	confirm	NotBusy (+Homed for G0/G1 XYZ)	yes	print.gcode_line	backlog
+gcode (Extrusion, Filament class)	RawGcode	confirm	NotBusy (JobPaused with --while-paused)	yes	print.gcode_line	backlog
+gcode --unsafe (Blocked, Unknown class)	RawGcode	typed:send	NotBusy	yes	print.gcode_line	backlog
+mqtt sub	-	safe	Always	no	subscription only	backlog
+mqtt dump	PushAll,GetVersion	safe	Always	no	pushing.pushall, info.get_version	v0.1
+mqtt pushall	PushAll	safe	Always	no	pushing.pushall	v0.1
+mqtt version	GetVersion	safe	Always	no	info.get_version	backlog
+mqtt pub	RawJson	typed:publish	as the recognised command, else Always	yes	as given	backlog
+sim serve	-	safe	local	no	loopback only	v0.1
+config path|view|validate	-	safe	local	no	-	v0.1
+config get|set|unset|edit	-	safe	local	no	-	backlog
+completion	-	safe	local	no	-	v0.1 (bash, zsh)
+tui	-	by action	-	-	-	v0.1
+version	-	safe	local	no	-	v0.1
+help	-	safe	local	no	-	v0.1
+(TUI only) motors off	MotorsOff	caution	NotBusy	yes	gcode_line M84 (UNVERIFIED)	backlog, ui.experimental
+(any) --force	-	raises the tier to typed:force	lifts only WrongPrinterModel and StaleState	-	-	-
