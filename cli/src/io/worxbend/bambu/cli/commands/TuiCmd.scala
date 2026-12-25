@@ -4,6 +4,8 @@ import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.dsl.Group
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
+import io.worxbend.bambu.core.log.Log
+import io.worxbend.bambu.core.log.RingSink
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.bambu.uikit.TuiLauncher
 
@@ -14,5 +16,9 @@ final class TuiCmd(launcher: TuiLauncher) extends PlainCommand:
   override val group: Group = Group.Monitor
 
   val run: Invocation = Invocation.exiting: ctx =>
-    if ctx.interactive then launcher.launch(TuiDeps(jpeg = ctx.jpeg))
+    if ctx.interactive then
+      val ring     = RingSink()
+      val attached = Log.attach(ring)
+      try Log.offScreen(launcher.launch(TuiDeps(ctx.jpeg, log = () => ring.content)))
+      finally attached.close()
     else Errors.usage(ctx, "the dashboard needs a terminal", "use 'bambu status --watch'")

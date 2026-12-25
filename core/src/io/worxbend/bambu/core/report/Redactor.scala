@@ -47,12 +47,17 @@ final class Redactor private (
     .sortBy(-_.length)
     .map(h => Pattern.compile(s"(?<![\\w-])${Pattern.quote(h)}(?![\\w-])", Pattern.CASE_INSENSITIVE))
 
-  def withSecret(secret: Secret): Redactor = Redactor(secrets :+ secret, serials, hosts, identifiers, names)
+  def withSecret(secret: Secret): Redactor =
+    if knows(secret) then this else Redactor(secrets :+ secret, serials, hosts, identifiers, names)
 
   def withTarget(target: PrinterTarget): Redactor =
-    Redactor(secrets :+ target.accessCode, serials :+ target.serial, hosts ++ nonBlank(target.host), identifiers, names)
+    val host = nonBlank(target.host)
+    if knows(target.accessCode) && serials.contains(target.serial) && host.forall(hosts.contains) then this
+    else Redactor(secrets :+ target.accessCode, serials :+ target.serial, hosts ++ host, identifiers, names)
 
   def withIdentifiers(redacted: Boolean): Redactor = Redactor(secrets, serials, hosts, redacted, names)
+
+  private def knows(secret: Secret): Boolean = secrets.exists(_.reveal == secret.reveal)
 
   /** Whether [[json]] replaces the names of print jobs and of files on the SD card. */
   def withNames(redacted: Boolean): Redactor = Redactor(secrets, serials, hosts, identifiers, redacted)

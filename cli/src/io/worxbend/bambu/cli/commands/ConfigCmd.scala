@@ -20,6 +20,7 @@ import io.worxbend.bambu.config.CredentialsFile
 import io.worxbend.bambu.config.LoadedConfig
 import io.worxbend.bambu.config.Profiles
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.report.Redactor
 import io.worxbend.tui.core.Span
@@ -137,10 +138,11 @@ object ConfigCmd extends PlainCommand:
     /** What `--redact` leaves of a setting. */
     private def visible(ctx: AppContext, entry: ConfigEntry): ConfigEntry =
       def masked(value: String) = entry.copy(value = value)
-      if !ctx.globals.output.redact then entry
+      val redactor              = Log.redactor.withIdentifiers(ctx.globals.output.redact)
+      if !ctx.globals.output.redact then masked(redactor.text(entry.value))
       else if entry.key.matches("profiles\\..*\\.host") then masked(Redactor.HostPlaceholder)
       else if entry.key.matches("profiles\\..*\\.serial") then masked(Redactor.SerialPlaceholder)
-      else masked(Redactor.empty.text(entry.value))
+      else masked(redactor.text(entry.value))
 
     private def list(entries: Vector[ConfigEntry], withOrigin: Boolean)(ctx: AppContext): String =
       val keys   = entries.map(_.key.length).max

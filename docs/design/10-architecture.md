@@ -485,7 +485,7 @@ bambu-a1-mini-ctl/
 │   │   ├── threemf/     ThreeMf.scala SliceInfo.scala PlateInfo.scala
 │   │   ├── history/     JobHistory.scala
 │   │   ├── cache/       SnapshotCache.scala                                             section 10.7 (backlog)
-│   │   └── log/         Log.scala LogSink.scala RingSink.scala
+│   │   └── log/         Log.scala LogSink.scala FileSink.scala RingSink.scala
 │   └── test/
 │       ├── resources/fixtures/  reports/*.json  streams/*.jsonl  threemf/*.3mf  golden/*.json
 │       └── src/io/worxbend/bambu/core/…Spec.scala
@@ -2667,9 +2667,9 @@ fans out to sinks registered at startup. Levels: `Trace, Debug, Info, Warn, Erro
 
 | Sink | When | Notes |
 |---|---|---|
-| `FileSink` | always, unless `--demo` with default settings | `$XDG_STATE_HOME/bambu-a1-mini-ctl/bambu.log`, 5 MiB × 3 rotation, file mode 0600, one writer thread, line format `2026-12-25T10:11:12.123Z INFO  mqtt  message` |
-| `RingSink` | always | last 1000 records in memory; the TUI log pane reads it, and `bambu logs tool [--follow] [-n N]` prints the ring or tails the log file (20-cli §8.9); implements `LogRingSource` so `tui` can adapt it to Glyphora's `logConsole` |
-| `StderrSink` | CLI mode only | `Warn` by default, `-v` Info, `-vv` Debug, `-vvv` Trace (wire payloads); coloured only on a TTY |
+| `FileSink` | every command that reads the settings (not `help`, `version`, `config`, `completion`), unless with `--demo` or `--replay` while nobody has set `logging.level` | `$XDG_STATE_HOME/bambu-a1-mini-ctl/bambu.log`, 5 MiB × 3 rotation, file mode 0600, one writer thread, line format `2026-12-25T10:11:12.123Z INFO  mqtt  message` |
+| `RingSink` | TUI only | last 1000 records in memory for the TUI log pane; `TuiCmd` attaches it and hands it over as `uikit.LogRingSource`, which `tui` adapts to Glyphora's `logConsole`. `bambu logs tool [--follow] [-n N]` reads the log file (20-cli §8.9) |
+| `StderrSink` | CLI mode only | `Warn` by default, `-v` Info, `-vv` Debug, `-vvv` Trace (wire payloads); coloured only on a TTY. `-q` leaves errors only; with JSON output and no `-v` there is no such sink, so that a script finds nothing but JSON |
 
 Rules:
 
@@ -2689,6 +2689,10 @@ Rules:
   also removes account, cloud print and spool ids, and with `withNames(true)` the names of jobs and files (13.2). Both
   also catch serials nobody configured, by their shape (`\b0[0-9A-Z]{14}\b`), and `ip` fields written as strings; `json`
   cleans object keys and numbers too.
+- `Log.offScreen` silences the sinks that write to the terminal while the TUI or a live view draws on it, and around
+  what the CLI prints itself. A crash is logged with its stack trace, and its message names the log file.
+- Secrets are known to the log from the moment they are found: `Log.learn` is called for `BAMBU_ACCESS_CODE` at the
+  start, by `cli.AccessCodes` and by `SessionLoop.start`. Errors on the screen and `config view` use the same redactor.
 - No log call inside the per-message hot path above `Trace`.
 
 ---

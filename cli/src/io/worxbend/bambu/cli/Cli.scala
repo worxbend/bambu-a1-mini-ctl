@@ -22,6 +22,7 @@ import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.cli.help.HelpText
 import io.worxbend.bambu.core.AppInfo
+import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.uikit.TuiLauncher
 import io.worxbend.bambu.uikit.views.Banner
 import io.worxbend.tui.dsl.Console
@@ -80,7 +81,13 @@ object Cli:
     defaults match
       case Left(error)     => Errors.print(asked, error)
       case Right(provider) =>
-        line.setExecutionStrategy(CommandLine.RunLast()).setDefaultValueProvider(provider).execute(argv*)
+        val settled = asked.copy(globals = GlobalOpts.read(parsed, Some(provider)))
+        Logging.during(settled, config.toOption.flatten):
+          // without the arguments: they may name files
+          Log.info("cli", s"${AppInfo.Binary} ${BuildInfo.version}: ${words.mkString(" ")}")
+          val exit = line.setExecutionStrategy(CommandLine.RunLast()).setDefaultValueProvider(provider).execute(argv*)
+          Log.info("cli", s"exit $exit")
+          exit
 
   private[cli] def commands(launcher: TuiLauncher): Seq[CommandDef] =
     lazy val all: Seq[CommandDef] = Seq(

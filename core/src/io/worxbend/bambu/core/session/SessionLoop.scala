@@ -17,6 +17,7 @@ import io.worxbend.bambu.core.event.PrinterEvent.CommandFinished
 import io.worxbend.bambu.core.event.PrinterEvent.CommandSent
 import io.worxbend.bambu.core.event.PrinterEvent.PrinterLog
 import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
+import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.LinkState
@@ -34,6 +35,7 @@ import io.worxbend.bambu.core.report.Projector
 import io.worxbend.bambu.core.report.ReportDocument
 
 import java.time.Instant
+import java.util.Locale
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
@@ -160,7 +162,10 @@ final private[session] class SessionLoop private (
       while !closing.get do
         val message = inbox.take()
         try handle(message)
-        catch case NonFatal(error) => refuse(message, BambuError.Unexpected("session", error))
+        catch
+          case NonFatal(error) =>
+            Log.error("session", Log.stackTrace(error))
+            refuse(message, BambuError.Unexpected("session", error))
     finally
       ticks.close()
       shutDown()
@@ -175,7 +180,11 @@ final private[session] class SessionLoop private (
       framesWaiting.decrementAndGet()
       if isCurrent(link) && isUp then
         update(_.copy(heardAt = now, isWoken = false))
-        Lenient.parse(payload).foreach(receive(_, now))
+        Lenient.parse(payload) match
+          case Right(report) =>
+            Log.trace("mqtt", s"<- ${wire(report)}")
+            receive(report, now)
+          case Left(_)       => Log.debug("mqtt", s"ignored a message of ${payload.length} bytes that is no JSON object")
     case Msg.Send(approved, waiting, answer) =>
       send(Task.of(approved, waiting, settings.commandTimeout, answer), Moment.of(clock))
     case Msg.Await(waiter, orNow)            => if !(orNow && waiter.isAnsweredBy(latest.get)) then
@@ -224,7 +233,8 @@ final private[session] class SessionLoop private (
     if framesWaiting.incrementAndGet() <= MaxFrames then inbox.put(Msg.Frame(link, payload, Moment.of(clock)))
     else
       framesWaiting.decrementAndGet()
-      framesDropped.set(true)
+      if !framesDropped.getAndSet(true) then
+        Log.warn("session", "the printer sends more than can be handled; some messages are dropped")
 
   /** What was in the dropped frames is known again only after a full report. */
   private def resync(): Unit =
@@ -252,6 +262,7 @@ final private[session] class SessionLoop private (
     val after  = own.get.machine.on(input, now, jitter())
     update(_.copy(machine = after))
     if before != after.state then
+      Log.info("session", s"${target.profile}: ${describe(after.state)}")
       after.state match
         case LinkState.Connecting(_)         => connect()
         case LinkState.Reconnecting(_, _, _) =>
@@ -313,7 +324,10 @@ final private[session] class SessionLoop private (
   private def request(query: Command): Result[Unit] = encode(query, settings.quirks).flatMap(publish)
 
   private def publish(payloads: Vector[WirePayload]): Result[Unit] = payloads.foldLeft[Result[Unit]](Right(())):
-    (sent, payload) => sent.flatMap(_ => own.get.link.fold(Left(NotConnected))(_.publish(payload)))
+    (sent, payload) =>
+      sent.flatMap: _ =>
+        Log.trace("mqtt", s"-> ${wire(payload.json)}")
+        own.get.link.fold(Left(NotConnected))(_.publish(payload))
 
   // ---- commands
 
@@ -445,6 +459,7 @@ final private[session] class SessionLoop private (
 
   /** Nothing happens for a command whose sender did not want to wait and has his answer. */
   private def answer(task: Task, result: Result[CommandOutcome]): Unit = if !task.answer.isDone then
+    Log.info("session", s"${task.command.productPrefix}: ${result.fold(_.message, _.productPrefix)}")
     hub.publish(CommandFinished(clock.now(), task.command, result))
     val _ = task.answer.complete(result)
 
@@ -544,6 +559,7 @@ object SessionLoop:
       timer: SessionTimer,
       jitter: () => Double,
   ): SessionLoop =
+    Log.learn(target)
     val loop = SessionLoop(connector, target, settings, clock, timer, jitter)
     loop.thread.start()
     loop
@@ -562,6 +578,13 @@ object SessionLoop:
 
   private val Closed       = BambuError.ConnectionLost(Channel.Mqtt, "closed")
   private val NotConnected = BambuError.ConnectionLost(Channel.Mqtt, "not connected")
+
+  private def wire(message: ujson.Value): String = ujson.write(Log.redactor.json(message))
+
+  private def describe(link: LinkState): String = link match
+    case LinkState.Failed(error)              => s"failed: ${error.message}"
+    case LinkState.Reconnecting(n, at, cause) => s"connection lost, attempt $n at $at: $cause"
+    case other                                => other.productPrefix.toLowerCase(Locale.ROOT)
 
   private def isPushAll(payload: WirePayload): Boolean =
     payload.wireClass == "pushing" && payload.body.text("command").contains("pushall")

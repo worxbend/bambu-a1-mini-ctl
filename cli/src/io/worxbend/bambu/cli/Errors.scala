@@ -4,8 +4,8 @@ import io.worxbend.bambu.core.AppInfo
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.error.GuardViolation
+import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.PrinterModel
-import io.worxbend.bambu.core.report.Redactor
 import io.worxbend.bambu.uikit.Fmt
 import io.worxbend.tui.terminal.ColorDepth
 
@@ -52,10 +52,11 @@ object Errors:
   /** Prints `error` in the form that `-o` asks for and returns its exit code. */
   def print(ctx: AppContext, error: BambuError): Int =
     val report = describe(error, ctx.globals.connection.printer)
-    val clean  = if ctx.globals.output.redact then Redactor.empty.text(_) else identity[String]
+    val clean  = redacted(ctx)
     ctx.globals.output.format match
       case Some(OutputFormat.Json | OutputFormat.Ndjson) => ctx.err.println(clean(ujson.write(report.json)))
       case _                                             => print(ctx, clean(report.message), report.context.map(clean), report.hints.map(clean))
+    Log.offScreen(Log.info("cli", s"${report.code}: ${report.message}"))
     trace(ctx, error)
     report.exit
 
@@ -66,14 +67,24 @@ object Errors:
 
   /** Prints an uncaught exception, which is always a bug. */
   def crash(ctx: AppContext, error: Throwable): Int =
+    // what follows says it on the screen
+    Log.offScreen(Log.error("cli", Log.stackTrace(error)))
     print(
       ctx,
-      s"unexpected failure: $error",
+      redacted(ctx)(s"unexpected failure: $error"),
       Vector.empty,
-      Vector(s"this is a bug, please report it: ${AppInfo.Repository}/issues"),
+      s"this is a bug, please report it: ${AppInfo.Repository}/issues" +:
+        Log.file.map(path => s"the details are in $path").toVector,
     )
-    if ctx.globals.output.traces then error.printStackTrace(ctx.err)
+    if ctx.globals.output.traces then printTrace(ctx, error)
     ExitCodes.Internal
+
+  /** An access code never appears, addresses and serials do unless `--redact` is given. */
+  private def redacted(ctx: AppContext): String => String =
+    Log.redactor.withIdentifiers(ctx.globals.output.redact).text(_)
+
+  private def printTrace(ctx: AppContext, error: Throwable): Unit =
+    ctx.err.println(redacted(ctx)(Log.stackTrace(error)))
 
   private def print(ctx: AppContext, message: String, context: Vector[String], hints: Vector[String]): Unit =
     val style = ansi(ctx)
@@ -85,7 +96,7 @@ object Errors:
       )
 
   private def trace(ctx: AppContext, error: BambuError): Unit = error match
-    case BambuError.Unexpected(_, cause) if ctx.globals.output.traces => cause.printStackTrace(ctx.err)
+    case BambuError.Unexpected(_, cause) if ctx.globals.output.traces => printTrace(ctx, cause)
     case _                                                            => ()
 
   /** The catalogue of 20-cli section 6. `printer` is the profile the user named, if any. */

@@ -51,9 +51,13 @@ final class DefaultsSpec extends AnyFunSuite, TempHome:
     Shell(tree, env = env.toMap, home = home)(argv*)
 
   private def ran(env: (String, String)*)(argv: String*): (String, AppContext) =
-    val result = run(env*)(argv*)
-    assert(result == Shell.Result(0, "", ""), argv)
-    seen.get.get
+    val result  = run(env*)(argv*)
+    val outcome = seen.get.get
+    // BAMBU_VERBOSE brings the log, everything else nothing at all
+    val logged  = result.err.linesIterator.takeWhile(_.startsWith("info: cli: ")).map(_ + "\n").mkString
+    assert(logged.nonEmpty == (outcome._2.globals.output.verbosity > 0), argv)
+    assert(result == Shell.Result(0, "", logged), argv)
+    outcome
 
   private def own(argv: String*): String                                 = ran()(argv*)._1
   private def globals(env: (String, String)*)(argv: String*): GlobalOpts = ran(env*)(argv*)._2.globals

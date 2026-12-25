@@ -1987,7 +1987,7 @@ cmd.setOut(ctx.out); cmd.setErr(ctx.err)           // PrintWriters owned by AppC
   slot [R3 §8.1]) and restores the cursor; exit 130.
 - Bare root: the root command's own `Invocation` implements the §2 dispatch (TUI / welcome / usage).
 - Logging: JUL reset and bridged; in CLI mode stderr handler at WARN, `-v` INFO, `-vv` DEBUG, `-vvv` wire
-  trace; the access code is redacted at the handler [R5 §A8].
+  trace; the access code is redacted before any handler sees it [R5 §A8], [10-arch §12].
 
 ### 9.7 Annotation ↔ programmatic map (if annotations are chosen instead)
 

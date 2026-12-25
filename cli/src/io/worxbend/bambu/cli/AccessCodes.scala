@@ -6,6 +6,7 @@ import io.worxbend.bambu.config.Credentials
 import io.worxbend.bambu.config.Profile
 import io.worxbend.bambu.config.ResolvedCode
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.port.Result
 
@@ -28,6 +29,7 @@ object AccessCodes:
       code   <- Credentials(ctx.user.paths, ctx.env, helpers, Input(ctx), options.allowInsecurePermissions)
                   .resolve(profile, request)
     yield
+      Log.learn(code.code)
       code.exposed.foreach: file =>
         Output.print(ctx, Note.Warning(s"${file.path} is readable by others (${file.mode}); chmod 600 ${file.path}"))
       code

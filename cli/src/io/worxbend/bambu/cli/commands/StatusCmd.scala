@@ -13,6 +13,7 @@ import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.cli.render.JsonModel
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.Result
@@ -93,8 +94,9 @@ object StatusCmd extends CommandDef:
     print("")
 
   private def live(ctx: AppContext, opened: OpenSession, feed: StateFeed): Result[Unit] =
-    LiveView[PrinterState](ctx.theme, ctx.colors)((state, width) => view(ctx, opened, state, width))
-      .run(ctx.width)(() => feed.next())
+    val strip = LiveView[PrinterState](ctx.theme, ctx.colors)((state, width) => view(ctx, opened, state, width))
+    Log
+      .offScreen(strip.run(ctx.width)(() => feed.next()))
       .left
       .map(reason => BambuError.Unexpected("the live view", IllegalStateException(reason)))
 

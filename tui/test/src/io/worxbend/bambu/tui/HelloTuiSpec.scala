@@ -1,5 +1,6 @@
 package io.worxbend.bambu.tui
 
+import io.worxbend.bambu.core.log.RingSink
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.core.Size
 import io.worxbend.tui.testsupport.Pilot
@@ -9,7 +10,7 @@ import org.scalatest.funsuite.AnyFunSuite
 final class HelloTuiSpec extends AnyFunSuite:
 
   private def withTui[A](size: Size)(body: Pilot => A): A =
-    Pilot.using(size)(backend => BambuTui(TuiDeps(jpeg = None)).runWith(backend))(body)
+    Pilot.using(size)(backend => BambuTui(TuiDeps(jpeg = None, log = () => RingSink().content)).runWith(backend))(body)
 
   test("the first frame shows the title, the card and the quit hint"):
     withTui(Size(80, 24)) { pilot =>
