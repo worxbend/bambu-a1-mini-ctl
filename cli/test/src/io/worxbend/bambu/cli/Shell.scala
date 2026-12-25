@@ -16,6 +16,8 @@ final class Shell(
     env: Map[String, String] = Map.empty,
     interactive: Boolean = false,
     sessions: SessionProvider = Shell.sessions,
+    input: Boolean = false,
+    terminal: () => Option[Tty] = () => None,
 ):
   def apply(argv: String*): Shell.Result =
     val out  = StringWriter()
@@ -29,10 +31,11 @@ final class Shell(
     env,
     width,
     colors,
-    inputIsTerminal = interactive,
+    inputIsTerminal = interactive || input,
     outputIsTerminal = interactive,
     jpeg = None,
     sessions = sessions,
+    terminal = terminal,
     zone = ZoneOffset.UTC,
   )
 

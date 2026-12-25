@@ -165,7 +165,7 @@ A command lists the formats it supports; an unsupported one is exit 2.
 ### 3.2 JSON conventions
 
 - `--field PATH` reads a value of the document: `job.layer.current`, `filament.ams.0.slots.1.type` (positions in a list
-  count from 0). One value per line in the order of the options: text without quotes, an unknown value as `null`, an
+  count from 0). One value per line in the order of the options: text without quotes and control characters, an unknown value as `null`, an
   object as compact JSON. With `-o json` text keeps its quotes. A path that the document does not have is exit 2.
 - Top-level object, never a bare array: `{"schemaVersion":1,"kind":"<Kind>", ...}`. Lists use `"items":[...]`.
 - camelCase keys; units in the key name (`remainingSeconds`, `wifiSignalDbm`, `diameterMm`, `usedGrams`).
@@ -209,15 +209,18 @@ A command lists the formats it supports; an unsupported one is exit 2.
   is not a terminal; that fallback reads `System.in` with `readLine`, writes to the standard-output descriptor and
   echoes input when stdin is a terminal. So with stdout piped, a confirmation would land in the JSON stream and
   `Prompt.password` would read the access code with echo on. `Prompt.loader` / `multiProgress` also draw on stdout.
-- **`cli.Tty`** (about 60 lines, the only code that talks to the human in non-fullscreen commands):
+- **`cli.Tty`** (the only code that talks to the human in non-fullscreen commands; `AppContext.withTty` opens it):
   - opens `/dev/tty` for reading and writing; if that fails there is no interactive path at all;
-  - `confirm(request: ConfirmRequest): Boolean` writes the title, the consequence and the prompt for the request's
-    `ConfirmStyle` (`[y/N]`, "type `stop` to confirm:", or a numbered checklist) to the tty and reads one line from
-    it;
+  - `Confirm.ask(ctx, command, request: ConfirmRequest): Result[Unit]` writes the title, the consequence and the prompt
+    for the request's `ConfirmStyle` to the tty and reads one line from it: `[y/N]`, where only `y` and `yes` agree;
+    `Type stop to confirm:`, where only exactly that word does; or a checklist, each item of which is asked for on a line
+    of its own (`  1/2 The filament sources were guessed. OK? [y/N]`) before the title is asked once more. The first no
+    ends it. Every other answer, an empty line and Ctrl+D are a no: `ConfirmationDeclined`, exit 7. `--yes` agrees to
+    all of it without opening the tty;
   - `secret(prompt): Option[Secret]` switches echo off (`stty -echo < /dev/tty`, restored in a `finally` and by the
-    shutdown hook; JLine is on the classpath through Glyphora and may replace `stty`), reads one line, switches it
-    back on;
-  - never falls back to stdin, never echoes a secret. No tty, `--no-input`, or `CI` set → the caller returns
+    shutdown hook), reads one line, switches it back on. Where `stty` fails there is no prompt and the answer is `None`;
+  - removes control and format characters from what it asks, because names come from files and from the printer;
+  - never falls back to stdin, never echoes a secret. No tty, `--no-input`, stdin not a tty, or `CI` set → the caller returns
     `ConfirmationRequired` (exit 7, with the exact flag to add) or `no_access_code` (exit 3).
 - Glyphora `Prompt.*` (select lists, the `setup` wizard's task lines) is allowed only when stdout **and** stdin are
   terminals and `CI` is unset, i.e. in `setup` and interactive `profile add`, which have no machine output.
@@ -229,8 +232,8 @@ A command lists the formats it supports; an unsupported one is exit 2.
   frame stays. The strip starts as high as the first view and grows with it. Otherwise, or with `TERM=dumb`, it prints
   one snapshot per change (at most one per interval) as `ndjson` (with `--json`), the values of `--field`, or plain
   lines. Lines are printed only when their text is another one; it ends with exit 0 when nobody reads stdout any more.
-- Test: run `stop --json --demo=benchy` under a pty with stdout piped; assert the pipe holds exactly one valid JSON
-  document and the question appeared on the pty (§11).
+- Test: `scripts/pty-contract.py` runs the packaged tool under a pty with stdout piped and asserts that the pipe holds
+  exactly one valid JSON document and that the question appeared on the pty (§11).
 - Binary to a tty is refused: `refusing to write binary data to a terminal; give a file name or pipe it`
   (exit 2) [R5 §B1.2].
 - EPIPE on stdout (e.g. `| head`) ends the command silently with exit 0.
@@ -2003,7 +2006,9 @@ Output: one candidate per line, `value<TAB>description` (description used by zsh
    `@file` expansion, env/config defaults precedence, the never-from-config list (§9.5).
 6a. **Stream contract under a pty**: stdout piped, terminal attached: `stop --json --demo=benchy` leaves exactly
    one JSON document on stdout and the question on the terminal; `--access-code` never echoes; with no terminal
-   both return their exit code (7 / 3) without reading stdin (§3.3).
+   both return their exit code (7) without reading stdin (§3.3); `--watch` gives the terminal back. This is
+   `scripts/pty-contract.py`, which asks through the hidden `__probe confirm` and `__probe secret` until `stop` and
+   `--access-code` exist (M3-15, M5-09).
 7. **Completion goldens**: bash script (post-processed), fish script, `__complete` kinds against fixture caches.
 8. **Native smoke** in CI against the binary: `--help` for every command, `completion bash`, one parse error
    (exit 2), `status --demo=idle --json`, each under `timeout` asserting the exit code [R2 §4.1, R5 §A3.9].

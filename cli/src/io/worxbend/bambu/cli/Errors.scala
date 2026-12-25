@@ -76,13 +76,13 @@ object Errors:
     ExitCodes.Internal
 
   private def print(ctx: AppContext, message: String, context: Vector[String], hints: Vector[String]): Unit =
-    val style                       = ansi(ctx)
-    def shown(text: String): String =
-      if ctx.ascii then text.replace("→", "->").replace("°", ctx.glyphs.degree) else text
-    ctx.err.println(s"${style.string("@|bold,fg(203) error:|@")} ${shown(message)}")
-    context.foreach(line => ctx.err.println(s"  ${shown(line)}"))
+    val style = ansi(ctx)
+    ctx.err.println(s"${style.string("@|bold,fg(203) error:|@")} ${ctx.printable(message)}")
+    context.foreach(line => ctx.err.println(s"  ${ctx.printable(line)}"))
     if !ctx.globals.output.quiet then
-      hints.foreach(hint => ctx.err.println(s"${style.string(s"@|faint ${ctx.glyphs.pointer}|@")} ${shown(hint)}"))
+      hints.foreach(hint =>
+        ctx.err.println(s"${style.string(s"@|faint ${ctx.glyphs.pointer}|@")} ${ctx.printable(hint)}"),
+      )
 
   private def trace(ctx: AppContext, error: BambuError): Unit = error match
     case BambuError.Unexpected(_, cause) if ctx.globals.output.traces => cause.printStackTrace(ctx.err)

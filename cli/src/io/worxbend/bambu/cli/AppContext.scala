@@ -45,6 +45,8 @@ import java.time.ZonedDateTime
  *   the time zone to show times in
  * @param resources
  *   what to close when the process is interrupted
+ * @param terminal
+ *   opens the terminal to ask questions on, if the process has one
  * @param globals
  *   the global options of the command line; the defaults until it is parsed
  */
@@ -61,6 +63,7 @@ final case class AppContext(
     clock: Clock = AppContext.SystemClock,
     zone: ZoneId = ZoneId.systemDefault,
     resources: OpenResources = OpenResources(),
+    terminal: () => Option[Tty] = () => None,
     ascii: Boolean = false,
     globals: GlobalOpts = GlobalOpts(),
 ):
@@ -74,6 +77,16 @@ final case class AppContext(
 
   /** Whether output can be redrawn in place, with keys to end it. */
   def canRedraw: Boolean = interactive && env.get("TERM").forall(_ != "dumb")
+
+  /** Lets `use` ask the user something. `None` when nobody can be asked, or nobody wants to be. */
+  def withTty[A](use: Tty => A): Option[A] =
+    val unattended = globals.confirm.noInput || !inputIsTerminal || env.get("CI").exists(_.nonEmpty)
+    Option.unless(unattended)(terminal()).flatten.map(resources.using(_)(use))
+
+  /** `text` fit for the terminal: names from files and printers must not control it, and `--ascii` holds. */
+  def printable(text: String): String =
+    val shown = text.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)
+    if ascii then shown.replace("→", "->").replace("°", glyphs.degree) else shown
 
   /** `at` as the user's calendar and clock show it. */
   def local(at: Instant): ZonedDateTime = at.atZone(zone)
@@ -116,5 +129,6 @@ object AppContext:
     outputIsTerminal = StandardOutput.isTerminal,
     jpeg = jpeg,
     sessions = sessions,
+    terminal = () => Tty.open(),
     ascii = Seq("BAMBU_ASCII", "GLYPHORA_ASCII").flatMap(env.get).exists(value => value.nonEmpty && value != "0"),
   )

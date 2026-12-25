@@ -50,6 +50,10 @@ final class OutputSpec extends AnyFunSuite:
     assert(fields("job.eta", "stage.code").out == "null\nnull\n")
     assert(bambu("show", "--json", "--field", "job.name").out == "\"ben chy\"\n")
 
+  test("a bare value is one line that cannot control the terminal"):
+    val odd = Rendered.Document(ujson.Obj("name" -> "a\n\u001b[2Jb"), _ => "")
+    assert(shell()(_ => Right(odd))("show", "--field", "name").out == "a[2Jb\n")
+
   test("an unknown field is a usage error, and nothing is printed"):
     Seq("job.nmae", "slots.1", "slots.x", "job.name.first", "").foreach: path =>
       val result = bambu("show", "--field", "job.name", "--field", path)

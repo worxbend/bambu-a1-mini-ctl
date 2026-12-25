@@ -542,7 +542,7 @@ bambu-a1-mini-ctl/
 │   └── src/io/worxbend/bambu/desktop/  JvmMain.scala ImageIoJpegDecoder.scala
 ├── native/                          (no sources)
 ├── scripts/
-│   package.sh  check-boundaries.sh  smoke-cli.sh  smoke-pty.py  capture-snapshots.sh  check-snapshots.sh
+│   package.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  capture-snapshots.sh  check-snapshots.sh
 │   sim-tls.sh  sim-camera.sh  spike-native.sh  gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt (pyte==0.8.2)
 ├── docs/
 │   research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
@@ -3300,7 +3300,7 @@ the steps whose scripts exist, so 6 and `smoke-pty.py` join with their own tasks
 4. `./mill --no-daemon __.test` (live suites cancel themselves)
 5. `scripts/check-boundaries.sh` (import rules of 3.1, fixture hygiene of 15.2) and `scripts/check-docs.sh`
 6. `scripts/check-snapshots.sh`
-7. `./mill --no-daemon desktop.writeAssembly` → `scripts/smoke-cli.sh --jar dist/bambu.jar` → `scripts/smoke-pty.py`
+7. `./mill --no-daemon desktop.writeAssembly` → `scripts/smoke-cli.sh --jar dist/bambu.jar` → `scripts/pty-contract.py --jar dist/bambu.jar` → `scripts/smoke-pty.py`
 8. job `native-smoke`: `./mill --no-daemon show native.nativeImage` → `scripts/smoke-cli.sh --bin <path>` →
    `scripts/smoke-pty.py` → `scripts/spike-native.sh mqtt` and `ftps`, so a change that breaks TLS, MQTT or FTPS only in
    the native image fails here
@@ -3711,6 +3711,7 @@ jobs:
           set -euo pipefail
           export PATH="${JAVA_HOME_25_X64}/bin:${PATH}"   # the default `java` of the runner image is older
           scripts/smoke-cli.sh --jar dist/bambu.jar
+          python3 scripts/pty-contract.py --jar dist/bambu.jar
           python3 -m pip install --quiet -r scripts/requirements.txt
           python3 scripts/smoke-pty.py --jar dist/bambu.jar
 

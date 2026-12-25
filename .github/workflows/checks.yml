@@ -68,7 +68,10 @@ jobs:
 
       # The jar needs Java 25; the default `java` of the runner image is older.
       - name: Smoke test jar
-        run: PATH="${JAVA_HOME_25_X64}/bin:${PATH}" scripts/smoke-cli.sh --jar dist/bambu.jar
+        run: |
+          export PATH="${JAVA_HOME_25_X64}/bin:${PATH}"
+          scripts/smoke-cli.sh --jar dist/bambu.jar
+          python3 scripts/pty-contract.py --jar dist/bambu.jar
 
       - name: Upload jar
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

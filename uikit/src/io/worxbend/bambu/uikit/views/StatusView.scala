@@ -58,7 +58,7 @@ object StatusView:
 
   /** The most important facts on one line of text, for logs and pipes. Names the problems only by their codes. */
   def line(state: PrinterState, now: ZonedDateTime)(using BambuTheme): String =
-    Lines(state, "", now, MaxWidth).summary.map(_.content).mkString
+    Lines(state, "", now, MaxWidth).summary.map(_.content).mkString.filterNot(_.isControl)
 
   /** A piece of a line that is never broken. */
   private type Cell = Vector[Span]

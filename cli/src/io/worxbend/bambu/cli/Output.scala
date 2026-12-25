@@ -82,7 +82,8 @@ object Output:
           lines <- done
           value <- field(json, path).toRight(unknownField(path))
         yield lines :+ (value match
-          case ujson.Str(text) if !asJson => text
+          // a line break in a file name would look like one more value
+          case ujson.Str(text) if !asJson => text.filterNot(_.isControl)
           case other                      => ujson.write(other))
       .map(_.map(_ + "\n").mkString)
 
