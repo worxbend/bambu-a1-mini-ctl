@@ -1,14 +1,14 @@
 package io.worxbend.bambu.app
 
-import io.worxbend.bambu.cli.GlobalOpts
+import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.OpenSession
 import io.worxbend.bambu.cli.SessionProvider
 import io.worxbend.bambu.core.command.TemperaturePath
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.port.CameraSource
-import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.MqttPort
 import io.worxbend.bambu.core.port.PrinterConnector
@@ -79,18 +79,14 @@ final class RedactionSpec extends AnyFunSuite:
   private object Printers extends SessionProvider:
     private val printer = SimConnector.target.copy(accessCode = Secret.of(Code))
 
-    def target(globals: GlobalOpts): Result[PrinterTarget] = Right(printer)
+    def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
+      Right((printer, WireQuirks()))
 
-    def open(
-        globals: GlobalOpts,
-        mode: SessionMode,
-        clock: Clock,
-        temperatures: Option[TemperaturePath],
-    ): Result[OpenSession] =
-      val time      = SimClock(clock.now())
+    def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
+      val time      = SimClock(ctx.clock.now())
       val simulator = SimConnector(Scenarios.default, time)
       val settings  = SessionSettings(mode)
-      val isBroken  = globals.connection.host.contains("broken")
+      val isBroken  = ctx.globals.connection.host.contains("broken")
       time.run(1)
       Right(
         OpenSession(

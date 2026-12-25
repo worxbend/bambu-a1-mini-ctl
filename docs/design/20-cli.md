@@ -1838,7 +1838,10 @@ width 80 and no colour [R5 §A3.11].
 
 A command that needs the printer calls `ctx.withPrinter(mode)(opened => …)`: it opens a session through
 `ctx.sessions`, waits until it is online and closes it afterwards. `SimulatedSessions` answers `--demo` and `--replay`
-and leaves everything else to the provider for real printers. The simulated clock is moved to the moment the scenario is
+and leaves everything else to `LanSessions`: the profile, the settings and the access code of the user become a
+`PrinterTarget` and `SessionSettings`, and `protocol.LanConnector` connects. The key and what else was learned about a
+printer are used and kept only for its own profile, not for `--host` with `--serial` alone and not when `--serial` names
+another printer than the profile does. The simulated clock is moved to the moment the scenario is
 about before the session starts and runs at normal speed until it is online; `--demo-speed` holds from then on, because
 the time limits of connecting run on the same clock. Whatever a command has open is in `ctx.resources`; Ctrl+C and
 `--timeout` close it, which ends the calls that wait for the printer.
@@ -1852,7 +1855,7 @@ Source layout (one file per top-level command; `docs/ROADMAP.md` names the files
 ```
 cli/src/io/worxbend/bambu/cli/
   Cli.scala  AppContext.scala  GlobalOpts.scala  OutputFormat.scala  ExitCodes.scala  Errors.scala  Output.scala  Tty.scala  Confirm.scala  Safety.scala
-  SessionProvider.scala  SimulatedSessions.scala  OpenResources.scala  StateFeed.scala
+  SessionProvider.scala  SimulatedSessions.scala  LanSessions.scala  OpenResources.scala  StateFeed.scala
   dsl/              CommandDsl.scala  SpecBuilder.scala  Converters.scala
   help/             HelpText.scala
   render/           JsonModel.scala  CommandResult.scala

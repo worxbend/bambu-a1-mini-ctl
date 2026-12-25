@@ -14,7 +14,6 @@ import io.worxbend.bambu.core.command.CommandEncoder
 import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WirePayload
-import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent.CommandSent
@@ -53,19 +52,24 @@ private[cli] object Dispatch:
       plan: PrinterState => Result[Action],
   ): Result[Rendered] =
     val options = ctx.globals.confirm
-    if options.offline && options.dryRun then offline(ctx, temperatures.getOrElse(TemperaturePath.Auto), plan)
+    if options.offline && options.dryRun then offline(ctx, temperatures, plan)
     else ctx.withPrinter(SessionMode.OneShot, temperatures)(opened => new Dispatch(ctx, opened, waiting).run(plan))
 
-  private def offline(ctx: AppContext, path: TemperaturePath, plan: PrinterState => Result[Action]): Result[Rendered] =
+  private def offline(
+      ctx: AppContext,
+      temperatures: Option[TemperaturePath],
+      plan: PrinterState => Result[Action],
+  ): Result[Rendered] =
     // where the ids of a session start, too
     val ids = AtomicInteger(40000)
     for
-      target   <- ctx.sessions.target(ctx.globals)
-      state     = PrinterState.empty(Identity(target.serial, target.model, name = None, firmware = None, Vector.empty))
-      action   <- plan(state)
-      payloads <- each(action.commands)(
-                    CommandEncoder.encode(_, state, () => ids.getAndIncrement().toString, WireQuirks(path)),
-                  )
+      printer         <- ctx.sessions.target(ctx, temperatures)
+      (target, quirks) = printer
+      state            = PrinterState.empty(Identity(target.serial, target.model, name = None, firmware = None, Vector.empty))
+      action          <- plan(state)
+      payloads        <- each(action.commands)(
+                           CommandEncoder.encode(_, state, () => ids.getAndIncrement().toString, quirks),
+                         )
     yield CommandResult(ctx, action, target).dryRun(payloads.flatten, Vector("guard  not checked (--offline)"), state)
 
   /** `approve` is for after the answer to `question`, or for a dry run, which sends nothing. */

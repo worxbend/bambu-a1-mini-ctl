@@ -59,7 +59,7 @@ not yet written as code.
 | `FileGuard`, `HeaterWatch` | core . `core.session` | §8 | prose |
 | `TuiLauncher`, `CommandRunner`, `Ticker`, `JpegDecoder`, `UiStateStore`, `UiPrefs`, `UiSettings`, `LaunchOptions`, `LogRingSource`, `TuiDeps` | uikit . `uikit` | §3.1 | stub (`uikit/Seams.scala` compiles against Glyphora 0.20.0) |
 | `Cli`, `AppContext`, `GlobalOpts`, `OutputFormat`; `CommandDef`, `Invocation`, `SpecBuilder`, `Conv` (`cli.dsl`) | cli . `cli` | 20-cli §9 | code |
-| `Rendered`, `Output`, `Errors`, `OpenResources`, `SessionProvider`, `OpenSession`, `SimulatedSessions`, `StateFeed`; `JsonModel` (`cli.render`) | cli . `cli` | 20-cli §9.2, §3.2 | code |
+| `Rendered`, `Output`, `Errors`, `OpenResources`, `SessionProvider`, `OpenSession`, `SimulatedSessions`, `LanSessions`, `StateFeed`; `JsonModel` (`cli.render`) | cli . `cli` | 20-cli §9.2, §3.2 | code |
 | `ConfigDefaultProvider`, `UserConfig` | cli . `cli` | 20-cli §9.5 | code |
 | `AccessCodes`, `Dialog` | cli . `cli` | 20-cli §2.3, §8.1 | code |
 | `Tty`, `Confirm` | cli . `cli` | 20-cli §3.3 | code |
@@ -70,6 +70,7 @@ not yet written as code.
 | `BambuTui`, `UiState`, `Msg`, `Action`, `Update`, `CameraSlot`, `Motion` | tui . `tui` | 30-tui §6 | prose |
 | `AppPaths`, `Settings`, `Profile`, `Credentials`, `StateStore` | config . `config` | 10-arch §14 | code |
 | `TlsContexts`, `PrinterTrustManager`, `PinStore`, `TrustPrompt`, `CertInfo`, `TrustFailure` | protocol . `protocol.tls` | 10-arch §10.1 | code |
+| `LanConnector`, `LanRoute` | protocol . `protocol` | 10-arch §10.0 | code |
 | `SimPrinter`, `SimConnector`, `SimClock`, `Scenarios`, `Recording`, `Recorder`, `Replay` | sim . `sim` | 10-arch §13 | code |
 | `SimServer` | sim . `sim` | 10-arch §13.3 | prose |
 | `Main`, `Wiring`, `Platform` | app . `app` | 10-arch §3.1, §17 | code |

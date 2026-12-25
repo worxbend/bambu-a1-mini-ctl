@@ -2474,10 +2474,17 @@ with a one-key `Cooldown`; `status` prints a warning line.
 
 ## 10. Services
 
+### 10.0 `LanConnector` (`protocol`)
+
+`LanConnector(tls: TlsContexts, route: PrinterTarget => LanRoute)` is the `PrinterConnector` for real printers. A
+`LanRoute` holds what is not part of a `PrinterTarget`: the port and the SNI from `ports` and `quirks` of the profile.
+Making a port contacts nobody; its `connect` does. `files`, `camera` and `discovery` answer `Unsupported` until M8, M11
+and M6-11. In the CLI `LanSessions` makes one connector per session (20-cli §9.2).
+
 ### 10.1 TLS trust (`protocol.tls`)
 
 `TlsContexts(pins: PinStore, prompt: Option[TrustPrompt]).forPrinter(target): Result[SSLContext]` — one context per
-profile, serial and trust policy, cached for the process, handed to MQTT, FTPS and camera (a shared context is also what
+profile, serial and trust policy, cached in the `TlsContexts`, handed to MQTT, FTPS and camera (a shared context is also what
 makes FTPS session resumption possible). `PinStore` is a trait of `protocol`, which cannot see `config`; `app` puts
 `StateStore` behind it. `PinStore.Forgetful` is for ad hoc targets, about which nothing is remembered.
 
@@ -2517,7 +2524,7 @@ makes FTPS session resumption possible). `PinStore` is a trait of `protocol`, wh
      the certificate and of its key) and the reason; on accept store the pin. Without a prompt:
      `TrustRejected(…, UnknownIssuer)`. The prompt runs inside the handshake, so only commands that connect for this
      question (`setup`, `profile trust`) have one: in a session the connect timeout would pass while the user reads.
-  4. `TrustPolicy.Insecure`: accept, log a warning every run, disable `IpFollower`, store nothing.
+  4. `TrustPolicy.Insecure`: accept, log a warning every run (`LanSessions`), disable `IpFollower`, store nothing.
 - A refusal is thrown as `TrustFailure`, a `CertificateException` that carries the `BambuError` through JSSE and Paho;
   adapters get it back with `TrustFailure.behind(error)`. The access code is sent after the handshake, so never to a
   server that was refused.

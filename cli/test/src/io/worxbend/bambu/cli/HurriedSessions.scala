@@ -2,10 +2,10 @@ package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.TemperaturePath
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.PrinterTarget
-import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.AckWait
 import io.worxbend.bambu.core.session.Approved
@@ -25,15 +25,11 @@ import scala.concurrent.duration.FiniteDuration
 final class HurriedSessions(real: SessionProvider) extends SessionProvider:
   import HurriedSessions.*
 
-  def target(globals: GlobalOpts): Result[PrinterTarget] = real.target(globals)
+  def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
+    real.target(ctx, temperatures)
 
-  def open(
-      globals: GlobalOpts,
-      mode: SessionMode,
-      clock: Clock,
-      temperatures: Option[TemperaturePath],
-  ): Result[OpenSession] = real
-    .open(globals, mode, clock, temperatures)
+  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] = real
+    .open(ctx, mode, temperatures)
     .map: opened =>
       opened.clock match
         case time: SimClock => OpenSession(

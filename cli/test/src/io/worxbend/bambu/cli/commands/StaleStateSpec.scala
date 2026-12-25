@@ -1,11 +1,12 @@
 package io.worxbend.bambu.cli.commands
 
-import io.worxbend.bambu.cli.GlobalOpts
+import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.OpenSession
 import io.worxbend.bambu.cli.SessionProvider
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.TemperaturePath
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.event.EventHub
 import io.worxbend.bambu.core.event.LocalEventHub
@@ -34,24 +35,21 @@ final class StaleStateSpec extends AnyFunSuite:
   final private class Silent(patience: FiniteDuration)(answer: (() => Unit) => Unit) extends SessionProvider:
     val sent: AtomicInteger = AtomicInteger(0)
 
-    def target(globals: GlobalOpts): Result[PrinterTarget] = Shell.sessions.target(globals)
+    def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
+      Shell.sessions.target(ctx, temperatures)
 
-    def open(
-        globals: GlobalOpts,
-        mode: SessionMode,
-        clock: Clock,
-        temperatures: Option[TemperaturePath],
-    ): Result[OpenSession] = Shell.sessions
-      .open(globals, mode, clock, temperatures)
-      .map: opened =>
-        OpenSession(
-          Session(opened.session, opened.clock),
-          opened.clock,
-          opened.limits,
-          patience,
-          opened.whenOnline,
-          alsoClose = () => opened.close(),
-        )
+    def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
+      Shell.sessions
+        .open(ctx, mode, temperatures)
+        .map: opened =>
+          OpenSession(
+            Session(opened.session, opened.clock),
+            opened.clock,
+            opened.limits,
+            patience,
+            opened.whenOnline,
+            alsoClose = () => opened.close(),
+          )
 
     final private class Session(real: PrinterSession, clock: Clock) extends PrinterSession:
       export real.{awaitOnline, camera, close, files, guard, rawDocument, target}

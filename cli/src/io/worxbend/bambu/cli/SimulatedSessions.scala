@@ -24,22 +24,21 @@ import java.nio.file.Path
 /** `--demo` and `--replay`: no network, no settings of the user. Everything else is left to `real`. */
 final class SimulatedSessions(real: SessionProvider) extends SessionProvider:
 
-  def open(
-      globals: GlobalOpts,
-      mode: SessionMode,
-      clock: Clock,
-      temperatures: Option[TemperaturePath],
-  ): Result[OpenSession] =
-    val settings = SessionSettings(mode, quirks = WireQuirks(temperatures.getOrElse(TemperaturePath.Auto)))
-    (globals.demo, globals.replay) match
-      case (Some(demo), _)    => play(demo, settings, clock)
-      case (None, Some(file)) => replay(file, settings, clock)
-      case (None, None)       => real.open(globals, mode, clock, temperatures)
+  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] =
+    val settings = SessionSettings(mode, quirks = quirks(temperatures))
+    (ctx.globals.demo, ctx.globals.replay) match
+      case (Some(demo), _)    => play(demo, settings, ctx.clock)
+      case (None, Some(file)) => replay(file, settings, ctx.clock)
+      case (None, None)       => real.open(ctx, mode, temperatures)
 
-  def target(globals: GlobalOpts): Result[PrinterTarget] =
-    if globals.demo.isDefined then Right(SimConnector.target)
-    else if globals.replay.isDefined then Right(SimConnector.target.copy(profile = Replay.Profile))
-    else real.target(globals)
+  def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
+    if ctx.globals.demo.isDefined then Right((SimConnector.target, quirks(temperatures)))
+    else if ctx.globals.replay.isDefined then
+      Right((SimConnector.target.copy(profile = Replay.Profile), quirks(temperatures)))
+    else real.target(ctx, temperatures)
+
+  private def quirks(temperatures: Option[TemperaturePath]): WireQuirks =
+    WireQuirks(temperatures.getOrElse(TemperaturePath.Auto))
 
   private def play(demo: DemoOpts, settings: SessionSettings, clock: Clock): Result[OpenSession] =
     val scenario  = Scenarios.find(demo.scenario).getOrElse(Scenarios.default)

@@ -2,6 +2,7 @@ package io.worxbend.bambu.sim.tls
 
 import java.io.IOException
 import java.security.KeyStore
+import java.security.cert.Certificate
 import java.security.cert.X509Certificate
 import javax.net.ssl.KeyManagerFactory
 import javax.net.ssl.SSLContext
@@ -26,10 +27,15 @@ object SimTls:
     context.init(keys.getKeyManagers, Array.empty, java.security.SecureRandom())
     context
 
+  /** The certificate that a client sees, with the serial number as its CN. */
+  def certificate(): X509Certificate = x509(keyStore().getCertificateChain(Alias).head)
+
   /** The root of the simulated printer's chain: what a client has to trust. */
-  def rootCertificate(): X509Certificate = keyStore().getCertificateChain(Alias).last match
-    case root: X509Certificate => root
-    case other                 => throw IOException(s"unexpected certificate type ${other.getType}")
+  def rootCertificate(): X509Certificate = x509(keyStore().getCertificateChain(Alias).last)
+
+  private def x509(certificate: Certificate): X509Certificate = certificate match
+    case known: X509Certificate => known
+    case other                  => throw IOException(s"unexpected certificate type ${other.getType}")
 
   private def keyStore(): KeyStore =
     val in = Option(getClass.getResourceAsStream(Resource)).getOrElse(throw IOException(s"missing resource $Resource"))

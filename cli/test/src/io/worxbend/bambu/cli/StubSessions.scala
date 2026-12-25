@@ -2,9 +2,9 @@ package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.TemperaturePath
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.PrinterTarget
-import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.AckWait
 import io.worxbend.bambu.core.session.Approved
@@ -25,15 +25,11 @@ final class StubSessions(real: SessionProvider, answers: Vector[Result[CommandOu
   /** Everything that would have been published. */
   def sent: Vector[(Approved, AckWait)] = asked.get
 
-  def target(globals: GlobalOpts): Result[PrinterTarget] = real.target(globals)
+  def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
+    real.target(ctx, temperatures)
 
-  def open(
-      globals: GlobalOpts,
-      mode: SessionMode,
-      clock: Clock,
-      temperatures: Option[TemperaturePath],
-  ): Result[OpenSession] = real
-    .open(globals, mode, clock, temperatures)
+  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] = real
+    .open(ctx, mode, temperatures)
     .map: opened =>
       OpenSession(
         Stub(opened.session),
@@ -63,15 +59,11 @@ object StubSessions:
 final class SharedSessions extends SessionProvider, AutoCloseable:
   private val opened = ConcurrentHashMap[Option[DemoOpts], Result[OpenSession]]()
 
-  def target(globals: GlobalOpts): Result[PrinterTarget] = Shell.sessions.target(globals)
+  def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
+    Shell.sessions.target(ctx, temperatures)
 
-  def open(
-      globals: GlobalOpts,
-      mode: SessionMode,
-      clock: Clock,
-      temperatures: Option[TemperaturePath],
-  ): Result[OpenSession] = opened
-    .computeIfAbsent(globals.demo, _ => Shell.sessions.open(globals, mode, clock, temperatures))
+  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession] = opened
+    .computeIfAbsent(ctx.globals.demo, _ => Shell.sessions.open(ctx, mode, temperatures))
     .map(opened => OpenSession(Kept(opened.session), opened.clock, opened.limits, opened.onlineWithin))
 
   def close(): Unit = opened.values.asScala.foreach(_.foreach(_.close()))

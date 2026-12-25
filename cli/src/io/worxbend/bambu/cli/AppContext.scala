@@ -119,7 +119,7 @@ final case class AppContext(
       )
     else
       sessions
-        .open(globals, mode, clock, temperatures)
+        .open(this, mode, temperatures)
         .flatMap: opened =>
           resources.using(opened): opened =>
             opened.session

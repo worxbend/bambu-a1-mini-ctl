@@ -131,6 +131,6 @@ final class DemoWiringSpec extends AnyFunSuite:
       context(GlobalOpts(replay = Some(Path.of("/nonexistent.jsonl")))).withPrinter(SessionMode.OneShot)(_ => Right(()))
     assert(absent.left.exists(_.message.contains("cannot be read")), absent)
 
-  test("without --demo nothing is contacted: this version has no way to a real printer"):
+  test("without --demo and without a printer nothing is contacted"):
     val result = context(GlobalOpts()).withPrinter(SessionMode.OneShot)(_ => Right(()))
-    assert(result.left.exists(_.kind == ErrorKind.Unsupported), result)
+    assert(result == Left(BambuError.ProfileNotFound(name = "", known = Vector.empty)))

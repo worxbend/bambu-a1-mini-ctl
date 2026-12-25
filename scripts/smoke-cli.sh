@@ -4,7 +4,7 @@
 set -euo pipefail
 
 case "${1:-}:${2:+set}" in
-  --jar:set) run=(java --enable-native-access=ALL-UNNAMED -jar "$2") ;;
+  --jar:set) run=(java --enable-native-access=ALL-UNNAMED -jar "$(realpath "$2")") ;;
   --bin:set) run=("$(realpath "$2")") ;;
   *) echo "usage: scripts/smoke-cli.sh --jar <bambu.jar> | --bin <bambu>" >&2; exit 2 ;;
 esac
@@ -12,7 +12,9 @@ esac
 
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
-# never the user's own settings or keyring
+# never the user's own settings, keyring or printer
+unset "${!BAMBU_@}"
+cd "${work}"
 export DBUS_SESSION_BUS_ADDRESS=
 export XDG_CONFIG_HOME="${work}/config" XDG_STATE_HOME="${work}/state"
 export XDG_DATA_HOME="${work}/data" XDG_CACHE_HOME="${work}/cache"
@@ -41,6 +43,7 @@ check 0 out 'Usage: bambu tui' tui --help
 check 2 err 'bogus-flag' --bogus-flag
 check 2 err 'no command given'
 check 2 err 'needs a terminal' tui
+check 3 err 'no printer configured' status
 check 0 out '○ IDLE' status --demo=idle
 check 0 out '"kind":"Status"' status --demo=idle --json
 check 0 out 'RUNNING' status --demo --field state

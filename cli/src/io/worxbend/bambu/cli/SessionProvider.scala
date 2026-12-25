@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.core.command.TemperaturePath
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
@@ -12,26 +13,19 @@ import io.worxbend.bambu.core.session.SessionSettings
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
 
-/** Finds the printer that the global options select and starts a session with it. */
+/** Finds the printer that a command line selects and starts a session with it. */
 trait SessionProvider:
 
   /**
    * Returns at once: the session connects by itself.
    *
-   * @param clock
-   *   the time of the user
    * @param temperatures
    *   how to send target temperatures, where the user has said so
    */
-  def open(
-      globals: GlobalOpts,
-      mode: SessionMode,
-      clock: Clock,
-      temperatures: Option[TemperaturePath],
-  ): Result[OpenSession]
+  def open(ctx: AppContext, mode: SessionMode, temperatures: Option[TemperaturePath]): Result[OpenSession]
 
-  /** The printer that `open` would connect to. */
-  def target(globals: GlobalOpts): Result[PrinterTarget]
+  /** The printer that `open` would connect to and how it wants its commands. The access code may be missing. */
+  def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)]
 
 /**
  * A session and what exists only for it.
