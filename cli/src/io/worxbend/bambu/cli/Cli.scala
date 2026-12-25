@@ -2,6 +2,7 @@ package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.cli.commands.CompletionCmd
 import io.worxbend.bambu.cli.commands.ConfigCmd
+import io.worxbend.bambu.cli.commands.DoctorCmd
 import io.worxbend.bambu.cli.commands.FilesCmd
 import io.worxbend.bambu.cli.commands.HelpCmd
 import io.worxbend.bambu.cli.commands.InspectCmd
@@ -99,6 +100,7 @@ object Cli:
     lazy val all: Seq[CommandDef] = Seq(
       SetupCmd,
       ProfileCmd,
+      DoctorCmd,
       StatusCmd,
       TuiCmd(launcher),
       PrintCmd,

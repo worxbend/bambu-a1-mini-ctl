@@ -84,6 +84,7 @@ object SetupCmd extends CommandDef:
       Dialog.tell(ctx, "")
       done(ctx, s"Saved as '$name'. Commands use this printer from now on.")
       ProfileCmd.outranked(ctx, name).foreach(Output.print(ctx, _))
+      Dialog.show(ctx, "" +: DoctorCmd.matrix(ctx, DoctorCmd.capabilities(Some(ready.state)))*)
       Dialog.tell(ctx, "" +: "Next:" +: SetupTexts.Next*)
       Rendered.Done()
 

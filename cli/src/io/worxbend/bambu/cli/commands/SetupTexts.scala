@@ -83,6 +83,7 @@ private[commands] object SetupTexts:
   val Next: Vector[String] = Vector(
     "  bambu status   what the printer is doing",
     "  bambu tui      the same, live and full screen",
+    "  bambu doctor   when something does not work",
     "  bambu --help   everything else",
   )
 

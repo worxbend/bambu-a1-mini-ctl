@@ -3211,7 +3211,7 @@ Three phase timeouts, each a config key in `connection` and a field of `SessionS
 cipher, the SNI value sent; CONNACK code; model and firmware from `get_version`; `ControlAuth` with the raw `fun` and
 `flag3` values; SD card state; FTPS login + `PWD` (+ optional `FEAT` probe with `--probe`); camera first-frame
 latency and resolution; discovery listen result; terminal capabilities (Glyphora's own doctor data); whether this
-build can decode JPEG (ADR-13). Each check returns `DoctorCheck(name, Status, detail, hint)`.
+build can decode JPEG (ADR-13). `uikit.views.DoctorCheck(id, title, status, summary, hints, details)` is one of them.
 
 `doctor` ends with a **capability matrix** computed from those checks, so a first-time user sees in one place what
 works in the printer's current mode:

@@ -1,0 +1,23 @@
+bambu doctor · profile mini · 127.0.0.1
+
+  ✔ settings        valid (no config.conf, the defaults apply)
+  ✔ access code     from BAMBU_ACCESS_CODE
+  ✔ network         port <PORT> answers in <N> ms
+  ✘ certificate     TLS certificate not trusted: Path does not chain with any of the trust anchors
+      › to see it with another tool: openssl s_client -connect 127.0.0.1:<PORT> -tls1_2 -showcerts </dev/null
+      › verify the fingerprint on a trusted path, then: bambu profile trust
+  ○ login           not checked
+  ○ printer         not checked
+  ○ status report   not checked
+  ○ developer mode  not checked
+  ○ sd card         not checked
+  ○ health          not checked
+
+  1 problem · exit 11
+
+  capability                                        works  needs
+  watch: status, messages, filaments                ✘      a login, see above
+  the light                                         ✘      a login, see above
+  control: pause, stop, speed, temperatures, print  ✘      a login, see above
+  files: list, download                             ?      not tried
+  files: upload, delete                             ?      not tried

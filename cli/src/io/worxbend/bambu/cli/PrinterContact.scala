@@ -30,7 +30,7 @@ final private[cli] class PrinterContact private (ctx: AppContext, lan: LanSessio
   /** What was learned about a printer that is set up already. */
   def pinned: Result[Option[String]] = plan.pins.load(plan.profile.name)
 
-  def probe[A](use: TlsProbe => Result[A]): Result[A] = ctx.resources.using(
+  def probe[A](use: TlsProbe => A): A = ctx.resources.using(
     TlsProbe(target, plan.route.mqttPort, plan.route.serverName, plan.settings.connectTimeout),
   )(use)
 
@@ -93,6 +93,9 @@ final private[cli] class PrinterContact private (ctx: AppContext, lan: LanSessio
 
   /** With what is known about a printer that is set up. */
   def login(code: Secret): Result[PrinterState] = login(code, plan.pins)
+
+  /** A session with what is known about the printer; it is the caller's to close. */
+  def open(code: Secret): OpenSession = lan.connect(ctx, plan, code)
 
   private def login(code: Secret, pins: PinStore): Result[PrinterState] =
     ctx.resources.using(lan.connect(ctx, plan.copy(pins = pins), code)): opened =>

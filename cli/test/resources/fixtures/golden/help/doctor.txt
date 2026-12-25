@@ -1,0 +1,17 @@
+Usage: bambu doctor [OPTIONS]
+
+Check the connection and what the printer allows
+
+It checks the settings, the network, the certificate, the access code, Developer Mode and the
+health of the printer, and then says what works. It only reads. The exit code is that of the first
+check that failed.
+
+Options:
+  -h, --help   Show this help.
+
+Examples:
+  bambu doctor                   when something does not work
+  bambu doctor --verbose         with the facts behind every check
+  bambu doctor --json --redact   for a bug report, without address and serial number
+
+Global options such as --json and --demo: 'bambu help options'

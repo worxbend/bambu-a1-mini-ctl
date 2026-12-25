@@ -26,13 +26,15 @@ enum Rendered:
   /**
    * One answer in both forms: `json` for scripts (20-cli section 3.2), `human` for people, usually [[Output.draw]], or
    * empty when the notes say it all. People get the notes too, on standard error. With a `failure` the command has still
-   * something to report, but has not done all it was asked for; its exit code is that of the failure.
+   * something to report, but has not done all it was asked for; its exit code is that of the failure. `exit` is for an
+   * answer that is bad news by itself.
    */
   case Document(
       json: ujson.Obj,
       human: AppContext => String,
       notes: Vector[Note] = Vector.empty,
       failure: Option[BambuError] = None,
+      exit: Int = ExitCodes.Ok,
   )
 
 /** What to tell a person besides the answer. */
@@ -73,8 +75,8 @@ object Output:
       Left(BambuError.DeadlineExceeded(command, limit))
 
   private def write(ctx: AppContext, rendered: Rendered): Result[Int] = rendered match
-    case Rendered.Done(exit)                            => Right(exit)
-    case Rendered.Document(json, human, notes, failure) =>
+    case Rendered.Done(exit)                                  => Right(exit)
+    case Rendered.Document(json, human, notes, failure, exit) =>
       val options = ctx.globals.output
       val text    = options.format match
         case _ if options.fields.nonEmpty => fields(ctx, json)
@@ -85,7 +87,7 @@ object Output:
         ctx.out.print(text)
         ctx.out.flush()
         if options.isForPeople then notes.foreach(print(ctx, _))
-        failure.fold(ExitCodes.Ok)(Errors.print(ctx, _))
+        failure.fold(exit)(Errors.print(ctx, _))
 
   /** On standard error, whatever the format is: for what cannot wait for the end of the command. */
   def print(ctx: AppContext, note: Note): Unit = note match

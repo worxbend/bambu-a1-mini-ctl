@@ -1,0 +1,54 @@
+bambu doctor · profile mini · 127.0.0.1
+
+  ✔ settings        valid (no config.conf, the defaults apply)
+      profile  mini
+      file     <HOME>/.config/bambu-a1-mini-ctl/config.conf
+      hasFile  false
+  ✔ access code     from BAMBU_ACCESS_CODE
+      source  none
+      length  8
+  ✔ network         port <PORT> answers in <N> ms
+      host       127.0.0.1
+      port       <PORT>
+      latencyMs  <N>
+  ✔ certificate     TLSv1.2, signed by Bambu Lab for this serial number
+      subject      CN=03SIM0000000000
+      issuer       CN=SIM DEVICE CA,O=bambu-a1-mini-ctl simulator
+      validFrom    2026-12-25T08:35:19Z
+      validUntil   2126-12-01T08:35:19Z
+      sha256       5dd3d30452c66e403ed907bb0989c8389966890bf8969977ff97477144aa9090
+      key          sha256:38dff5da7432bbe434a847fd8806577d53e71e642d8ca5b01dcd911827808a7e
+      protocol     TLSv1.2
+      cipher       TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+      sni          127.0.0.1
+      signedBy     CN=SIM ROOT CA,O=bambu-a1-mini-ctl simulator
+      namesSerial  true
+      pinned       —
+  ✔ login           the printer accepts the access code
+  ✔ printer         Bambu Lab A1 mini, firmware 01.08.01.00, the expected serial number
+      model     Bambu Lab A1 mini
+      code      N1
+      firmware  01.08.01.00
+      modules   ota 01.08.01.00, esp32 01.14.36.19, mc 00.01.30.31, th 00.00.08.18, ams_f1/0 00.00.07.94
+  ✔ status report   complete after <N> s
+      afterMs  <N>
+  ✔ developer mode  on: the printer takes commands
+      control   Open
+      fun       3EC18FFF9CFF
+      flag3     15
+      firmware  01.08.01.00
+  ✔ sd card         in place
+      state  normal
+  ✔ health          Wi-Fi -52 dBm, no messages
+      wifiSignalDbm  -52
+      printError     —
+      hms            —
+
+  everything is fine
+
+  capability                                        works  needs
+  watch: status, messages, filaments                ✔
+  the light                                         ✔
+  control: pause, stop, speed, temperatures, print  ✔
+  files: list, download                             ?      not tried
+  files: upload, delete                             ?      not tried

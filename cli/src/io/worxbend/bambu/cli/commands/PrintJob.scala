@@ -438,8 +438,8 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   // ---- --wait
 
   private def reached(sent: Rendered): Boolean = sent match
-    case Rendered.Document(json, _, _, _) => json("observed")("reached") == ujson.True
-    case Rendered.Done(_)                 => false
+    case document: Rendered.Document => document.json("observed")("reached") == ujson.True
+    case Rendered.Done(_)            => false
 
   /** The print goes on whatever the outcome of this is. */
   private def waitUntil(opened: OpenSession, until: Until, before: PrinterState, begun: Boolean): Waited =
@@ -493,8 +493,8 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       notes: Vector[String] = Vector.empty,
   ): Rendered =
     val (command, said, more) = sent match
-      case Some(Rendered.Document(json, human, notes, _)) => (json, human, notes)
-      case _                                              => (ujson.Null, (_: AppContext) => "", Vector.empty)
+      case Some(Rendered.Document(json, human, notes, _, _)) => (json, human, notes)
+      case _                                                 => (ujson.Null, (_: AppContext) => "", Vector.empty)
     val unseen                = Option.unless(request.preflight)(plan.chosen.notes).toVector.flatten
     val source                = plan.work.local.fold(s"sd:${view.name(plan.work.remote)}")(local => view.local(local.shown))
     val json                  = ujson.Obj(

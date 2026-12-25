@@ -5,6 +5,7 @@ Usage: bambu [OPTIONS] <command> [ARGS]
 GET STARTED
   setup        Set up your printer, step by step
   profile      Printers: add, list, use, show, remove, trust
+  doctor       Check the connection and what the printer allows
 
 MONITOR
   status       Show printer and job status      tui          Open the live dashboard

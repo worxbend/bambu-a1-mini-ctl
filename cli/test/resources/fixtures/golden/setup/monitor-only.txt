@@ -67,7 +67,15 @@ Keep the access code in (keyring, file, none): none
 
 ✔ Saved as 'shed'. Commands use this printer from now on.
 
+  capability                                        works  needs
+  watch: status, messages, filaments                ✔
+  the light                                         ✔
+  control: pause, stop, speed, temperatures, print  ✘      Developer Mode
+  files: list, download                             ?      not tried
+  files: upload, delete                             ?      not tried
+
 Next:
   bambu status   what the printer is doing
   bambu tui      the same, live and full screen
+  bambu doctor   when something does not work
   bambu --help   everything else

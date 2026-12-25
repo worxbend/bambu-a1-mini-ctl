@@ -8,6 +8,7 @@
 [1mGET STARTED[21m[0m
   [1m[38;5;81msetup[39m[21m[0m        Set up your printer, step by step
   [1m[38;5;81mprofile[39m[21m[0m      Printers: add, list, use, show, remove, trust
+  [1m[38;5;81mdoctor[39m[21m[0m       Check the connection and what the printer allows
 
 [1mMONITOR[21m[0m
   [1m[38;5;81mstatus[39m[21m[0m       Show printer and job status      [1m[38;5;81mtui[39m[21m[0m          Open the live dashboard

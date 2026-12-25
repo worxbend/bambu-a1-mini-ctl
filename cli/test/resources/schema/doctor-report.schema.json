@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "what bambu doctor prints with -o json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "printer", "ok", "exit", "checks", "capabilities"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "DoctorReport" },
+    "printer": { "type": ["string", "null"] },
+    "ok": { "type": "boolean" },
+    "exit": { "enum": [0, 3, 4, 5, 6, 9, 11] },
+    "checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "status", "summary", "details", "hints"],
+        "properties": {
+          "id": {
+            "enum": [
+              "config", "code", "tcp-mqtt", "tls", "mqtt-auth", "identity", "report", "developer-mode", "sd-card", "health"
+            ]
+          },
+          "status": { "enum": ["ok", "warn", "fail", "skip"] },
+          "summary": { "type": "string" },
+          "details": { "type": "object" },
+          "hints": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "available", "needs"],
+        "properties": {
+          "name": { "type": "string" },
+          "available": { "type": ["boolean", "null"] },
+          "needs": { "type": "string" }
+        }
+      }
+    }
+  }
+}

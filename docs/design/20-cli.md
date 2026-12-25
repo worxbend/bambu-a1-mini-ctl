@@ -699,7 +699,12 @@ bambu doctor [--fix] [--terminal] [--ftp [--write-test]] [--camera] [--all] [--b
 | `--fix` | off | Offer safe repairs: `chmod 600` credentials, re-pin after confirmation, update host from a discovery match whose certificate matches the pin [R4 §3.3]. |
 | `--bundle` | — | Write a redacted zip (doctor JSON, tool log tail, `info --json`) for bug reports. |
 
-Checks, in order (each `ok` / `warn` / `fail` / `skip`, with a hint on anything but `ok`):
+Built so far: the command without options (checks 1-10). The options come with M8-08 (`--ftp`), M11 (`--camera`) and
+after v0.1.
+
+Checks, in order (each `ok` / `warn` / `fail` / `skip`). They follow the way to the printer: after a failure whatever
+depends on it is skipped. The access code is sent only after the certificate has passed. With `--demo` and `--replay`
+the checks 1-4 are skipped, because there is no network.
 
 | # | id | Check | Source |
 |---|---|---|---|
@@ -722,45 +727,45 @@ control command to find out whether control works; it reads `fun`/`flag3`. **Exi
 code of the first failed check (3, 4, 5, 9, 11).
 
 After the checks `doctor` prints the **capability matrix** (10-arch §14.6), the one place a new user sees what
-works in the printer's current mode:
+works in the printer's current mode. `setup` ends with the same matrix. The camera gets its rows with M11.
 
 ```
-  capability        status   needs
-  monitor           ✔        —
-  light             ✔        —
-  control           ✘        Developer Mode (see above)
-  files list/get    ✔        —
-  files upload/rm   ?        not tested: add --ftp --write-test
-  camera            ✔        —
-  camera preview    ✘        the JVM build (this is the native binary); 'bambu camera snapshot' works
-```
+$ bambu doctor
+bambu doctor · profile mini · 192.0.2.10
 
-```
-$ bambu doctor --ftp --camera
-bambu doctor · profile mini · A1 mini 192.0.2.10
+  ✔ settings        valid (no config.conf, the defaults apply)
+  ✔ access code     from BAMBU_ACCESS_CODE
+  ✔ network         port 8883 answers in 4 ms
+  ✔ certificate     TLSv1.2, signed by Bambu Lab for this serial number
+  ✔ login           the printer accepts the access code
+  ✔ printer         Bambu Lab A1 mini, firmware 01.08.01.00, the expected serial number
+  ✔ status report   complete after 0.6 s
+  ✘ developer mode  off: the printer can be watched, not controlled
+      › on the printer, Settings > WLAN: LAN Only Mode on, power-cycle, then Developer Mode on
+      › what that is and what it costs: bambu help setup
+      › to only watch, nothing has to be done
+  ✔ sd card         in place
+  ✔ health          Wi-Fi -52 dBm, no messages
 
-  ✔ config          ~/.config/bambu-a1-mini-ctl/config.conf, credentials 0600
-  ✔ access code     from keyring (secret-tool)
-  ✔ tcp 8883        reachable in 4 ms
-  ✔ tls             TLS 1.2 · chain ok (BBL CA) · CN matches serial · pin matches
-  ✔ mqtt auth       accepted
-  ✔ identity        A1 mini (N1) · firmware 01.08.01.00 · serial matches
-  ✔ status report   full report in 0.6 s
-  ✘ developer mode  OFF: control commands will be rejected (status, camera and light still work)
-      › on the printer: Settings → WLAN → LAN Only Mode: on, power-cycle, then Developer Mode: on
-      › details: bambu help setup
-  ✔ sd card         normal
-  ⚠ health          Wi-Fi -78 dBm (weak) · no HMS messages
-  ✔ ftps 990        login ok · data channel resumed · 14 entries in /
-  ✔ camera 6000     first frame in 1.3 s · 1280x720 · 61 kB
+  1 problem · exit 9
 
-  1 problem, 1 warning · exit 9
+  capability                                        works  needs
+  watch: status, messages, filaments                ✔
+  the light                                         ✔
+  control: pause, stop, speed, temperatures, print  ✘      Developer Mode
+  files: list, download                             ?      not tried
+  files: upload, delete                             ?      not tried
 ```
-*Check name column muted; `✔` success, `⚠` warning, `✘` error bold; hint lines indented, muted.*
+*Names of the checks muted; `✔` success, `⚠` warning, `✘` error bold; hint lines indented, muted.* With `--verbose` the
+facts behind every check follow it, one per line: the certificate with issuer, the authority that signed it, `namesSerial`
+(CN == serial), the pin and the SNI sent; `control`, `fun`, `flag3`; the modules. `--json` always has them as `details`.
+`--redact` hides host and serial number in both.
 ```json
 {"schemaVersion":1,"kind":"DoctorReport","printer":"mini","ok":false,"exit":9,
- "checks":[{"id":"developer-mode","status":"fail","summary":"OFF","details":{"fun":"3EC1AFFF9CFF","signatureRequired":true,"firmware":"01.08.01.00"},
-            "hints":["on the printer: Settings → WLAN → LAN Only Mode: on, power-cycle, then Developer Mode: on"]}]}
+ "checks":[{"id":"developer-mode","status":"fail","summary":"off: the printer can be watched, not controlled",
+            "details":{"control":"SignatureRequired","fun":"3EC1AFFF9CFF","flag3":31,"firmware":"01.08.01.00"},
+            "hints":["on the printer, Settings > WLAN: LAN Only Mode on, power-cycle, then Developer Mode on"]}],
+ "capabilities":[{"name":"the light","available":true,"needs":""}]}
 ```
 ⚑HW: exact menu labels [R3 §7.4]; `flag3` bit meaning [R3 §4.13] — `doctor --json` prints both raw values so a
 wrong detector is diagnosable from one bug report.

@@ -48,6 +48,9 @@ object NetworkPrinter:
   val Serial = SimTls.Serial
   val Code   = "00000000"
 
+  /** The way to printers that somebody has set up, who has not. */
+  def nobody: SessionProvider = SimulatedSessions(LanSessions())
+
   /** Of no printer at all. */
   val OtherSerial = "03SIM9999999999"
 
