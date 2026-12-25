@@ -1,0 +1,23 @@
+Usage: bambu stop [OPTIONS]
+
+Cancel the job (irreversible)
+
+The job cannot be resumed afterwards.
+
+Options:
+  -h, --help                         Show this help.
+      --no-wait                      Do not wait for the printer to confirm.
+      --ack-timeout <DURATION>       How long to wait for the reply (5s).
+      --observe-timeout <DURATION>   How long to wait until the status shows the effect.
+
+Examples:
+  bambu stop             ask, then cancel
+  bambu stop -y --json   scripted
+  bambu stop --dry-run   show the MQTT message only
+
+Safety: typed confirmation (type "stop") · needs Developer Mode
+  state PREPARE, SLICING, RUNNING or PAUSE
+Exit codes: 0 ok · 4 no connection to the printer or no confirmation from it
+  6 refused, such as in the wrong state · 7 not confirmed by you · 9 Developer Mode off
+
+Global options such as --json and --demo: 'bambu help options'

@@ -2,9 +2,11 @@ package io.worxbend.bambu.cli.help
 
 import io.worxbend.bambu.cli.BuildInfo
 import io.worxbend.bambu.cli.GlobalOpts
+import io.worxbend.bambu.cli.Safety
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Group
 import io.worxbend.bambu.core.AppInfo
+import io.worxbend.bambu.core.command.Command
 
 import scala.jdk.CollectionConverters.ListHasAsScala
 import scala.jdk.CollectionConverters.SeqHasAsJava
@@ -51,9 +53,15 @@ object HelpText:
    * Gives the root command and everything below it this layout. `commands` are the children of the root; `banner`
    * replaces the title line of its help.
    */
-  def install(root: CommandLine, commands: Seq[CommandDef], width: Int, banner: Option[String]): Unit =
-    layout(root, Nil)
-    commands.foreach(command => installBelow(root, command))
+  def install(
+      root: CommandLine,
+      commands: Seq[CommandDef],
+      width: Int,
+      separator: String,
+      banner: Option[String],
+  ): Unit =
+    layout(root, Nil, None)
+    commands.foreach(command => installBelow(root, command, separator))
     val usage    = root.getCommandSpec.usageMessage()
     val _        = usage
       .customSynopsis(s"${AppInfo.Binary} [OPTIONS] <command> [ARGS]")
@@ -67,12 +75,12 @@ object HelpText:
     val _        = sections.put(UsageMessageSpec.SECTION_KEY_OPTION_LIST, _ => "")
     val _        = sections.put(UsageMessageSpec.SECTION_KEY_FOOTER, rootFooter)
 
-  private def installBelow(parent: CommandLine, command: CommandDef): Unit =
+  private def installBelow(parent: CommandLine, command: CommandDef, separator: String): Unit =
     val line = parent.getSubcommands.get(command.name)
-    layout(line, command.examples)
-    command.subcommands.foreach(installBelow(line, _))
+    layout(line, command.examples, Option.when(command.core.nonEmpty)(help => safety(help, command.core, separator)))
+    command.subcommands.foreach(installBelow(line, _, separator))
 
-  private def layout(line: CommandLine, examples: Seq[(String, String)]): Unit =
+  private def layout(line: CommandLine, examples: Seq[(String, String)], safety: Option[Help => String]): Unit =
     val _        = line.getCommandSpec
       .usageMessage()
       .sortOptions(false)
@@ -87,7 +95,7 @@ object HelpText:
     val sections = line.getHelpSectionMap
     val _        = sections.put(UsageMessageSpec.SECTION_KEY_OPTION_LIST, ownOptions)
     val _        = sections.put(UsageMessageSpec.SECTION_KEY_PARAMETER_LIST, argumentList)
-    val _        = sections.put(UsageMessageSpec.SECTION_KEY_FOOTER, help => commandFooter(help, examples))
+    val _        = sections.put(UsageMessageSpec.SECTION_KEY_FOOTER, help => commandFooter(help, examples, safety))
 
   /** What the help begins with where the banner does not fit. */
   def title: String = s"${AppInfo.Binary} ${BuildInfo.version} - ${AppInfo.Description}"
@@ -170,13 +178,29 @@ object HelpText:
        |Run '${AppInfo.Binary} <command> --help' for details, '${AppInfo.Binary} help options' for more.
        |""".stripMargin
 
-  private def commandFooter(help: Help, examples: Seq[(String, String)]): String =
+  private def commandFooter(help: Help, examples: Seq[(String, String)], safety: Option[Help => String]): String =
     val shown = if examples.isEmpty then "" else s"\n${bold(help, "Examples:")}\n${exampleRows(examples)}"
-    s"$shown\nGlobal options such as ${option(help, "--json")} and ${option(help, "--demo")}: '${AppInfo.Binary} help options'\n"
+    val rules = safety.fold("")(text => s"\n${text(help)}")
+    s"$shown$rules\nGlobal options such as ${option(help, "--json")} and ${option(help, "--demo")}: '${AppInfo.Binary} help options'\n"
+
+  private def safety(help: Help, sends: Vector[Command], separator: String): String = facts(
+    help,
+    "Safety",
+    Safety.facts(sends),
+    separator,
+  ) + facts(help, "Exit codes", Safety.exitCodes(sends), separator)
 
   private def exampleRows(examples: Seq[(String, String)]): String =
     val width = examples.map(_._1.length).max
     examples.map((line, effect) => s"  ${line.padTo(width, ' ')}   $effect\n").mkString
+
+  /** `Safety: one · two`, broken between two facts where the line is full. */
+  private def facts(help: Help, heading: String, facts: Vector[String], separator: String): String =
+    val width = help.commandSpec().usageMessage().width()
+    val lines = facts.tail.foldLeft(Vector(s"$heading: ${facts.head}")): (lines, fact) =>
+      val joined = s"${lines.last} $separator $fact"
+      if joined.length <= width then lines.init :+ joined else lines :+ s"  $fact"
+    s"${bold(help, s"$heading:")}${lines.mkString("\n").drop(heading.length + 1)}\n"
 
   private def bold(help: Help, text: String): String   = help.colorScheme().ansi().string(s"@|bold $text|@")
   private def option(help: Help, text: String): String = help.colorScheme().optionText(text).toString

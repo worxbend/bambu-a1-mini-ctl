@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.SessionMode
@@ -85,15 +86,17 @@ final case class AppContext(
 
   /** `text` fit for the terminal: names from files and printers must not control it, and `--ascii` holds. */
   def printable(text: String): String =
-    val shown = text.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)
-    if ascii then shown.replace("→", "->").replace("°", glyphs.degree) else shown
+    val shown = AppContext.harmless(text)
+    if ascii then shown.replace("→", "->").replace("·", glyphs.separator).replace("°", glyphs.degree) else shown
 
   /** `at` as the user's calendar and clock show it. */
   def local(at: Instant): ZonedDateTime = at.atZone(zone)
 
   /** Hands over a session that is connected and knows the state of the printer, and closes it afterwards. */
-  def withPrinter[A](mode: SessionMode)(use: OpenSession => Result[A]): Result[A] = sessions
-    .open(globals, mode, clock)
+  def withPrinter[A](mode: SessionMode, temperatures: Option[TemperaturePath] = None)(
+      use: OpenSession => Result[A],
+  ): Result[A] = sessions
+    .open(globals, mode, clock, temperatures)
     .flatMap: opened =>
       resources.using(opened): opened =>
         opened.session
@@ -103,6 +106,9 @@ final case class AppContext(
             use(opened)
 
 object AppContext:
+
+  /** `text` without the characters that control a terminal. */
+  def harmless(text: String): String = text.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)
 
   /** The clock of the machine. */
   object SystemClock extends Clock:

@@ -148,6 +148,17 @@ def data_only(start):
         expect(run.screen == b"" and run.err == b"", f"something besides the document; {run}")
 
 
+STOP = ("stop", "--demo=benchy", "--json")
+
+
+def stop(start):
+    with start(*STOP) as run:
+        run.until(b'Stop "benchy" at ').until(b"Type stop to confirm:").type("stop\n").end(0)
+        result = one_document(run)
+        expect(result["command"] == "stop" and result["observed"]["reached"], f"not stopped; {run}")
+        expect(run.err == b"", f"something on stderr; {run}")
+
+
 def confirm(style, *answers):
     def check(start):
         with start("__probe", "confirm", style, "--json") as run:
@@ -163,7 +174,7 @@ def confirm(style, *answers):
 
 def declined(start):
     for answer in ("n\n", "\n", "\x04"):
-        with start("__probe", "confirm", "typed", "--json") as run:
+        with start(*STOP) as run:
             run.until(b"Type stop to confirm:").type(answer).end(7)
             expect(run.out == b"", f"data without consent; {run}")
             expect(json.loads(run.err)["code"] == "cancelled", f"wrong error; {run}")
@@ -178,7 +189,7 @@ def nobody_to_ask(start):
     }
     for name, case in cases.items():
         arguments = case.pop("arguments", [])
-        with start("__probe", "confirm", "typed", "--json", *arguments, **case) as run:
+        with start(*STOP, *arguments, **case) as run:
             run.end(7)
             expect(run.out == b"" and run.screen == b"", f"{name}: it asked; {run}")
             expect(json.loads(run.err)["code"] == "needs_confirmation", f"{name}: wrong error; {run}")
@@ -239,7 +250,7 @@ def watch_piped(start):
 CHECKS = {
     "stdout holds one document and nothing else": data_only,
     "yes or no is asked on the terminal": confirm("yes-no", (b"[y/N]", "y")),
-    "a typed word is asked on the terminal": confirm("typed", (b"Type stop to confirm:", "stop")),
+    "a typed word is asked on the terminal": stop,
     "a checklist is asked on the terminal": confirm(
         "checklist", (b"1/2 The plate is empty", "y"), (b"2/2 The door is closed", "y"), (b"Do nothing? [y/N]", "y")
     ),

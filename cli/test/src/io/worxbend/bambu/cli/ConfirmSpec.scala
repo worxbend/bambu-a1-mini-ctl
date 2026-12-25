@@ -3,33 +3,13 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
-import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
-
-import java.util.concurrent.atomic.AtomicReference
 
 import org.scalatest.funsuite.AnyFunSuite
 
 /** The questions before a command that does something. What a real terminal shows is in scripts/pty-contract.py. */
 final class ConfirmSpec extends AnyFunSuite:
-
-  /** Types `answers`, one line each, and remembers the screen. */
-  final private class FakeTty(answers: String*) extends Tty:
-    private val left   = AtomicReference(answers.toVector)
-    private val shown  = AtomicReference("")
-    val closed         = AtomicReference(false)
-    def screen: String = shown.get
-    def unread: Int    = left.get.size
-
-    def write(text: String): Unit              =
-      val _ = shown.updateAndGet(_ + text)
-    def readLine(): Option[String]             =
-      val line = left.getAndUpdate(_.drop(1)).headOption
-      line.foreach(text => write(s"$text\n"))
-      line
-    def secret(prompt: String): Option[Secret] = readLine().map(Secret.of)
-    def close(): Unit                          = closed.set(true)
 
   private val stop = ConfirmRequest(
     "Stop \"benchy\" at 63 % (layer 94/150)?",

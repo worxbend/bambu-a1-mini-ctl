@@ -6,7 +6,11 @@
 [1mUsage:[21m[0m bambu [OPTIONS] <command> [ARGS]
 
 [1mMONITOR[21m[0m
-  [1m[38;5;81mtui[39m[21m[0m          Open the live dashboard          [1m[38;5;81mstatus[39m[21m[0m       Show printer and job status
+  [1m[38;5;81mstatus[39m[21m[0m       Show printer and job status      [1m[38;5;81mtui[39m[21m[0m          Open the live dashboard
+
+[1mPRINT[21m[0m
+  [1m[38;5;81mpause[39m[21m[0m        Pause the running job            [1m[38;5;81mresume[39m[21m[0m       Continue a paused job
+  [1m[38;5;81mstop[39m[21m[0m         Cancel the job (irreversible)
 
 [1mTOOL[21m[0m
   [1m[38;5;81mversion[39m[21m[0m      Version and build details        [1m[38;5;81mhelp[39m[21m[0m         Help for a command or topic

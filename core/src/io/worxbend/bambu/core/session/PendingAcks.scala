@@ -95,8 +95,9 @@ final private[session] case class Request(
     reply.sequenceId == payload.sequenceId && wireClass == payload.wireClass &&
       payload.body.text("command").contains(reply.command)
 
-  def onReply(reply: CommandReply, state: PrinterState, now: Moment): AckStep =
-    val name = task.command.productPrefix
+  def onReply(received: CommandReply, state: PrinterState, now: Moment): AckStep =
+    val name  = task.command.productPrefix
+    val reply = received.copy(latency = Some(now.since(sentAt)))
     if PendingAcks.isUnsigned(reply) then Finish(Left(BambuError.Denied(GuardViolation.DeveloperModeOff, name)))
     else if !reply.isSuccess then
       val reason = if reply.reason.nonEmpty then reply.reason else reply.result

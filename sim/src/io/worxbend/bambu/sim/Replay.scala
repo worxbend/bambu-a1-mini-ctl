@@ -33,7 +33,7 @@ final class Replay(recording: Recording, clock: SimClock) extends PrinterConnect
 
   /** What to connect to: the printer of the recording under the serial of the simulator. */
   val target: PrinterTarget =
-    SimConnector.target.copy(profile = "replay", model = recording.header.model.getOrElse(PrinterModel.A1Mini))
+    SimConnector.target.copy(profile = Profile, model = recording.header.model.getOrElse(PrinterModel.A1Mini))
 
   private val clients     = AtomicReference(Vector.empty[Client])
   private val switchedOff = AtomicBoolean(false)
@@ -155,6 +155,10 @@ final class Replay(recording: Recording, clock: SimClock) extends PrinterConnect
   private def incoming: List[RecordedFrame] = recording.frames.filter(_.direction == Direction.Received).toList
 
 object Replay:
+
+  /** The name of a printer that is a recording. */
+  val Profile: String = "replay"
+
   private val AnswerAfter = 50.millis
 
   /** The requests that change nothing at the printer. */

@@ -41,22 +41,28 @@ object JsonModel:
     "message"  -> text(error.text),
   )
 
+  /** The word of the wire, `None` before the printer has said one. */
+  def gcodeState(state: GcodeState): Option[String] = state match
+    case GcodeState.Unknown("")  => None
+    case GcodeState.Unknown(raw) => Some(raw)
+    case known                   => Some(known.toString.toUpperCase(Locale.ROOT))
+
   def printError(error: PrintError): ujson.Obj =
     ujson.Obj("code" -> error.id, "value" -> error.code.toDouble, "message" -> text(error.text))
 
-  private[render] def optional[A](value: Option[A])(json: A => ujson.Value): ujson.Value = value.fold(ujson.Null)(json)
+  private[cli] def optional[A](value: Option[A])(json: A => ujson.Value): ujson.Value = value.fold(ujson.Null)(json)
 
-  private[render] def text(value: Option[String]): ujson.Value = optional(value)(ujson.Str(_))
-  private[render] def int(value: Option[Int]): ujson.Value     = optional(value)(ujson.Num(_))
+  private[cli] def text(value: Option[String]): ujson.Value = optional(value)(ujson.Str(_))
+  private[cli] def int(value: Option[Int]): ujson.Value     = optional(value)(ujson.Num(_))
 
   /** The printer sends 0.02 as 0.019999999552965164. */
-  private[render] def number(value: Option[Double]): ujson.Value =
+  private[cli] def number(value: Option[Double]): ujson.Value =
     optional(value.filter(_.isFinite))(value => ujson.Num(math.rint(value * 10000) / 10000))
 
   private[render] def bool(value: Option[Boolean]): ujson.Value = optional(value)(ujson.Bool(_))
 
   /** `MotionController` is `motion-controller`. */
-  private[render] def name(value: Any): String =
+  private[cli] def name(value: Any): String =
     value.toString.replaceAll("(?<=[a-z0-9])(?=[A-Z])", "-").toLowerCase(Locale.ROOT)
 
 final private class StatusDocument(state: PrinterState, target: PrinterTarget, now: ZonedDateTime, redact: Boolean):
@@ -70,7 +76,7 @@ final private class StatusDocument(state: PrinterState, target: PrinterTarget, n
     "observedAt"    -> time(now),
     "printer"       -> printer,
     "connection"    -> connection,
-    "state"         -> gcodeState,
+    "state"         -> text(gcodeState(state.gcodeState)),
     "stage"         -> optional(state.stage)(stage => ujson.Obj("code" -> stage.code, "name" -> stage.label)),
     "job"           -> optional(state.job)(job),
     "temps"         -> temperatures,
@@ -118,12 +124,6 @@ final private class StatusDocument(state: PrinterState, target: PrinterTarget, n
         case ControlAuth.Unknown           => None),
       "controlAllowed" -> state.canControl,
     )
-
-  /** The word of the wire. */
-  private def gcodeState: ujson.Value = state.gcodeState match
-    case GcodeState.Unknown("")  => ujson.Null
-    case GcodeState.Unknown(raw) => raw
-    case known                   => known.toString.toUpperCase(Locale.ROOT)
 
   private def job(job: Job): ujson.Obj =
     val ended             = job.phase == JobPhase.Finished || job.phase == JobPhase.Failed

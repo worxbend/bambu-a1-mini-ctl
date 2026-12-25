@@ -5,6 +5,7 @@ import io.worxbend.bambu.cli.GlobalOpts
 import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.OutputFormat
 import io.worxbend.bambu.cli.Rendered
+import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.port.Result
 
 import java.util.concurrent.Callable
@@ -57,6 +58,9 @@ trait CommandDef:
 
   /** What `-o` may ask of this command. Anything else is a usage error. */
   def formats: Set[OutputFormat] = Set(OutputFormat.Human)
+
+  /** One example of each kind of command it may send to change something; its safety rules are those of the catalog. */
+  def core: Vector[Command] = Vector.empty
 
   def subcommands: Seq[CommandDef] = Nil
 

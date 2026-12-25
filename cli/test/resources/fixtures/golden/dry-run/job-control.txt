@@ -1,0 +1,37 @@
+$ bambu pause --demo=benchy --dry-run
+dry run · nothing sent
+  guard  dev-mode ✔  fresh ✔  job-active ✔ (RUNNING)
+  would publish  device/03SIM0000000000/request  qos 1
+  {"print":{"sequence_id":"40002","command":"pause","param":""}}
+
+$ bambu pause --demo=benchy --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 1
+  {"print":{"sequence_id":"40000","command":"pause","param":""}}
+
+$ bambu resume --demo=runout --dry-run
+dry run · nothing sent
+  guard  dev-mode ✔  fresh ✔  job-active ✔ (PAUSE)
+  would ask  Resume "benchy"?
+  would publish  device/03SIM0000000000/request  qos 1
+  {"print":{"sequence_id":"40002","command":"resume","param":""}}
+
+$ bambu resume --demo=runout --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 1
+  {"print":{"sequence_id":"40000","command":"resume","param":""}}
+
+$ bambu stop --demo=benchy --dry-run
+dry run · nothing sent
+  guard  dev-mode ✔  fresh ✔  job-active ✔ (RUNNING)
+  would ask  Stop "benchy" at 22 % (layer 50/225)?
+  would publish  device/03SIM0000000000/request  qos 1
+  {"print":{"sequence_id":"40002","command":"stop","param":""}}
+
+$ bambu stop --demo=benchy --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 1
+  {"print":{"sequence_id":"40000","command":"stop","param":""}}

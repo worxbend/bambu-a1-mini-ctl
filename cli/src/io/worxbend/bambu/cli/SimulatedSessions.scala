@@ -1,5 +1,7 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.core.command.TemperaturePath
+import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.Clock
@@ -21,21 +23,32 @@ import java.nio.file.Path
 /** `--demo` and `--replay`: no network, no settings of the user. Everything else is left to `real`. */
 final class SimulatedSessions(real: SessionProvider) extends SessionProvider:
 
-  def open(globals: GlobalOpts, mode: SessionMode, clock: Clock): Result[OpenSession] =
+  def open(
+      globals: GlobalOpts,
+      mode: SessionMode,
+      clock: Clock,
+      temperatures: Option[TemperaturePath],
+  ): Result[OpenSession] =
+    val settings = SessionSettings(mode, quirks = WireQuirks(temperatures.getOrElse(TemperaturePath.Auto)))
     (globals.demo, globals.replay) match
-      case (Some(demo), _)    => play(demo, mode, clock)
-      case (None, Some(file)) => replay(file, mode, clock)
-      case (None, None)       => real.open(globals, mode, clock)
+      case (Some(demo), _)    => play(demo, settings, clock)
+      case (None, Some(file)) => replay(file, settings, clock)
+      case (None, None)       => real.open(globals, mode, clock, temperatures)
 
-  private def play(demo: DemoOpts, mode: SessionMode, clock: Clock): Result[OpenSession] =
+  def target(globals: GlobalOpts): Result[PrinterTarget] =
+    if globals.demo.isDefined then Right(SimConnector.target)
+    else if globals.replay.isDefined then Right(SimConnector.target.copy(profile = Replay.Profile))
+    else real.target(globals)
+
+  private def play(demo: DemoOpts, settings: SessionSettings, clock: Clock): Result[OpenSession] =
     val scenario  = Scenarios.find(demo.scenario).getOrElse(Scenarios.default)
     // the scenario reaches the moment it is about now, so that the times it reports look right
     val time      = SimClock(clock.now().minusNanos(scenario.cue.toNanos))
     val simulator = SimConnector(scenario, time)
     time.advance(scenario.cue)
-    Right(start(simulator, SimConnector.target, time, demo.speed, mode, () => simulator.close()))
+    Right(start(simulator, SimConnector.target, time, demo.speed, settings, () => simulator.close()))
 
-  private def replay(file: Path, mode: SessionMode, clock: Clock): Result[OpenSession] =
+  private def replay(file: Path, settings: SessionSettings, clock: Clock): Result[OpenSession] =
     val text =
       try Right(Files.readString(file))
       catch
@@ -46,17 +59,16 @@ final class SimulatedSessions(real: SessionProvider) extends SessionProvider:
       .map: recording =>
         val time   = SimClock(clock.now())
         val player = Replay(recording, time)
-        start(player, player.target, time, speed = 1, mode, () => player.close())
+        start(player, player.target, time, speed = 1, settings, () => player.close())
 
   private def start(
       connector: PrinterConnector,
       target: PrinterTarget,
       time: SimClock,
       speed: Int,
-      mode: SessionMode,
+      settings: SessionSettings,
       stop: () => Unit,
   ): OpenSession =
-    val settings = SessionSettings(mode)
     // Connecting has time limits on the same clock: many times as fast, they would pass before the first answer.
     time.run(1)
     OpenSession(

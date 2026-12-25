@@ -1260,6 +1260,8 @@ final case class CommandReply(
     result: String,
     reason: String,
     errCode: Option[Long],
+    /** From publishing the request to this reply. `None` when no request was waiting for it. */
+    latency: Option[FiniteDuration] = None,
 ):
   def isSuccess: Boolean = result.equalsIgnoreCase("success")
 

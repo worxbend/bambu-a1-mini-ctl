@@ -3,7 +3,11 @@ bambu <VERSION> - local control for the Bambu Lab A1 mini
 Usage: bambu [OPTIONS] <command> [ARGS]
 
 MONITOR
-  tui          Open the live dashboard          status       Show printer and job status
+  status       Show printer and job status      tui          Open the live dashboard
+
+PRINT
+  pause        Pause the running job            resume       Continue a paused job
+  stop         Cancel the job (irreversible)
 
 TOOL
   version      Version and build details        help         Help for a command or topic

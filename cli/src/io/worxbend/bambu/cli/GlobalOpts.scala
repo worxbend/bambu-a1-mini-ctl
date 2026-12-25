@@ -52,7 +52,9 @@ final case class OutputOpts(
     verbosity: Int = 0,
     /** Show the stack trace of an error. */
     traces: Boolean = false,
-)
+):
+  /** Whether the answer is prose. A script wants nothing but what it has asked for. */
+  def isForPeople: Boolean = fields.isEmpty && format.forall(_ == OutputFormat.Human)
 
 final case class ConfirmOpts(
     yes: Boolean = false,

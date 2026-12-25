@@ -1,7 +1,10 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.cli.commands.HelpCmd
+import io.worxbend.bambu.cli.commands.PauseCmd
+import io.worxbend.bambu.cli.commands.ResumeCmd
 import io.worxbend.bambu.cli.commands.StatusCmd
+import io.worxbend.bambu.cli.commands.StopCmd
 import io.worxbend.bambu.cli.commands.TuiCmd
 import io.worxbend.bambu.cli.commands.VersionCmd
 import io.worxbend.bambu.cli.commands.hidden.ProbeCmd
@@ -45,8 +48,18 @@ object Cli:
       ctx.out.flush()
       ctx.err.flush()
 
-  private[cli] def commands(launcher: TuiLauncher): Seq[CommandDef] =
-    Seq(TuiCmd(launcher), StatusCmd, VersionCmd, HelpCmd, ProbeCmd, ProjectCmd, SimCmd)
+  private[cli] def commands(launcher: TuiLauncher): Seq[CommandDef] = Seq(
+    StatusCmd,
+    TuiCmd(launcher),
+    PauseCmd,
+    ResumeCmd,
+    StopCmd,
+    VersionCmd,
+    HelpCmd,
+    ProbeCmd,
+    ProjectCmd,
+    SimCmd,
+  )
 
   private[cli] def commandLine(ctx: AppContext, commands: Seq[CommandDef]): CommandLine =
     val root = CommandDsl.withVersion(CommandDsl.spec(rootCommand(commands), ctx), VersionCmd.shortLine)
@@ -64,7 +77,7 @@ object Cli:
       .setUseSimplifiedAtFiles(true)
       .setParameterExceptionHandler((error, _) => usageError(ctx, error))
       .setExecutionExceptionHandler((error, _, parsed) => crash(ctx, error, parsed))
-    HelpText.install(line, commands, ctx.width, banner(ctx))
+    HelpText.install(line, commands, ctx.width, ctx.glyphs.separator, banner(ctx))
     line
 
   /** Only where a person sees it in colour: anywhere else the block letters are noise. */

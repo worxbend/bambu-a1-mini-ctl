@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "the answer of every command that changes something, with -o json",
+  "description": "With --dry-run, `sent` holds what would have been sent. `job` is there for commands about the job. New keys may join in later versions.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "kind",
+    "command",
+    "printer",
+    "dryRun",
+    "sent",
+    "ack",
+    "observed",
+    "warnings"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "CommandResult"
+    },
+    "command": {
+      "type": "string"
+    },
+    "printer": {
+      "type": "string"
+    },
+    "dryRun": {
+      "type": "boolean"
+    },
+    "sent": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "topic",
+          "qos",
+          "payload"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "topic": {
+            "type": "string",
+            "pattern": "^device/.+/request$"
+          },
+          "qos": {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "payload": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "ack": {
+      "type": "object",
+      "required": [
+        "status",
+        "reason",
+        "errCode",
+        "latencyMs"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "success",
+            "none"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "errCode": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "latencyMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "observed": {
+      "type": "object",
+      "required": [
+        "reached",
+        "afterMs",
+        "state"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "reached": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "afterMs": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "state": {
+          "type": [
+            "string",
+            "object",
+            "null"
+          ],
+          "description": "gcode_state, the light mode, the speed or the target temperatures"
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "job": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "name",
+        "percent",
+        "layer"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "percent": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "layer": {
+          "type": "object",
+          "required": [
+            "current",
+            "total"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "current": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "total": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

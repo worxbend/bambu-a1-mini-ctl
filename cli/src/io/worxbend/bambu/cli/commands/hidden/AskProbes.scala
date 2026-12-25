@@ -12,7 +12,10 @@ import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
 
-/** `bambu __probe confirm STYLE`: asks and does nothing, for scripts/pty-contract.py. */
+/**
+ * `bambu __probe confirm STYLE`: asks and does nothing, for scripts/pty-contract.py: no command
+ * of v0.1 asks in these styles in every state.
+ */
 private[hidden] object ConfirmProbe extends CommandDef:
   val name: String                        = "confirm"
   val summary: String                     = "Ask for a confirmation and do nothing"
@@ -20,12 +23,11 @@ private[hidden] object ConfirmProbe extends CommandDef:
 
   private val Styles = Vector(
     "yes-no"    -> ConfirmStyle.YesNo,
-    "typed"     -> ConfirmStyle.TypedWord("stop"),
     "checklist" -> ConfirmStyle.Checklist(Vector("The plate is empty", "The door is closed")),
   )
 
   def build(spec: SpecBuilder): Invocation =
-    val style = spec.argument("STYLE", Conv.oneOf(Styles)(_._1), "yes-no, typed or checklist.")
+    val style = spec.argument("STYLE", Conv.oneOf(Styles)(_._1), "yes-no or checklist.")
     ctx =>
       val request = ConfirmRequest("Do nothing?", "This has no consequence.", style.value._2)
       Confirm.ask(ctx, "confirm", request).map(_ => Rendered.Document(ujson.Obj("confirmed" -> true), _ => "confirmed"))

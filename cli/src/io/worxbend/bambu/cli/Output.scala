@@ -3,7 +3,10 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.ErrorKind
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.tui.core.Span
+import io.worxbend.tui.core.Style
 import io.worxbend.tui.dsl.Console
+import io.worxbend.tui.dsl.Element
 import io.worxbend.tui.dsl.View
 
 import java.util.concurrent.CompletableFuture
@@ -20,8 +23,18 @@ enum Rendered:
   /** Nothing more: the command has written its output itself. */
   case Done(exit: Int = ExitCodes.Ok)
 
-  /** One answer in both forms: `json` for scripts (20-cli section 3.2), `human` for people, usually [[Output.draw]]. */
-  case Document(json: ujson.Obj, human: AppContext => String)
+  /**
+   * One answer in both forms: `json` for scripts (20-cli section 3.2), `human` for people, usually [[Output.draw]], or
+   * empty when the notes say it all. People get the notes too, on standard error.
+   */
+  case Document(json: ujson.Obj, human: AppContext => String, notes: Vector[Note] = Vector.empty)
+
+/** What to tell a person besides the answer. */
+enum Note:
+  case Warning(text: String)
+
+  /** What to do next. Left out with `--quiet`. */
+  case Hint(text: String)
 
 /** From the result of a command to its output and exit code. */
 object Output:
@@ -54,18 +67,31 @@ object Output:
       Left(BambuError.DeadlineExceeded(command, limit))
 
   private def write(ctx: AppContext, rendered: Rendered): Result[Int] = rendered match
-    case Rendered.Done(exit)            => Right(exit)
-    case Rendered.Document(json, human) =>
+    case Rendered.Done(exit)                   => Right(exit)
+    case Rendered.Document(json, human, notes) =>
       val options = ctx.globals.output
       val text    = options.format match
         case _ if options.fields.nonEmpty => fields(ctx, json)
         case Some(OutputFormat.Json)      => Right(ujson.write(json, indent = if ctx.outputIsTerminal then 2 else -1) + "\n")
         case Some(OutputFormat.Ndjson)    => Right(line(json))
-        case _                            => Right(human(ctx) + "\n")
+        case _                            => Right(Option(human(ctx)).filter(_.nonEmpty).fold("")(_ + "\n"))
       text.map: text =>
         ctx.out.print(text)
         ctx.out.flush()
+        if options.isForPeople then notes.foreach(print(ctx, _))
         ExitCodes.Ok
+
+  /** On standard error, whatever the format is: for what cannot wait for the end of the command. */
+  def print(ctx: AppContext, note: Note): Unit = note match
+    case Note.Warning(text)                           => ctx.err.println(marked(ctx, ctx.glyphs.warning, ctx.theme.warning, text))
+    case Note.Hint(text) if !ctx.globals.output.quiet =>
+      ctx.err.println(marked(ctx, ctx.glyphs.pointer, ctx.theme.muted, text))
+    case Note.Hint(_)                                 => ()
+
+  /** `text` on one line behind a symbol, however long it is. */
+  def marked(ctx: AppContext, symbol: String, style: Style, text: String): String =
+    val spans = Vector(Span(symbol, style), Span(s" ${ctx.printable(text)}", ctx.theme.text))
+    draw(ctx.copy(width = spans.map(_.width).sum), Element.line(spans*))
 
   /** `view` as wide and as colourful as the output allows, without a line break at the end. */
   def draw(ctx: AppContext, view: View): String = Console.render(view, ctx.width, ctx.colors, ctx.theme.glyphora)

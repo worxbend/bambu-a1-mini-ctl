@@ -65,6 +65,7 @@ final class SessionSendSpec extends AnyFunSuite:
       val before = rig.clock.elapsed
       val result = rig.send(Command.Pause)
       assert(result.exists(_.isInstanceOf[Confirmed]) && result.reply.exists(_.isSuccess))
+      assert(result.reply.flatMap(_.latency).exists(took => took > 0.seconds && took <= rig.clock.elapsed - before))
       assert(rig.session.state.gcodeState == GcodeState.Pause && rig.clock.elapsed - before < 2.seconds)
       assert(commands(rig) == Vector("print.pause"))
       assert(rig.send(Command.Resume).exists(_.isInstanceOf[Confirmed]))

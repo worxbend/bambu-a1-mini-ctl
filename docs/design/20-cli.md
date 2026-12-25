@@ -91,7 +91,7 @@ headings below are help headings only.
 | `-y, --yes` | flag | off | — (never from env or config) | Answer yes to confirmations. Does not bypass guards. |
 | `--no-input` | flag | auto-on when stdin is not a tty or `CI` is set | `BAMBU_NO_INPUT=1` | Never prompt; a needed confirmation becomes exit 7. |
 | `-n, --dry-run` | flag | off | | Resolve everything, run local checks, print what would be sent (topic + JSON, FTP verbs), send nothing. Connects read-only unless `--offline`. |
-| `--offline` | flag | off | | With `--dry-run`: do not connect at all (skips state-dependent guards, says so). |
+| `--offline` | flag | off | | With `--dry-run`: do not connect at all (skips the guard, says so). On a command that changes something and without `--dry-run` it is exit 2. |
 | `--force` | flag | off | — (never from env or config) | Maps to `GuardOverrides.force`. Lifts exactly two refusals: a 3MF sliced for another model (`WrongPrinterModel`) and a stale state (`StaleState` from freshness). It **never** lifts a `gcode_state` precondition (no motion, homing or new job while a job is active or paused), `NotHomed`, a limit or the Developer Mode check, and it turns the confirmation into a typed one (word `force`). |
 | `--while-paused` | flag | off | — | Maps to `GuardOverrides.allowWhilePrinting`: permits `filament load/unload`, `extrude`/`retract` and thermal raw G-code while the job is `PAUSE`d (still asks). No effect while `RUNNING`/`PREPARE`. |
 | `--timeout <DURATION>` | `DurationConverter` (`800ms`, `8s`, `2m`, `1h30m`) | none | `BAMBU_TIMEOUT` | Overall deadline for the whole invocation → exit 124. It does not replace the three phase timeouts (connect 5 s, first report 8 s, command reply 5 s; config keys `connection.*`, 10-arch §14.5). |
@@ -188,8 +188,12 @@ A command lists the formats it supports; an unsupported one is exit 2.
 }
 ```
 
-  `ack.status`: `success` | `failed` | `none` (no reply inside `--timeout`; several commands never reply [R3 §2]).
-  `observed.reached`: `true` | `false` | `null` (command has no observable field, or `--no-wait`).
+  `ack.status`: `success` | `none` (no reply in time, or `--no-wait`; several commands never reply [R3 §2]); a refusal is an
+  error document. `observed.reached`: `true` | `false` | `null` (command has no observable field, `--no-wait` or
+  `--dry-run`). `observed.state` is the state that shows the effect: `gcode_state` for commands about the job. Those also have a
+  `job` `{name, percent, layer: {current, total}}`. `sent` is everything that was published, in order; it is empty when the
+  printer was in the wanted state already, and holds what would have been published with `dryRun: true`. The schema is
+  `cli/test/resources/schema/command-result.schema.json`.
 - Errors with `-o json|ndjson`: stdout stays empty (or keeps the lines already streamed); stderr gets one line
 
 ```json
@@ -340,13 +344,15 @@ Mixin `AckOpts` on every mutating command:
 | `--ack-timeout <DURATION>` | `connection.command-timeout` (5 s) | Wait for the echoed `sequence_id`. |
 | `--observe-timeout <DURATION>` | per command (catalog; heaters/filament: none) | Wait for the state field to change. |
 
-Result lines: `✔ pause acknowledged · state PAUSE after 1.2 s`; on ack without observation
-`⚠ pause acknowledged, state still RUNNING after 5 s` (exit 0, warning in JSON); on no ack but observed
-`✔ state PAUSE (no acknowledgement received)`.
+Result lines on stdout: `✔ pause acknowledged · PAUSE after 1.2 s`; on no ack but observed
+`✔ state PAUSE (no acknowledgement received)`; with `--no-wait` `ℹ pause sent, not waiting for the printer`. On ack without
+observation stderr has `⚠ pause acknowledged, state still RUNNING after 25.2 s` (exit 0, `warnings` in JSON) and stdout nothing.
 Neither ack nor observation (`CommandOutcome.Unconfirmed`), one rule (10-arch §7.4): for a `safe` command
-`⚠ sent, not confirmed` and exit 0; for a `caution`, `confirm` or `typed` command `error: sent, unconfirmed`
+`⚠ pause sent, not confirmed` on stderr and exit 0; for a `caution`, `confirm` or `typed` command `error: sent, unconfirmed`
 and **exit 4**, because a silent no-op `stop` is worse than a false failure. There is no `--require-ack` flag;
 `--no-wait` is the explicit opt-out.
+When the state has changed since the guard agreed, so that it would ask now, it is asked once more and so is the user.
+`commands/Dispatch.scala` is the one place that does all this for every command.
 `sequence_id` comes from our own counter starting at 40000, outside Studio's 20000–29999 [R3 §2].
 
 ### 5.4 `--dry-run`
@@ -357,9 +363,13 @@ Prints the guard verdicts and the exact wire operations, then exits 0 (or the gu
 $ bambu stop --dry-run
 dry run · nothing sent
   guard  dev-mode ✔  fresh ✔  job-active ✔ (RUNNING)
+  would ask  Stop "benchy" at 63 % (layer 94/150)?
   would publish  device/030XXXXXXXXXXXX/request  qos 1
   {"print":{"sequence_id":"40001","command":"stop","param":""}}
 ```
+
+`would ask` appears when the guard wants a confirmation; the dry run itself never asks. `guard  not checked (--offline)`
+stands there when there was no connection.
 
 ## 6. Error messages
 
@@ -508,28 +518,33 @@ Run 'bambu <command> --help' for details, 'bambu help options' for more.
 ### 7.2 Subcommand help layout
 
 ```
-Usage: bambu stop [-y] [--no-wait] [OPTIONS]
+Usage: bambu stop [OPTIONS]
 
-Cancel the current job. The job cannot be resumed afterwards.
+Cancel the job (irreversible)
+
+The job cannot be resumed afterwards.
 
 Options:
-  -y, --yes                 Do not ask for confirmation
-      --no-wait             Do not wait for the printer to acknowledge
-      --ack-timeout <DUR>   How long to wait for the acknowledgement (default: 8s)
+  -h, --help                         Show this help.
+      --no-wait                      Do not wait for the printer to confirm.
+      --ack-timeout <DURATION>       How long to wait for the reply (5s).
+      --observe-timeout <DURATION>   How long to wait until the status shows the effect.
 
 Examples:
-  bambu stop                      ask, then cancel
-  bambu stop -y --json            scripted
-  bambu stop --dry-run            show the MQTT message only
+  bambu stop             ask, then cancel
+  bambu stop -y --json   scripted
+  bambu stop --dry-run   show the MQTT message only
 
-Safety: typed confirmation (type "stop") · needs Developer Mode · state PREPARE, SLICING, RUNNING or PAUSE
-Exit codes: 0 ok · 6 not printing · 7 not confirmed · 9 Developer Mode off · see 'bambu help exit-codes'
+Safety: typed confirmation (type "stop") · needs Developer Mode
+  state PREPARE, SLICING, RUNNING or PAUSE
+Exit codes: 0 ok · 4 no connection to the printer or no confirmation from it
+  6 refused, such as in the wrong state · 7 not confirmed by you · 9 Developer Mode off
 
 Global options such as --json and --demo: 'bambu help options'
 ```
 
-Every command has `Examples:` (footer) and the `Safety:` line generated from its tier and guard list, so help
-cannot drift from behaviour. Global options are not listed in the help of a command (a `SECTION_KEY_OPTION_LIST` renderer
+Every command has `Examples:` (footer); one that changes something also has the `Safety:` and `Exit codes:` lines, generated
+from the catalog entries of its core commands, so help cannot drift from behaviour. Global options are not listed in the help of a command (a `SECTION_KEY_OPTION_LIST` renderer
 leaves the inherited ones out); the last line points to `bambu help options`, which lists all of them by group.
 
 `bambu help <topic>`: `exit-codes`, `options`, `output`, `safety`, `setup` (the Developer Mode steps),
@@ -1160,8 +1175,8 @@ bambu stop   [-y] [--no-wait]
 | `resume` | `… "command":"resume" …`, QoS 1 | dev-mode, `PAUSE`; if `print_error ≠ 0` or HMS active: shows them and asks `[y/N]` (`hms-clear`) | caution (asks only when errors are active) | `RUNNING` |
 | `stop` | `… "command":"stop" …`, QoS 1 | dev-mode, state ∈ `RUNNING, PAUSE, PREPARE, SLICING` | typed: the word `stop` | state ∈ `FAILED, IDLE, FINISH` |
 
-**Exit:** W. Already in the target state → exit 0 with `ℹ already paused` (idempotent for scripts); wrong
-state → exit 6.
+**Exit:** W. `pause` in `PAUSE` and `resume` in `RUNNING` → exit 0 with `ℹ already paused` / `ℹ already running` (idempotent
+for scripts); any other wrong state → exit 6, also for `stop` when no job is active.
 
 ```
 $ bambu pause
@@ -1752,6 +1767,7 @@ trait CommandDef:
   def group: Group                    = Group.Tool      // GetStarted Monitor Print Hardware FilesCamera Advanced Tool
   def hidden: Boolean                 = false
   def formats: Set[OutputFormat]      = Set(OutputFormat.Human)   // another -o is a usage error
+  def core: Vector[Command]           = Vector.empty    // one example of each core command it may send
   def subcommands: Seq[CommandDef]    = Nil
   def build(spec: SpecBuilder): Invocation              // declare options/arguments, return the action
 
@@ -1759,7 +1775,8 @@ type Invocation = AppContext => Either[BambuError, Rendered]    // ctx.globals h
 
 enum Rendered:
   case Done(exit: Int = 0)                                      // the command has written its own output
-  case Document(json: ujson.Obj, human: AppContext => String)   // one answer in both forms, `Output` picks
+  case Document(json: ujson.Obj, human: AppContext => String, notes: Vector[Note])   // one answer in both forms, `Output`
+                                                                // picks; notes (warnings, hints) go to stderr for people
 
 /** Typed handles replace picocli field injection; `Arg.value` is read inside the action. */
 final class SpecBuilder:
@@ -1774,8 +1791,9 @@ final class SpecBuilder:
 
 `PlainCommand` replaces `build` by `run` for a command without arguments. A mixin such as `AckOpts` is a function from
 `SpecBuilder` to its handles; picocli's own mixins are not needed. `Invocation.exiting`
-wraps a command that only returns an exit code; the first mutating command (M3-15) adds the core command from which tier, guards and the
-`Safety:` help line are read. The help and version flags are declared by hand: picocli's `mixinStandardHelpOptions` reads
+wraps a command that only returns an exit code. A command that changes something builds an `Action` (core commands and the words
+for their result) from the current state and hands it to `Dispatch`, which goes through the guard, the user and the session;
+`ActionCommand` is one without arguments of its own. The help lines `Safety:` and `Exit codes:` are read from `CommandDef.core`. The help and version flags are declared by hand: picocli's `mixinStandardHelpOptions` reads
 an annotated class through reflection, which the native image must not need. Positions of arguments are set explicitly:
 without them picocli 4.7.7 hands the first word to a following optional argument as well.
 `app` calls `Cli.run(ctx, launcher, argv): Int`, not `Cli.build`, so that no picocli type leaves `cli`. `AppContext`
@@ -1799,19 +1817,19 @@ the time limits of connecting run on the same clock. Whatever a command has open
 `--timeout` close it, which ends the calls that wait for the printer.
 
 `Tier` and the guard metadata of a command are not declared a second time in
-`cli`: `CommandDef.core: Option[Command => …]` names the core command(s) it sends and tier/readiness are read from
+`cli`: `CommandDef.core: Vector[Command]` names the core command(s) it sends and tier/readiness are read from
 `CommandCatalog`.
 
 Source layout (one file per top-level command; `docs/ROADMAP.md` names the files still to come):
 
 ```
 cli/src/io/worxbend/bambu/cli/
-  Cli.scala  AppContext.scala  GlobalOpts.scala  OutputFormat.scala  ExitCodes.scala  Errors.scala  Output.scala  Tty.scala  Confirm.scala
+  Cli.scala  AppContext.scala  GlobalOpts.scala  OutputFormat.scala  ExitCodes.scala  Errors.scala  Output.scala  Tty.scala  Confirm.scala  Safety.scala
   SessionProvider.scala  SimulatedSessions.scala  OpenResources.scala  StateFeed.scala
   dsl/              CommandDsl.scala  SpecBuilder.scala  Converters.scala
   help/             HelpText.scala
-  render/           JsonModel.scala
-  commands/         VersionCmd  HelpCmd  TuiCmd  StatusCmd  PauseCmd  ResumeCmd  StopCmd  AckOpts  SpeedCmd  LightCmd  TempCmd  ...
+  render/           JsonModel.scala  CommandResult.scala
+  commands/         VersionCmd  HelpCmd  TuiCmd  StatusCmd  PauseCmd  ResumeCmd  StopCmd  AckOpts  Action  ActionCommand  Dispatch  JobControl  SpeedCmd  LightCmd  TempCmd  ...
   commands/hidden/  ProbeCmd  ProjectCmd  TiersCmd
 ```
 picocli types do not leave the `cli` package; commands hand immutable request values to core [R2 §3.2].
@@ -2007,8 +2025,8 @@ Output: one candidate per line, `value<TAB>description` (description used by zsh
 6a. **Stream contract under a pty**: stdout piped, terminal attached: `stop --json --demo=benchy` leaves exactly
    one JSON document on stdout and the question on the terminal; `--access-code` never echoes; with no terminal
    both return their exit code (7) without reading stdin (§3.3); `--watch` gives the terminal back. This is
-   `scripts/pty-contract.py`, which asks through the hidden `__probe confirm` and `__probe secret` until `stop` and
-   `--access-code` exist (M3-15, M5-09).
+   `scripts/pty-contract.py`; the styles that `stop` does not use come from the hidden `__probe confirm`, and
+   `__probe secret` stands in until `--access-code` exists (M5-09).
 7. **Completion goldens**: bash script (post-processed), fish script, `__complete` kinds against fixture caches.
 8. **Native smoke** in CI against the binary: `--help` for every command, `completion bash`, one parse error
    (exit 2), `status --demo=idle --json`, each under `timeout` asserting the exit code [R2 §4.1, R5 §A3.9].

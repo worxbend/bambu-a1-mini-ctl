@@ -1,7 +1,12 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.cli.dsl.CommandDef
+import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.model.PrinterTarget
+import io.worxbend.bambu.core.port.Clock
+import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.tui.terminal.ColorDepth
 
 import java.io.PrintWriter
@@ -41,7 +46,19 @@ final class Shell(
 
 object Shell:
   /** The simulated printers; there is no way to a real one. */
-  val sessions: SessionProvider =
-    SimulatedSessions((_, _, _) => Left(BambuError.ProfileNotFound(name = "", known = Vector.empty)))
+  val sessions: SessionProvider = SimulatedSessions(NoPrinter)
 
   final case class Result(exit: Int, out: String, err: String)
+
+/** What somebody has who has configured nothing. */
+private object NoPrinter extends SessionProvider:
+  private val none = Left(BambuError.ProfileNotFound(name = "", known = Vector.empty))
+
+  def open(
+      globals: GlobalOpts,
+      mode: SessionMode,
+      clock: Clock,
+      temperatures: Option[TemperaturePath],
+  ): Result[OpenSession] = none
+
+  def target(globals: GlobalOpts): Result[PrinterTarget] = none

@@ -23,6 +23,7 @@ final class HelpSpec extends AnyFunSuite:
     check("help", bambu)("help", "--help")
     check("tui", bambu)("tui", "--help")
     check("status", bambu)("status", "--help")
+    Seq("pause", "resume", "stop").foreach(command => check(command, bambu)(command, "--help"))
     check("options", bambu)("help", "options")
     check("topics", bambu)("help", "topics")
 
@@ -43,7 +44,7 @@ final class HelpSpec extends AnyFunSuite:
 
   test("no line is wider than the terminal"):
     Seq(72, 100).foreach: width =>
-      Seq(Seq("--help"), Seq("help", "options"), Seq("tui", "--help")).foreach: argv =>
+      Seq(Seq("--help"), Seq("help", "options"), Seq("tui", "--help"), Seq("stop", "--help")).foreach: argv =>
         val lines = Shell(width = width)(argv*).out.linesIterator
         assert(lines.filter(_.length > width).toVector == Vector.empty, s"$argv at $width")
 
@@ -55,6 +56,14 @@ final class HelpSpec extends AnyFunSuite:
     assert(colored("--nope").err.contains(escape))
     assert(bambu("--nope").err.contains("› try 'bambu --help'"))
     assert(bambu("--nope", "--ascii").err.contains("> try 'bambu --help'"))
+
+  test("the safety line is that of the catalog and holds in ASCII"):
+    val text = bambu("stop", "--help", "--ascii").out
+    assert(
+      text.contains("\nSafety: typed confirmation (type \"stop\") | needs Developer Mode\n  state PREPARE, "),
+      text,
+    )
+    assert(text.forall(_ < 128))
 
   test("the banner greets a person at a colour terminal that is wide enough"):
     def terminal(width: Int, colors: ColorDepth) = Shell(width = width, colors = colors, interactive = true)
