@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu files download|upload -o json",
+  "description": "`bytes`, `seconds` and `verified` are `null` unless `status` is `ok`. With --dry-run it is `planned`. New keys may join in later versions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "dryRun", "items"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "TransferResult" },
+    "dryRun": { "type": "boolean" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["local", "remote", "bytes", "seconds", "verified", "status", "error"],
+        "properties": {
+          "local": { "type": "string" },
+          "remote": { "type": "string", "pattern": "^/" },
+          "bytes": { "type": ["integer", "null"], "minimum": 0 },
+          "seconds": { "type": ["number", "null"], "minimum": 0 },
+          "verified": { "type": ["boolean", "null"] },
+          "status": { "enum": ["ok", "failed", "planned"] },
+          "error": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["code", "message"],
+            "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+          }
+        }
+      }
+    }
+  }
+}

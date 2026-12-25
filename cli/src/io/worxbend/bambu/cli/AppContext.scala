@@ -30,6 +30,8 @@ import java.time.ZonedDateTime
  *   data only, so that it can be piped
  * @param err
  *   errors, hints and anything else meant for a person
+ * @param data
+ *   standard output for what is not text
  * @param width
  *   columns to lay text out in
  * @param colors
@@ -40,6 +42,8 @@ import java.time.ZonedDateTime
  *   whether somebody can type on standard input
  * @param outputIsTerminal
  *   whether somebody reads standard output on a screen
+ * @param errorIsTerminal
+ *   asks whether somebody reads standard error on a screen
  * @param jpeg
  *   the camera frame decoder of this build, if it has one
  * @param sessions
@@ -79,6 +83,8 @@ final case class AppContext(
     stdin: InputStream = InputStream.nullInputStream,
     terminal: () => Option[Tty] = () => None,
     ascii: Boolean = false,
+    data: OutputStream = OutputStream.nullOutputStream,
+    errorIsTerminal: () => Boolean = () => false,
     globals: GlobalOpts = GlobalOpts(),
 ):
   /** The look of everything this invocation prints. */
@@ -94,6 +100,10 @@ final case class AppContext(
 
   /** Whether output can be redrawn in place, with keys to end it. */
   def canRedraw: Boolean = interactive && env.get("TERM").forall(_ != "dumb")
+
+  /** Whether to show on standard error how far something is: only to a person, and not between two JSON documents. */
+  lazy val showsProgress: Boolean =
+    globals.output.isForPeople && !globals.output.quiet && env.get("TERM").forall(_ != "dumb") && errorIsTerminal()
 
   /** Lets `use` ask the user something. `None` when nobody can be asked, or nobody wants to be. */
   def withTty[A](use: Tty => A): Option[A] =
@@ -163,4 +173,6 @@ object AppContext:
     stdin = System.in,
     terminal = () => Tty.open(),
     ascii = Seq("BAMBU_ASCII", "GLYPHORA_ASCII").flatMap(env.get).exists(Words.boolean(_).contains(true)),
+    data = out,
+    errorIsTerminal = () => Tty.isStandardError,
   )

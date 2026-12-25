@@ -2417,8 +2417,15 @@ Lines are joined with `\n` and a trailing `\n`; total payload capped at 4096 byt
 
 ### 8.5 Files
 
+- `FileGuard.evaluate(operation, state, limits)` is `Allowed`, `NeedsConfirmation(request)` or `Refused(violation)` for a
+  `FileOperation` (`Upload`, `Delete`). There is no `Approved` for files: the `FileStore` of a session asks
+  `FileGuard.recheck` itself before every upload and delete, so nothing touches the active job's file even when a UI
+  forgets to ask. Whether the user agreed to an upload during a job is only in `evaluate`.
+- The active job's file: any file on the card whose name without `.gcode`, `.3mf` equals `subtask_name` or the last part
+  of `gcode_file`, whatever its directory and letter case. While neither names the job for sure, every printable file.
 - Remote names: `RemotePath.parse` (no CR/LF/NUL, no `..`). Local targets are never derived from 3MF entry names.
-- Tiers and preconditions: the file-operation table in 7.4 (`core.session.FileGuard`, same `Verdict` type).
+- Tiers and preconditions: the file-operation table in 7.4 (`core.session.FileGuard`, same `ConfirmRequest` and
+  `GuardViolation` types).
 - Upload: refused while `gcodeState.isBusy` unless `safety.allow-upload-while-printing` or the explicit
   `--while-printing` flag of `files upload` / `--upload-while-printing` of `print` (research 04 §1.3 #3).
   `--force` has no effect on uploads. Delete-before-store, then `SIZE` verification; a 426 with matching size is

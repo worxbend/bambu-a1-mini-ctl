@@ -314,10 +314,13 @@ final class SessionConnectSpec extends AnyFunSuite:
     val target                         = SimConnector.target.copy(accessCode = Secret.of("11111111"))
     val missing                        = RemotePath.parse("/missing.3mf").toOption.get
     def refusals(control: ControlAuth) =
-      val simulator = SimConnector(Scenarios.idle, io.worxbend.bambu.sim.SimClock())
+      val simulator                                        = SimConnector(Scenarios.idle, io.worxbend.bambu.sim.SimClock())
+      val state                                            = GuardFixtures.ready().copy(control = control)
+      def channels(target: PrinterTarget): SessionChannels =
+        SessionChannels(simulator, target, () => state, simulator.clock, _ => ())
       try
-        val deleted = SessionChannels(simulator, SimConnector.target, () => control).files().flatMap(_.delete(missing))
-        (deleted, SessionChannels(simulator, target, () => control).camera.open())
+        val deleted = channels(SimConnector.target).files().flatMap(_.delete(missing))
+        (deleted, channels(target).camera.open())
       finally simulator.close()
     def denied(operation: String)      = Left(BambuError.Denied(GuardViolation.DeveloperModeOff, operation))
     assert(refusals(ControlAuth.SignatureRequired) == (denied("delete"), denied("camera")))

@@ -72,7 +72,7 @@ final private[session] class SessionLoop private (
   private val hub       = LocalEventHub(nothingKnown, clock)
   private val latest    = AtomicReference(nothingKnown)
   private val sequencer = Sequencer(settings.firstSequence)
-  private val channels  = SessionChannels(connector, target, () => latest.get.control)
+  private val channels  = SessionChannels(connector, target, () => latest.get, clock, hub.publish)
 
   private val inbox      = LinkedBlockingQueue[Msg]()
   private val closing    = AtomicBoolean(false)

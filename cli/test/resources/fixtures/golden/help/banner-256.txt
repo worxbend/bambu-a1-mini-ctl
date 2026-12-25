@@ -21,6 +21,9 @@
   [1m[38;5;81mtemp[39m[21m[0m         Show or set nozzle and bed temperature
   [1m[38;5;81mlight[39m[21m[0m        Toolhead light on, off, flash
 
+[1mFILES & CAMERA[21m[0m
+  [1m[38;5;81mfiles[39m[21m[0m        SD card: ls, download
+
 [1mADVANCED[21m[0m
   [1m[38;5;81msim[39m[21m[0m          Simulated printer for tests over the network
 

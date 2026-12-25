@@ -127,6 +127,9 @@ with zipfile.ZipFile(sys.argv[1] + ".bad", "w") as archive:
 PYTHON
 check 0 out '#1 PLA #FF6A13 6.00 g' inspect "${work}/clip.gcode.3mf"
 check 0 out 'sliced for this printer' inspect "${work}/clip.gcode.3mf" --printer-check --demo=idle
+check 0 out 'benchy.gcode.3mf' files ls --demo=idle
+check 0 out 'size verified' files download /benchy.gcode.3mf --to "${work}/benchy.gcode.3mf" --demo=idle
+check 0 out '#3 PLA #FFFFFF' inspect "${work}/benchy.gcode.3mf"
 check 6 err 'it declares or uses entities' inspect "${work}/clip.gcode.3mf.bad"
 
 if "${loopback}"; then

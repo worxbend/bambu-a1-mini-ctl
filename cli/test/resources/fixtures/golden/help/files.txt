@@ -1,0 +1,18 @@
+Usage: bambu files [OPTIONS] <command>
+
+SD card: ls, download
+
+Without a subcommand it lists the top directory of the card.
+
+Options:
+  -h, --help   Show this help.
+
+Commands:
+  ls             List a directory of the SD card
+  download, get  Copy files from the SD card to this computer
+
+Examples:
+  bambu files ls -l                        with size and date
+  bambu files download /benchy.gcode.3mf   into the current directory
+
+Global options such as --json and --demo: 'bambu help options'

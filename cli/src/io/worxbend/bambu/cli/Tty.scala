@@ -42,6 +42,14 @@ object Tty:
           throw error
     catch case _: IOException => None
 
+  /** Whether standard error is a terminal. Neither the JDK nor Glyphora tells; `test` is part of every Unix. */
+  def isStandardError: Boolean = Try:
+    val process = ProcessBuilder("test", "-t", "2")
+      .redirectError(Redirect.INHERIT)
+      .start()
+    process.waitFor(2, TimeUnit.SECONDS) && process.exitValue == 0
+  .getOrElse(false)
+
   private val Device = File("/dev/tty")
 
   final private class Terminal(input: FileInputStream, output: FileOutputStream) extends Tty:

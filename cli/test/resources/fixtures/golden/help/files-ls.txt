@@ -1,0 +1,25 @@
+Usage: bambu files ls [OPTIONS] [<PATH>]
+
+List a directory of the SD card
+
+The dates are those of the printer's own clock, whose time zone it does not tell. Directories come
+first.
+
+Arguments:
+  <PATH>   The directory; / if left out.
+
+Options:
+  -h, --help             Show this help.
+  -l, --long             With size and date.
+  -a, --all              Also names that begin with a dot.
+      --sort <KEY>       name, size (largest first) or time (newest first).
+  -r, --reverse          The other way round.
+      --type <TYPE>      Only files of this kind: 3mf, gcode, video, image or all.
+      --glob <PATTERN>   Only names like this one, such as '*.3mf'.
+
+Examples:
+  bambu files ls -l --sort time            the newest first
+  bambu files ls /timelapse --type video   only the videos
+  bambu files ls --glob '*.3mf' --json     for scripts
+
+Global options such as --json and --demo: 'bambu help options'

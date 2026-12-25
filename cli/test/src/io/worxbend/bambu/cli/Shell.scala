@@ -28,6 +28,7 @@ final class Shell(
     terminal: () => Option[Tty] = () => None,
     home: Path = Shell.nowhere,
     stdin: String = "",
+    errorIsTerminal: Boolean = false,
 ):
   def apply(argv: String*): Shell.Result =
     val out  = StringWriter()
@@ -50,6 +51,9 @@ final class Shell(
     stdin = ByteArrayInputStream(stdin.getBytes(UTF_8)),
     terminal = terminal,
     zone = ZoneOffset.UTC,
+    // one character per byte
+    data = byte => out.write(byte & 0xff),
+    errorIsTerminal = () => errorIsTerminal,
   )
 
 object Shell:

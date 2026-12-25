@@ -28,6 +28,9 @@ final case class Glyphs(
     approximately: String,
     ellipsis: String,
     degree: String,
+    /** One cell of a progress bar. */
+    barDone: String,
+    barLeft: String,
     /** Signal strength, one symbol per bar, weakest first. */
     signal: Vector[String],
 )
@@ -52,6 +55,8 @@ object Glyphs:
     approximately = "≈",
     ellipsis = "…",
     degree = "°",
+    barDone = "━",
+    barLeft = "─",
     signal = Vector("▂", "▄", "▆", "█"),
   )
 
@@ -74,5 +79,7 @@ object Glyphs:
     approximately = "~",
     ellipsis = "...",
     degree = "",
+    barDone = "=",
+    barLeft = "-",
     signal = Vector(".", "o", "O", "@"),
   )

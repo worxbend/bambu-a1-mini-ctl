@@ -229,8 +229,8 @@ A command lists the formats it supports; an unsupported one is exit 2.
 - Glyphora `Prompt.*` (select lists, the `setup` wizard's task lines) is allowed only when stdout **and** stdin are
   terminals and `CI` is unset, i.e. in `setup` and interactive `profile add`, which have no machine output.
 - Progress bars and spinners: rendered with `Console.render(view, width, colors, theme): String` and written to the
-  command's **err** writer, only when stderr is a terminal [R5 §B3.2]. Columns `Description, Bar, Bytes, Rate, Eta`
-  [R1 §5.4, §12].
+  command's **err** writer, only when stderr is a terminal [R5 §B3.2]. `uikit.views.TransferLine` draws name, bar, bytes,
+  rate and time left. `test -t 2` says whether it is a terminal: neither the JDK nor Glyphora does.
 - `--watch` redraws in place using an inline viewport (`Viewport.Inline(height)`, no alternate screen [R1 §12])
   only when **stdout** is a terminal and so is stdin, from which `q` and Ctrl-C come; both leave with exit 0 and the last
   frame stays. The strip starts as high as the first view and grows with it. Otherwise, or with `TERM=dumb`, it prints
@@ -1485,7 +1485,7 @@ bambu files inspect <REMOTE.3mf>                                                
 ```
 | Subcommand | Maps to | Guards / tier | Exit |
 |---|---|---|---|
-| `ls` | `LIST <path>` parsed with the Unix parser, forced (`FTPClientConfig.SYST_UNIX`); year-less timestamps resolved as in [R4 §1.2]. No `MLSD`. Updates the completion cache (§10). | safe | R |
+| `ls` | `LIST <path>` parsed with the Unix parser, forced (`FTPClientConfig.SYST_UNIX`); year-less timestamps resolved as in [R4 §1.2]. No `MLSD`. Will update the completion cache (§10) once that exists. | safe | R |
 | `tree` | Recursive `LIST`, depth-limited (default 2); every directory optional (`550` = absent) [R4 §1.4]. Known directories are annotated: `/cache` (sent jobs), `/timelapse`, `/model`, `/image`, `/logger`. | safe | R |
 | `upload` | `DELE` (ignore 550) → `STOR` → 226 or 426 → `SIZE` equals local [R4 §1.3]. Multiple files sequentially. | `sd-present`; refused while a job is active unless `--while-printing` (or `safety.allow-upload-while-printing`); `not-in-use`; caution | W + 12 |
 | `download` | `SIZE` → `RETR` → size check; `-` writes to stdout (single file, not a tty). No resume (`REST` unverified): a failed file restarts. | safe | R + 12 |
@@ -1497,35 +1497,48 @@ bambu files inspect <REMOTE.3mf>                                                
 
 ```
 $ bambu files ls -l /
-MODE        SIZE       MODIFIED           NAME
-drwxr-xr-x  —          2026-11-02 18:40   cache/
-drwxr-xr-x  —          2026-12-24 22:10   timelapse/
--rw-r--r--  1.9 MB     2026-12-25 14:11   benchy.gcode.3mf
--rw-r--r--  412.6 kB   2026-12-20 09:03   Cube + Cube.3mf
-4 entries · 2.3 MB in files
+    SIZE  MODIFIED          NAME
+       —  2026-11-02 18:40  cache/
+       —  2026-12-24 22:10  timelapse/
+  2.0 MB  2026-12-25 14:11  benchy.gcode.3mf  ● printing
+412.6 kB  2026-12-20 09:03  Cube + Cube.3mf
+4 entries · 2.4 MB in files
 
 $ bambu files tree --depth 2 --sizes
 /
 ├── cache/                     3 files · 41.2 MB     jobs sent from the slicer
 ├── timelapse/                 12 files · 388.0 MB
 │   └── thumbnail/             12 files · 0.4 MB
-├── benchy.gcode.3mf           1.9 MB
+├── benchy.gcode.3mf           2.0 MB
 └── Cube + Cube.3mf            412.6 kB
 
 $ bambu files upload part-a.gcode.3mf part-b.gcode.3mf --to /cache/
-↑ part-a.gcode.3mf  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  3.1/3.1 MB  151 kB/s  0:21  ✔ verified
-↑ part-b.gcode.3mf  ━━━━━━━━━━━━━━╸───────────────  1.2/2.6 MB  149 kB/s  0:09 left
+✔ part-a.gcode.3mf → /cache/part-a.gcode.3mf  3.1 MB in 20.5 s, size verified
+↑ part-b.gcode.3mf  ━━━━━━━━━━━━━━────────────────  1.2 MB of 2.6 MB  149.0 kB/s  10s left
 ```
-*Directories accent with trailing `/`; printable files default; sizes right-aligned, muted units; the running
-job's file is marked `● printing` in the accent colour; MODIFIED is the printer's local clock (no zone), so
-it is labelled approximate in `--help`.*
+*Directories first, in the accent colour and with a trailing `/`; sizes right-aligned, SI units; the running
+job's file is marked `● printing` in the accent colour; MODIFIED is the printer's local clock (no zone), as `--help`
+says. The mode bits of the listing say nothing on a FAT card and are not shown.* `files` alone is `files ls -l /`.
+Without `-l` there are only names, one per line; `-a` adds those that begin with a dot. In a pipe there are no marks and
+no last line, and the columns of `-l` stand between tabs. `--sort size` has the largest first, `--sort time` the newest;
+`--type` and `--glob` (`*`, `?`, `[a-z]`, `[!a]`) choose by name.
+
+The line with the bar is on stderr, and only when that is a terminal, output is for people and `-q` is not given; it is
+wiped when the transfer ends. The lines with `✔` are the answer, on stdout. A download gets its name only when it is
+complete, and an existing local file is replaced only with `--overwrite` (else exit 6). `--to -` prints nothing but the
+bytes; unlike text (§3.3) a file that nobody reads to its end is an error, exit 6. When one of several files fails,
+the others still go on, unless the connection is to blame; each failure is a `⚠` line on stderr and the exit code is 12.
+With one file the error is that of the file. `--dry-run` shows the FTP verbs and does not touch local files either.
 ```json
 {"schemaVersion":1,"kind":"FileList","path":"/","items":[
  {"name":"benchy.gcode.3mf","path":"/benchy.gcode.3mf","type":"file","sizeBytes":1992114,
   "modified":"2026-12-25T14:11:00","modifiedPrecision":"minute","printable":true,"inUse":false},
- {"name":"cache","path":"/cache","type":"dir","sizeBytes":null,"modified":"2026-11-02T18:40:00"}]}
+ {"name":"cache","path":"/cache","type":"dir","sizeBytes":null,"modified":"2026-11-02T18:40:00","modifiedPrecision":"minute"}]}
 ```
-Transfers: `{"kind":"TransferResult","items":[{"local","remote","bytes","seconds","verified":true,"status":"ok|failed","error":null}]}`.
+`modifiedPrecision` is `day` for files older than half a year, whose time the listing leaves out.
+Transfers: `{"kind":"TransferResult","dryRun":false,"items":[{"local","remote","bytes","seconds","verified":true,"status":"ok|failed|planned","error":null}]}`;
+`error` is `{"code","message"}` as in §6. The document comes even when a file has failed, and stderr then has the `Error`
+document of the command.
 Busy server (cleartext `421` on port 990): exit 4 with the printer's line quoted [R4 §1.1].
 
 ### 8.7 `bambu timelapse`
@@ -1884,7 +1897,7 @@ picocli types do not leave the `cli` package; commands hand immutable request va
 | `AckOpts` | mixin | `--no-wait`, `--ack-timeout`, `--observe-timeout` | every W command |
 | `WatchOpts` | mixin | `--watch[=INTERVAL]` (`arity 0..1`, `fallbackValue = "1s"`) | `status`, `temp show`, `filament list` |
 | `DeadlineOpts` | mixin | `--wait[=WHEN]` where applicable, `--deadline <DURATION>` | `wait`, `print`, `temp set`, `calibrate` |
-| `TransferOpts` | mixin | `--to`, `--overwrite` / `--keep-existing`, `--no-verify`, `--no-progress` | `files upload/download`, `timelapse download`, `logs download` |
+| `TransferOpts` | mixin | `--to`, `--overwrite` / `--keep-existing`, `--no-verify` (`-q` leaves out the progress) | `files upload/download`, `timelapse download`, `logs download` |
 | `PrintTargetGroup` | ArgGroup, exclusive, `0..1` | `--ams-map` \| `--no-ams` | `print` |
 | `TempTargets` | ArgGroup, non-exclusive, multiplicity `1` | `--nozzle`, `--bed` | `temp set` |
 | `PruneSelector` | ArgGroup, exclusive, multiplicity `1` | `--keep` \| `--older-than` | `timelapse prune` |

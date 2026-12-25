@@ -58,7 +58,8 @@ not yet written as code.
 | `LinkMachine`, `Backoff`, `MqttLink`, `SessionTimer`, `SessionChannels` (internal) | core . `core.session` | §7 | code |
 | `ThreeMf`, `PlateInfo`, `FilamentUse`, `FilamentMapping`, `FilamentSource`, `FilamentFit` | core . `core.threemf` | 10-arch §10.5 | code |
 | `PrinterFit` | core . `core.session` | §8.1 step 4 | code |
-| `FileGuard`, `HeaterWatch` | core . `core.session` | §8 | prose |
+| `FileGuard`, `FileOperation`, `FileVerdict` | core . `core.session` | §8.5 | code |
+| `HeaterWatch` | core . `core.session` | §8 | prose |
 | `TuiLauncher`, `CommandRunner`, `Ticker`, `JpegDecoder`, `UiStateStore`, `UiPrefs`, `UiSettings`, `LaunchOptions`, `LogRingSource`, `TuiDeps` | uikit . `uikit` | §3.1 | stub (`uikit/Seams.scala` compiles against Glyphora 0.20.0) |
 | `Cli`, `AppContext`, `GlobalOpts`, `OutputFormat`; `CommandDef`, `Invocation`, `SpecBuilder`, `Conv` (`cli.dsl`) | cli . `cli` | 20-cli §9 | code |
 | `Rendered`, `Output`, `Errors`, `OpenResources`, `SessionProvider`, `OpenSession`, `SimulatedSessions`, `LanSessions`, `StateFeed`; `JsonModel` (`cli.render`) | cli . `cli` | 20-cli §9.2, §3.2 | code |
@@ -198,7 +199,6 @@ Listed so nobody discovers them halfway through a task. Each is backlog and need
 | `filament settings` | no `Command` case for `print.ams_user_setting` | same |
 | snapshot cache, hooks, `status -o line/waybar/template` | components described in 10-arch §10.7, §10.8 only | backlog milestones |
 | `UiPrefs`, `UiSettings`, `LaunchOptions` | placeholder field lists in the stub | fix the fields in the first TUI task (ROADMAP M4-01) |
-| `FileGuard` | signature in prose only | ROADMAP M8 |
 
 ---
 

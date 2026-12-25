@@ -1,0 +1,19 @@
+Usage: bambu files download [OPTIONS] <REMOTE>...
+
+Copy files from the SD card to this computer
+
+Arguments:
+  <REMOTE>...   Files on the card, such as /benchy.gcode.3mf.
+
+Options:
+  -h, --help        Show this help.
+      --to <PATH>   A directory, a file name if there is one file, or - for standard output.
+      --overwrite   Replace local files that exist.
+      --no-verify   Accept a file whose size is not the one that the printer names.
+
+Examples:
+  bambu files download /benchy.gcode.3mf                  into the current directory
+  bambu files download /a.3mf /b.3mf --to models          several, into a directory
+  bambu files download /benchy.gcode.3mf --to - | tar t   into a pipe
+
+Global options such as --json and --demo: 'bambu help options'

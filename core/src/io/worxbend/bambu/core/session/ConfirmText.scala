@@ -166,4 +166,4 @@ private[session] object ConfirmText:
   private def counted(n: Int, noun: String): String = if n == 1 then s"1 $noun" else s"$n ${noun}s"
 
   /** Names come from files and from the printer: nothing in them may control the terminal that shows them. */
-  private def plain(text: String): String = text.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)
+  def plain(text: String): String = text.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)

@@ -18,6 +18,9 @@ HARDWARE
   temp         Show or set nozzle and bed temperature
   light        Toolhead light on, off, flash
 
+FILES & CAMERA
+  files        SD card: ls, download
+
 ADVANCED
   sim          Simulated printer for tests over the network
 

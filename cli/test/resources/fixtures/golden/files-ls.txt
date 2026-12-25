@@ -1,0 +1,6 @@
+  SIZE  MODIFIED          NAME
+     —  2026-12-25 14:11  cache/
+     —  2026-12-25 14:11  timelapse/
+3.3 kB  2026-12-25 14:11  benchy.gcode.3mf  ● printing
+ 932 B  2026-12-25 14:11  bracket.3mf
+4 entries · 4.2 kB in files
