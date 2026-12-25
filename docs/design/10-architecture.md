@@ -2168,15 +2168,16 @@ nor timed out (5 s) the verdict is `Refused(PrinterBusy("jog in flight"))`; when
 plus this request exceeds the budget it is `Refused(OverLimit("jog travel per second", requested, budget))`. A held
 key therefore produces at most one publish per printer reply and can never queue seconds of motion in the planner.
 
-`Limits.merge(model: Limits, profile: LimitsConfig, safety: SafetyConfig): Limits` is the only constructor of the
-effective limits. For every numeric field the result is `min(hard, configured)` (or `max` for minimum temperatures);
-a configured value outside the hard range is a `ConfigInvalid`, not a silent clamp. A property test generates
+`Limits.merge(model: PrinterModel, profile: LimitsConfig, safety: SafetyConfig): Either[BambuError, Limits]` is the only
+constructor of the effective limits; the hard table itself is not public. For every numeric field the result is
+`min(hard, configured)` (or `max` for minimum temperatures); a configured value outside the hard range is a
+`ConfigInvalid`, not a silent clamp. A soft maximum above a lowered hard maximum follows it down. A property test generates
 arbitrary configs and asserts `effective <= hard` field by field, and that no config value can turn a `Confirm` or
 `Typed` command into a lower tier. The Settings screen of the TUI edits the same keys through the same function: it
 can lower limits and add confirmations, it cannot raise a limit, switch off the typed stop, or remove a confirmation.
 
-Other models get `Limits.conservative` (same numbers) until someone adds their table; the guard warns that limits
-are unverified for that model.
+Other models get the same numbers with `verifiedForModel = false` until someone adds their table; the guard's
+confirmations then say that the limits are unverified for that model.
 
 ### 8.3 State matrix: what is possible when
 
