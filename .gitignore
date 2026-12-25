@@ -1,0 +1,16 @@
+# build
+target/
+out/
+build/
+.bsp/
+.metals/
+.bloop/
+.scala-build/
+.idea/
+.vscode/
+*.class
+*.log
+# secrets: printer access codes never belong in git
+.env
+*.local.conf
+*.local.yaml
