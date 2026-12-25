@@ -1432,12 +1432,17 @@ sealed trait BambuError extends Product, Serializable:
 
 object BambuError:
   // ---- configuration
-  final case class ConfigInvalid(source: String, detail: String)        extends BambuError:
+  final case class ConfigInvalid(source: String, detail: String) extends BambuError:
     def kind    = ErrorKind.Config
     def message = s"invalid configuration in $source: $detail"
+
+  /** An empty name means that nothing selected a profile. */
   final case class ProfileNotFound(name: String, known: Vector[String]) extends BambuError:
     def kind          = ErrorKind.Config
-    def message       = s"no printer profile named '$name'"
+    def message       =
+      if name.nonEmpty then s"no printer profile named '$name'"
+      else if known.isEmpty then "no printer configured"
+      else "no printer selected"
     override def hint = Some(if known.isEmpty then "run: bambu setup" else s"known: ${known.mkString(", ")}")
   final case class SecretUnavailable(source: String, detail: String, override val hint: Option[String] = None)
       extends BambuError:
@@ -2788,12 +2793,15 @@ Profile selection (`config.Profiles.select`, one function, table-driven spec):
 6. the only configured profile, if exactly one exists
 7. ad hoc: `--host` + `--serial` (or `BAMBU_HOST` + `BAMBU_SERIAL`) both given and no profile resolved → a profile
    named `env` (TLS mode `ca`, pin not persisted unless `--save`)
-8. `ProfileNotFound` (exit 3, hint `run: bambu setup`)
+8. `ProfileNotFound` with an empty name (exit 3, hint `run: bambu setup`, or the known names)
+
+A name that is set in steps 1 to 5 and does not exist is an error; the search does not go on to another printer.
 
 A profile name has 1 to 32 letters, digits, `-` or `_` and does not start with a sign (it is also a file name).
 Names match exactly, then by unique prefix; an ambiguous prefix is exit 3 listing the candidates. A profile defined
 both in `config.conf` and in `profiles.d/` is a `ConfigInvalid` (no silent winner). When a profile was resolved,
-`--host`/`--serial`/`--tls`/`--tls-pin` override its fields for this run.
+`--host`/`--serial`/`--tls`/`--tls-pin` override its fields for this run. A pin without a mode means `pin`; mode `pin`
+without a pin uses the profile's.
 
 | Variable | Meaning |
 |---|---|

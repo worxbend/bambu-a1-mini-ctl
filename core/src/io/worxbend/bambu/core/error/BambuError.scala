@@ -58,12 +58,17 @@ sealed trait BambuError extends Product, Serializable:
 
 object BambuError:
   // ---- configuration
-  final case class ConfigInvalid(source: String, detail: String)        extends BambuError:
+  final case class ConfigInvalid(source: String, detail: String) extends BambuError:
     def kind    = ErrorKind.Config
     def message = s"invalid configuration in $source: $detail"
+
+  /** An empty name means that nothing selected a profile. */
   final case class ProfileNotFound(name: String, known: Vector[String]) extends BambuError:
     def kind          = ErrorKind.Config
-    def message       = s"no printer profile named '$name'"
+    def message       =
+      if name.nonEmpty then s"no printer profile named '$name'"
+      else if known.isEmpty then "no printer configured"
+      else "no printer selected"
     override def hint = Some(if known.isEmpty then "run: bambu setup" else s"known: ${known.mkString(", ")}")
   final case class SecretUnavailable(source: String, detail: String, override val hint: Option[String] = None)
       extends BambuError:

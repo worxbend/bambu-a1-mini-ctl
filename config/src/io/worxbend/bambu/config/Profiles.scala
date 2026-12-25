@@ -1,5 +1,6 @@
 package io.worxbend.bambu.config
 
+import io.worxbend.bambu.config.EnvNames.nonEmpty
 import io.worxbend.bambu.core.command.ProjectUrl
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WireQuirks
@@ -200,12 +201,123 @@ object Profile:
     val usual                           = ProfilePorts()
     ProfilePorts(port("mqtt", usual.mqtt), port("ftps", usual.ftps), port("camera", usual.camera))
 
+/** The options that name a printer or change how it is reached, as text and still unchecked. */
+final case class TargetOptions(
+    printer: Option[String] = None,
+    host: Option[String] = None,
+    serial: Option[String] = None,
+    tls: Option[String] = None,
+    tlsPin: Option[String] = None,
+)
+
+/** Which of the steps of 10-arch section 14.2 decided. */
+enum SelectedBy:
+  case CommandLine, Environment, ProjectFile, CurrentProfile, UserFile, OnlyProfile, AdHoc
+
+final case class Selection(profile: Profile, by: SelectedBy)
+
 /** The stored printers, by name. */
 final case class Profiles(all: Vector[Profile]):
   def names: Vector[String]              = all.map(_.name)
   def get(name: String): Option[Profile] = all.find(_.name == name)
 
+  /** An exact name, or the beginning of exactly one. `source` is what the error blames for an ambiguous one. */
+  def find(name: String, source: String): Result[Profile] = get(name)
+    .toRight(all.filter(_.name.startsWith(name)))
+    .left
+    .flatMap:
+      case _ if name.isEmpty => Left(BambuError.ConfigInvalid(source, "the profile name is empty"))
+      case Vector(only)      => Right(only)
+      case Vector()          => Left(BambuError.ProfileNotFound(name, names))
+      case several           =>
+        val matches = several.map(_.name).mkString(", ")
+        Left(BambuError.ConfigInvalid(source, s"'$name' matches ${several.size} profiles: $matches"))
+
+  /**
+   * The printer of this run. A name that is set but does not exist is an error; going on to the next step would send a
+   * command to a printer the user did not mean.
+   */
+  def select(
+      flags: TargetOptions,
+      env: Map[String, String],
+      config: LoadedConfig,
+      state: AppState,
+  ): Result[Selection] =
+    val target = TargetOverrides(flags, env)
+    val named  = Vector(
+      (SelectedBy.CommandLine, "--printer", flags.printer),
+      (SelectedBy.Environment, EnvNames.Printer, env.nonEmpty(EnvNames.Printer)),
+      (SelectedBy.ProjectFile, "default-profile of .bambu.conf", config.projectDefaultProfile),
+      (SelectedBy.CurrentProfile, "currentProfile of state.json", state.currentProfile),
+      (SelectedBy.UserFile, "default-profile of config.conf", config.userDefaultProfile),
+    ).collectFirst { case (by, source, Some(name)) => find(name, source).map(Selection(_, by)) }
+    val stored = named.orElse(Option.when(all.size == 1)(Right(Selection(all.head, SelectedBy.OnlyProfile))))
+    stored match
+      case Some(found) => found.flatMap(s => target.applyTo(s.profile).map(p => s.copy(profile = p)))
+      case None        => target.adHoc.flatMap:
+          case Some(profile) => target.applyTo(profile).map(Selection(_, SelectedBy.AdHoc))
+          case None          => Left(BambuError.ProfileNotFound("", names))
+
+/** `--host`, `--serial`, `--tls` and `--tls-pin`, or the variables behind them, for this run only. */
+final private class TargetOverrides(flags: TargetOptions, env: Map[String, String]):
+  private type Parser[A] = String => Either[String, A]
+
+  private def value[A](flag: Option[String], option: String, variable: String)(parse: Parser[A]): Result[Option[A]] =
+    flag.map(option -> _).orElse(env.nonEmpty(variable).map(variable -> _)) match
+      case None                 => Right(None)
+      case Some((source, text)) => parse(text).map(Some(_)).left.map(BambuError.ConfigInvalid(source, _))
+
+  private def host   = value(flags.host, "--host", EnvNames.Host)(Profile.parseHost)
+  private def serial = value(flags.serial, "--serial", EnvNames.Serial)(Serial.parse)
+  private def pin    = value(flags.tlsPin, "--tls-pin", EnvNames.TlsPin)(Profile.parsePin)
+  private def mode   = value(flags.tls, "--tls", EnvNames.Tls): text =>
+    Either.cond(Set("ca", "pin", "insecure")(text), text, "must be one of ca, pin, insecure")
+
+  /** Host and serial together describe a printer without a profile. */
+  def adHoc: Result[Option[Profile]] =
+    for
+      h <- host
+      s <- serial
+    yield h
+      .zip(s)
+      .map: (host, serial) =>
+        Profile(
+          Profiles.AdHocName,
+          host,
+          serial,
+          accessCode = AccessCodeSource.Nowhere,
+          origin = ProfileOrigin.AdHoc,
+        )
+
+  def applyTo(profile: Profile): Result[Profile] =
+    for
+      h     <- host
+      s     <- serial
+      trust <- trust(profile.trust)
+    yield profile.copy(host = h.getOrElse(profile.host), serial = s.getOrElse(profile.serial), trust = trust)
+
+  private def trust(stored: TrustPolicy): Result[TrustPolicy] =
+    for
+      mode   <- mode
+      pin    <- pin
+      // A pin on the command line is not overruled by a mode in the environment.
+      asked   = if flags.tls.isEmpty && flags.tlsPin.isDefined then Some("pin") else mode.orElse(pin.map(_ => "pin"))
+      _      <-
+        if flags.tlsPin.isDefined && !asked.contains("pin") then
+          Left(BambuError.ConfigInvalid("--tls-pin", s"cannot be combined with --tls ${asked.mkString}"))
+        else Right(())
+      policy <- (asked, pin, stored) match
+                  case (None, _, _)                               => Right(stored)
+                  case (Some("ca"), _, _)                         => Right(TrustPolicy.Ca)
+                  case (Some("insecure"), _, _)                   => Right(TrustPolicy.Insecure)
+                  case (Some(_), Some(hex), _)                    => Right(TrustPolicy.Pin(hex))
+                  case (Some(_), None, same @ TrustPolicy.Pin(_)) => Right(same)
+                  case (Some(_), None, _)                         =>
+                    Left(BambuError.ConfigInvalid("--tls", "mode pin needs --tls-pin, the profile has no pin"))
+    yield policy
+
 object Profiles:
+  val AdHocName = "env"
 
   /** Both places a profile can be defined in. A name that is in both is an error: neither silently wins. */
   def load(paths: AppPaths, config: LoadedConfig): Result[Profiles] =
