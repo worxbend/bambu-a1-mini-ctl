@@ -1754,8 +1754,8 @@ One extractor per `PrinterState` field. Non-obvious rules, each with its own uni
 | ams.active/target | `tray_now`/`tray_tar` through `TrayRef.fromGlobal` (§4.7) |
 | ams.units[].kind | from `get_version` module name/hw (`ams_f1` → `Lite`), not assumed (§4.7) |
 | ams.external | `vt_tray`, else first of `vir_slot` (§4.8) |
-| hms | `{attr, code}` pairs + `HmsTable.text(id, model)` (§4.6) |
-| printError | `print_error != 0` |
+| hms | `{attr, code}` pairs + `HmsTable.text(id, model)` (§4.6). `hms_en.json` holds the most common text of every code over all models (`generic`) and the A1 mini texts that differ (`A1MINI`) |
+| printError | `print_error != 0`, text from `HmsTable.errorText(id, model)` |
 | network.ip | `net.info[0].ip` little-endian packed IPv4 (§4.9) |
 | job | `JobTracker` (6.5) |
 
