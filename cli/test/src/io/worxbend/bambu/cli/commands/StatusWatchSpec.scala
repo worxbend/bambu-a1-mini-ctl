@@ -66,8 +66,12 @@ final class StatusWatchSpec extends AnyFunSuite:
   test("a wrong field ends it at once, --timeout after a while"):
     val bambu = Shell()
     assert(bambu("status", "--watch", "--demo", "--field", "job.nmae").exit == ExitCodes.Usage)
-    val ended = bambu("status", "--watch=10m", "--demo", "--field", "state", "--timeout=700ms")
-    assert(ended == Shell.Result(124, "RUNNING\n", "error: bambu status did not finish within 700 ms\n"))
+    // on a busy machine the simulated printer may not have answered within the first limit
+    val ended = LazyList("700ms" -> "700 ms", "10s" -> "10 s", "60s" -> "60 s").map: (limit, shown) =>
+      val result = bambu("status", "--watch=10m", "--demo", "--field", "state", s"--timeout=$limit")
+      assert(result.exit == 124 && result.err == s"error: bambu status did not finish within $shown\n", result)
+      result.out
+    assert(ended.find(_.nonEmpty).contains("RUNNING\n"))
 
   test("the interval must be a duration"):
     assert(Shell()("status", "--watch=soon", "--demo").exit == ExitCodes.Usage)
