@@ -144,6 +144,9 @@ object Settings:
     ),
   )
 
+  /** Later than this the guard would judge the printer by what it did before it went silent (`connection.quiet-after`). */
+  private val OldestState = 60.seconds
+
   private def safety(c: Section) = SafetySettings(
     guard = SafetyConfig(
       confirm = if c.oneOf("confirm", "auto", "always") == "always" then ConfirmPolicy.Always else ConfirmPolicy.Auto,
@@ -154,7 +157,7 @@ object Settings:
       extrudeMaxLengthMm = c.positive("extrude-max-length-mm"),
       gcodeBlocklistExtra = c.strings("gcode-blocklist-extra"),
     ),
-    maxStateAge = c.duration("max-state-age"),
+    maxStateAge = c.durationUpTo("max-state-age", OldestState),
     allowUploadWhilePrinting = c.boolean("allow-upload-while-printing"),
     idleHeaterWarning = c.duration("idle-heater-warning"),
   )

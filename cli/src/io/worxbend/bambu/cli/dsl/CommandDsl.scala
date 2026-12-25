@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli.dsl
 
 import io.worxbend.bambu.cli.AppContext
+import io.worxbend.bambu.cli.ConfigDefaultProvider
 import io.worxbend.bambu.cli.GlobalOpts
 import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.OutputFormat
@@ -59,6 +60,9 @@ trait CommandDef:
   /** What `-o` may ask of this command. Anything else is a usage error. */
   def formats: Set[OutputFormat] = Set(OutputFormat.Human)
 
+  /** Whether it uses the settings of the user. One that does not works when they are broken. */
+  def usesConfig: Boolean = true
+
   /** One example of each kind of command it may send to change something; its safety rules are those of the catalog. */
   def core: Vector[Command] = Vector.empty
 
@@ -68,6 +72,12 @@ trait CommandDef:
   def build(spec: SpecBuilder): Invocation
 
 object CommandDef:
+
+  /** The command that `words`, all of them full names, lead to. */
+  def find(commands: Seq[CommandDef], words: Seq[String]): Option[CommandDef] = words match
+    case Seq(word)        => commands.find(_.name == word)
+    case Seq(word, more*) => commands.find(_.name == word).flatMap(command => find(command.subcommands, more))
+    case _                => None
 
   /** Every command below `commands` that sends something, with its full name without `bambu`: `temp set`. */
   def sending(commands: Seq[CommandDef]): Vector[(String, CommandDef)] =
@@ -90,9 +100,11 @@ object CommandDsl:
     // object must exist before the spec, and the action only after its arguments are declared on the spec.
     lazy val action: Invocation      = command.build(SpecBuilder(spec))
     lazy val callable: Callable[Int] = () =>
-      val globals = GlobalOpts.read(spec.root().commandLine().getParseResult)
-      requireFormat(command, spec, globals)
-      val call    = ctx.copy(globals = globals)
+      val parsed  = spec.root().commandLine().getParseResult
+      val asked   = GlobalOpts.read(parsed)
+      requireFormat(command, spec, asked)
+      val globals = printable(command, GlobalOpts.read(parsed, ConfigDefaultProvider.of(spec)))
+      val call    = GlobalOpts.applied(ctx, asked, globals)
       Output.run(call, spec.qualifiedName(), action(call))
     lazy val spec                    = CommandSpec
       .wrapWithoutInspection(callable)
@@ -127,8 +139,15 @@ object CommandDsl:
         spec.commandLine(),
         s"'${spec.qualifiedName()}' does not support $asked (it can print: $supported)",
       )
-    val json                           = Set(OutputFormat.Json, OutputFormat.Ndjson).exists(command.formats)
-    globals.output.format.foreach: format =>
-      // on a command that prints a stream, `--json` means one document per line
-      if !command.formats(format) && !(format == OutputFormat.Json && json) then reject(s"-o ${format.name}")
-    if globals.output.fields.nonEmpty && !json then reject("--field")
+    globals.output.format.filterNot(prints(command, _)).foreach(format => reject(s"-o ${format.name}"))
+    if globals.output.fields.nonEmpty && !prints(command, OutputFormat.Json) then reject("--field")
+
+  /** On a command that prints a stream, `--json` means one document per line. */
+  private[cli] def prints(command: CommandDef, format: OutputFormat): Boolean =
+    command.formats(format) || (format == OutputFormat.Json && command.formats(OutputFormat.Ndjson))
+
+  /** `output.format = json` is meant for the commands that have JSON, not as a ban on all others. */
+  private def printable(command: CommandDef, globals: GlobalOpts): GlobalOpts =
+    val output = globals.output
+    val fields = if prints(command, OutputFormat.Json) then output.fields else Vector.empty
+    globals.copy(output = output.copy(format = output.format.filter(prints(command, _)), fields = fields))

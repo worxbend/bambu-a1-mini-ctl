@@ -27,9 +27,10 @@ import scala.util.Try
 
 /** `bambu __project`: what the tool makes of a captured report. */
 object ProjectCmd extends CommandDef:
-  val name: String             = "__project"
-  val summary: String          = "Print the state that a captured report leads to, as JSON"
-  override val hidden: Boolean = true
+  val name: String                 = "__project"
+  val summary: String              = "Print the state that a captured report leads to, as JSON"
+  override val usesConfig: Boolean = false
+  override val hidden: Boolean     = true
 
   def build(spec: SpecBuilder): Invocation =
     val file = spec.argument("<FILE>", Converters.text, "Report payloads: a JSON document, or one per line.")

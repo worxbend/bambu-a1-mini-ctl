@@ -17,6 +17,8 @@ final class HelpCmd(commands: () => Seq[CommandDef]) extends CommandDef:
   val name: String    = "help"
   val summary: String = "Help for a command or topic"
 
+  override val usesConfig: Boolean = false
+
   override val examples: Seq[(String, String)] = Seq(
     "bambu help tui"     -> "the same as bambu tui --help",
     "bambu help options" -> "the options that every command accepts",

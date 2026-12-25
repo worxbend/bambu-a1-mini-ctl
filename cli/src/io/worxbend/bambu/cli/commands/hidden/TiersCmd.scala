@@ -22,6 +22,7 @@ import io.worxbend.bambu.sim.SimConnector
 final class TiersCmd(commands: () => Seq[CommandDef]) extends PlainCommand:
   val name: String                        = "__tiers"
   val summary: String                     = "Print the safety rules of every command as JSON"
+  override val usesConfig: Boolean        = false
   override val hidden: Boolean            = true
   override val formats: Set[OutputFormat] = Set(OutputFormat.Human, OutputFormat.Json)
 

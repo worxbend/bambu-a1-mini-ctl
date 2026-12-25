@@ -1,6 +1,6 @@
 package io.worxbend.bambu.config
 
-/** The environment variables of 10-arch section 14.2 that this module reads. An empty value counts as not set. */
+/** The environment variables of 10-arch section 14.2. An empty value counts as not set. */
 object EnvNames:
   val Config         = "BAMBU_CONFIG"
   val Printer        = "BAMBU_PRINTER"
@@ -12,6 +12,11 @@ object EnvNames:
   val TlsPin         = "BAMBU_TLS_PIN"
   val Output         = "BAMBU_OUTPUT"
   val Ascii          = "BAMBU_ASCII"
+  val Redact         = "BAMBU_REDACT"
+  val Verbose        = "BAMBU_VERBOSE"
+  val NoInput        = "BAMBU_NO_INPUT"
+  val Timeout        = "BAMBU_TIMEOUT"
+  val Demo           = "BAMBU_DEMO"
   val LogLevel       = "BAMBU_LOG_LEVEL"
   val Theme          = "BAMBU_THEME"
   val Motion         = "BAMBU_MOTION"

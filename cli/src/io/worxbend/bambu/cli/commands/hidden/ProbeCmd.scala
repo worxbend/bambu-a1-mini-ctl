@@ -30,9 +30,10 @@ import scala.util.Using
  * Every connection is to 127.0.0.1; only the port, from `BAMBU_PROBE_PORT`, can be chosen.
  */
 object ProbeCmd extends PlainCommand:
-  val name: String             = "__probe"
-  val summary: String          = "Check the network adapters against a loopback server"
-  override val hidden: Boolean = true
+  val name: String                 = "__probe"
+  val summary: String              = "Check the network adapters against a loopback server"
+  override val usesConfig: Boolean = false
+  override val hidden: Boolean     = true
 
   override val subcommands: Seq[CommandDef] = Seq(
     leaf("mqtt", "Check TLS and MQTT against serve-mqtt")(ctx => withPort(ctx)(mqtt(ctx, _))),

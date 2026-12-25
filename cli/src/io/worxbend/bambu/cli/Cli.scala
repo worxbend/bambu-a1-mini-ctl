@@ -47,10 +47,38 @@ object Cli:
   def run(ctx: AppContext, launcher: TuiLauncher, argv: Vector[String]): Int = run(ctx, commands(launcher), argv)
 
   private[cli] def run(ctx: AppContext, commands: Seq[CommandDef], argv: Vector[String]): Int =
-    try commandLine(GlobalOpts.appearance(ctx, argv), commands).execute(argv*)
+    val look = GlobalOpts.appearance(ctx, argv)
+    val line = commandLine(look, commands)
+    line.setExecutionStrategy(parsed =>
+      Option(CommandLine.executeHelpRequest(parsed)).fold(withDefaults(look, line, commands, parsed, argv))(_.toInt),
+    )
+    try line.execute(argv*)
     finally
       ctx.out.flush()
       ctx.err.flush()
+
+  /**
+   * The first pass has shown which command it is and which `--config` it wants, the second fills in what the user has
+   * configured for it. So help and usage errors never depend on the files.
+   */
+  private def withDefaults(
+      ctx: AppContext,
+      line: CommandLine,
+      commands: Seq[CommandDef],
+      parsed: ParseResult,
+      argv: Vector[String],
+  ): Int =
+    val asked    = ctx.copy(globals = GlobalOpts.read(parsed))
+    val words    = parsed.asCommandLineList.asScala.toVector.tail.map(_.getCommandName)
+    val config   =
+      if CommandDef.find(commands, words).exists(_.usesConfig) then asked.user.config.map(Some(_)) else Right(None)
+    val defaults = config
+      .map(ConfigDefaultProvider(ctx.env, _))
+      .flatMap(provider => provider.check(parsed).map(_ => provider))
+    defaults match
+      case Left(error)     => Errors.print(asked, error)
+      case Right(provider) =>
+        line.setExecutionStrategy(CommandLine.RunLast()).setDefaultValueProvider(provider).execute(argv*)
 
   private[cli] def commands(launcher: TuiLauncher): Seq[CommandDef] =
     lazy val all: Seq[CommandDef] = Seq(

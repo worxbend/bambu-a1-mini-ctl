@@ -18,7 +18,9 @@ final class Arg[A] private[dsl] (read: () => A):
 final class SpecBuilder private (spec: CommandSpec, add: ArgSpec => Any):
 
   /** An option without a value. */
-  def flag(names: String*)(description: String): Arg[Boolean] = boolean(names, description)(identity)
+  def flag(names: String*)(description: String): Arg[Boolean] =
+    // without the fallback picocli would read the flag as the opposite of a default from the configuration
+    boolean(names, description)(_.fallbackValue("true"))
 
   /** `--name` and `--no-name`. */
   def toggle(name: String, default: Boolean)(description: String): Arg[Boolean] =

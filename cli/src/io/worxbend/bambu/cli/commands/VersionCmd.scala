@@ -15,6 +15,8 @@ object VersionCmd extends PlainCommand:
   val name: String    = "version"
   val summary: String = "Version and build details"
 
+  override val usesConfig: Boolean = false
+
   val run: Invocation = Invocation.exiting: ctx =>
     ctx.out.println(shortLine)
     ctx.out.println(s"glyphora ${BuildInfo.glyphora} · picocli ${CommandLine.VERSION} · $jdk")

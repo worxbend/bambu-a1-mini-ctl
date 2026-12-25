@@ -30,9 +30,10 @@ import scala.util.Using
 
 /** `bambu __sim`: what a client hears from the simulated printer, as a recording. */
 object SimCmd extends CommandDef:
-  val name: String             = "__sim"
-  val summary: String          = "Print what the simulated printer reports, as a recording (JSON lines)"
-  override val hidden: Boolean = true
+  val name: String                 = "__sim"
+  val summary: String              = "Print what the simulated printer reports, as a recording (JSON lines)"
+  override val usesConfig: Boolean = false
+  override val hidden: Boolean     = true
 
   def build(spec: SpecBuilder): Invocation =
     val scenario = spec.argument("<SCENARIO>", Conv.oneOf(Scenarios.all)(_.name), "What the printer goes through.")

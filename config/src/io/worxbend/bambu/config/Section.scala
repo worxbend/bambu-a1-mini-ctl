@@ -41,6 +41,10 @@ final private[config] class Section(root: Config, at: Option[String]):
     val length = FiniteDuration(root.getDuration(full(path), NANOSECONDS), NANOSECONDS).toCoarsest
     if length > Duration.Zero then length else bad(path, "must be longer than zero")
 
+  def durationUpTo(path: String, limit: FiniteDuration): FiniteDuration =
+    val length = duration(path)
+    if length <= limit then length else bad(path, s"must be ${limit.toSeconds}s or less")
+
   def oneOf(path: String, allowed: String*): String =
     val value = string(path)
     if allowed.contains(value) then value else bad(path, s"must be one of ${allowed.mkString(", ")}")

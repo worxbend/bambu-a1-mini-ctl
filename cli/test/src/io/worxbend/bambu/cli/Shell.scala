@@ -11,6 +11,7 @@ import io.worxbend.tui.terminal.ColorDepth
 
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.nio.file.Path
 import java.time.ZoneOffset
 
 /** Runs command lines in the test: writers are strings and nothing of the real process is read. */
@@ -23,6 +24,7 @@ final class Shell(
     sessions: SessionProvider = Shell.sessions,
     input: Boolean = false,
     terminal: () => Option[Tty] = () => None,
+    home: Path = Shell.nowhere,
 ):
   def apply(argv: String*): Shell.Result =
     val out  = StringWriter()
@@ -40,6 +42,8 @@ final class Shell(
     outputIsTerminal = interactive,
     jpeg = None,
     sessions = sessions,
+    home = home,
+    workingDir = home,
     terminal = terminal,
     zone = ZoneOffset.UTC,
   )
@@ -47,6 +51,9 @@ final class Shell(
 object Shell:
   /** The simulated printers; there is no way to a real one. */
   val sessions: SessionProvider = SimulatedSessions(NoPrinter)
+
+  /** Does not exist, so there are no settings, and nothing can be written by accident either. */
+  val nowhere: Path = Path.of("/nonexistent")
 
   final case class Result(exit: Int, out: String, err: String)
 

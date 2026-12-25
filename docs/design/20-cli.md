@@ -1905,18 +1905,32 @@ Enumerations are Scala enums converted by name (case-insensitive) through `Conv.
 
 ### 9.5 Default provider
 
-`ConfigDefaultProvider(effective: Config, env: Map[String, String]) extends IDefaultValueProvider` [R5 §A3.5]:
+`ConfigDefaultProvider(env: Map[String, String], config: Option[LoadedConfig]) extends IDefaultValueProvider`
+[R5 §A3.5], in `cli/Defaults.scala`:
 
 1. env `BAMBU_<OPTION_UPPER_SNAKE>` for the options that list an env var in §2.1 (explicit allow-list, so
-   `BAMBU_YES` can never exist);
+   `BAMBU_YES` can never exist). Those of the printer selection are read by `config` instead (§2.3). Flags take
+   `1 true yes on` and `0 false no off`;
 2. `defaults.<command path joined by dots>.<long option without dashes>` (e.g. `defaults.print.bed-leveling`),
    walking up to parent command paths, then `defaults.<option>`;
-3. `null` = no opinion → the option's built-in default.
+3. `output.format` for `-o` and `output.color` for `--color`, if a file or the environment sets them;
+4. `null` = no opinion → the option's built-in default.
 
-`effective` is already layered `./.bambu.conf` over user `config.conf` over `reference.conf`. Profile and
+`config` is already layered `./.bambu.conf` over user `config.conf` over `reference.conf`. Profile and
 access-code resolution is **not** done here (§2.3, in `AppContext`, after parsing). Options that must never
-get a default from config: `--yes`, `--force`, `--unsafe`, `--while-paused`, `--insecure`-equivalents, `--access-code*`
-(the provider returns `null` for them; a test enumerates the list).
+get a default from config: `--yes`, `--force`, `--unsafe`, `--while-paused`, `--allow-insecure-permissions`,
+`--access-code*` (the provider returns `null` for them; a test enumerates the list). Under `defaults` they are a
+`ConfigInvalid`, and so are `printer`, `host`, `serial`, `tls`, `tls-pin` and `config`: the printer is chosen by a profile.
+
+- The command line is parsed twice. The first pass has no defaults; it answers `--help` and usage errors, and shows the
+  command and its `--config`. Then the files are read, unless the command says that it does not use them
+  (`CommandDef.usesConfig`: `help`, `version`, `completion`, `config`), and the second pass runs with the provider. So a
+  broken file never stands in the way of help.
+- A value that its option refuses is a `ConfigInvalid` (exit 3) that names file and line or the variable.
+- picocli does not hand defaults to the copies of an inherited option, so `GlobalOpts.read` asks the provider itself. A
+  given option silences the default of one that excludes it (`-o plain` and `defaults.json`).
+- A default format that a command cannot print is left aside for that command; the same format on the command line is
+  exit 2.
 
 ### 9.6 Shared `CommandLine` settings and handlers
 

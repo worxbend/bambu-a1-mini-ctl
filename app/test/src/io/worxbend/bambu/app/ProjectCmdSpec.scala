@@ -14,7 +14,7 @@ final class ProjectCmdSpec extends AnyFunSuite:
   private def project(argv: String*): Result =
     val out  = ByteArrayOutputStream()
     val err  = ByteArrayOutputStream()
-    val ctx  = Wiring.context(out, err, env = Map.empty, Platform(jpeg = None)).copy(width = 100)
+    val ctx  = Wiring.context(out, err, env = Map("HOME" -> "/nonexistent"), Platform(jpeg = None)).copy(width = 100)
     val exit = Wiring.run("__project" +: argv.toVector, ctx)
     Result(exit, out.toString(UTF_8), err.toString(UTF_8))
 

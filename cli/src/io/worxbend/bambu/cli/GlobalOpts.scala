@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.cli.dsl.Conv
 import io.worxbend.bambu.cli.dsl.Converters
 import io.worxbend.bambu.cli.dsl.SpecBuilder
+import io.worxbend.bambu.config.ConfigEntry
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.tui.terminal.ColorDepth
@@ -90,13 +91,15 @@ object GlobalOpts:
 
   /**
    * One option. picocli's `OptionSpec` belongs to one command tree, so each tree gets a new one, and an inherited option
-   * exists once per command. `decode` turns the values given at one place of the command line into the result.
+   * exists once per command. `decode` turns the values given at one place of the command line into the result, `default`
+   * the text of a variable or a file, which may also say that the option is off.
    */
   final private[cli] class Global[A] private[GlobalOpts] (
       val section: Section,
       val names: Vector[String],
       builder: () => OptionSpec.Builder,
       decode: Vector[AnyRef] => A,
+      default: String => Either[String, Option[A]],
   ):
     private[GlobalOpts] def option: OptionSpec = builder().scopeType(ScopeType.INHERIT).build()
 
@@ -109,11 +112,28 @@ object GlobalOpts:
 
     private[GlobalOpts] def longName: String = names.find(_.startsWith("--")).getOrElse(names.head)
 
+    private def entry(command: CommandSpec, defaults: ConfigDefaultProvider): Option[ConfigEntry] =
+      defaults.find(command, longName.drop(2))
+
+    private[GlobalOpts] def orDefault(command: CommandSpec, defaults: ConfigDefaultProvider): Option[A] =
+      entry(command, defaults).flatMap(found => default(found.value).toOption.flatten)
+
+    private[GlobalOpts] def refusal(
+        command: CommandSpec,
+        defaults: ConfigDefaultProvider,
+    ): Option[(ConfigEntry, String)] =
+      entry(command, defaults).flatMap(found => default(found.value).left.toOption.map(found -> _))
+
   private def chain(parsed: ParseResult): Vector[ParseResult] = Vector.unfold(Option(parsed)): level =>
     level.map(result => (result, Option(result.subcommand())))
 
-  private def flag(section: Section, names: String*)(description: String): Global[Boolean] =
-    Global(section, names.toVector, () => bare(names, description), _ => true)
+  private def flag(section: Section, names: String*)(description: String): Global[Boolean] = Global(
+    section,
+    names.toVector,
+    () => bare(names, description),
+    _ => true,
+    Words.boolean(_).map(Option.when(_)(true)),
+  )
 
   private def bare(names: Seq[String], description: String): OptionSpec.Builder =
     OptionSpec.builder(names.toArray).arity("0").`type`(java.lang.Boolean.TYPE).description(description)
@@ -126,6 +146,7 @@ object GlobalOpts:
     names.toVector,
     () => more(SpecBuilder.valued(names, label, conv, description)),
     _.last.asInstanceOf[A],
+    conv.parse(_).map(Some(_)),
   )
 
   private def lowerCase(value: Any): String = value.toString.toLowerCase(Locale.ROOT)
@@ -173,6 +194,7 @@ object GlobalOpts:
           )
           .arity("1"),
       _.map(_.toString),
+      path => Right(Some(Vector(path))),
     )
     val color: Global[ColorChoice]    =
       valued(Output, "--color")("<WHEN>", Conv.oneOf(ColorChoice.values.toSeq)(lowerCase))(
@@ -187,6 +209,7 @@ object GlobalOpts:
       Vector("-v", "--verbose"),
       () => bare(Seq("-v", "--verbose"), "Log more to standard error: -v info, -vv debug, -vvv every message."),
       _.size,
+      text => text.toIntOption.filter(_ >= 0).toRight(s"'$text' is not 0, 1, 2 or 3").map(Some(_).filter(_ > 0)),
     )
     val debug: Global[Boolean]        = flag(Output, "--debug")("Same as -vvv, with stack traces.")
 
@@ -201,9 +224,25 @@ object GlobalOpts:
     val timeout: Global[FiniteDuration] =
       valued(Behavior, "--timeout")("<DURATION>", Converters.duration)("Give up after this time, such as 30s or 2m.")
 
-    val demo: Global[String]   = valued(Offline, "--demo")("SCENARIO", Conv.oneOf(Scenarios.all.map(_.name))(identity))(
-      s"Use a simulated printer (default scenario: ${Scenarios.default.name}).",
-      _.arity("0..1").fallbackValue(Scenarios.default.name),
+    private val scenario       = Conv.oneOf(Scenarios.all.map(_.name))(identity)
+    val demo: Global[String]   = Global(
+      Offline,
+      Vector("--demo"),
+      () =>
+        SpecBuilder
+          .valued(
+            Seq("--demo"),
+            "SCENARIO",
+            scenario,
+            s"Use a simulated printer (default scenario: ${Scenarios.default.name}).",
+          )
+          .arity("0..1")
+          .fallbackValue(Scenarios.default.name),
+      _.last.toString,
+      text =>
+        Words
+          .boolean(text)
+          .fold(_ => scenario.parse(text).map(Some(_)), on => Right(Option.when(on)(Scenarios.default.name))),
     )
     val demoSpeed: Global[Int] =
       valued(Offline, "--demo-speed")("<N>", Converters.positiveInt)("Run the simulation N times as fast.")
@@ -257,40 +296,51 @@ object GlobalOpts:
   private[cli] def declare(root: CommandSpec): Unit = all.foreach: global =>
     val _ = root.addOption(global.option)
 
+  /** The defaults that a global option of `command` does not take, each with the reason. */
+  private[cli] def refusals(command: CommandSpec, defaults: ConfigDefaultProvider): Vector[(ConfigEntry, String)] =
+    all.flatMap(_.refusal(command, defaults))
+
   /**
    * The options of one parsed command line, wherever they were given. Not read from picocli's own option values: those
    * are shared between the copies of an inherited option.
    *
+   * @param defaults
+   *   what holds where the command line says nothing. An option that excludes the given one says something, too.
    * @throws picocli.CommandLine.ParameterException
    *   when options that exclude each other are combined
    */
-  private[cli] def read(parsed: ParseResult): GlobalOpts =
+  private[cli] def read(parsed: ParseResult, defaults: Option[ConfigDefaultProvider] = None): GlobalOpts =
     validate(parsed)
     import Options.*
-    def isSet(option: Global[Boolean]): Boolean = option.in(parsed).isDefined
+    val command                                 = chain(parsed).last.commandSpec()
+    def value[A](option: Global[A]): Option[A]  = option
+      .in(parsed)
+      .orElse:
+        val rivals = exclusive.filter(_.contains(option)).flatten
+        if rivals.exists(_.in(parsed).isDefined) then None else defaults.flatMap(option.orDefault(command, _))
+    def isSet(option: Global[Boolean]): Boolean = value(option).isDefined
     val debugging                               = isSet(debug)
     GlobalOpts(
       connection = ConnectionOpts(
-        printer = printer.in(parsed),
-        host = host.in(parsed),
-        serial = serial.in(parsed),
-        accessCode = accessCodeFile
-          .in(parsed)
+        printer = value(printer),
+        host = value(host),
+        serial = value(serial),
+        accessCode = value(accessCodeFile)
           .map(AccessCodeSource.File(_))
           .orElse(Option.when(isSet(accessCodeStdin))(AccessCodeSource.Stdin))
           .orElse(Option.when(isSet(askAccessCode))(AccessCodeSource.Prompt)),
-        tls = tls.in(parsed),
-        tlsPin = tlsPin.in(parsed),
+        tls = value(tls),
+        tlsPin = value(tlsPin),
         allowInsecurePermissions = isSet(insecurePermissions),
       ),
       output = OutputOpts(
-        format = output.in(parsed).orElse(Option.when(isSet(json))(OutputFormat.Json)),
-        fields = field.in(parsed).getOrElse(Vector.empty),
-        color = color.in(parsed).getOrElse(if isSet(noColor) then ColorChoice.Never else ColorChoice.Auto),
+        format = value(output).orElse(Option.when(isSet(json))(OutputFormat.Json)),
+        fields = value(field).getOrElse(Vector.empty),
+        color = value(color).getOrElse(if isSet(noColor) then ColorChoice.Never else ColorChoice.Auto),
         ascii = isSet(ascii),
         redact = isSet(redact),
         quiet = isSet(quiet),
-        verbosity = if debugging then 3 else verbose.in(parsed).getOrElse(0).min(3),
+        verbosity = if debugging then 3 else value(verbose).getOrElse(0).min(3),
         traces = debugging,
       ),
       confirm = ConfirmOpts(
@@ -301,10 +351,10 @@ object GlobalOpts:
         force = isSet(force),
         whilePaused = isSet(whilePaused),
       ),
-      timeout = timeout.in(parsed),
-      config = config.in(parsed),
-      demo = demo.in(parsed).map(DemoOpts(_, demoSpeed.in(parsed).getOrElse(1))),
-      replay = replay.in(parsed),
+      timeout = value(timeout),
+      config = value(config),
+      demo = value(demo).map(DemoOpts(_, value(demoSpeed).getOrElse(1))),
+      replay = value(replay),
     )
 
   private def validate(parsed: ParseResult): Unit = Options.exclusive.foreach: options =>
@@ -336,6 +386,17 @@ object GlobalOpts:
       case Some(ColorChoice.Always)      => forced(ctx.env)
       case Some(ColorChoice.Auto) | None => ctx.colors
     ctx.copy(colors = colors, ascii = ctx.ascii || words.contains("--ascii"))
+
+  /** `ctx` for a command with these options: what a file says about the look holds unless the user has said otherwise. */
+  private[cli] def applied(ctx: AppContext, asked: GlobalOpts, globals: GlobalOpts): AppContext =
+    val isDecided = asked.output.color != ColorChoice.Auto || ColorVariables.exists(ctx.env.get(_).exists(_.nonEmpty))
+    val colors    = globals.output.color match
+      case ColorChoice.Never if !isDecided  => ColorDepth.NoColor
+      case ColorChoice.Always if !isDecided => forced(ctx.env)
+      case _                                => ctx.colors
+    ctx.copy(globals = globals, colors = colors, ascii = ctx.ascii || globals.output.ascii)
+
+  private val ColorVariables = Seq("NO_COLOR", "CLICOLOR", "CLICOLOR_FORCE", "FORCE_COLOR")
 
   /** The terminal's depth, or 16 colours where it says nothing or asks for none. */
   private def forced(env: Map[String, String]): ColorDepth =

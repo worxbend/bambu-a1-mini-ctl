@@ -27,6 +27,8 @@ final class GlobalOptsSpec extends AnyFunSuite:
       val name: String                          = commandName
       val summary: String                       = commandName
       override val formats: Set[OutputFormat]   = OutputFormat.values.toSet
+      // `--config` names files that do not exist here
+      override val usesConfig: Boolean          = false
       override val subcommands: Seq[CommandDef] = children
       val run                                   = Invocation.exiting: ctx =>
         seen.set(Some(ctx.globals)); 0

@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.config.AppPaths
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Clock
@@ -15,6 +16,7 @@ import io.worxbend.tui.terminal.StandardOutput
 import java.io.OutputStream
 import java.io.PrintWriter
 import java.nio.charset.StandardCharsets
+import java.nio.file.Path
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
@@ -49,6 +51,10 @@ import java.time.ZonedDateTime
  *   what to close when the process is interrupted
  * @param terminal
  *   opens the terminal to ask questions on, if the process has one
+ * @param home
+ *   where the files of the user are unless `XDG_*` says otherwise
+ * @param workingDir
+ *   where relative paths start and a `.bambu.conf` may be
  * @param globals
  *   the global options of the command line; the defaults until it is parsed
  */
@@ -62,6 +68,8 @@ final case class AppContext(
     outputIsTerminal: Boolean,
     jpeg: Option[JpegDecoder],
     sessions: SessionProvider,
+    home: Path,
+    workingDir: Path,
     clock: Clock = AppContext.SystemClock,
     zone: ZoneId = ZoneId.systemDefault,
     resources: OpenResources = OpenResources(),
@@ -73,6 +81,9 @@ final case class AppContext(
   lazy val theme: BambuTheme = BambuTheme.print(colors, ascii)
 
   def glyphs: Glyphs = theme.glyphs
+
+  /** What the user has configured. */
+  lazy val user: UserConfig = UserConfig(AppPaths.resolve(env, home, workingDir, globals.config), env)
 
   /** Whether a person is at a terminal that can be drawn on and typed in. */
   def interactive: Boolean = inputIsTerminal && outputIsTerminal
@@ -143,6 +154,8 @@ object AppContext:
     outputIsTerminal = StandardOutput.isTerminal,
     jpeg = jpeg,
     sessions = sessions,
+    home = Path.of(env.get("HOME").filter(_.nonEmpty).getOrElse(sys.props("user.home"))),
+    workingDir = Path.of("").toAbsolutePath,
     terminal = () => Tty.open(),
-    ascii = Seq("BAMBU_ASCII", "GLYPHORA_ASCII").flatMap(env.get).exists(value => value.nonEmpty && value != "0"),
+    ascii = Seq("BAMBU_ASCII", "GLYPHORA_ASCII").flatMap(env.get).exists(Words.boolean(_).contains(true)),
   )

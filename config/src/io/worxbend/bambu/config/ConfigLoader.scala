@@ -49,8 +49,21 @@ final class LoadedConfig private[config] (
         else entry.getValue.render(ConfigRenderOptions.concise)
       ConfigEntry(entry.getKey, value, ConfigLoader.place(entry.getValue.origin))
 
+  /** Where the value of a setting that has one comes from, in the form of [[ConfigEntry.origin]]. */
+  def origin(key: String): String = ConfigLoader.place(merged.getValue(key).origin)
+
+  /** What `defaults { }` says, by `<command path>.<long option>`; the values are plain text. */
+  def optionDefaults: Map[String, ConfigEntry] = Section(merged, Some("defaults")).leaves
+    .map: (path, value) =>
+      val key = ConfigLoader.dotted(path)
+      key -> ConfigEntry(s"defaults.$key", value.unwrapped.toString, ConfigLoader.place(value.origin))
+    .toMap
+
 object ConfigLoader:
   val Mask = "********"
+
+  /** What [[ConfigEntry.origin]] says of a value that nobody has set. */
+  val Default = "default"
 
   /**
    * `flags` are config keys set by global options, for example `ui.theme` for `--theme`; `state` contributes the
@@ -77,6 +90,7 @@ object ConfigLoader:
       merged  <- parsing(paths.configFile)(layers.resolve(NoEnvironment))
       loaded  <- decoding(paths.configFile):
                    rejectUnknownKeys(merged)
+                   checkOptions(merged, "an option default cannot choose the printer; use a profile, or default-profile")
                    def defaultProfile(layer: Config) =
                      val resolved = layer.resolveWith(merged, NoEnvironment)
                      Option.when(resolved.hasPath(DefaultProfile))(resolved.getString(DefaultProfile)).filter(_.nonEmpty)
@@ -98,8 +112,6 @@ object ConfigLoader:
         ConfigParseOptions.defaults.setSyntax(ConfigSyntax.CONF).setOriginDescription(Default),
       )
     finally stream.close()
-
-  private val Default = "default"
 
   /** A file named with `--config` or `BAMBU_CONFIG` has to be there; the usual one need not. */
   private def checkNamedFile(paths: AppPaths): Result[Unit] =
@@ -141,13 +153,28 @@ object ConfigLoader:
             s"line ${entry.getValue.origin.lineNumber}: '${entry.getKey}' is not allowed in a project file, " +
               "only default-profile and defaults are",
           )
-    for entry <- project.entrySet.asScala do
-      val option = dotted(entry.getKey).split('.').last
-      if ConnectionOptions(option) || option.startsWith("access-code") then
-        throw ConfigException.BadValue(entry.getValue.origin, entry.getKey, "a project file cannot set this option")
+    checkOptions(project, "a project file cannot set this option")
 
-  private val ConnectionOptions =
-    Set("printer", "profile", "host", "serial", "tls", "tls-pin", "config", "allow-insecure-permissions")
+  /** `defaults` must not agree to anything on behalf of the user, nor choose the printer behind the back of a profile. */
+  private def checkOptions(file: Config, connection: String): Unit = file.entrySet.asScala.toVector
+    .filter(entry => ConfigUtil.splitPath(entry.getKey).asScala.head == "defaults")
+    .sortBy(_.getValue.origin.lineNumber)
+    .foreach: entry =>
+      val option = dotted(entry.getKey).split('.').last
+      if ConnectionOptions(option) then throw ConfigException.BadValue(entry.getValue.origin, entry.getKey, connection)
+      else if !mayHaveDefault(option) then
+        throw ConfigException.BadValue(
+          entry.getValue.origin,
+          entry.getKey,
+          "a file cannot set this option, only the command line can",
+        )
+
+  private val ConnectionOptions = Set("printer", "profile", "host", "serial", "tls", "tls-pin", "config")
+  private val CommandLineOnly   = Set("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions")
+
+  /** Whether `defaults { }` may hold a value for the long option of this name. */
+  def mayHaveDefault(option: String): Boolean =
+    !ConnectionOptions(option) && !CommandLineOnly(option) && !option.startsWith("access-code")
 
   /** Sections whose keys are names chosen by the user; the decoder of each one checks what is below the name. */
   private val OpenSections = Set("profiles", "presets", "hooks", "defaults")

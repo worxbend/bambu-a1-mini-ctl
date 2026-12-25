@@ -89,6 +89,7 @@ final class SettingsSpec extends AnyFunSuite, TempXdg:
       "connection.connect-timeout = soon"       -> ("1", "connect-timeout"),
       "safety.jog-max-step-mm = -1"             -> ("1", "jog-max-step-mm"),
       "schema-version = 2"                      -> ("1", "schema-version"),
+      "safety.max-state-age = 61s"              -> ("1", "60s or less"),
       "presets.abs { nozzle = 250 }"            -> ("1", "bed"),
       "presets.abs { nozzle = 1, bed = 1, x=1}" -> ("1", "unknown key"),
       "defaults.files.ls.sort = [a, b]"         -> ("1", "single value"),
@@ -133,6 +134,26 @@ final class SettingsSpec extends AnyFunSuite, TempXdg:
     assert(rejected("defaults.access-code-file = x").contains("cannot set"))
     for kind <- Vector("\"x.conf\"", "file(\"/x.conf\")", "url(\"http://127.0.0.1:9/\")", "classpath(\"x\")") do
       assert(rejected(s"include $kind").contains("include"), kind)
+
+  test("no file can agree on behalf of the user or choose the printer with an option default"):
+    val never = Vector("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions") ++
+      Vector("access-code", "access-code-file", "access-code-stdin")
+    for option <- never do
+      assert(!ConfigLoader.mayHaveDefault(option))
+      assert(error(s"defaults.stop.$option = k7Qz91xw").message.contains("only the command line can"), option)
+      assert(error(s"defaults { $option = true }").message.contains(s"${paths.configFile}:1"), option)
+    for option <- Vector("printer", "profile", "host", "serial", "tls", "tls-pin", "config") do
+      assert(error(s"defaults.\"status.$option\" = x").message.contains("use a profile"), option)
+    Files.delete(paths.configFile)
+    put(paths.projectFile, "defaults.stop.yes = true")
+    assert(ConfigLoader.load(paths, Map.empty).left.exists(_.message.contains("only the command line can")))
+
+  test("option defaults know where they come from"):
+    put(paths.configFile, "defaults.temp.set.via = gcode\ndefaults.\"status.watch\" = 2")
+    val defaults = load().optionDefaults
+    assert(defaults("temp.set.via") == ConfigEntry("defaults.temp.set.via", "gcode", s"${paths.configFile}:1"))
+    assert(defaults("status.watch") == ConfigEntry("defaults.status.watch", "2", s"${paths.configFile}:2"))
+    assert(defaults("print.bed-leveling").origin == ConfigLoader.Default)
 
   test("the user's file may include another one"):
     put(paths.configDir.resolve("more.conf"), "ui.theme = frost")

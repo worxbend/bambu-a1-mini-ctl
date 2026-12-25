@@ -17,7 +17,7 @@ final class HelloCliSpec extends AnyFunSuite:
     val out  = ByteArrayOutputStream()
     val err  = ByteArrayOutputStream()
     val ctx  = Wiring
-      .context(out, err, env = Map.empty, Platform(jpeg = None))
+      .context(out, err, env = Map("HOME" -> "/nonexistent"), Platform(jpeg = None))
       .copy(width = 100, inputIsTerminal = interactive, outputIsTerminal = interactive)
     val exit = Wiring.run(argv.toVector, ctx)
     Result(exit, out.toString(UTF_8), err.toString(UTF_8))

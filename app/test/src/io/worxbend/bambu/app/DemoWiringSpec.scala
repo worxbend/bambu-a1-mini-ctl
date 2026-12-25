@@ -30,7 +30,12 @@ import org.scalatest.funsuite.AnyFunSuite
 final class DemoWiringSpec extends AnyFunSuite:
 
   private def context(globals: GlobalOpts): AppContext = Wiring
-    .context(OutputStream.nullOutputStream(), OutputStream.nullOutputStream(), env = Map.empty, Platform(jpeg = None))
+    .context(
+      OutputStream.nullOutputStream(),
+      OutputStream.nullOutputStream(),
+      env = Map("HOME" -> "/nonexistent"),
+      Platform(jpeg = None),
+    )
     .copy(globals = globals)
 
   private def demo(scenario: String, speed: Int = 1): GlobalOpts = GlobalOpts(demo = Some(DemoOpts(scenario, speed)))

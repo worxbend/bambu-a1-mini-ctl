@@ -2888,7 +2888,8 @@ defaults, `parseResources`). Implemented as `flags.withFallback(env).withFallbac
 .withFallback(reference).resolve()` (without the process environment: `${VAR}` sees config keys only) and decoded by
 hand into `Settings` case classes with path-qualified errors. An unknown key is an error, so that a misspelt safety
 limit is noticed. A file that does not parse is reported by position only: its text may hold a misplaced access code.
-`--yes`, `--force`, `--unsafe`, `--while-paused` and the access-code flags never come from the environment or a file.
+`--yes`, `--force`, `--unsafe`, `--while-paused`, `--allow-insecure-permissions` and the access-code flags never come from
+the environment or a file: as keys under `defaults` they are an error, like the options that choose the printer.
 
 Profile selection (`config.Profiles.select`, one function, table-driven spec):
 
@@ -2990,7 +2991,7 @@ connection {
 
 safety {
   confirm                      = "auto"       # auto: per tier (8.1) | always: every Caution command asks too
-  max-state-age                = 10s
+  max-state-age                = 10s          # at most 60s
   nozzle-soft-max              = 280          # y/n above this; hard limit is profiles.<name>.limits.nozzle-max
   bed-soft-max                 = 70
   jog-max-step-mm              = 10           # hard cap 10; interactive default step is 1 mm
