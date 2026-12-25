@@ -18,7 +18,8 @@
   [1m[38;5;81mlight[39m[21m[0m        Toolhead light on, off, flash
 
 [1mTOOL[21m[0m
-  [1m[38;5;81mversion[39m[21m[0m      Version and build details        [1m[38;5;81mhelp[39m[21m[0m         Help for a command or topic
+  [1m[38;5;81mconfig[39m[21m[0m       Show and check the settings      [1m[38;5;81mversion[39m[21m[0m      Version and build details
+  [1m[38;5;81mhelp[39m[21m[0m         Help for a command or topic
 
 [1mCommon options:[21m[0m  [38;5;221m-p, --printer[39m[0m NAME   [38;5;221m--json[39m[0m   [38;5;221m-y, --yes[39m[0m   [38;5;221m-n, --dry-run[39m[0m
 Run 'bambu <command> --help' for details, 'bambu help options' for more.

@@ -15,7 +15,8 @@ HARDWARE
   light        Toolhead light on, off, flash
 
 TOOL
-  version      Version and build details        help         Help for a command or topic
+  config       Show and check the settings      version      Version and build details
+  help         Help for a command or topic
 
 Common options:  -p, --printer NAME   --json   -y, --yes   -n, --dry-run
 Run 'bambu <command> --help' for details, 'bambu help options' for more.

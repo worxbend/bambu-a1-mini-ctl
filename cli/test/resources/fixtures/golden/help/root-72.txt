@@ -17,6 +17,7 @@ HARDWARE
   light        Toolhead light on, off, flash
 
 TOOL
+  config       Show and check the settings
   version      Version and build details
   help         Help for a command or topic
 

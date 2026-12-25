@@ -1,0 +1,13 @@
+Usage: bambu config path [OPTIONS]
+
+Where the settings are
+
+Options:
+  -h, --help   Show this help.
+      --all    Every file and directory of the tool.
+
+Examples:
+  $EDITOR "$(bambu config path)"   edit them
+  bambu config path --all          every file of the tool, and which of them exist
+
+Global options such as --json and --demo: 'bambu help options'

@@ -121,8 +121,10 @@ object GlobalOpts:
     private[GlobalOpts] def refusal(
         command: CommandSpec,
         defaults: ConfigDefaultProvider,
-    ): Option[(ConfigEntry, String)] =
-      entry(command, defaults).flatMap(found => default(found.value).left.toOption.map(found -> _))
+    ): Option[(ConfigEntry, String)] = entry(command, defaults).flatMap(found => refusal(found.value).map(found -> _))
+
+    /** Why `text` cannot be the default. */
+    private[cli] def refusal(text: String): Option[String] = default(text).left.toOption
 
   private def chain(parsed: ParseResult): Vector[ParseResult] = Vector.unfold(Option(parsed)): level =>
     level.map(result => (result, Option(result.subcommand())))

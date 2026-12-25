@@ -1,0 +1,17 @@
+Usage: bambu config view [OPTIONS]
+
+The settings in effect
+
+Files, variables and defaults together. Access codes are never shown. 'bambu profile show' has the
+printers.
+
+Options:
+  -h, --help       Show this help.
+      --defaults   The built-in defaults instead, with their comments.
+      --origin     Say where each value comes from.
+
+Examples:
+  bambu config view --origin     and where each of them comes from
+  bambu config view --defaults   every setting there is, explained: a start for a file of your own
+
+Global options such as --json and --demo: 'bambu help options'

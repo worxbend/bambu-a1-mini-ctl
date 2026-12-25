@@ -168,6 +168,11 @@ final class CredentialsFile(paths: AppPaths):
   def remove(profile: String): Result[Unit] =
     if Files.exists(file) then change(_.withoutPath(s"profiles.${ConfigUtil.joinPath(profile)}")) else Right(())
 
+  /** Whether it could be used, if there is one. */
+  def check(allowInsecure: Boolean): Result[Unit] =
+    if !Files.exists(file) then Right(())
+    else Credentials.checkPrivate(file, allowInsecure).flatMap(_ => parse()).map(_ => ())
+
   private[config] def read(
       profile: String,
       allowInsecure: Boolean,

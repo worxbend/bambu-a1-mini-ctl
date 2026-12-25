@@ -6,11 +6,13 @@ import io.worxbend.bambu.core.port.Result
 
 import java.io.File
 import java.net.URL
+import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
 
 import scala.jdk.CollectionConverters.*
+import scala.util.Using
 
 import com.typesafe.config.Config
 import com.typesafe.config.ConfigException
@@ -29,7 +31,7 @@ import com.typesafe.config.ConfigSyntax
 import com.typesafe.config.ConfigUtil
 import com.typesafe.config.ConfigValueFactory
 
-/** One effective setting and where it comes from: `default`, `<file>:<line>`, a variable or the command line. */
+/** One effective setting, usually in JSON, and where it comes from: `default`, `<file>:<line>`, a variable or the command line. */
 final case class ConfigEntry(key: String, value: String, origin: String)
 
 /** All layers of 10-arch section 14.2 merged. Typesafe Config types stay inside this module. */
@@ -41,13 +43,7 @@ final class LoadedConfig private[config] (
     val settings: Settings,
 ):
   /** Every effective leaf in key order, with anything that could be an access code masked. */
-  def entries: Vector[ConfigEntry] = merged.entrySet.asScala.toVector
-    .sortBy(_.getKey)
-    .map: entry =>
-      val value =
-        if ConfigLoader.maySecret(entry.getKey) then ConfigLoader.Mask
-        else entry.getValue.render(ConfigRenderOptions.concise)
-      ConfigEntry(entry.getKey, value, ConfigLoader.place(entry.getValue.origin))
+  def entries: Vector[ConfigEntry] = ConfigLoader.entries(merged)
 
   /** Where the value of a setting that has one comes from, in the form of [[ConfigEntry.origin]]. */
   def origin(key: String): String = ConfigLoader.place(merged.getValue(key).origin)
@@ -97,6 +93,21 @@ object ConfigLoader:
                    LoadedConfig(merged, defaultProfile(project), defaultProfile(user), Settings.decode(merged))
     yield loaded
 
+  /** `reference.conf` as it is, with its comments. */
+  def defaultsText: String =
+    val name = "/io/worxbend/bambu/config/reference.conf"
+    val file = Option(getClass.getResourceAsStream(name)).getOrElse(throw IllegalStateException(s"missing $name"))
+    Using.resource(file)(in => String(in.readAllBytes(), UTF_8))
+
+  /** Every setting that has a default, in key order. */
+  def defaults: Vector[ConfigEntry] = entries(reference)
+
+  private[config] def entries(config: Config): Vector[ConfigEntry] = config.entrySet.asScala.toVector
+    .sortBy(_.getKey)
+    .map: entry =>
+      val value = if maySecret(entry.getKey) then Mask else entry.getValue.render(ConfigRenderOptions.concise)
+      ConfigEntry(entry.getKey, value, place(entry.getValue.origin))
+
   private val DefaultProfile = "default-profile"
   private val CommandLine    = "command line"
   private val StateFile      = "state.json"
@@ -104,14 +115,11 @@ object ConfigLoader:
   // Settings come from the variables of 10-arch section 14.2 and nowhere else in the environment.
   private val NoEnvironment = ConfigResolveOptions.noSystem
 
-  private[config] lazy val reference: Config =
-    val name   = "/io/worxbend/bambu/config/reference.conf"
-    val stream = Option(getClass.getResourceAsStream(name)).getOrElse(throw IllegalStateException(s"missing $name"))
-    try ConfigFactory.parseReader(
-        java.io.InputStreamReader(stream, java.nio.charset.StandardCharsets.UTF_8),
-        ConfigParseOptions.defaults.setSyntax(ConfigSyntax.CONF).setOriginDescription(Default),
-      )
-    finally stream.close()
+  private[config] lazy val reference: Config = ConfigFactory
+    .parseString(
+      defaultsText,
+      ConfigParseOptions.defaults.setSyntax(ConfigSyntax.CONF).setOriginDescription(Default),
+    )
 
   /** A file named with `--config` or `BAMBU_CONFIG` has to be there; the usual one need not. */
   private def checkNamedFile(paths: AppPaths): Result[Unit] =

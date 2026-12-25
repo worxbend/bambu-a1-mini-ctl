@@ -1676,8 +1676,17 @@ tool-owned `state.json` (current profile, pins, learned quirks, TUI preferences)
 `profiles.d/<name>.conf` file (keys `profiles.<name>.…`) or simple scalar keys in `config.conf` via atomic replace;
 because rendering HOCON drops comments [R5 §A7], `set` on `config.conf` refuses when the file contains comments and
 points to `config edit` (`$VISUAL`/`$EDITOR`, then `validate`).
-`view --origin` shows where each effective value comes from (flag/env/project/user/default).
-Secrets are always masked. **Tier:** safe. **Exit:** 0 2 3. Completion: config keys for `get/set/unset`.
+`view` shows every key in effect, `view --origin` also where the value comes from: a variable, `.bambu.conf`,
+`state.json`, a file with its line, or `default`. Access codes are always masked; `--redact` masks the `host` and `serial`
+of profiles, too. JSON: `kind: Config` with `currentProfile` and `items` of `{key, value, origin}`, the values typed and
+the origins with full paths. `view --defaults` prints the bundled file with its comments, whatever is in the others.
+
+`path` prints the file that `--config` and `BAMBU_CONFIG` lead to, `path --all` everything of 10-arch §14.1 and what of it
+exists (`kind: ConfigPaths`). `validate` checks the settings, `state.json`, every profile, the names in `default-profile`
+and `currentProfile`, the permissions of `credentials.conf`, and the values under `defaults`; with `FILE` it does the same
+with that file in the place of `config.conf`. The first error is the answer (exit 3). A key under `defaults` that no
+command or option of this build reads is a warning (`kind: ConfigValidation`, `warnings`).
+**Tier:** safe. **Exit:** 0 2 3. Completion: config keys for `get/set/unset`.
 
 There is no key table in this document: `config view --defaults` prints the bundled `reference.conf`, and the
 completion kind `config-keys` is generated from it. Keys the commands in this document read (all defined in
@@ -1690,9 +1699,10 @@ limits,quirks}`.
 ```
 $ bambu config view --origin
 currentProfile         = mini                      state.json
-defaults.status.output = wide                      config.conf:4
-ui.theme               = frost                     state.json (set in the TUI)
+…
+defaults.status.watch  = 2s                        config.conf:4
 safety.nozzle-soft-max = 280                       default
+ui.theme               = frost                     state.json
 ```
 
 #### 8.11.2 `bambu completion`

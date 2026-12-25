@@ -90,7 +90,10 @@ object Output:
 
   /** `text` on one line behind a symbol, however long it is. */
   def marked(ctx: AppContext, symbol: String, style: Style, text: String): String =
-    val spans = Vector(Span(symbol, style), Span(s" ${ctx.printable(text)}", ctx.theme.text))
+    line(ctx, Vector(Span(symbol, style), Span(s" ${ctx.printable(text)}", ctx.theme.text)))
+
+  /** `spans` on one line, however long it is. */
+  def line(ctx: AppContext, spans: Vector[Span]): String =
     draw(ctx.copy(width = spans.map(_.width).sum), Element.line(spans*))
 
   /** `Speed    sport (124 %)`: one value that the printer has reported, or a mark that it has not. */

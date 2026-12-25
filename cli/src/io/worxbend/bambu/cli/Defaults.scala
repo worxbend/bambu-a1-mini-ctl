@@ -13,6 +13,7 @@ import io.worxbend.bambu.core.port.Result
 
 import java.util.Locale
 
+import scala.jdk.CollectionConverters.CollectionHasAsScala
 import scala.jdk.CollectionConverters.ListHasAsScala
 import scala.util.control.NonFatal
 
@@ -64,7 +65,9 @@ final class ConfigDefaultProvider private (
     val own      = commands
       .flatMap(_.options.asScala)
       .filter(_.scopeType == ScopeType.LOCAL)
-      .flatMap(option => find(option).flatMap(entry => refusal(option, entry.value).map(entry -> _)))
+      .flatMap(option =>
+        find(option).flatMap(entry => ConfigDefaultProvider.refusal(option, entry.value).map(entry -> _)),
+      )
     (own ++ GlobalOpts.refusals(commands.last, this)).headOption match
       case Some((entry, reason)) => Left(BambuError.ConfigInvalid(entry.origin, s"${entry.key}: $reason"))
       case None                  => Right(())
@@ -73,14 +76,6 @@ final class ConfigDefaultProvider private (
     .filter(_.startsWith("--"))
     .flatMap(name => find(option.command, name.drop(2)))
     .headOption
-
-  private def refusal(option: OptionSpec, text: String): Option[String] =
-    if option.typeInfo.isBoolean then Words.boolean(text).left.toOption
-    else
-      try
-        option.converters.foreach(_.convert(text))
-        None
-      catch case NonFatal(error) => Some(Option(error.getMessage).getOrElse("invalid value"))
 
 object ConfigDefaultProvider:
 
@@ -110,6 +105,46 @@ object ConfigDefaultProvider:
         if origin != ConfigLoader.Default
       yield option -> ConfigEntry(Settings(option), value, origin)
     new ConfigDefaultProvider(environment, config.fold(Map.empty)(_.optionDefaults), settings.toMap)
+
+  /**
+   * What is wrong with the option defaults that the user has set. A value that its option would refuse is an error. The
+   * rest are warnings, because the file may be older or younger than this build.
+   */
+  private[cli] def audit(root: CommandSpec, config: LoadedConfig): Result[Vector[String]] = config.optionDefaults.values
+    .filterNot(_.origin == ConfigLoader.Default)
+    .toVector
+    .sortBy(_.key)
+    .foldLeft[Result[Vector[String]]](Right(Vector.empty)): (done, entry) =>
+      done.flatMap(warnings => audit(root, entry).map(warnings ++ _))
+
+  private def audit(root: CommandSpec, entry: ConfigEntry): Result[Option[String]] =
+    val words                    = entry.key.split('.').toVector.tail
+    val path                     = words.init
+    val name                     = s"--${words.last}"
+    def warning(problem: String) = Right(Some(s"${entry.key} (${entry.origin}): $problem"))
+    path.foldLeft(Option(root))((command, word) => command.flatMap(children(_).find(_.name == word))) match
+      case None          => warning(s"this build has no command '${path.mkString(" ")}'")
+      case Some(command) =>
+        val own      = below(command).flatMap(spec => Option(spec.optionsMap.get(name))).filterNot(_.inherited)
+        val global   = GlobalOpts.all.find(_.names.contains(name))
+        val refusals = own.flatMap(refusal(_, entry.value)) ++ global.flatMap(_.refusal(entry.value))
+        refusals.headOption match
+          case Some(reason)                          => Left(BambuError.ConfigInvalid(entry.origin, s"${entry.key}: $reason"))
+          case None if own.isEmpty && global.isEmpty => warning(s"there is no option $name")
+          case None                                  => Right(None)
+
+  private def children(command: CommandSpec): Vector[CommandSpec] =
+    command.subcommands.values.asScala.toVector.map(_.getCommandSpec)
+
+  private def below(command: CommandSpec): Vector[CommandSpec] = command +: children(command).flatMap(below)
+
+  private def refusal(option: OptionSpec, text: String): Option[String] =
+    if option.typeInfo.isBoolean then Words.boolean(text).left.toOption
+    else
+      try
+        option.converters.foreach(_.convert(text))
+        None
+      catch case NonFatal(error) => Some(Option(error.getMessage).getOrElse("invalid value"))
 
   /** The one that `command` was parsed with. */
   private[cli] def of(command: CommandSpec): Option[ConfigDefaultProvider] = command.defaultValueProvider match

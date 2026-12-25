@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu config view -o json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "currentProfile", "items"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "Config" },
+    "currentProfile": { "type": ["string", "null"] },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "value", "origin"],
+        "properties": {
+          "key": { "type": "string" },
+          "value": { "type": ["string", "number", "boolean", "array"] },
+          "origin": { "type": "string", "pattern": "." }
+        }
+      }
+    }
+  }
+}

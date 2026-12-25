@@ -1,0 +1,17 @@
+Usage: bambu config validate [OPTIONS] [<FILE>]
+
+Check the settings, the profiles and the permissions
+
+Exit code 3 and the place of the first error, if there is one. No connection is made.
+
+Arguments:
+  <FILE>   Checked instead of config.conf.
+
+Options:
+  -h, --help   Show this help.
+
+Examples:
+  bambu config validate            what the tool uses now
+  bambu config validate new.conf   the same with new.conf in the place of config.conf
+
+Global options such as --json and --demo: 'bambu help options'

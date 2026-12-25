@@ -1,0 +1,10 @@
+config       <HOME>/.config/bambu-a1-mini-ctl/config.conf
+project      <HOME>/.bambu.conf  (none)
+profiles     <HOME>/.config/bambu-a1-mini-ctl/profiles.d  (none)
+credentials  <HOME>/.config/bambu-a1-mini-ctl/credentials.conf  (none)
+theme        <HOME>/.config/bambu-a1-mini-ctl/theme  (none)
+keymap       <HOME>/.config/bambu-a1-mini-ctl/keymap  (none)
+state        <HOME>/.local/state/bambu-a1-mini-ctl/state.json  (none)
+log          <HOME>/.local/state/bambu-a1-mini-ctl/bambu.log  (none)
+history      <HOME>/.local/share/bambu-a1-mini-ctl/history.jsonl  (none)
+cache        <HOME>/.cache/bambu-a1-mini-ctl  (none)

@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu config path -o json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "items"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "ConfigPaths" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "path", "exists"],
+        "properties": {
+          "name": { "type": "string" },
+          "path": { "type": "string", "pattern": "^/" },
+          "exists": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

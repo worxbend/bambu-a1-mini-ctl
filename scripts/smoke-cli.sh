@@ -64,6 +64,18 @@ check 0 out 'not-confirmed' help exit-codes
 check 0 out 'temp set' help safety
 check 0 out '"kind":"Tiers"' __tiers --json
 
+# the settings are read with a library and a resource of their own
+check 0 out '/config/bambu-a1-mini-ctl/config.conf' config path
+check 0 out '# at most 60s' config view --defaults
+mkdir -p "${XDG_CONFIG_HOME}/bambu-a1-mini-ctl"
+printf 'ui.theme = frost\ndefaults.timeout = 1m\n' >"${XDG_CONFIG_HOME}/bambu-a1-mini-ctl/config.conf"
+check 0 out 'config.conf:1' config view --origin
+check 0 out 'the settings are valid' config validate
+printf 'ui.theme = frost\nui.thme = frost\n' >"${XDG_CONFIG_HOME}/bambu-a1-mini-ctl/config.conf"
+check 3 err 'config.conf:2' config validate
+check 3 err 'unknown key' status --demo
+rm "${XDG_CONFIG_HOME}/bambu-a1-mini-ctl/config.conf"
+
 # the stage and fault tables are resources, which a native image has only if its metadata names them
 printf '%s\n' '{"print":{"msg":0,"gcode_state":"PAUSE","stg_cur":6,"hms":[{"attr":50331904,"code":65543}]}}' \
   >"${work}/report.json"

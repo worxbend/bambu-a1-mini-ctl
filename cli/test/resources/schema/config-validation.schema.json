@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu config validate -o json; settings with an error are an error document",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "valid", "file", "profiles", "warnings"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "ConfigValidation" },
+    "valid": { "const": true },
+    "file": { "type": "string", "pattern": "^/" },
+    "profiles": { "type": "array", "items": { "type": "string" } },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  }
+}

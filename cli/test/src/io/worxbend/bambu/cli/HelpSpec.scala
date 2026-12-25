@@ -24,10 +24,11 @@ final class HelpSpec extends AnyFunSuite:
     check("help", bambu)("help", "--help")
     check("tui", bambu)("tui", "--help")
     check("status", bambu)("status", "--help")
-    Seq("pause", "resume", "stop", "speed", "light", "temp").foreach(command =>
+    Seq("pause", "resume", "stop", "speed", "light", "temp", "config").foreach(command =>
       check(command, bambu)(command, "--help"),
     )
     Seq("set", "off").foreach(command => check(s"temp-$command", bambu)("temp", command, "--help"))
+    Seq("path", "view", "validate").foreach(command => check(s"config-$command", bambu)("config", command, "--help"))
     Seq("safety", "exit-codes").foreach(topic => check(s"topic-$topic", bambu)("help", topic))
     check("options", bambu)("help", "options")
     check("topics", bambu)("help", "topics")
