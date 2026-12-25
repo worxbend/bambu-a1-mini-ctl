@@ -32,10 +32,11 @@ Written by `CommandEncoderSpec`, one file per sample of `CommandSamples` and one
 was compared with the examples of `docs/research/03-protocol-mqtt.md` sections 3, 5 and 6. A wrong payload reaches a real
 printer: after `BAMBU_GOLDEN_UPDATE=1` check the diff against that document, not against the code.
 
-## `golden/*.json`: typed states
+## `golden/*.json` and `golden/*.events.txt`: typed states and events
 
 `a1-full.json` and `p1p-noams-<n>.json` are the typed state after a report (frame `n`, from 0) as
-`core.report.CanonicalJson` writes it. `BAMBU_GOLDEN_UPDATE=1` rewrites them; compare every changed value with the report
+`core.report.CanonicalJson` writes it. `p1p-noams.events.txt` lists, for every frame, the sections that changed and the
+events of `core.report.Differ`. `BAMBU_GOLDEN_UPDATE=1` rewrites them; compare every changed value with the report
 before committing.
 
 ## Licence of the derived files

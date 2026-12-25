@@ -1,0 +1,24 @@
+frame 0: Job Stage Temperatures Fans Speed Ams Lights Camera Network Storage Control Firmware Other
+  ControlAuthChanged Unknown -> SignatureRequired
+frame 1: Job Stage Temperatures
+  GcodeStateChanged Finish -> Prepare
+  JobStarted 'sample_ask_v1' 0 %
+  StageChanged idle -> heatbed preheating
+frame 2: Job Temperatures
+frame 3: Job Stage Temperatures Fans
+  GcodeStateChanged Prepare -> Running
+  StageChanged heatbed preheating -> printing
+  LayerChanged 1 of 180
+frame 4: Job Temperatures Fans Lights Camera Network
+  LayerChanged 6 of 180
+frame 5: Job Stage Ams Hms
+  GcodeStateChanged Running -> Pause
+  StageChanged printing -> paused: heat bed temperature malfunction
+  HmsRaised 0300_0100_0001_0007
+  JobPaused 'sample_ask_v1' 3 %, paused: heat bed temperature malfunction
+frame 6: Job Stage Hms
+  GcodeStateChanged Pause -> Running
+  StageChanged paused: heat bed temperature malfunction -> printing
+  LayerChanged 7 of 180
+  HmsCleared 0300_0100_0001_0007
+  JobResumed 'sample_ask_v1' 4 %

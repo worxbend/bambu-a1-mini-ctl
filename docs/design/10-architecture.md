@@ -1786,9 +1786,21 @@ One extractor per `PrinterState` field. Non-obvious rules, each with its own uni
 - `phase`: `PREPARE|SLICING` → `Preparing`, `RUNNING` → `Printing`, `PAUSE` → `Paused`, `FINISH` → `Finished`,
   `FAILED` → `Failed`.
 
-### 6.6 `Differ.diff(previous, next): (Set[Section], Vector[PrinterEvent])`
+### 6.6 `Differ.diff(previous, next, at): (Set[Section], Vector[PrinterEvent])`
 
-Produces the discrete events of section 5.6 from two snapshots (structural equality per section). `StateUpdated` is
+Produces the discrete events of section 5.6 from two snapshots (structural equality per section). `at` stamps the
+events: a link change comes without a message, so the time cannot be taken from the state.
+
+- Order within one step: link, control, `gcode_state`, job started, stage, layer, filament, HMS cleared, HMS raised,
+  print error, job resumed / paused / ended. A reader sees the cause of a pause or a failure before the pause itself.
+- The first observation (`previous.gcodeState` is still `Unknown("")`) is not a transition: it yields only link, control,
+  HMS and print-error events. Nobody is told that a job started because the tool was started.
+- After a reconnect the session keeps the last state as `previous`, so whatever happened meanwhile becomes events. A
+  job that both started and ended meanwhile yields only `JobEnded`.
+- `job → IDLE` without `FINISH` or `FAILED` yields no `JobEnded`: the outcome is unknown.
+- Routine HMS entries (`isRoutine`) change the section but raise nothing.
+
+ `StateUpdated` is
 published only when at least one section changed or the frame was full; identical deltas publish nothing, which is
 what keeps the TUI idle at zero cost on a quiet printer. `Freshness.lastMessageAt` alone does not count as a change;
 "age of data" is computed by the consumer from its own clock.
