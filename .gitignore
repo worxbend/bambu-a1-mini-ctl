@@ -21,3 +21,5 @@ state.json
 /captures/
 *.unredacted.jsonl
 docs/hardware-log.local.md
+# agent worktrees
+.claude/worktrees/

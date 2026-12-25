@@ -1,7 +1,8 @@
 # bambu-a1-mini-ctl — agent guide
 
 Local-network (no cloud) control for a Bambu Lab A1 mini: a rich picocli CLI and an animated Glyphora TUI in one
-binary, `bambu`. Status: planning is complete, code starts at `docs/ROADMAP.md` task M0-01.
+binary, `bambu`. Status: M0 and M1 are done; `git log --oneline` shows the last finished
+task id, `docs/ROADMAP.md` what comes next.
 
 ## Hard rules
 
@@ -44,6 +45,7 @@ Package root `io.worxbend.bambu`. Strict compiler flags, scalafmt and scalafix a
 ```
 ./mill __.compile                                   # M0-01
 ./mill __.test                                      # all tests; live suites cancel themselves
+./mill tui.test.slow                                # real-time tests, not part of __.test
 ./mill core.test.testOnly '*ReportDocumentSpec'     # one spec
 ./mill mill.scalalib.scalafmt/checkFormatAll        # format check   (fix one module: ./mill core.reformat)
 ./mill __.fix --check                               # scalafix       (fix: ./mill __.fix)
