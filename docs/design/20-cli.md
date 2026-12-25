@@ -397,8 +397,8 @@ Catalogue (`code` is the JSON error code; texts are normative for golden tests):
 | `busy` | 4 | `error: printer refused the connection: 421 too many connections` / `› close Bambu Studio / other LAN clients and retry` [R3 §8.1, R4 §1.1] |
 | `auth` | 5 | `error: access code rejected by the printer` / `› read the current code on the printer: Settings → WLAN → LAN Only Mode` / `› bambu profile set-code mini` |
 | `developer_mode_required` | 9 | see below |
-| `tls_untrusted` | 11 | `error: TLS certificate not trusted: <reason>`; with M6-01 also `  subject CN=030XXXXXXXXXXXX  issuer CN=…  sha256 AB:CD:…` / `› verify the fingerprint on a trusted path, then: bambu profile trust mini` |
-| `tls_pin_mismatch` | 11 | `error: printer certificate changed since it was pinned` / `› if you reset or updated the printer: bambu profile trust mini --reset` |
+| `tls_untrusted` | 11 | `error: TLS certificate not trusted: <reason>` / `  subject CN=030XXXXXXXXXXXX  issuer CN=…` / `  key sha256:<hex>` (the form `--tls-pin` takes) / `› verify the fingerprint on a trusted path, then: bambu profile trust mini`; for the genuine certificate of another printer `› check the address and the serial number: another printer answers there` |
+| `tls_pin_mismatch` | 11 | `error: printer certificate changed since it was pinned` / subject, issuer and key as above / `› if you reset or updated the printer: bambu profile trust mini --reset` |
 | `wrong_state` | 6 | `error: cannot jog while the printer is RUNNING` / `› this is only possible when no job is active; wait for the job or stop it` (there is no override); for a command that needs a job `error: cannot pause: the printer is IDLE` / `› see what it is doing: bambu status` |
 | `not_homed` | 6 | `error: cannot jog: the X, Y and Z axes are not homed` / `› bambu home   (the nozzle probes the bed: clear the plate first)` |
 | `jog_rate` | 6 | `error: a jog is still in flight` / `› wait for the previous move`; a used-up travel budget is `limit`: `error: jog travel per second 30 is above the limit of 20` |

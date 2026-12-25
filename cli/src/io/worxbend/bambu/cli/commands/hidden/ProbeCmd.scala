@@ -6,11 +6,14 @@ import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
+import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.protocol.ftps.DataChannel
 import io.worxbend.bambu.protocol.ftps.FtpsEntry
 import io.worxbend.bambu.protocol.ftps.FtpsFileStore
 import io.worxbend.bambu.protocol.mqtt.PahoMqtt
-import io.worxbend.bambu.protocol.tls.PrinterTrustManager
+import io.worxbend.bambu.protocol.tls.PinStore
+import io.worxbend.bambu.protocol.tls.TlsContexts
+import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.net.SimBroker
 import io.worxbend.bambu.sim.net.SimFtps
 import io.worxbend.bambu.sim.tls.SimTls
@@ -20,6 +23,7 @@ import java.io.ByteArrayOutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLContext
 
 import scala.concurrent.duration.DurationInt
 import scala.util.Using
@@ -75,6 +79,14 @@ object ProbeCmd extends PlainCommand:
           Option(failed.getCause).foreach(_.printStackTrace(ctx.err))
           ExitCodes.Internal
 
+  private def tlsFor(serial: String): SSLContext =
+    val target = Serial.parse(serial).map(serial => SimConnector.target.copy(serial = serial))
+    target
+      .flatMap(
+        TlsContexts(PinStore.Forgetful, anchors = Set(SimTls.rootCertificate())).forPrinter(_).left.map(_.message),
+      )
+      .fold(why => throw ProbeFailed(why), identity)
+
   final private class ProbeFailed(message: String, cause: Option[Throwable] = None)
       extends RuntimeException(message, cause.orNull)
 
@@ -85,8 +97,7 @@ object ProbeCmd extends PlainCommand:
     val lost     = CountDownLatch(1)
 
     def client(serial: String, accessCode: String): PahoMqtt =
-      val tls = PrinterTrustManager.context(Set(SimTls.rootCertificate()), serial)
-      PahoMqtt(Host, port, tls, SimBroker.Username, accessCode)
+      PahoMqtt(Host, port, tlsFor(serial), SimBroker.Username, accessCode)
 
     def refused(step: String, mqtt: PahoMqtt, because: String): Unit = Using.resource(mqtt): session =>
       session.connect("probe-refused", 10.seconds, Timeout) match
@@ -121,7 +132,7 @@ object ProbeCmd extends PlainCommand:
     waitForever()
 
   private def ftps(ctx: AppContext, port: Int): Unit =
-    val tls      = PrinterTrustManager.context(Set(SimTls.rootCertificate()), SimTls.Serial)
+    val tls      = tlsFor(SimTls.Serial)
     val uploaded = "/timelapse/Cube + W\u00fcrfel.3mf"
     val content  = Array.tabulate(UploadBytes)(index => (index * 31).toByte)
 

@@ -58,8 +58,30 @@ error: printer refused the connection: 421 too many connections
 {"schemaVersion":1,"kind":"Error","code":"busy","exit":4,"message":"printer refused the connection: 421 too many connections","hint":"close Bambu Studio / other LAN clients and retry","details":{"channel":"ftps"}}
 
 exit 11
-error: TLS certificate not trusted: CN is somebody else
-{"schemaVersion":1,"kind":"Error","code":"tls_untrusted","exit":11,"message":"TLS certificate not trusted: CN is somebody else","hint":null,"details":{"sha256":"abababababababababababababababababababababababababababababababab"}}
+error: TLS certificate not trusted: the printer sent no certificate
+› verify the fingerprint on a trusted path, then: bambu profile trust
+{"schemaVersion":1,"kind":"Error","code":"tls_untrusted","exit":11,"message":"TLS certificate not trusted: the printer sent no certificate","hint":"verify the fingerprint on a trusted path, then: bambu profile trust","details":{"pin":null}}
+
+exit 11
+error: TLS certificate not trusted: Path does not chain with any of the trust anchors
+  subject CN=03SIM0000000000  issuer CN=SIM DEVICE CA
+  key sha256:abababababababababababababababababababababababababababababababab
+› verify the fingerprint on a trusted path, then: bambu profile trust
+{"schemaVersion":1,"kind":"Error","code":"tls_untrusted","exit":11,"message":"TLS certificate not trusted: Path does not chain with any of the trust anchors; subject CN=03SIM0000000000  issuer CN=SIM DEVICE CA; key sha256:abababababababababababababababababababababababababababababababab","hint":"verify the fingerprint on a trusted path, then: bambu profile trust","details":{"pin":"sha256:abababababababababababababababababababababababababababababababab"}}
+
+exit 11
+error: TLS certificate not trusted: it belongs to another device
+  subject CN=03SIM0000000000  issuer CN=SIM DEVICE CA
+  key sha256:abababababababababababababababababababababababababababababababab
+› check the address and the serial number: another printer answers there
+{"schemaVersion":1,"kind":"Error","code":"tls_untrusted","exit":11,"message":"TLS certificate not trusted: it belongs to another device; subject CN=03SIM0000000000  issuer CN=SIM DEVICE CA; key sha256:abababababababababababababababababababababababababababababababab","hint":"check the address and the serial number: another printer answers there","details":{"pin":"sha256:abababababababababababababababababababababababababababababababab"}}
+
+exit 11
+error: printer certificate changed since it was pinned
+  subject CN=03SIM0000000000  issuer CN=SIM DEVICE CA
+  key sha256:abababababababababababababababababababababababababababababababab
+› if you reset or updated the printer: bambu profile trust --reset
+{"schemaVersion":1,"kind":"Error","code":"tls_pin_mismatch","exit":11,"message":"printer certificate changed since it was pinned; subject CN=03SIM0000000000  issuer CN=SIM DEVICE CA; key sha256:abababababababababababababababababababababababababababababababab","hint":"if you reset or updated the printer: bambu profile trust --reset","details":{"pin":"sha256:abababababababababababababababababababababababababababababababab"}}
 
 exit 5
 error: connected printer reports serial <SERIAL>, profile expects 03SIM0000000000

@@ -1413,6 +1413,18 @@ enum ErrorKind(val exitCode: Int):
 enum Channel:
   case Mqtt, Ftps, Camera, Discovery
 
+/** What is wrong with the certificate of a printer. */
+enum TrustProblem:
+
+  /** No authority of Bambu Lab stands behind it, or it is out of date. */
+  case UnknownIssuer
+
+  /** It is genuine, but names another serial number. */
+  case OtherDevice
+
+  /** Its key is not the one that is pinned. */
+  case KeyChanged
+
 /** Why a command was refused locally, before anything was published. */
 enum GuardViolation:
   case DeveloperModeOff
@@ -1481,15 +1493,29 @@ object BambuError:
     override def hint = Some("close other LAN clients (Bambu Studio, Home Assistant) and retry")
 
   // ---- authentication and trust
-  final case class AuthRejected(channel: Channel)                                     extends BambuError:
+  final case class AuthRejected(channel: Channel) extends BambuError:
     def kind          = ErrorKind.Auth
     def message       = s"$channel: access code or serial rejected"
     override def hint =
       Some("re-read the access code on the printer screen (Settings > WLAN); it changes when LAN Only is toggled")
-  final case class TrustRejected(detail: String, presentedSpkiSha256: Option[String]) extends BambuError:
+
+  /**
+   * Nothing was sent: the certificate is checked before the access code goes out.
+   *
+   * @param presentedSpkiSha256
+   *   the key that was shown, in the form of `TrustPolicy.Pin`
+   * @param certificate
+   *   subject and issuer of the certificate that was shown
+   */
+  final case class TrustRejected(
+      detail: String,
+      presentedSpkiSha256: Option[String],
+      problem: TrustProblem = TrustProblem.UnknownIssuer,
+      certificate: Option[String] = None,
+  ) extends BambuError:
     def kind    = ErrorKind.TlsTrust
     def message = s"TLS certificate not trusted: $detail"
-  final case class SerialMismatch(expected: String, actual: String)                   extends BambuError:
+  final case class SerialMismatch(expected: String, actual: String) extends BambuError:
     def kind    = ErrorKind.Auth
     def message = s"connected printer reports serial $actual, profile expects $expected"
 
@@ -2402,7 +2428,7 @@ with a one-key `Cooldown`; `status` prints a warning line.
 | Paho reason 32103 (cannot connect), `ConnectException`, `NoRouteToHostException` | `Unreachable(Mqtt, host:8883, …)` |
 | Paho 32000 (timeout), `SocketTimeoutException` | `Timeout` |
 | Paho 32109 (connection lost) | `ConnectionLost(Mqtt, …)` |
-| `SSLHandshakeException` caused by our trust manager | `TrustRejected(detail, presentedSpkiSha256)` |
+| `SSLHandshakeException` caused by our trust manager | the error in its `TrustFailure`: `TrustRejected(detail, presentedSpkiSha256, problem, certificate)` |
 | `SSLException: Unsupported or unrecognized SSL message` on 990 | re-read one cleartext line → `Busy(Ftps, "421 …")` (research 04 §1.1) |
 | FTP 530 | `AuthRejected(Ftps)` |
 | FTP 550 / other 4xx-5xx | `FileFailure(path, text, Some(code))` |
@@ -2444,9 +2470,10 @@ with a one-key `Cooldown`; `status` prints a warning line.
 
 ### 10.1 TLS trust (`protocol.tls`)
 
-`TlsContexts.forPrinter(target, pins: PinStore, prompt: Option[TrustPrompt]): Result[SSLContext]` — one context per
-profile, cached for the process, handed to MQTT, FTPS and camera (a shared context is also what makes FTPS session
-resumption possible).
+`TlsContexts(pins: PinStore, prompt: Option[TrustPrompt]).forPrinter(target): Result[SSLContext]` — one context per
+profile, serial and trust policy, cached for the process, handed to MQTT, FTPS and camera (a shared context is also what
+makes FTPS session resumption possible). `PinStore` is a trait of `protocol`, which cannot see `config`; `app` puts
+`StateStore` behind it. `PinStore.Forgetful` is for ad hoc targets, about which nothing is remembered.
 
 - `SSLContext.getInstance("TLSv1.2")` (a TLS 1.2 context does not enable 1.3 on the client side); sockets we create
   ourselves (camera) additionally set `SSLParameters.setProtocols(["TLSv1.2"])`.
@@ -2474,28 +2501,33 @@ resumption possible).
     asserts what each `quirks.sni` mode actually put on the wire.
 - FTPS keeps the default (Commons Net creates its own sockets; the session cache key must stay `host:990`).
 - `PrinterTrustManager extends X509ExtendedTrustManager`, `checkServerTrusted` in this order (research 04 §6.2):
-  1. `TrustPolicy.Pin(hex)` or a learned pin in `state.json`: accept iff `sha256(leaf.getPublicKey.getEncoded)`
-     matches. Mismatch → `TrustRejected("certificate changed", presented)`; hint `bambu profile trust --reset`.
+  1. `TrustPolicy.Pin(hex)`, or with `TrustPolicy.Ca` a pin in the `PinStore`: accept iff
+     `sha256(leaf.getPublicKey.getEncoded)` matches. Mismatch → `TrustRejected(…, KeyChanged)`; hint
+     `bambu profile trust --reset`. A store that cannot be read is an error, not "no pin".
   2. `TrustPolicy.Ca` without a pin: PKIX path validation against `bbl-ca.pem` (all certificates in the file are
-     anchors, revocation off), then leaf subject `CN` must equal the profile serial exactly. Success stores the
-     SPKI pin.
-  3. PKIX failure with a `TrustPrompt` available (interactive CLI or TUI): show subject, issuer, validity, SHA-256
-     fingerprint, whether `CN == serial`; on accept store the pin. Without a prompt: `TrustRejected`.
-  4. `TrustPolicy.Insecure`: accept, log a warning every run, disable `IpFollower`.
+     anchors, revocation off), then the leaf subject must have exactly one `CN`, equal to the profile serial. Success
+     stores the SPKI pin; if that fails the connection goes on, and the authority decides again next time. A valid chain
+     with another `CN` → `TrustRejected(…, OtherDevice)`, and nobody is asked.
+  3. PKIX failure with a `TrustPrompt`: it gets the target, the `CertInfo` (subject, issuer, `CN`s, validity, SHA-256 of
+     the certificate and of its key) and the reason; on accept store the pin. Without a prompt:
+     `TrustRejected(…, UnknownIssuer)`. The prompt runs inside the handshake, so only commands that connect for this
+     question (`setup`, `profile trust`) have one: in a session the connect timeout would pass while the user reads.
+  4. `TrustPolicy.Insecure`: accept, log a warning every run, disable `IpFollower`, store nothing.
+- A refusal is thrown as `TrustFailure`, a `CertificateException` that carries the `BambuError` through JSSE and Paho;
+  adapters get it back with `TrustFailure.behind(error)`. The access code is sent after the handshake, so never to a
+  server that was refused.
 - The trust manager performs endpoint identification itself; `"HTTPS"` identification is set on FTPS control and data
   sockets and the camera socket (needed for resumption without EMS), never JVM-wide. Paho's own hostname check is
   off (`setHttpsHostnameVerificationEnabled(false)`).
 - Never `SSLContext.setDefault`. Never a JVM-wide TLS property.
-- `bbl-ca.pem` is copied from `OpenBambuAPI/examples/ca_cert.pem` plus the per-model `*.cert` files of ha-bambulab;
-  `SOURCE.txt` records repository, commit and SHA-256 fingerprints (research 04 §6.1). Updating it is a normal PR.
+- `bbl-ca.pem` is copied from `OpenBambuAPI/examples/ca_cert.pem` (the same five as Bambu Studio's own
+  `resources/cert/printer.cer`) plus the per-model `*.cert` files of ha-bambulab; `SOURCE.txt` records repository, commit
+  and SHA-256 fingerprints (research 04 §6.1), and a test compares them. Updating it is a normal PR.
 
-**UNVERIFIED and its fallback:** whether JDK 25 PKIX accepts the BBL CA (no keyUsage extension) and which chain the
-A1 mini presents. If PKIX rejects it, step 3 (TOFU with fingerprint display) still yields a pinned, working profile;
+JDK 25 PKIX accepts the BBL CA although it has no keyUsage extension: `TlsContextsSpec` validates the published
+intermediate of a newer model up to the root of 2022. **UNVERIFIED and its fallback:** which chain the A1 mini presents.
+If PKIX rejects it, step 3 (trust on first use, with the fingerprint shown) still yields a pinned, working profile;
 `doctor` prints the exact PKIX reason and the `openssl s_client` command to compare.
-
-**As built so far (M0-08):** `PrinterTrustManager(anchors, serial)` does step 2 only (PKIX, then CN), and its companion's
-`context(...)` builds the TLS 1.2 `SSLContext`. `PahoMqtt` has the methods of `MqttPort` but returns
-`Either[Throwable, Unit]`, because `BambuError` arrives with M1-02. M6 completes both.
 
 ### 10.2 FTPS (`protocol.ftps`)
 

@@ -1,6 +1,8 @@
 package io.worxbend.bambu.protocol.ftps
 
-import io.worxbend.bambu.protocol.tls.PrinterTrustManager
+import io.worxbend.bambu.protocol.tls.PinStore
+import io.worxbend.bambu.protocol.tls.TlsContexts
+import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.net.SimFtps
 import io.worxbend.bambu.sim.tls.SimTls
 
@@ -21,8 +23,11 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
   final private case class Server(port: Int, log: () => Vector[String]):
 
     def open(channel: DataChannel, accessCode: String = AccessCode): Either[Throwable, FtpsFileStore] =
-      val tls = PrinterTrustManager.context(Set(SimTls.rootCertificate()), SimTls.Serial)
-      FtpsFileStore.open("127.0.0.1", port, tls, SimFtps.Username, accessCode, channel)
+      TlsContexts(PinStore.Forgetful, anchors = Set(SimTls.rootCertificate()))
+        .forPrinter(SimConnector.target)
+        .left
+        .map(error => IllegalStateException(error.message))
+        .flatMap(FtpsFileStore.open("127.0.0.1", port, _, SimFtps.Username, accessCode, channel))
 
     def store[A](channel: DataChannel)(test: FtpsFileStore => A): A =
       open(channel).fold(error => fail(error), Using.resource(_)(test))

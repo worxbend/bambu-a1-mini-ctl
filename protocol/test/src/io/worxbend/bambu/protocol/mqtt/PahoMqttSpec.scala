@@ -1,6 +1,9 @@
 package io.worxbend.bambu.protocol.mqtt
 
-import io.worxbend.bambu.protocol.tls.PrinterTrustManager
+import io.worxbend.bambu.core.model.Serial
+import io.worxbend.bambu.protocol.tls.PinStore
+import io.worxbend.bambu.protocol.tls.TlsContexts
+import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.net.SimBroker
 import io.worxbend.bambu.sim.tls.SimTls
 
@@ -27,7 +30,10 @@ final class PahoMqttSpec extends AnyFunSuite:
     )(broker => test(broker, () => log.asScala.toVector))
 
   private def client(broker: SimBroker, serial: String = SimTls.Serial, accessCode: String = AccessCode): PahoMqtt =
-    val tls = PrinterTrustManager.context(Set(SimTls.rootCertificate()), serial)
+    val target = SimConnector.target.copy(serial = Serial.parse(serial).fold(fail(_), identity))
+    val tls    = TlsContexts(PinStore.Forgetful, anchors = Set(SimTls.rootCertificate()))
+      .forPrinter(target)
+      .fold(e => fail(e.message), identity)
     PahoMqtt("127.0.0.1", broker.port, tls, SimBroker.Username, accessCode)
 
   test("a published message is answered on the subscribed topic, over TLS 1.2"):

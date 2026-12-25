@@ -32,6 +32,18 @@ enum ErrorKind(val exitCode: Int):
 enum Channel:
   case Mqtt, Ftps, Camera, Discovery
 
+/** What is wrong with the certificate of a printer. */
+enum TrustProblem:
+
+  /** No authority of Bambu Lab stands behind it, or it is out of date. */
+  case UnknownIssuer
+
+  /** It is genuine, but names another serial number. */
+  case OtherDevice
+
+  /** Its key is not the one that is pinned. */
+  case KeyChanged
+
 /** Why a command was refused locally, before anything was published. */
 enum GuardViolation:
   case DeveloperModeOff
@@ -100,15 +112,29 @@ object BambuError:
     override def hint = Some("close other LAN clients (Bambu Studio, Home Assistant) and retry")
 
   // ---- authentication and trust
-  final case class AuthRejected(channel: Channel)                                     extends BambuError:
+  final case class AuthRejected(channel: Channel) extends BambuError:
     def kind          = ErrorKind.Auth
     def message       = s"$channel: access code or serial rejected"
     override def hint =
       Some("re-read the access code on the printer screen (Settings > WLAN); it changes when LAN Only is toggled")
-  final case class TrustRejected(detail: String, presentedSpkiSha256: Option[String]) extends BambuError:
+
+  /**
+   * Nothing was sent: the certificate is checked before the access code goes out.
+   *
+   * @param presentedSpkiSha256
+   *   the key that was shown, in the form of `TrustPolicy.Pin`
+   * @param certificate
+   *   subject and issuer of the certificate that was shown
+   */
+  final case class TrustRejected(
+      detail: String,
+      presentedSpkiSha256: Option[String],
+      problem: TrustProblem = TrustProblem.UnknownIssuer,
+      certificate: Option[String] = None,
+  ) extends BambuError:
     def kind    = ErrorKind.TlsTrust
     def message = s"TLS certificate not trusted: $detail"
-  final case class SerialMismatch(expected: String, actual: String)                   extends BambuError:
+  final case class SerialMismatch(expected: String, actual: String) extends BambuError:
     def kind    = ErrorKind.Auth
     def message = s"connected printer reports serial $actual, profile expects $expected"
 

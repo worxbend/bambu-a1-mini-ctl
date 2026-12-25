@@ -45,7 +45,7 @@ not yet written as code.
 | `Sequencer` | core . `core.session` | §7.4 | code |
 | `PrinterEvent` (sealed), `Section`, `EventHub`, `Subscription` | core . `core.event` | §5.6, §11 | compiled |
 | `LocalEventHub(initial, clock)` with `publish(event)`; `Mailbox` (internal) | core . `core.event` | §11 | code |
-| `BambuError` (sealed), `ErrorKind`, `GuardViolation` | core . `core.error` | §5.7, §9 | compiled |
+| `BambuError` (sealed), `ErrorKind`, `GuardViolation`, `TrustProblem` | core . `core.error` | §5.7, §9 | compiled |
 | `MqttPort`, `FileStore`, `CameraSource`, `CameraStream`, `CameraFrame`, `RawImage`, `Discovery`, `Clock`, `PrinterConnector` | core . `core.port` | §5.8 | compiled |
 | `PrinterSession`, `SessionSettings`, `SessionMode`, `AckWait`, `CommandGuard`, `Verdict`, `Approved`, `ConfirmRequest`, `ConfirmStyle`, `GuardOverrides` | core . `core.session` | §5.9 | compiled |
 | `SessionLoop.start(connector, target, settings, clock): PrinterSession` | core . `core.session` | §7 | code |
@@ -69,6 +69,7 @@ not yet written as code.
 | `RenderBridge` | tui . `tui` | 10-arch §11 | prose (15 lines of code in the doc) |
 | `BambuTui`, `UiState`, `Msg`, `Action`, `Update`, `CameraSlot`, `Motion` | tui . `tui` | 30-tui §6 | prose |
 | `AppPaths`, `Settings`, `Profile`, `Credentials`, `StateStore` | config . `config` | 10-arch §14 | code |
+| `TlsContexts`, `PrinterTrustManager`, `PinStore`, `TrustPrompt`, `CertInfo`, `TrustFailure` | protocol . `protocol.tls` | 10-arch §10.1 | code |
 | `SimPrinter`, `SimConnector`, `SimClock`, `Scenarios`, `Recording`, `Recorder`, `Replay` | sim . `sim` | 10-arch §13 | code |
 | `SimServer` | sim . `sim` | 10-arch §13.3 | prose |
 | `Main`, `Wiring`, `Platform` | app . `app` | 10-arch §3.1, §17 | code |

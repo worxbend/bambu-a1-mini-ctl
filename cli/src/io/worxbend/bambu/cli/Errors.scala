@@ -4,6 +4,7 @@ import io.worxbend.bambu.core.AppInfo
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.error.GuardViolation
+import io.worxbend.bambu.core.error.TrustProblem
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.uikit.Fmt
@@ -150,8 +151,7 @@ object Errors:
           s"read the current code on the printer: $LanScreen",
           setCode,
         )("channel" -> name(channel))
-      case TrustRejected(_, sha256)               =>
-        plain("tls_untrusted")("sha256" -> sha256.fold[ujson.Value](ujson.Null)(ujson.Str(_)))
+      case rejected: TrustRejected                => untrusted(rejected, printer)
       case SerialMismatch(expected, actual)       => plain("serial_mismatch")("expected" -> expected, "actual" -> actual)
       case Denied(violation, command)             => denied(violation, words(command), error.kind.exitCode, setCode)
       case CommandRejected(command, reason, code) => ErrorReport(
@@ -192,6 +192,26 @@ object Errors:
         report("internal", error.message, s"this is a bug, please report it: ${AppInfo.Repository}/issues")(
           "where" -> where,
         )
+
+  private def untrusted(error: BambuError.TrustRejected, printer: Option[String]): ErrorReport =
+    val trust                 = s"bambu profile trust${printer.fold("")(name => s" $name")}"
+    val (code, message, hint) = error.problem match
+      case TrustProblem.UnknownIssuer =>
+        ("tls_untrusted", error.message, s"verify the fingerprint on a trusted path, then: $trust")
+      case TrustProblem.OtherDevice   =>
+        ("tls_untrusted", error.message, "check the address and the serial number: another printer answers there")
+      case TrustProblem.KeyChanged    =>
+        val changed = "printer certificate changed since it was pinned"
+        ("tls_pin_mismatch", changed, s"if you reset or updated the printer: $trust --reset")
+    val key                   = error.presentedSpkiSha256.map(hex => s"sha256:$hex")
+    ErrorReport(
+      code,
+      error.kind.exitCode,
+      message,
+      Vector(hint),
+      (error.certificate ++ key.map(pin => s"key $pin")).toVector,
+      ujson.Obj("pin" -> key.fold[ujson.Value](ujson.Null)(ujson.Str(_))),
+    )
 
   private def denied(violation: GuardViolation, command: String, exit: Int, setCode: String): ErrorReport =
     import GuardViolation.*

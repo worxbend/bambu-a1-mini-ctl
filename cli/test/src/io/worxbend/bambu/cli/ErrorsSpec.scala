@@ -7,6 +7,7 @@ import io.worxbend.bambu.core.Golden
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.error.GuardViolation
+import io.worxbend.bambu.core.error.TrustProblem
 import io.worxbend.tui.terminal.ColorDepth
 
 import scala.compiletime.constValueTuple
@@ -48,6 +49,13 @@ final class ErrorsSpec extends AnyFunSuite:
     GuardViolation.NotHomed("Z")                         -> "Jog",
   )
 
+  private def untrusted(detail: String, problem: TrustProblem) = BambuError.TrustRejected(
+    detail,
+    Some("ab" * 32),
+    problem,
+    Some("subject CN=03SIM0000000000  issuer CN=SIM DEVICE CA"),
+  )
+
   private val errors: Vector[BambuError] = Vector(
     BambuError.WrongUsage("there is no field 'x'"),
     BambuError.ConfigInvalid("config.conf:3", "unknown key 'prnter'"),
@@ -61,7 +69,10 @@ final class ErrorsSpec extends AnyFunSuite:
     BambuError.Timeout("first report", 8.seconds),
     BambuError.ConnectionLost(Channel.Mqtt, "the Wi-Fi link went down"),
     BambuError.Busy(Channel.Ftps, "421 too many connections"),
-    BambuError.TrustRejected("CN is somebody else", Some("ab" * 32)),
+    BambuError.TrustRejected("the printer sent no certificate", None),
+    untrusted("Path does not chain with any of the trust anchors", TrustProblem.UnknownIssuer),
+    untrusted("it belongs to another device", TrustProblem.OtherDevice),
+    untrusted("its key is not the one that was pinned", TrustProblem.KeyChanged),
     BambuError.SerialMismatch("03SIM0000000000", "<SERIAL>"),
     BambuError.CommandRejected("project_file", "no such file", Some(117473286L)),
     BambuError.Throttled("refresh", 12.seconds),
