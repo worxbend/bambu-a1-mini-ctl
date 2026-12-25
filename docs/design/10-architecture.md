@@ -2694,7 +2694,7 @@ golden tests and README captures all name scenarios from it (`Scenarios.all`, al
 | `monitor-only` | Developer Mode off (`fun` bit 29): banner, refused commands, light still works | M2 |
 | `runout` | pause on filament runout at layer 97 (`stg_cur 6`), `print_error 0x07FF8007`, resume on command | M2 |
 | `first-layer-fail` | job ends `FAILED` at layer 2 with `print_error` + HMS | M2 |
-| `flaky-wifi` | a disconnect every 40 s of simulated time with reconnect and resync | M2 |
+| `flaky-wifi` | the job of `benchy` over a link that goes down every 40 s of simulated time for 5 s: every port loses its connection, the job goes on, and a client that reconnects and asks for `pushall` is up to date again | M2 |
 | `no-ams` | external spool only | later |
 | `filament-change` | walks every `ams_status` sub-step of a colour change slowly | later |
 | `hms-storm` | several HMS entries of every severity appearing and clearing | later |

@@ -27,8 +27,17 @@ object Scenarios:
     steps = Vector.empty,
   )
 
+  val flakyWifi: Scenario = Scenario(
+    name = "flaky-wifi",
+    description = "the job of benchy over a Wi-Fi link that drops for 5 seconds every 40 seconds",
+    steps = BenchyJob.steps,
+    quirks = SimQuirks(linkDrops = Some(LinkDrops(every = 40.seconds, lasting = 5.seconds))),
+    // the link has just come back, so a short command gets through
+    cue = 30.minutes + 10.seconds,
+  )
+
   /** In the order in which they are listed to the user. */
-  val all: Vector[Scenario] = Vector(benchy, idle)
+  val all: Vector[Scenario] = Vector(benchy, idle, flakyWifi)
 
   val default: Scenario = benchy
 
