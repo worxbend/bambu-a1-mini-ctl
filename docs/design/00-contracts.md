@@ -60,9 +60,9 @@ not yet written as code.
 | `PrinterFit` | core . `core.session` | §8.1 step 4 | code |
 | `FileGuard`, `FileOperation`, `FileVerdict` | core . `core.session` | §8.5 | code |
 | `HeaterWatch` | core . `core.session` | §8 | prose |
-| `TuiLauncher`, `CommandRunner`, `Ticker`, `JpegDecoder`, `UiStateStore`, `UiPrefs`, `UiSettings`, `LaunchOptions`, `LogRingSource`, `TuiDeps` | uikit . `uikit` | §3.1 | stub (`uikit/Seams.scala` compiles against Glyphora 0.20.0) |
+| `TuiLauncher`, `CommandRunner`, `Ticker`, `JpegDecoder`, `UiStateStore`, `UiPrefs`, `UiSettings`, `LaunchOptions`, `LogRingSource`, `MotionLevel`, `GlyphTier`, `DemoRun`, `TuiDeps` | uikit . `uikit` | §3.1 | code |
 | `Cli`, `AppContext`, `GlobalOpts`, `OutputFormat`; `CommandDef`, `Invocation`, `SpecBuilder`, `Conv` (`cli.dsl`) | cli . `cli` | 20-cli §9 | code |
-| `Rendered`, `Output`, `Errors`, `OpenResources`, `SessionProvider`, `OpenSession`, `SimulatedSessions`, `LanSessions`, `PrinterContact`, `StateFeed`; `JsonModel` (`cli.render`) | cli . `cli` | 20-cli §9.2, §3.2 | code |
+| `Rendered`, `Output`, `Errors`, `OpenResources`, `SessionProvider`, `PrinterAccess`, `OpenSession`, `SimulatedSessions`, `LanSessions`, `PrinterContact`, `StateFeed`; `JsonModel` (`cli.render`) | cli . `cli` | 20-cli §9.2, §3.2 | code |
 | `ConfigDefaultProvider`, `UserConfig` | cli . `cli` | 20-cli §9.5 | code |
 | `AccessCodes`, `Dialog` | cli . `cli` | 20-cli §2.3, §8.1 | code |
 | `Tty`, `Confirm` | cli . `cli` | 20-cli §3.3 | code |
@@ -198,7 +198,6 @@ Listed so nobody discovers them halfway through a task. Each is backlog and need
 | `hms dismiss`, TUI "clear error" / "ignore" | no `Command` case for `print.clean_print_error` | verify the wire command on hardware, then add the case and a catalog row |
 | `filament settings` | no `Command` case for `print.ams_user_setting` | same |
 | snapshot cache, hooks, `status -o line/waybar/template` | components described in 10-arch §10.7, §10.8 only | backlog milestones |
-| `UiPrefs`, `UiSettings`, `LaunchOptions` | placeholder field lists in the stub | fix the fields in the first TUI task (ROADMAP M4-01) |
 
 ---
 

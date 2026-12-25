@@ -4,7 +4,12 @@ import io.worxbend.bambu.cli.commands.TuiCmd
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
+import io.worxbend.bambu.core.error.ErrorKind
+import io.worxbend.bambu.core.session.SessionMode
+import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.terminal.ColorDepth
+
+import java.util.concurrent.atomic.AtomicReference
 
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -83,5 +88,20 @@ final class CliSpec extends AnyFunSuite:
 
   test("tui opens the launcher at a terminal and returns its exit code"):
     val commands = Seq(TuiCmd(_ => 42))
-    assert(executeWith(ColorDepth.NoColor, interactive = true, commands)("tui").exit == 42)
+    assert(executeWith(ColorDepth.NoColor, interactive = true, commands)("tui", "--demo=idle").exit == 42)
     assert(executeWith(ColorDepth.NoColor, interactive = false, commands)("tui").exit == ExitCodes.Usage)
+
+  test("tui without a printer to connect to is an error and opens nothing"):
+    val result = executeWith(ColorDepth.NoColor, interactive = true, Seq(TuiCmd(_ => 42)))("tui")
+    assert(result.exit == ErrorKind.Config.exitCode && result.err.contains("no printer configured"), result.err)
+
+  test("the dashboard is given the simulated printer, its time and the look of this invocation"):
+    val received = AtomicReference(Option.empty[TuiDeps])
+    val launch   = TuiCmd: deps =>
+      received.set(Some(deps))
+      0
+    executeWith(ColorDepth.Ansi256, interactive = true, Seq(launch))("tui", "--demo=idle", "--demo-speed=10")
+    val deps     = received.get.get
+    assert(deps.initial == "demo" && deps.profiles.map(_.profile) == Vector("demo"))
+    assert(deps.settings.colors == ColorDepth.Ansi256 && deps.settings.session.mode == SessionMode.LongLived)
+    assert(deps.launch.demo.exists(demo => demo.scenario == "idle" && demo.speed == 10))

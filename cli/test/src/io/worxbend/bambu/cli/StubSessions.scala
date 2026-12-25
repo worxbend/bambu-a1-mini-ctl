@@ -27,7 +27,9 @@ final class StubSessions(real: SessionProvider, answers: Vector[Result[CommandOu
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     real.target(ctx, temperatures)
 
-  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = real
+  def connect(ctx: AppContext, wish: SessionWish): Result[PrinterAccess] = real.connect(ctx, wish)
+
+  override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = real
     .open(ctx, wish)
     .map: opened =>
       OpenSession(
@@ -61,7 +63,9 @@ final class SharedSessions extends SessionProvider, AutoCloseable:
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     Shell.sessions.target(ctx, temperatures)
 
-  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = opened
+  def connect(ctx: AppContext, wish: SessionWish): Result[PrinterAccess] = Shell.sessions.connect(ctx, wish)
+
+  override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = opened
     .computeIfAbsent(ctx.globals.demo, _ => Shell.sessions.open(ctx, wish))
     .map(opened => OpenSession(Kept(opened.session), opened.clock, opened.limits, opened.onlineWithin))
 

@@ -33,7 +33,9 @@ final class HurriedSessions(real: SessionProvider) extends SessionProvider:
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     real.target(ctx, temperatures)
 
-  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = real
+  def connect(ctx: AppContext, wish: SessionWish): Result[PrinterAccess] = real.connect(ctx, wish)
+
+  override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = real
     .open(ctx, wish)
     .map: opened =>
       opened.clock match

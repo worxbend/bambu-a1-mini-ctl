@@ -5,6 +5,7 @@ import io.worxbend.bambu.cli.FakeTty
 import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.KeptPrinter
 import io.worxbend.bambu.cli.OpenSession
+import io.worxbend.bambu.cli.PrinterAccess
 import io.worxbend.bambu.cli.SessionProvider
 import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.cli.Shell
@@ -471,7 +472,9 @@ private object PrintCmdSpec:
     def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
       printer.target(ctx, temperatures)
 
-    def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = printer
+    def connect(ctx: AppContext, wish: SessionWish): Result[PrinterAccess] = printer.connect(ctx, wish)
+
+    override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = printer
       .open(ctx, wish)
       .map(real => OpenSession(session(real.session), real.clock, real.limits, real.onlineWithin))
 

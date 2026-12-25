@@ -96,13 +96,13 @@ final private[cli] class PrinterContact private (ctx: AppContext, lan: LanSessio
   def login(code: Secret): Result[PrinterState] = login(code, plan.pins)
 
   /** A session with what is known about the printer; it is the caller's to close. */
-  def open(code: Secret): OpenSession = lan.connect(ctx, plan, code)
+  def open(code: Secret): OpenSession = lan.access(ctx, plan, code).open()
 
   /** The files without a session around them; they are the caller's to close. */
   def files(code: Secret): Result[FtpsFileStore] = lan.connector(plan).files(plan.profile.target(code))
 
   private def login(code: Secret, pins: PinStore): Result[PrinterState] =
-    ctx.resources.using(lan.connect(ctx, plan.copy(pins = pins), code)): opened =>
+    ctx.resources.using(lan.access(ctx, plan.copy(pins = pins), code).open()): opened =>
       opened.session.awaitOnline(opened.onlineWithin).flatMap(_ => PrinterContact.identified(opened))
 
 private[cli] object PrinterContact:

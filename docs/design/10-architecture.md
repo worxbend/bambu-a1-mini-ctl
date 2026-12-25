@@ -396,33 +396,55 @@ How the two halves meet without depending on each other (`cli` does not depend o
 ```scala
 // uikit/Seams.scala: tiny seams both sides know. This is the whole TUI <-> rest-of-the-app contract.
 trait TuiLauncher:   def launch(deps: TuiDeps): Int                                   // implemented in tui
-trait CommandRunner:                                                                  // implemented in cli
+trait CommandRunner:                                                                  // implemented in cli (backlog)
   /** Runs one CLI command line against the TUI's live session. Blocking; call it from `deps.io`. */
   def run(argv: Vector[String]): CommandRunner.Result
   /** Completion candidates for the word under the cursor (same source as shell completion, 20-cli §10). */
   def complete(argv: Vector[String], word: String): Vector[String]
 object CommandRunner: final case class Result(exitCode: Int, out: String, err: String)
 
-/** App-owned timers. Production: one scheduled thread. Tests: `ManualTicker`, advanced by hand. */
+/** App-owned timers. Production: `Ticker.System`, one scheduled thread. Tests: `ManualTicker`, advanced by hand. */
 trait Ticker:
   def every(interval: FiniteDuration)(tick: () => Unit): AutoCloseable
   def after(delay: FiniteDuration)(run: () => Unit): AutoCloseable
 
 trait JpegDecoder:   def decode(jpeg: Array[Byte]): Either[String, RgbaImage]          // RgbaImage is Glyphora's
+trait LogRingSource: def content(): RingSink.Content                                   // core.log's, oldest first
+
+/** Changed inside the TUI and remembered; `None` = never changed. */
+final case class UiPrefs(theme: Option[String], motion: Option[MotionLevel], glyphs: Option[GlyphTier],
+    lastScreen: Option[String], cameraRenderer: Option[String])
 trait UiStateStore:  def load(): UiPrefs; def save(prefs: UiPrefs): Unit               // backed by state.json `ui`
+enum MotionLevel:    case Full, Reduced, Off
+enum GlyphTier:      case Unicode, Nerd, Ascii
+
+/** In effect: command line over environment over `state.json` over `config.conf` (section 14.2). */
+final case class UiSettings(
+    session: SessionSettings,             // time limits, safety limits and quirks of the profile
+    zone: ZoneId,                         // to show times in
+    colors: ColorDepth,                   // Glyphora's; decided once, by the CLI
+    theme: String, glyphs: GlyphTier, motion: MotionLevel, frameCap: Int, mouse: Boolean, splash: Boolean,
+    experimental: Boolean,
+    presets: Map[String, TemperaturePreset],
+)
+
+/** For this start only: `--screen`, `--no-splash`, `--record`, `--demo`. */
+final case class LaunchOptions(screen: Option[String], noSplash: Boolean, record: Option[Path], demo: Option[DemoRun])
+/** The TUI calls `whenOnline` once the first complete state is there; `speed` holds from then on. */
+final case class DemoRun(scenario: String, speed: Int, whenOnline: () => Unit)
 
 final case class TuiDeps(
     connector: PrinterConnector,          // real (protocol) or sim; the TUI opens its session through core with it
     profiles: Vector[PrinterTarget],      // resolved by config; secrets already inside `Secret`
     initial: String,                      // profile name to open first
-    settings: UiSettings,                 // decoded `ui`, `safety`, `presets` (section 14)
-    launch: LaunchOptions,                // --screen, --no-splash, --record, demo scenario and speed
-    runner: CommandRunner,
+    settings: UiSettings,
+    launch: LaunchOptions,
+    runner: Option[CommandRunner],        // None until the command line `:` exists (backlog)
     jpeg: Option[JpegDecoder],            // None in the native binary (ADR-13)
     log: LogRingSource,
     prefs: UiStateStore,
     ticker: Ticker,
-    clock: Clock,                         // core.port.Clock
+    clock: Clock,                         // core.port.Clock: the time that the printer lives in
     io: java.util.concurrent.Executor,    // core's virtual-thread executor for blocking work (ADR-08)
 )
 
@@ -440,9 +462,9 @@ exit code. The TUI's command line (`:`) executes CLI commands through `CommandRu
 Profile management from the TUI (add, remove, re-trust, set-code) also goes through `CommandRunner`
 (`profile add …`), so `tui` needs no `ProfileStore` port and never touches credentials.
 
-The seam file above compiles in the scratch build of section 0 against Glyphora 0.20.0 (`RgbaImage` is
-`io.worxbend.tui.core.RgbaImage`), with placeholder field lists for `UiSettings`, `UiPrefs`, `LaunchOptions` and
-`LogRingSource`; those four are fleshed out by the milestone that first needs them.
+`RgbaImage` is `io.worxbend.tui.core.RgbaImage`. The case classes above have defaults in the source where a default makes
+sense. The CLI gets the connector, the target, the clock and the session settings from `SessionProvider.connect`, which
+returns a `PrinterAccess`; `SessionProvider.open` starts a session with the same value.
 
 Names that do **not** exist, so nobody goes looking for them (they appeared in earlier drafts of the sibling docs):
 a snapshot type other than `PrinterState`; an error type other than `BambuError`; any `publish(cmd)` or
@@ -3607,7 +3629,7 @@ object cli extends BambuModule:
 object tui extends BambuModule:
   def moduleDeps = Seq(core, uikit)
   object test extends BambuTests:
-    def moduleDeps = super.moduleDeps ++ Seq(sim)
+    def moduleDeps = super.moduleDeps ++ Seq(sim, uikit.test)
     def mvnDeps    = super.mvnDeps() ++ Seq(Deps.glyphoraTest)
 
 /** Wiring and the AWT-free entry point (`Main`). This is what the native image links. */

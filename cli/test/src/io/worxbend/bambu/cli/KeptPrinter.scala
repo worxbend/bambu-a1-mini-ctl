@@ -39,7 +39,9 @@ final class KeptPrinter(options: String*) extends SessionProvider, AutoCloseable
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     Shell.sessions.target(ctx, temperatures)
 
-  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] =
+  def connect(ctx: AppContext, wish: SessionWish): Result[PrinterAccess] = Shell.sessions.connect(ctx, wish)
+
+  override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] =
     Right(OpenSession(Kept(session), opened.clock, opened.limits, opened.onlineWithin))
 
   def close(): Unit = opened.close()

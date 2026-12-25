@@ -68,6 +68,6 @@ object Shell:
 private object NoPrinter extends SessionProvider:
   private val none = Left(BambuError.ProfileNotFound(name = "", known = Vector.empty))
 
-  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = none
+  def connect(ctx: AppContext, wish: SessionWish): Result[PrinterAccess] = none
 
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] = none

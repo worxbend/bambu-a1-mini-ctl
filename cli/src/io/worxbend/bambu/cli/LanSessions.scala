@@ -16,7 +16,6 @@ import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.Sequencer
-import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.protocol.LanConnector
@@ -46,24 +45,20 @@ final class LanSessions(
 
   override def lan: Option[LanSessions] = Some(this)
 
-  def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] =
+  def connect(ctx: AppContext, wish: SessionWish): Result[PrinterAccess] =
     for
       plan <- plan(ctx, wish.mode, wish.temperatures)
       code <- AccessCodes.resolve(ctx, plan.profile)
     yield
       if plan.profile.trust == TrustPolicy.Insecure then
         Log.warn("tls", "the printer's certificate is not verified: any device on the network can pose as the printer")
-      connect(ctx, plan.copy(settings = plan.settings.copy(tap = wish.tap)), code.code)
+      access(ctx, plan.copy(settings = plan.settings.copy(tap = wish.tap)), code.code)
 
   private[cli] def connector(plan: Plan): LanConnector =
     LanConnector(TlsContexts(plan.pins, anchors = anchors), _ => plan.route)
 
-  private[cli] def connect(ctx: AppContext, plan: Plan, code: Secret): OpenSession = OpenSession(
-    SessionLoop.start(connector(plan), plan.profile.target(code), plan.settings, ctx.clock),
-    ctx.clock,
-    plan.limits,
-    OpenSession.limit(plan.settings),
-  )
+  private[cli] def access(ctx: AppContext, plan: Plan, code: Secret): PrinterAccess =
+    PrinterAccess(connector(plan), plan.profile.target(code), plan.settings, ctx.clock)
 
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     plan(ctx, SessionMode.OneShot, temperatures).map: plan =>

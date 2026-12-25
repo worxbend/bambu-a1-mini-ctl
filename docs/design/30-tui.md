@@ -1899,7 +1899,7 @@ maps the names earlier drafts of this document used to the real ones.
 | Discovery | `deps.connector.discovery.listen(window, onAnnouncement)` | picker, on `deps.io` |
 | Raw frames for the MQTT screen | the session's raw tap (`SessionSettings.tap`, 10-arch §11), redacted by the screen | bounded ring in `UiState` |
 | Profiles | `deps.profiles: Vector[PrinterTarget]` to list and switch. Add, edit, remove, set-code and re-trust are **not** TUI code: the Settings and picker screens call `deps.runner.run(Vector("profile", "add", …))`, so there is one implementation, the CLI's | 3.10, 3.11 |
-| Command line `:` and the palette's CLI verbs | `deps.runner: uikit.CommandRunner` (`run(argv): Result(exitCode, out, err)`, `complete(argv, word)`), implemented in `cli`, wired in `app` | on `deps.io` |
+| Command line `:` and the palette's CLI verbs | `deps.runner: Option[uikit.CommandRunner]` (`run(argv): Result(exitCode, out, err)`, `complete(argv, word)`), implemented in `cli`, wired in `app` | on `deps.io` |
 | Timers | `deps.ticker: uikit.Ticker` (`every`, `after`) and `deps.clock: core.port.Clock` | the 1 s sampler, debounce, bursts; tests inject `ManualTicker` and a fixed clock |
 | Blocking work | `deps.io: java.util.concurrent.Executor` = core's virtual-thread executor `core.session.Io` (threads `bambu-io-N`) | every call marked blocking above |
 | Preferences | `deps.prefs: uikit.UiStateStore` (`load(): UiPrefs`, `save(prefs)`), stored in `state.json` under `ui` by `config` | theme, motion, glyphs, last screen, camera renderer |

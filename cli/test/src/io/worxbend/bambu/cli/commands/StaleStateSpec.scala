@@ -2,6 +2,7 @@ package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.OpenSession
+import io.worxbend.bambu.cli.PrinterAccess
 import io.worxbend.bambu.cli.SessionProvider
 import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.cli.Shell
@@ -38,7 +39,9 @@ final class StaleStateSpec extends AnyFunSuite:
     def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
       Shell.sessions.target(ctx, temperatures)
 
-    def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = Shell.sessions
+    def connect(ctx: AppContext, wish: SessionWish): Result[PrinterAccess] = Shell.sessions.connect(ctx, wish)
+
+    override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = Shell.sessions
       .open(ctx, wish)
       .map: opened =>
         OpenSession(

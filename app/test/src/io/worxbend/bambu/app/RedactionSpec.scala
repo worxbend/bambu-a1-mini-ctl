@@ -1,7 +1,7 @@
 package io.worxbend.bambu.app
 
 import io.worxbend.bambu.cli.AppContext
-import io.worxbend.bambu.cli.OpenSession
+import io.worxbend.bambu.cli.PrinterAccess
 import io.worxbend.bambu.cli.SessionProvider
 import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.core.command.TemperaturePath
@@ -14,8 +14,6 @@ import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.MqttPort
 import io.worxbend.bambu.core.port.PrinterConnector
 import io.worxbend.bambu.core.port.Result
-import io.worxbend.bambu.core.session.Limits
-import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.SimClock
@@ -82,18 +80,18 @@ final class RedactionSpec extends AnyFunSuite:
     def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
       Right((printer, WireQuirks()))
 
-    def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] =
+    def connect(ctx: AppContext, wish: SessionWish): Result[PrinterAccess] =
       val time      = SimClock(ctx.clock.now())
       val simulator = SimConnector(Scenarios.default, time)
       val settings  = SessionSettings(wish.mode, tap = wish.tap)
       val isBroken  = ctx.globals.connection.host.contains("broken")
       time.run(1)
       Right(
-        OpenSession(
-          SessionLoop.start(Talkative(simulator, isBroken), printer, settings, time),
+        PrinterAccess(
+          Talkative(simulator, isBroken),
+          printer,
+          settings,
           time,
-          Limits.default(printer.model),
-          OpenSession.limit(settings),
           alsoClose = () =>
             simulator.close()
             time.close(),
