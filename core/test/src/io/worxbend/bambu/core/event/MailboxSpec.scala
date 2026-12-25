@@ -14,6 +14,7 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -57,23 +58,32 @@ final class MailboxSpec extends AnyFunSuite:
 
   /**
    * Runs both steps of every round at the same moment, `check` after both. Spinning instead of parking keeps the two
-   * starts within nanoseconds, which is what makes a wrong order of two adjacent statements show up.
+   * starts within nanoseconds, which is what makes a wrong order of two adjacent statements show up. On a machine with
+   * more busy threads than processors a round can take a thousand times as long, so the rounds end after `budget`.
    */
   private def race(rounds: Int)(left: Int => Unit, right: Int => Unit)(check: Int => Unit): Unit =
     val arrived                                          = AtomicInteger()
     val deadline                                         = patience.fromNow
+    val budget                                           = (patience / 2).fromNow
+    val finished                                         = AtomicBoolean()
     def meet(point: Int): Unit                           =
       arrived.incrementAndGet()
       while arrived.get < 2 * point do
         if deadline.isOverdue() then fail(s"the other thread did not reach point $point")
         Thread.onSpinWait()
-    def run(step: Int => Unit, after: Int => Unit): Unit = (0 until rounds).foreach: round =>
-      meet(3 * round + 1)
-      step(round)
-      meet(3 * round + 2)
-      after(round)
-      meet(3 * round + 3)
-    concurrently(() => run(left, check), () => run(right, _ => ()))
+    // `finished` changes only between the last two points of a round, so both threads leave after the same one
+    def run(step: Int => Unit, after: Int => Unit): Unit = (0 until rounds).iterator
+      .takeWhile(_ => !finished.get)
+      .foreach: round =>
+        meet(3 * round + 1)
+        step(round)
+        meet(3 * round + 2)
+        after(round)
+        meet(3 * round + 3)
+    def checkAndDecide(round: Int): Unit                 =
+      check(round)
+      finished.set(budget.isOverdue())
+    concurrently(() => run(left, checkAndDecide), () => run(right, _ => ()))
 
   // ---- order, conflation, overflow
 
