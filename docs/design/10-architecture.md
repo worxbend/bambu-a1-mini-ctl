@@ -3197,6 +3197,16 @@ trait BambuModule extends ScalaModule, ScalafmtModule, ScalafixModule:
     def forkArgs         = Seq("--enable-native-access=ALL-UNNAMED")
     def testForkGrouping = discoveredTestClasses().map(Seq(_))
 
+    /** No test may see the user's files or desktop keyring, whatever it forgets to override. */
+    def forkEnv = Task:
+      super.forkEnv() ++ Map(
+        "XDG_CONFIG_HOME"          -> (Task.dest / "config").toString,
+        "XDG_STATE_HOME"           -> (Task.dest / "state").toString,
+        "XDG_DATA_HOME"            -> (Task.dest / "data").toString,
+        "XDG_CACHE_HOME"           -> (Task.dest / "cache").toString,
+        "DBUS_SESSION_BUS_ADDRESS" -> "",
+      )
+
 /** Pure domain: state document + merge, typed projections, command ADT, guard, event hub, session, ports. */
 object core extends BambuModule:
   def mvnDeps = Seq(Deps.ujson)
@@ -3325,8 +3335,8 @@ Notes:
 - The `sim` dependency of `protocol.test` gives adapter tests the loopback servers without making `protocol` depend
   on `sim` at run time.
 - `app.run` is the developer entry point: `./mill app.run status --demo=idle` (arguments directly after `app.run`).
-- Add `def forkEnv` to `BambuTests` once `config` exists: `XDG_CONFIG_HOME`, `XDG_STATE_HOME`, `XDG_DATA_HOME`,
-  `XDG_CACHE_HOME` pointing into `Task.dest`.
+- `forkEnv` of `BambuTests` points the `XDG_*` directories into `Task.dest` and hides the session bus, so a test that
+  forgets its own temp directory still cannot reach the user's files or keyring.
 
 ### 17.2 `.scalafmt.conf` and `.scalafix.conf` (verified with the build above)
 

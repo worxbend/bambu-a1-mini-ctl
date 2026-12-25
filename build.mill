@@ -54,6 +54,16 @@ trait BambuModule extends ScalaModule, ScalafmtModule, ScalafixModule:
     def forkArgs         = Seq("--enable-native-access=ALL-UNNAMED")
     def testForkGrouping = discoveredTestClasses().map(Seq(_))
 
+    /** No test may see the user's files or desktop keyring, whatever it forgets to override. */
+    def forkEnv = Task:
+      super.forkEnv() ++ Map(
+        "XDG_CONFIG_HOME"          -> (Task.dest / "config").toString,
+        "XDG_STATE_HOME"           -> (Task.dest / "state").toString,
+        "XDG_DATA_HOME"            -> (Task.dest / "data").toString,
+        "XDG_CACHE_HOME"           -> (Task.dest / "cache").toString,
+        "DBUS_SESSION_BUS_ADDRESS" -> "",
+      )
+
 /** Pure domain: state document + merge, typed projections, command ADT, guard, event hub, session, ports. */
 object core extends BambuModule:
   def mvnDeps = Seq(Deps.ujson)

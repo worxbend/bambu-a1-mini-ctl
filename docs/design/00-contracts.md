@@ -54,7 +54,7 @@ not yet written as code.
 | `AppContext`, `GlobalOpts`, `Tty`, `Cli`, `CommandDef`, `Invocation`, `Rendered` | cli . `cli` | 20-cli §9, 10-arch §3.1 | prose |
 | `RenderBridge` | tui . `tui` | 10-arch §11 | prose (15 lines of code in the doc) |
 | `BambuTui`, `UiState`, `Msg`, `Action`, `Update`, `CameraSlot`, `Motion` | tui . `tui` | 30-tui §6 | prose |
-| `Settings`, `Profile`, `Credentials`, `ConfigPaths`, `StateFile` | config . `config` | 10-arch §14 | prose |
+| `AppPaths`, `Settings`, `Profile`, `Credentials`, `StateStore` | config . `config` | 10-arch §14 | prose |
 | `SimPrinter`, `SimConnector`, `SimClock`, `Scenarios`, `SimServer` | sim . `sim` | 10-arch §13 | prose |
 | `Main`, `Wiring`, `Platform` | app . `app` | 10-arch §3.1, §17 | prose |
 | `JvmMain`, `ImageIoJpegDecoder` | desktop . `desktop` | 10-arch §3.1 | prose |
