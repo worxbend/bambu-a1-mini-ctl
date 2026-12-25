@@ -4,6 +4,7 @@ import io.worxbend.bambu.cli.commands.ConfigCmd
 import io.worxbend.bambu.cli.commands.HelpCmd
 import io.worxbend.bambu.cli.commands.LightCmd
 import io.worxbend.bambu.cli.commands.PauseCmd
+import io.worxbend.bambu.cli.commands.ProfileCmd
 import io.worxbend.bambu.cli.commands.ResumeCmd
 import io.worxbend.bambu.cli.commands.SpeedCmd
 import io.worxbend.bambu.cli.commands.StatusCmd
@@ -83,6 +84,7 @@ object Cli:
 
   private[cli] def commands(launcher: TuiLauncher): Seq[CommandDef] =
     lazy val all: Seq[CommandDef] = Seq(
+      ProfileCmd,
       StatusCmd,
       TuiCmd(launcher),
       PauseCmd,

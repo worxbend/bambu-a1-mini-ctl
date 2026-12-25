@@ -96,7 +96,7 @@ private[config] object HelperProcess:
     Thread.ofVirtual().start(read): Unit
     result
 
-  private def locate(program: String, env: Map[String, String]): Option[Path] =
+  def locate(program: String, env: Map[String, String]): Option[Path] =
     val candidates =
       if program.contains('/') then Vector(Path.of(program))
       else

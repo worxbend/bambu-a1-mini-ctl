@@ -652,7 +652,7 @@ Empty result (stderr): `no announcements in 8s` / `› allow inbound UDP 2021 in
 Bare `bambu profile` = `profile list`.
 
 ```
-bambu profile add [NAME] [--host H] [--serial S] [--from-discovery] [--model N1] [--tls ca|pin|insecure]
+bambu profile add [NAME] [--host H] [--serial S] [--from-discovery] [--model N1|N2S] [--tls ca|pin|insecure]
                          [--store file|keyring|none] [--use] [--no-verify]
 bambu profile list [--check]                       alias: ls
 bambu profile use <NAME>
@@ -664,20 +664,28 @@ bambu profile trust [NAME] [--reset] [--show]
 ```
 | Subcommand | Behaviour | Maps to |
 |---|---|---|
-| `add` | With a tty and missing values: prompts (same steps as `setup`). Fully flag-driven with `--no-input`; the code comes from the §2.3 sources. `--store keyring` runs `secret-tool store` with the code on stdin [R4 §6.3]; `--store file` writes `credentials.conf` (0600); `--store none` (the default without a tty) stores nothing. A failed keyring store is an error, not a fall-back to the file. `--no-verify` skips the connection test. | local config; verification = [R3 §1.2] |
+| `add` | With a tty it asks for whatever is missing: name, address, serial number, where to keep the access code, the code. Without one a missing value is exit 2. `--host`, `--serial`, `--tls`, `--tls-pin` and their variables describe the printer; the code comes from the §2.3 sources. `--store keyring` runs `secret-tool store` with the code on stdin [R4 §6.3]; `--store file` writes `credentials.conf` (0600); `--store none` (the default without a tty) stores nothing. An access-code option without `--store` is exit 2 there, not a code that is silently dropped. A failed keyring store is an error, not a fall-back to the file, and leaves no profile. A profile that exists is never replaced. `--no-verify` skips the connection test. | local config; verification = [R3 §1.2] |
+| `list` | `*` marks the printer that commands use, whatever decided that (10-arch §14.2); `current` in JSON. | local |
 | `list --check` | Adds a reachability column: TCP 8883 connect + TLS + CONNACK per profile, 3 s each, sequential. | [R3 §1] |
-| `use` | Sets `currentProfile` in `state.json` (atomic write). | local |
-| `show` | Profile fields; code shown as `••••••••` (source named), serial masked unless `--reveal-serial`. | local |
-| `set-code` | Prompts (or §2.3 sources) and stores the new code; validates with one MQTT connect. | CONNACK [R3 §1.2] |
+| `use` | Sets `currentProfile` in `state.json` (atomic write). Warns when `BAMBU_PRINTER` or `.bambu.conf` still chooses another. | local |
+| `show` | Fields as stored; code shown as `********` (source named), serial masked unless `--reveal-serial`. `--json` has the whole serial unless `--redact`. | local |
+| `remove` | Takes the full name only. Removes the file, the stored code and what `state.json` knows; a keyring entry stays while another profile has the same serial there. | local |
+| `set-code` | Prompts (or §2.3 sources) and stores the new code where the last one is, or where `--store` says; the old copy is removed. A profile whose code comes from a variable or a command needs `--store`. Validates with one MQTT connect. | CONNACK [R3 §1.2] |
 | `trust` | `--show`: print pinned SPKI hash and the live certificate (subject, issuer, validity, SHA-256). Default: TOFU prompt and pin. `--reset`: drop the pin, re-run CA + CN validation. | [R4 §6.2] |
+
+Until M6-06 nothing here connects: `add` and `set-code` report `"verified": false`, `add` warns about it unless
+`--no-verify` is given, and `--check`, `--from-discovery` and `trust` do not exist. `add`, `use`, `remove` and `set-code`
+refuse `--dry-run`, `--demo` and `--replay` (exit 2), which would otherwise change real files. They print
+`{"kind":"ProfileChange","action","name","codeSource","warnings":[]}`. Profiles in `config.conf` are the user's:
+`remove`, and `set-code` with another `--store`, refuse them (exit 3).
 
 **Tier:** safe, `remove` typed (the profile name). **Exit:** R (config-only subcommands: 0 2 3 7).
 
 ```
 $ bambu profile list --check
-  NAME    MODEL     HOST          SERIAL        TLS   CODE      REACHABLE
-* mini    A1 mini   192.0.2.10    030XXXX…XXXX  pin   keyring   ✔ 41 ms
-  shed    A1 mini   192.0.2.20    030XXXX…XXXX  ca    file      ✘ timeout
+  NAME  MODEL    HOST        SERIAL           TLS  CODE     REACHABLE
+* mini  A1 mini  192.0.2.10  030************  pin  keyring  ✔ 41 ms
+  shed  A1 mini  192.0.2.20  030************  ca   file     ✘ timeout
 ```
 *`*` and current row bold; `✔` success, `✘` error.*
 ```json
@@ -685,6 +693,8 @@ $ bambu profile list --check
  {"name":"mini","model":"A1 mini","modelCode":"N1","host":"192.0.2.10","serial":"030XXXXXXXXXXXX",
   "tls":{"mode":"pin","pin":"sha256:9f2c…41"},"codeSource":"keyring","reachable":true,"latencyMs":41}]}
 ```
+`reachable` and `latencyMs` only with `--check`. `show` is `kind: Profile`: the same fields plus `current`,
+`displayName`, `learnedPin`, `followIp`, `limits`, `ports` and the `file` it is defined in.
 
 #### `bambu doctor`
 
@@ -2054,8 +2064,7 @@ Output: one candidate per line, `value<TAB>description` (description used by zsh
 6a. **Stream contract under a pty**: stdout piped, terminal attached: `stop --json --demo=benchy` leaves exactly
    one JSON document on stdout and the question on the terminal; `--access-code` never echoes; with no terminal
    both return their exit code (7) without reading stdin (§3.3); `--watch` gives the terminal back. This is
-   `scripts/pty-contract.py`; the styles that `stop` does not use come from the hidden `__probe confirm`, and
-   `__probe secret` stands in until `--access-code` exists (M5-09).
+   `scripts/pty-contract.py`; the styles that `stop` does not use come from the hidden `__probe confirm`.
 7. **Completion goldens**: bash script (post-processed), fish script, `__complete` kinds against fixture caches.
 8. **Native smoke** in CI against the binary: `--help` for every command, `completion bash`, one parse error
    (exit 2), `status --demo=idle --json`, each under `timeout` asserting the exit code [R2 §4.1, R5 §A3.9].

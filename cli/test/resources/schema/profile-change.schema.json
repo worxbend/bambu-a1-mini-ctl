@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "what bambu profile add, use, remove and set-code print with -o json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "action",
+    "name",
+    "codeSource",
+    "warnings"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "ProfileChange"
+    },
+    "action": {
+      "enum": [
+        "add",
+        "use",
+        "remove",
+        "set-code"
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "codeSource": {
+      "enum": [
+        "keyring",
+        "file",
+        "env",
+        "command",
+        "none"
+      ]
+    },
+    "verified": {
+      "type": "boolean"
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

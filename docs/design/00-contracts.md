@@ -61,6 +61,7 @@ not yet written as code.
 | `Cli`, `AppContext`, `GlobalOpts`, `OutputFormat`; `CommandDef`, `Invocation`, `SpecBuilder`, `Conv` (`cli.dsl`) | cli . `cli` | 20-cli §9 | code |
 | `Rendered`, `Output`, `Errors`, `OpenResources`, `SessionProvider`, `OpenSession`, `SimulatedSessions`, `StateFeed`; `JsonModel` (`cli.render`) | cli . `cli` | 20-cli §9.2, §3.2 | code |
 | `ConfigDefaultProvider`, `UserConfig` | cli . `cli` | 20-cli §9.5 | code |
+| `AccessCodes`, `Dialog` | cli . `cli` | 20-cli §2.3, §8.1 | code |
 | `Tty`, `Confirm` | cli . `cli` | 20-cli §3.3 | code |
 | `Glyphs` | uikit . `uikit` | 20-cli §3.4 | code |
 | `BambuTheme`, `Palette` | uikit . `uikit` | 30-tui §1.2 | code |

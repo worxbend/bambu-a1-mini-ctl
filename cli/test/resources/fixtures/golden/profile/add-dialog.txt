@@ -1,0 +1,7 @@
+Name of the profile [mini]: 
+Address of the printer: 300.1.1.1
+  not a valid IPv4 address
+Address of the printer: printer.example
+Serial number: 03SIM0000000000
+Keep the access code in (keyring, file, none): file
+Access code of mini (on the printer: Settings > WLAN): 

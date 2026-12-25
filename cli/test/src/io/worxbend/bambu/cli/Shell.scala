@@ -9,8 +9,10 @@ import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.tui.terminal.ColorDepth
 
+import java.io.ByteArrayInputStream
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Path
 import java.time.ZoneOffset
 
@@ -25,6 +27,7 @@ final class Shell(
     input: Boolean = false,
     terminal: () => Option[Tty] = () => None,
     home: Path = Shell.nowhere,
+    stdin: String = "",
 ):
   def apply(argv: String*): Shell.Result =
     val out  = StringWriter()
@@ -44,6 +47,7 @@ final class Shell(
     sessions = sessions,
     home = home,
     workingDir = home,
+    stdin = ByteArrayInputStream(stdin.getBytes(UTF_8)),
     terminal = terminal,
     zone = ZoneOffset.UTC,
   )

@@ -6,8 +6,10 @@ import io.worxbend.bambu.config.ConfigEntry
 import io.worxbend.bambu.config.ConfigLoader
 import io.worxbend.bambu.config.EnvNames
 import io.worxbend.bambu.config.LoadedConfig
+import io.worxbend.bambu.config.Profile
 import io.worxbend.bambu.config.Profiles
 import io.worxbend.bambu.config.StateStore
+import io.worxbend.bambu.config.TargetOptions
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Result
 
@@ -29,6 +31,16 @@ final class UserConfig(val paths: AppPaths, env: Map[String, String]):
   lazy val state: Result[AppState]      = StateStore(paths.stateFile).load()
   lazy val config: Result[LoadedConfig] = state.flatMap(known => ConfigLoader.load(paths, env, state = known))
   lazy val profiles: Result[Profiles]   = config.flatMap(Profiles.load(paths, _))
+
+  /** The stored profile that commands use now, as it is stored: `--host` and the like change nothing about it. */
+  def selected(printer: Option[String]): Result[Profile] =
+    for
+      known     <- profiles
+      settings  <- config
+      memory    <- state
+      selection <-
+        known.select(TargetOptions(printer), env.filter((name, _) => name == EnvNames.Printer), settings, memory)
+    yield selection.profile
 
 /**
  * Values of options that the command line does not give (20-cli section 9.5): from the environment, from `defaults { }`

@@ -34,12 +34,16 @@ final class ProfileWriter(paths: AppPaths):
     yield ()
 
   /** The stored access code, the learned pin and `currentProfile` are the caller's to clean up. */
-  def remove(name: String, known: Profiles): Result[Unit] = known.get(name) match
+  def remove(name: String, known: Profiles): Result[Unit] =
+    own(name, known).flatMap(_ => AtomicFile.delete(fileOf(name))).map(_ => ())
+
+  /** The profile of exactly this name, if it is one that this class may change. */
+  def own(name: String, known: Profiles): Result[Profile] = known.get(name) match
     case None                                            => Left(BambuError.ProfileNotFound(name, known.names))
     case Some(p) if p.origin == ProfileOrigin.ConfigFile => Left(userOwned(name))
-    case Some(_)                                         => AtomicFile.delete(fileOf(name)).map(_ => ())
+    case Some(p)                                         => Right(p)
 
-  private def fileOf(name: String): Path = paths.profilesDir.resolve(s"$name.conf")
+  def fileOf(name: String): Path = paths.profilesDir.resolve(s"$name.conf")
 
   private def userOwned(name: String): BambuError =
     BambuError.ConfigInvalid(paths.configFile.toString, s"profile '$name' is defined in this file; edit it there")

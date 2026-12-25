@@ -2906,7 +2906,7 @@ Profile selection (`config.Profiles.select`, one function, table-driven spec):
 A name that is set in steps 1 to 5 and does not exist is an error; the search does not go on to another printer.
 
 A profile name has 1 to 32 letters, digits, `-` or `_` and does not start with a sign (it is also a file name).
-Names match exactly, then by unique prefix; an ambiguous prefix is exit 3 listing the candidates. A profile defined
+Names match exactly, then by unique prefix; an ambiguous prefix is exit 3 listing the candidates (`profile remove` wants the full name). A profile defined
 both in `config.conf` and in `profiles.d/` is a `ConfigInvalid` (no silent winner). When a profile was resolved,
 `--host`/`--serial`/`--tls`/`--tls-pin` override its fields for this run. A pin without a mode means `pin`; mode `pin`
 without a pin uses the profile's.

@@ -1,0 +1,11 @@
+Usage: bambu profile use [OPTIONS] <NAME>
+
+Choose the printer that commands use
+
+Arguments:
+  <NAME>   The profile, or the beginning of its name.
+
+Options:
+  -h, --help   Show this help.
+
+Global options such as --json and --demo: 'bambu help options'

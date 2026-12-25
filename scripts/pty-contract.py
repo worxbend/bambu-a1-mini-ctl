@@ -48,6 +48,7 @@ class Run:
         self.master, self.slave = pty.openpty()
         fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLUMNS, 0, 0))
         self.settings = termios.tcgetattr(self.slave)
+        self.config = Path(env["XDG_CONFIG_HOME"]) / "bambu-a1-mini-ctl"
         # both ends of the pipe stay open here, so what the process leaves unread can be read afterwards
         self.unread, feed = os.pipe()
         os.write(feed, b"y\nstop\n")
@@ -196,28 +197,38 @@ def nobody_to_ask(start):
             expect(run.out == b"" and run.screen == b"", f"{name}: it asked; {run}")
             expect(json.loads(run.err)["code"] == "needs_confirmation", f"{name}: wrong error; {run}")
             expect(run.left_on_stdin() == b"y\nstop\n", f"{name}: it has read standard input")
-    with start("__probe", "secret", terminal=False, stdin="pipe") as run:
+    with start(*add("nobody"), terminal=False, stdin="pipe") as run:
         run.end(7)
-        expect(run.left_on_stdin() == b"y\nstop\n", "secret: it has read standard input")
+        expect(run.left_on_stdin() == b"y\nstop\n", "--access-code: it has read standard input")
+
+
+def add(name):
+    printer = ("--host=printer.example", "--serial=03SIM0000000000", "--no-verify")
+    return ("profile", "add", name, *printer, "--store=file", "--access-code", "--json")
+
+
+CODE = b"Access code of "
 
 
 def secret(start):
     word = "open sesame"
-    with start("__probe", "secret", "--json") as run:
-        run.until(b"Secret: ")
-        expect(not run.echo(), "the terminal echoes while a secret is typed")
+    with start(*add("typed")) as run:
+        run.until(CODE)
+        expect(not run.echo(), "the terminal echoes while the access code is typed")
         run.type(word + "\n").end(0)
-        expect(one_document(run) == {"length": len(word)}, f"wrong secret; {run}")
-        expect(word.encode() not in run.screen + run.err, f"the secret was shown; {run}")
+        expect(one_document(run)["codeSource"] == "file" and run.err == b"", f"not only the document; {run}")
+        expect(word.encode() not in run.screen + run.out, f"the access code was shown; {run}")
+        expect(word in (run.config / "credentials.conf").read_text(), "it stored another access code")
 
 
 def secret_interrupted(start):
-    with start("__probe", "secret") as run:
-        run.until(b"Secret: ").type("half\x03").end(130)
-        expect(b"half" not in run.screen + run.err + run.out, f"the secret was shown; {run}")
-    with start("__probe", "secret", "--timeout=1500ms") as run:
+    with start(*add("interrupted")) as run:
+        run.until(CODE).type("half\x03").end(130)
+        expect(b"half" not in run.screen + run.err + run.out, f"the access code was shown; {run}")
+        expect(not (run.config / "profiles.d/interrupted.conf").exists(), "it saved a profile")
+    with start(*add("late"), "--timeout=1500ms") as run:
         begin = time.monotonic()
-        run.until(b"Secret: ").end(124)
+        run.until(CODE).end(124)
         expect(time.monotonic() - begin < 5, "--timeout waited for the answer")
 
 
@@ -258,7 +269,7 @@ CHECKS = {
     ),
     "a no, an empty line and Ctrl+D decline": declined,
     "nobody to ask: exit 7, stdin untouched": nobody_to_ask,
-    "a secret is not shown": secret,
+    "an access code is not shown": secret,
     "the echo is back after Ctrl+C and --timeout": secret_interrupted,
     "status --watch: q leaves, the terminal is restored": watch_left(lambda run: run.type("q")),
     "status --watch: Ctrl+C leaves, the terminal is restored": watch_left(lambda run: run.type("\x03")),
@@ -284,8 +295,9 @@ def main():
     failed = 0
     with tempfile.TemporaryDirectory() as home:
         env = {key: value for key, value in os.environ.items() if key != "CI" and not key.startswith("BAMBU_")}
-        # never the user's own settings
+        # never the user's own settings or keyring
         env |= {f"XDG_{name}_HOME": f"{home}/{name.lower()}" for name in ("CONFIG", "STATE", "DATA", "CACHE")}
+        env["DBUS_SESSION_BUS_ADDRESS"] = ""
 
         def start(*arguments, extra=None, **kind):
             return Run([*tool, *arguments], env | (extra or {}), **kind)

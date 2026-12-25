@@ -1,0 +1,22 @@
+Usage: bambu profile add [OPTIONS] [<NAME>]
+
+Set up a printer
+
+In a terminal it asks for what is missing. For scripts: give NAME, --host, --serial and, to keep
+the access code, --store with --access-code-stdin or --access-code-file.
+
+Arguments:
+  <NAME>   How you call it: letters, digits, - and _.
+
+Options:
+  -h, --help            Show this help.
+      --model <CODE>    N1 (A1 mini, the default) or N2S (A1).
+      --store <WHERE>   Where to keep the access code: keyring, file or none.
+      --use             Let commands use it from now on.
+      --no-verify       Do not test the connection.
+
+Examples:
+  bambu profile add mini --use                         asks for the rest; commands will use it
+  bambu profile add mini --host HOST --serial SERIAL   asks only where to keep the access code
+
+Global options such as --json and --demo: 'bambu help options'

@@ -1,0 +1,3 @@
+  NAME  MODEL    HOST             SERIAL           TLS  CODE
+* mini  A1 mini  printer.example  03S************  pin  none
+  shed  A1       shed.example     03S************  ca   env

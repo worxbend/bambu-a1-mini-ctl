@@ -18,5 +18,7 @@ final class FakeTty(answers: String*) extends Tty:
     val line = left.getAndUpdate(_.drop(1)).headOption
     line.foreach(text => write(s"$text\n"))
     line
-  def secret(prompt: String): Option[Secret] = readLine().map(Secret.of)
+  def secret(prompt: String): Option[Secret] =
+    write(s"$prompt\n")
+    left.getAndUpdate(_.drop(1)).headOption.map(Secret.of)
   def close(): Unit                          = closed.set(true)

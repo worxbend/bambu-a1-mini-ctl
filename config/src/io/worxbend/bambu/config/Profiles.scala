@@ -255,7 +255,7 @@ final case class Profiles(all: Vector[Profile]):
     stored match
       case Some(found) => found.flatMap(s => target.applyTo(s.profile).map(p => s.copy(profile = p)))
       case None        => target.adHoc.flatMap:
-          case Some(profile) => target.applyTo(profile).map(Selection(_, SelectedBy.AdHoc))
+          case Some(profile) => Right(Selection(profile, SelectedBy.AdHoc))
           case None          => Left(BambuError.ProfileNotFound("", names))
 
 /** `--host`, `--serial`, `--tls` and `--tls-pin`, or the variables behind them, for this run only. */
@@ -278,6 +278,7 @@ final private class TargetOverrides(flags: TargetOptions, env: Map[String, Strin
     for
       h <- host
       s <- serial
+      t <- trust(TrustPolicy.Ca)
     yield h
       .zip(s)
       .map: (host, serial) =>
@@ -286,6 +287,7 @@ final private class TargetOverrides(flags: TargetOptions, env: Map[String, Strin
           host,
           serial,
           accessCode = AccessCodeSource.Nowhere,
+          trust = t,
           origin = ProfileOrigin.AdHoc,
         )
 
@@ -318,6 +320,9 @@ final private class TargetOverrides(flags: TargetOptions, env: Map[String, Strin
 
 object Profiles:
   val AdHocName = "env"
+
+  /** The printer that these options and variables describe without a stored profile; `None` when host or serial lacks. */
+  def adHoc(flags: TargetOptions, env: Map[String, String]): Result[Option[Profile]] = TargetOverrides(flags, env).adHoc
 
   /** Both places a profile can be defined in. A name that is in both is an error: neither silently wins. */
   def load(paths: AppPaths, config: LoadedConfig): Result[Profiles] =

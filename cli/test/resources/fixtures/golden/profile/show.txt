@@ -1,0 +1,7 @@
+Profile      mini (commands use this one)
+Model        A1 mini (N1)
+Host         printer.example
+Serial       03S************
+Access code  asked for every time
+TLS          pin sha256:abababababababababababababababababababababababababababababababab
+File         <HOME>/.config/bambu-a1-mini-ctl/profiles.d/mini.conf

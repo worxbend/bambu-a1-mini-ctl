@@ -13,6 +13,7 @@ import io.worxbend.tui.dsl.Console
 import io.worxbend.tui.terminal.ColorDepth
 import io.worxbend.tui.terminal.StandardOutput
 
+import java.io.InputStream
 import java.io.OutputStream
 import java.io.PrintWriter
 import java.nio.charset.StandardCharsets
@@ -49,6 +50,8 @@ import java.time.ZonedDateTime
  *   the time zone to show times in
  * @param resources
  *   what to close when the process is interrupted
+ * @param stdin
+ *   what is piped into the process
  * @param terminal
  *   opens the terminal to ask questions on, if the process has one
  * @param home
@@ -73,6 +76,7 @@ final case class AppContext(
     clock: Clock = AppContext.SystemClock,
     zone: ZoneId = ZoneId.systemDefault,
     resources: OpenResources = OpenResources(),
+    stdin: InputStream = InputStream.nullInputStream,
     terminal: () => Option[Tty] = () => None,
     ascii: Boolean = false,
     globals: GlobalOpts = GlobalOpts(),
@@ -156,6 +160,7 @@ object AppContext:
     sessions = sessions,
     home = Path.of(env.get("HOME").filter(_.nonEmpty).getOrElse(sys.props("user.home"))),
     workingDir = Path.of("").toAbsolutePath,
+    stdin = System.in,
     terminal = () => Tty.open(),
     ascii = Seq("BAMBU_ASCII", "GLYPHORA_ASCII").flatMap(env.get).exists(Words.boolean(_).contains(true)),
   )

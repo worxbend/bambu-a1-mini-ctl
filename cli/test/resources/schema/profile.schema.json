@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu profile show -o json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "current",
+    "name",
+    "model",
+    "modelCode",
+    "host",
+    "serial",
+    "tls",
+    "codeSource",
+    "displayName",
+    "learnedPin",
+    "followIp",
+    "limits",
+    "ports",
+    "file"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "Profile"
+    },
+    "current": {
+      "type": "boolean"
+    },
+    "name": {
+      "type": "string"
+    },
+    "model": {
+      "type": "string"
+    },
+    "modelCode": {
+      "type": "string"
+    },
+    "host": {
+      "type": "string"
+    },
+    "serial": {
+      "type": "string"
+    },
+    "tls": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "pin"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "ca",
+            "pin",
+            "insecure"
+          ]
+        },
+        "pin": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "codeSource": {
+      "enum": [
+        "keyring",
+        "file",
+        "env",
+        "command",
+        "none"
+      ]
+    },
+    "displayName": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "learnedPin": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "followIp": {
+      "type": "boolean"
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nozzleMax",
+        "bedMax"
+      ],
+      "properties": {
+        "nozzleMax": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "bedMax": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "ports": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mqtt",
+        "ftps",
+        "camera"
+      ],
+      "properties": {
+        "mqtt": {
+          "type": "integer"
+        },
+        "ftps": {
+          "type": "integer"
+        },
+        "camera": {
+          "type": "integer"
+        }
+      }
+    },
+    "file": {
+      "type": "string",
+      "pattern": "^/"
+    }
+  }
+}

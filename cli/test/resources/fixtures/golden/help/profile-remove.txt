@@ -1,0 +1,11 @@
+Usage: bambu profile remove [OPTIONS] <NAME>
+
+Forget a printer and its access code
+
+Arguments:
+  <NAME>   The full name of the profile.
+
+Options:
+  -h, --help   Show this help.
+
+Global options such as --json and --demo: 'bambu help options'

@@ -1,0 +1,8 @@
+Usage: bambu profile list [OPTIONS]
+
+Every printer that is set up
+
+Options:
+  -h, --help   Show this help.
+
+Global options such as --json and --demo: 'bambu help options'

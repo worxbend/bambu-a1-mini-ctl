@@ -6,9 +6,7 @@ import io.worxbend.bambu.cli.Rendered
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Conv
 import io.worxbend.bambu.cli.dsl.Invocation
-import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.cli.dsl.SpecBuilder
-import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
 
@@ -31,15 +29,3 @@ private[hidden] object ConfirmProbe extends CommandDef:
     ctx =>
       val request = ConfirmRequest("Do nothing?", "This has no consequence.", style.value._2)
       Confirm.ask(ctx, "confirm", request).map(_ => Rendered.Document(ujson.Obj("confirmed" -> true), _ => "confirmed"))
-
-/** `bambu __probe secret`: reads a secret and tells how long it is, for scripts/pty-contract.py. */
-private[hidden] object SecretProbe extends PlainCommand:
-  val name: String                        = "secret"
-  val summary: String                     = "Read a secret and print its length"
-  override val formats: Set[OutputFormat] = Set(OutputFormat.Human, OutputFormat.Json)
-
-  val run: Invocation = _.withTty(_.secret("Secret: ")) match
-    case None               => Left(BambuError.TerminalRequired("the secret"))
-    case Some(None)         => Left(BambuError.ConfirmationDeclined)
-    case Some(Some(secret)) =>
-      Right(Rendered.Document(ujson.Obj("length" -> secret.length), _ => secret.length.toString))

@@ -12,7 +12,8 @@ esac
 
 work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
-# never the user's own settings
+# never the user's own settings or keyring
+export DBUS_SESSION_BUS_ADDRESS=
 export XDG_CONFIG_HOME="${work}/config" XDG_STATE_HOME="${work}/state"
 export XDG_DATA_HOME="${work}/data" XDG_CACHE_HOME="${work}/cache"
 failed=0
@@ -75,6 +76,13 @@ printf 'ui.theme = frost\nui.thme = frost\n' >"${XDG_CONFIG_HOME}/bambu-a1-mini-
 check 3 err 'config.conf:2' config validate
 check 3 err 'unknown key' status --demo
 rm "${XDG_CONFIG_HOME}/bambu-a1-mini-ctl/config.conf"
+
+check 2 err '--host is missing' profile add mini
+check 0 out "profile 'mini' saved" profile add mini --host printer.example --serial 03SIM0000000000 --use --no-verify
+check 0 out '* mini' profile
+check 0 out 'printer.example' profile show
+check 7 err 'needs confirmation' profile remove mini
+check 0 out "profile 'mini' removed" profile remove mini --yes
 
 # the stage and fault tables are resources, which a native image has only if its metadata names them
 printf '%s\n' '{"print":{"msg":0,"gcode_state":"PAUSE","stg_cur":6,"hms":[{"attr":50331904,"code":65543}]}}' \

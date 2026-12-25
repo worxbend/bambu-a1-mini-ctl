@@ -41,7 +41,6 @@ object ProbeCmd extends PlainCommand:
     leaf("ftps", "Check FTPS with TLS session reuse against serve-ftps")(ctx => withPort(ctx)(ftps(ctx, _))),
     leaf("serve-ftps", "Run the loopback FTPS server until killed")(serveFtps),
     ConfirmProbe,
-    SecretProbe,
   )
 
   val run: Invocation =

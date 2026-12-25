@@ -1,0 +1,12 @@
+Usage: bambu profile show [OPTIONS] [<NAME>]
+
+One printer in full, without its access code
+
+Arguments:
+  <NAME>   Which one, if not the one that commands use.
+
+Options:
+  -h, --help            Show this help.
+      --reveal-serial   Print the whole serial number.
+
+Global options such as --json and --demo: 'bambu help options'

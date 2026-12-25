@@ -4,6 +4,7 @@ import io.worxbend.bambu.cli.dsl.Conv
 import io.worxbend.bambu.cli.dsl.Converters
 import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.config.ConfigEntry
+import io.worxbend.bambu.config.TargetOptions
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.tui.terminal.ColorDepth
@@ -40,7 +41,15 @@ final case class ConnectionOpts(
     tls: Option[TlsMode] = None,
     tlsPin: Option[String] = None,
     allowInsecurePermissions: Boolean = false,
-)
+):
+  /** In the words of `config`, which knows the variables and the profiles behind these options. */
+  def target: TargetOptions = TargetOptions(
+    printer,
+    host,
+    serial.map(_.value),
+    tls.map(_.toString.toLowerCase(Locale.ROOT)),
+    tlsPin.map(hex => s"sha256:$hex"),
+  )
 
 final case class OutputOpts(
     format: Option[OutputFormat] = None,

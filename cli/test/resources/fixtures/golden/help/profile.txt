@@ -1,0 +1,23 @@
+Usage: bambu profile [OPTIONS] <command>
+
+Printers: add, list, use, show, remove
+
+Without a subcommand it lists them.
+
+Options:
+  -h, --help   Show this help.
+
+Commands:
+  add         Set up a printer
+  list, ls    Every printer that is set up
+  use         Choose the printer that commands use
+  show        One printer in full, without its access code
+  remove, rm  Forget a printer and its access code
+  set-code    Store the access code of a printer
+
+Examples:
+  bambu profile                 every printer; * marks the one that commands use
+  bambu profile add mini        asks for the address, the serial number and the access code
+  bambu profile set-code mini   after the printer has got a new access code
+
+Global options such as --json and --demo: 'bambu help options'

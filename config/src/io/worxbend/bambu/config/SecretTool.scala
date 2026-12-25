@@ -42,3 +42,9 @@ final class SecretTool(env: Map[String, String], timeout: FiniteDuration):
     if done.complaint.isBlank then s"secret-tool exited with status ${done.status}" else done.complaint.trim
 
   private def unavailable(reason: String): Result[Nothing] = Left(BambuError.SecretUnavailable("keyring", reason))
+
+object SecretTool:
+
+  /** Whether there may be a keyring to talk to. It can still be locked, or refuse. */
+  def isAvailable(env: Map[String, String]): Boolean =
+    env.nonEmpty(EnvNames.SessionBus).isDefined && HelperProcess.locate("secret-tool", env).isDefined
