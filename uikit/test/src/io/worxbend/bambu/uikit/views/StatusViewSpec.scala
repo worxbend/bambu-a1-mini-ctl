@@ -145,6 +145,14 @@ final class StatusViewSpec extends AnyFunSuite:
     ViewGolden.check("status/ascii.txt", text)
     assert(text.forall(_ < 128))
 
+  test("on one line, for a log"):
+    def line(state: PrinterState, ascii: Boolean = false): String =
+      StatusView.line(state, now.atZone(ZoneOffset.UTC))(using BambuTheme.print(ColorDepth.NoColor, ascii))
+    val finished                                                  = running.copy(gcodeState = GcodeState.Finish, job = Some(job.copy(phase = JobPhase.Finished)))
+    val lines                                                     = Seq(running, idle, preparing, runout, finished, idle.copy(link = LinkState.Closed))
+      .map(line(_)) :+ line(Fixtures.unknown(PrinterModel.A1Mini)) :+ line(runout, ascii = true)
+    ViewGolden.check("status/lines.txt", lines.mkString("", "\n", "\n"))
+
   test("in every colour depth"):
     ViewGolden.check("status/running-truecolor.ansi", render(running, colors = ColorDepth.TrueColor))
     ViewGolden.check("status/running-16.ansi", render(running, colors = ColorDepth.Ansi16))

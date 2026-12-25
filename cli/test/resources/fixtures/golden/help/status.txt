@@ -3,10 +3,12 @@ Usage: bambu status [OPTIONS]
 Show printer and job status
 
 Options:
-  -h, --help   Show this help.
+  -h, --help                 Show this help.
+      --watch[=<INTERVAL>]   Stay connected and show changes, at most one per interval (1s).
 
 Examples:
   bambu status                       progress, temperatures, filament and problems
+  bambu status --watch               stay connected and follow the printer
   bambu status --field job.percent   one value for a script
   bambu status --demo --json         the whole model, from a simulated printer
 

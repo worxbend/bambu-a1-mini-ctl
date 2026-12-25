@@ -1,0 +1,8 @@
+RUNNING · benchy · 63 % · layer 94/150 · 27m left · nozzle 220/220 °C · bed 60/60 °C
+IDLE · nozzle 28/0 °C · bed 30/0 °C
+PREPARE · benchy · 0 % · nozzle 31/140 °C · bed 43/60 °C
+PAUSE · benchy · 63 % · layer 94/150 · 27m left · nozzle 220/220 °C · bed 60/60 °C · 0700_8011 · HMS_0700_2000_0002_0001 · HMS_0500_0100_0003_0099
+FINISH · benchy · 63 % · layer 94/150 · nozzle 220/220 °C · bed 60/60 °C
+OFFLINE · nozzle 28/0 °C · bed 30/0 °C
+OFFLINE
+PAUSE | benchy | 63 % | layer 94/150 | 27m left | nozzle 220/220 C | bed 60/60 C | 0700_8011 | HMS_0700_2000_0002_0001 | HMS_0500_0100_0003_0099

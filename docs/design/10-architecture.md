@@ -2602,7 +2602,7 @@ Consumers:
 | Consumer | Pattern |
 |---|---|
 | CLI `status` | `session.awaitOnline(timeout)` then render `hub.state` |
-| CLI `status --watch` (stdout is a terminal) | Glyphora inline viewport or in-place redraw; loop on `sub.take(1.s)` |
+| CLI `status --watch` (stdout is a terminal) | `uikit.LiveView` (Glyphora inline viewport) fed by `cli.StateFeed`: the newest `StateUpdated` of `sub.take`, at most one per interval |
 | CLI `events`, `status --watch` (stdout is not a terminal) | `sub.take` loop; one line or one JSON object per event (NDJSON); `StateUpdated` filtered by `--field`/`Section`. No viewport, no cursor movement |
 | CLI `wait --for …` | `session.awaitState(timeout)(predicate)`; exit 0, 8 (`JobEnded` failed) or 4 (timeout) |
 | CLI `print --wait`, uploads | `TransferProgress` + `JobStarted`/`JobEnded` from the same subscription |

@@ -47,7 +47,7 @@ final class HelloCliSpec extends AnyFunSuite:
     assert(result.err.contains("--version"))
 
   test("tui without a terminal is exit 2 and draws nothing"):
-    assert(bambu("tui") == Result(2, "", "error: the dashboard needs a terminal\n"))
+    assert(bambu("tui") == Result(2, "", "error: the dashboard needs a terminal\n› use 'bambu status --watch'\n"))
 
   test("no command: help at a terminal, a usage error in a script"):
     assert(run(interactive = true)().exit == 0)

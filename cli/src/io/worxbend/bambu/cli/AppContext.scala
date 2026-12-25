@@ -72,6 +72,9 @@ final case class AppContext(
   /** Whether a person is at a terminal that can be drawn on and typed in. */
   def interactive: Boolean = inputIsTerminal && outputIsTerminal
 
+  /** Whether output can be redrawn in place, with keys to end it. */
+  def canRedraw: Boolean = interactive && env.get("TERM").forall(_ != "dumb")
+
   /** `at` as the user's calendar and clock show it. */
   def local(at: Instant): ZonedDateTime = at.atZone(zone)
 

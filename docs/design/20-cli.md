@@ -225,8 +225,10 @@ A command lists the formats it supports; an unsupported one is exit 2.
   command's **err** writer, only when stderr is a terminal [R5 §B3.2]. Columns `Description, Bar, Bytes, Rate, Eta`
   [R1 §5.4, §12].
 - `--watch` redraws in place using an inline viewport (`Viewport.Inline(height)`, no alternate screen [R1 §12])
-  only when **stdout** is a terminal; `q` or Ctrl-C leaves, exit 0. Otherwise it prints one snapshot per change
-  (at most one per interval) as `ndjson` (with `--json`) or plain lines.
+  only when **stdout** is a terminal and so is stdin, from which `q` and Ctrl-C come; both leave with exit 0 and the last
+  frame stays. The strip starts as high as the first view and grows with it. Otherwise, or with `TERM=dumb`, it prints
+  one snapshot per change (at most one per interval) as `ndjson` (with `--json`), the values of `--field`, or plain
+  lines. Lines are printed only when their text is another one; it ends with exit 0 when nobody reads stdout any more.
 - Test: run `stop --json --demo=benchy` under a pty with stdout piped; assert the pipe holds exactly one valid JSON
   document and the question appeared on the pty (§11).
 - Binary to a tty is refused: `refusing to write binary data to a terminal; give a file name or pipe it`
@@ -767,7 +769,7 @@ bambu status [--watch[=INTERVAL]] [-o human|wide|line|waybar|template|plain|json
 ```
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `--watch[=INTERVAL]` | duration, optional | off; `1s` when given bare | Stay connected and re-render on change, at most once per interval. tty: inline live view; otherwise one line / NDJSON object per change. |
+| `--watch[=INTERVAL]` | duration, optional | off; `1s` when given bare | Stay connected and re-render on change, at most once per interval. tty: inline live view; otherwise one line / NDJSON object per change (§3.3). The interval is real time, also with `--demo-speed`. |
 | `--section` (later) | list | `job,temps,filament,errors` (`wide`: all) | Panels to show in `human`. |
 | `--template` (backlog) | text | — | `{path}` placeholders from the JSON model, plus helpers `{job.remaining}` (`27m`), `{job.eta}` (`15:42`), `{state.icon}`, `{bar:10}`. |
 | `--cached[=MAX_AGE]` | duration | off; `30s` bare | **Backlog (10-arch §10.7).** Do not connect: read the snapshot cache (`$XDG_CACHE_HOME/bambu-a1-mini-ctl/snapshot-<profile>.json`, 0600, redacted, written atomically by any connected long-running command: `tui`, `status --watch`, `events`, `wait`). Older than `MAX_AGE` → state `stale`, exit 4. For shell prompts: target < 10 ms native [R5 §B4 #21]. |
@@ -829,6 +831,12 @@ connection, which respects the printer's small client limit [R3 §8.1]):
 `status.waybar-icon` in config (default a plain `●` so no Nerd Font is required).
 `bambu help scripting` ships copy-paste snippets (Waybar module, tmux `status-right` with `--cached`,
 starship custom command, bash `PROMPT_COMMAND`).
+
+`--watch` without a terminal, one line per change (whole degrees; problems by their codes at the end):
+```
+15:14:58  RUNNING · benchy · 63 % · layer 94/150 · 27m left · nozzle 220/220 °C · bed 60/60 °C
+15:16:02  PAUSE · benchy · 64 % · layer 95/150 · 26m left · nozzle 220/220 °C · bed 60/60 °C · 1200_8011
+```
 
 JSON (`kind: Status`; this is also the model `--field`, `--template`, `plain` and `events` read):
 ```json
@@ -1796,7 +1804,7 @@ Source layout (one file per top-level command; `docs/ROADMAP.md` names the files
 ```
 cli/src/io/worxbend/bambu/cli/
   Cli.scala  AppContext.scala  GlobalOpts.scala  OutputFormat.scala  ExitCodes.scala  Errors.scala  Output.scala  Tty.scala  Confirm.scala
-  SessionProvider.scala  SimulatedSessions.scala  OpenResources.scala
+  SessionProvider.scala  SimulatedSessions.scala  OpenResources.scala  StateFeed.scala
   dsl/              CommandDsl.scala  SpecBuilder.scala  Converters.scala
   help/             HelpText.scala
   render/           JsonModel.scala

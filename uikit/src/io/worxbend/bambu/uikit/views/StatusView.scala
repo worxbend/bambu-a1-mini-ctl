@@ -56,6 +56,10 @@ object StatusView:
   def apply(state: PrinterState, name: String, now: ZonedDateTime, width: Int)(using BambuTheme): View =
     Lines(state, name, now, width.min(MaxWidth)).view
 
+  /** The most important facts on one line of text, for logs and pipes. Names the problems only by their codes. */
+  def line(state: PrinterState, now: ZonedDateTime)(using BambuTheme): String =
+    Lines(state, "", now, MaxWidth).summary.map(_.content).mkString
+
   /** A piece of a line that is never broken. */
   private type Cell = Vector[Span]
 
@@ -75,6 +79,30 @@ object StatusView:
       val body = if state.freshness.complete then blocks else Vector(waiting)
       val rows = body.filter(_.nonEmpty).flatMap(line(Vector.empty) +: _)
       column((header ++ link.map(line) ++ rows)*)
+
+    def summary: Cell =
+      val job      = this.job.toVector.flatMap: job =>
+        val percent = job.percent.map(percent => plain(s"$percent %"))
+        val left    = job.remaining.filter(_ => !ended(job)).map(left => plain(s"${Fmt.duration(left)} left"))
+        plain(job.name) +: (percent.toVector ++ layer(job) ++ left)
+      val problems = state.printError.map(_.id) ++ state.activeErrors.map(error => s"HMS_${error.id}")
+      val facts    =
+        if !state.freshness.complete then Vector.empty
+        else
+          job ++ Vector("nozzle" -> state.temperatures.nozzle, "bed" -> state.temperatures.bed).map(degrees) ++
+            problems.map(plain)
+      joined(plain(headline._3) +: facts)
+
+    /** Whole degrees: every tenth would be a line of its own. */
+    private def degrees(name: String, heater: Heater): Cell =
+      val Vector(current, target) = Vector(heater.current, heater.target)
+        .map(_.fold(glyphs.unknown)(value => math.round(value).toString)): @unchecked
+      plain(s"$name $current/$target ${glyphs.degree}C")
+
+    private def ended(job: Job): Boolean = job.phase == JobPhase.Finished || job.phase == JobPhase.Failed
+
+    private def layer(job: Job): Option[Cell] =
+      job.layer.map(layer => plain(s"layer $layer${job.totalLayers.fold("")(total => s"/$total")}"))
 
     private def line(cell: Cell): Element = Element.line(cell*)
 

@@ -15,4 +15,4 @@ final class TuiCmd(launcher: TuiLauncher) extends PlainCommand:
 
   val run: Invocation = Invocation.exiting: ctx =>
     if ctx.interactive then launcher.launch(TuiDeps(jpeg = ctx.jpeg))
-    else Errors.usage(ctx, "the dashboard needs a terminal")
+    else Errors.usage(ctx, "the dashboard needs a terminal", "use 'bambu status --watch'")

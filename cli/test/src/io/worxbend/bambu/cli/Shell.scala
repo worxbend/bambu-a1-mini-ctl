@@ -10,7 +10,7 @@ import java.time.ZoneOffset
 
 /** Runs command lines in the test: writers are strings and nothing of the real process is read. */
 final class Shell(
-    commands: Seq[CommandDef] = Cli.commands(_ => 0),
+    val commands: Seq[CommandDef] = Cli.commands(_ => 0),
     width: Int = 100,
     colors: ColorDepth = ColorDepth.NoColor,
     env: Map[String, String] = Map.empty,
