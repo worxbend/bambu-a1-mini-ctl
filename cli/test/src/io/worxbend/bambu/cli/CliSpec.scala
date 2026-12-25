@@ -71,6 +71,16 @@ final class CliSpec extends AnyFunSuite:
       assert(result.exit == ExitCodes.Ok && result.err.isEmpty, argv)
       assert(result.out.contains("Usage: bambu"), argv)
 
+  test("a hidden command runs but is not listed"):
+    val secret: CommandDef = new CommandDef:
+      val name: String             = "secret"
+      val summary: String          = "Not for everyone"
+      override val hidden: Boolean = true
+      val run: Invocation          = _ => 9
+    val commands           = tree :+ secret
+    assert(executeWith(ColorDepth.NoColor, commands = commands)("secret").exit == 9)
+    assert(!executeWith(ColorDepth.NoColor, commands = commands)("--help").out.contains("secret"))
+
   test("help is styled only when the context has colour"):
     assert(!execute("--help").out.contains("\u001b["))
     assert(executeWith(ColorDepth.Ansi256)("--help").out.contains("\u001b["))

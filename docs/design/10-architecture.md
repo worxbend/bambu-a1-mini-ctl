@@ -507,10 +507,11 @@ bambu-a1-mini-ctl/
 │   │   ├── base/a1mini-idle-full.json                    synthetic full report
 │   │   ├── scenarios/*.jsonl                             shipped demos
 │   │   ├── camera/frame-0{1..8}.jpg                      synthetic frames
-│   │   └── tls/sim-printer.p12                           throwaway key, CN = 03SIM0000000000
+│   │   └── tls/sim-printer.p12                           throwaway key, CN = 03SIM0000000000 (scripts/sim-tls.sh)
 │   ├── src/io/worxbend/bambu/sim/
 │   │   SimPrinter.scala Scenario.scala Scenarios.scala Replay.scala Recording.scala SimConnector.scala
 │   │   SimClock.scala net/MqttCodec.scala net/SimBroker.scala net/SimFtps.scala net/SimCamera.scala net/SimSsdp.scala net/SimServer.scala
+│   │   net/TlsListener.scala tls/SimTls.scala
 │   └── test/src/…
 ├── uikit/
 │   ├── src/io/worxbend/bambu/uikit/
@@ -537,7 +538,7 @@ bambu-a1-mini-ctl/
 ├── native/                          (no sources)
 ├── scripts/
 │   package.sh  check-boundaries.sh  smoke-cli.sh  smoke-pty.py  capture-snapshots.sh  check-snapshots.sh
-│   gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt (pyte==0.8.2)
+│   sim-tls.sh  spike-native.sh  gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt (pyte==0.8.2)
 ├── docs/
 │   research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
 └── .github/
@@ -2296,6 +2297,10 @@ resumption possible).
 A1 mini presents. If PKIX rejects it, step 3 (TOFU with fingerprint display) still yields a pinned, working profile;
 `doctor` prints the exact PKIX reason and the `openssl s_client` command to compare.
 
+**As built so far (M0-08):** `PrinterTrustManager(anchors, serial)` does step 2 only (PKIX, then CN), and its companion's
+`context(...)` builds the TLS 1.2 `SSLContext`. `PahoMqtt` has the methods of `MqttPort` but returns
+`Either[Throwable, Unit]`, because `BambuError` arrives with M1-02. M6 completes both.
+
 ### 10.2 FTPS (`protocol.ftps`)
 
 - `PrinterFtpsClient`: the class in research 04 §1.6, including `installReuse()` after `execPROT("P")`,
@@ -2562,7 +2567,7 @@ committed only after redaction and review; fixtures derived from other projects'
 | Front end | What it is | Used by |
 |---|---|---|
 | `SimConnector extends PrinterConnector` (stage A) | in-memory `MqttPort` (callbacks from a sim thread, so threading is realistic), `FileStore` over an in-memory tree seeded with two sliced 3MFs, one unsliced file and a timelapse (transfers progress at a simulated 150 kB/s), `CameraSource`, `Discovery` returning one announcement | `--demo`, `--replay`, all `core`/`cli`/`tui`/`app` tests, README captures |
-| `SimServer` (stage B) | loopback-only TLS servers on ephemeral ports with the throwaway `sim-printer.p12` (CN `03SIM0000000000`, issued by a test CA **without a keyUsage extension**, like the BBL CA): `SimBroker` (MQTT 3.1.1 subset on `MqttCodec`: CONNECT/CONNACK with `bblp` + code check, SUBSCRIBE, PUBLISH QoS 0/1, PINGREQ, DISCONNECT; records the SNI and the negotiated protocol of each handshake), `SimFtps` (implicit TLS; USER PASS PBSZ PROT TYPE PASV LIST NLST SIZE STOR RETR DELE MKD QUIT; optional `requireSessionReuse` comparing `SSLSession` ids; optional spurious 426), `SimCamera` (auth packet check, framed JPEGs), `SimSsdp` (sends the NOTIFY text to `127.0.0.1` only) | `protocol` adapter tests, native smoke in CI, `bambu sim serve` for manual end-to-end runs |
+| `SimServer` (stage B) | loopback-only TLS servers on ephemeral ports with the throwaway `sim-printer.p12` (CN `03SIM0000000000`, issued through an intermediate and a root CA, both **without a keyUsage extension**, like the BBL CA): `SimBroker` (MQTT 3.1.1 subset on `MqttCodec`: CONNECT/CONNACK with `bblp` + code check, SUBSCRIBE, PUBLISH QoS 0/1, PINGREQ, DISCONNECT; records the SNI and the negotiated protocol of each handshake), `SimFtps` (implicit TLS; USER PASS PBSZ PROT TYPE PASV LIST NLST SIZE STOR RETR DELE MKD QUIT; optional `requireSessionReuse` comparing `SSLSession` ids; optional spurious 426), `SimCamera` (auth packet check, framed JPEGs), `SimSsdp` (sends the NOTIFY text to `127.0.0.1` only) | `protocol` adapter tests, native smoke in CI, `bambu sim serve` for manual end-to-end runs |
 
 **Sim camera.** Every simulated `CameraFrame` carries both forms (5.8): `jpeg` = one of eight small pre-encoded
 JPEG resources (so `camera snapshot -o f.jpg` writes a real file), and `rgba = Some(RawImage)` = a procedurally
@@ -2967,6 +2972,10 @@ Reflection approach, per dependency:
 Mill's `NativeImageModule` does **not** fetch the GraalVM reachability-metadata repository (verified by the Paho
 failure). Anything a future dependency needs is vendored under
 `<module>/resources/META-INF/native-image/<group>/<artifact>/reachability-metadata.json` with a `SOURCE.txt`.
+
+`scripts/spike-native.sh mqtt|ftps` builds the binary and runs its hidden `__probe <name>` command against
+`__probe serve-<name>`, a loopback server started from the jar. The probe reads the port from `BAMBU_PROBE_PORT` and
+always connects to 127.0.0.1.
 
 Lesson carried over from the owner's nerd-fonts build: a native binary can print the right answer and still hang or
 crash at exit; smokes assert exit codes under `timeout`, never grep stdout alone.

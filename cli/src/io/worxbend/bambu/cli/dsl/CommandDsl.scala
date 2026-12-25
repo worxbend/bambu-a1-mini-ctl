@@ -20,6 +20,9 @@ trait CommandDef:
   /** One line, shown in the parent's command list and at the top of the command's own help. */
   def summary: String
 
+  /** Whether help and "did you mean" leave this command out. It still runs. */
+  def hidden: Boolean = false
+
   def subcommands: Seq[CommandDef] = Nil
 
   def run: Invocation
@@ -36,7 +39,7 @@ object CommandDsl:
       .addOption(
         flag("-h", "--help").usageHelp(true).description("Show this help.").build(),
       )
-    val _                     = spec.usageMessage().description(command.summary)
+    val _                     = spec.usageMessage().description(command.summary).hidden(command.hidden)
     command.subcommands.foreach(child => addSubcommand(spec, child, ctx))
     spec
 

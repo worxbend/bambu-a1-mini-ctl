@@ -1,0 +1,3 @@
+Base: https://github.com/oracle/graalvm-reachability-metadata at commit fb64d20e,
+metadata/org.eclipse.paho/org.eclipse.paho.client.mqttv3/1.2.5/reachability-metadata.json (CC0).
+Added here: the ResourceBundleCatalog constructor and the nls.messages bundle, so that MqttException carries text.
