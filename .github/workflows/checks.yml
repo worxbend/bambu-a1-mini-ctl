@@ -114,7 +114,9 @@ jobs:
       - name: Smoke test native binary
         env:
           BIN: ${{ steps.native.outputs.path }}
-        run: scripts/smoke-cli.sh --bin "${BIN}"
+        run: |
+          scripts/smoke-cli.sh --bin "${BIN}"
+          python3 scripts/pty-contract.py --bin "${BIN}"
 
       # The loopback servers run from the jar, which needs Java 25.
       - name: Native MQTT round trip over TLS

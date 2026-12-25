@@ -3501,6 +3501,8 @@ object native extends BambuModule, NativeImageModule:
     // GraalVM 25 defaults to x86-64-v3 on amd64, which aborts on older CPUs and default VMs.
     "-march=compatibility",
     "--initialize-at-build-time=scala",
+    // The generator of `scala.util.Random` must get its seed when the tool starts, not when it is built.
+    "--initialize-at-run-time=scala.util.Random,scala.util.Random$",
     // JLine 4 loads its JNI terminal library through a restricted method (JEP 472).
     "--enable-native-access=ALL-UNNAMED",
     "-H:+ReportExceptionStackTraces",
@@ -3758,6 +3760,7 @@ jobs:
           BIN: ${{ steps.native.outputs.path }}
         run: |
           scripts/smoke-cli.sh --bin "${BIN}"
+          python3 scripts/pty-contract.py --bin "${BIN}"
           python3 -m pip install --quiet -r scripts/requirements.txt
           python3 scripts/smoke-pty.py --bin "${BIN}"
 
