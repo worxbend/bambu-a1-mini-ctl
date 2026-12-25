@@ -83,13 +83,17 @@ final class SimCommandsSpec extends AnyFunSuite:
     )
     assert(replies.head._1 - sent >= 50.millis && replies.head._1 - sent <= 150.millis)
 
-  test("every documented request is understood"):
+  /** File name and payload of everything that the encoder can produce. */
+  private lazy val documented: Vector[(String, String)] =
     val directory = Path.of(sys.env("MILL_WORKSPACE_ROOT"), "core/test/resources/fixtures/golden/commands")
-    val requests  = Using
+    Using
       .resource(Files.list(directory))(_.iterator.asScala.toVector.sorted)
       .flatMap(file =>
         Files.readString(file).linesIterator.filter(_.nonEmpty).map(line => file.getFileName.toString -> line),
       )
+
+  test("every documented request is understood"):
+    val requests = documented
     assert(requests.size > 40)
     requests.foreach: (name, line) =>
       val listener = Listener.to()
@@ -98,6 +102,36 @@ final class SimCommandsSpec extends AnyFunSuite:
       assert(answers.nonEmpty, s"$name is not answered")
       val reason   = answers.last.value.values.head.obj.get("reason").fold("")(_.str)
       assert(!reason.startsWith("missing or malformed"), s"$name: $reason")
+
+  test("every field of a documented request has its type"):
+    val changed =
+      for
+        (name, line)      <- documented
+        (wireClass, body) <- ujson.read(line).obj.toVector
+        if wireClass != "info" && wireClass != "pushing"
+        (field, value)    <- body.obj.toVector
+        if field != "sequence_id" && field != "command"
+      yield
+        val wrong = value match
+          case ujson.Str(_) => ujson.Num(1)
+          case other        => ujson.Str(other.toString)
+        (
+          s"$name: $field",
+          wireClass,
+          ujson.Obj.from(body.obj.toVector.map((k, v) => k -> (if k == field then wrong else v))),
+        )
+    assert(changed.size > 100)
+    val taken   = changed.collect:
+      case (name, wireClass, body) if !isMalformed(answer(wireClass, body)) => name
+    assert(taken == Vector.empty)
+
+  private def answer(wireClass: String, body: ujson.Obj): Option[ujson.Value] =
+    val listener = Listener.to()
+    listener.printer.request(ujson.Obj(wireClass -> body))
+    listener.payloads(200.millis).flatMap(_.value.get(wireClass)).find(_("command") == body("command"))
+
+  private def isMalformed(reply: Option[ujson.Value]): Boolean =
+    reply.exists(body => body("result").str == "fail" && body("reason").str.startsWith("missing or malformed"))
 
   test("wrong field types are refused, unknown commands are not answered"):
     val listener                                              = printing()
@@ -110,6 +144,9 @@ final class SimCommandsSpec extends AnyFunSuite:
       reason("calibration", "option"          -> "6"),
       reason("set_nozzle_temp", "target_temp" -> "220"),
       reason("project_file", "url"            -> "/tmp/x.3mf"),
+      // section 6.4: every line ends with a line feed
+      reason("gcode_line", "param"            -> "M104 S0"),
+      reason("gcode_line", "param"            -> ""),
     ).foreach(answer =>
       assert(answer.exists((result, why) => result == "fail" && why.startsWith("missing or malformed"))),
     )

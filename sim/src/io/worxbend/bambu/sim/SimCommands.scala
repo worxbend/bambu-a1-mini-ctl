@@ -29,13 +29,14 @@ final private[sim] class SimCommands(
     val command = text(body, "command").getOrElse("")
     // section 7.2: only the light is known to work without a signature
     if !developerMode && command != "ledctrl" then Unsigned
-    else
-      wireClass match
-        case "print"  => print(command, body)
-        case "system" => system(command, body)
-        case "camera" => camera(command, body)
-        case "xcam"   => xcam(command, body)
-        case _        => Answer.Silence
+    else mistyped(command, body).fold(dispatch(wireClass, command, body))(malformed)
+
+  private def dispatch(wireClass: String, command: String, body: ujson.Obj): Answer = wireClass match
+    case "print"  => print(command, body)
+    case "system" => system(command, body)
+    case "camera" => camera(command, body)
+    case "xcam"   => xcam(command, body)
+    case _        => Answer.Silence
 
   private def print(command: String, body: ujson.Obj): Answer = command match
     case "pause"                => provided(machine.isBusy && !machine.isPaused, "not printing")(machine.pause(PausedByUser))
@@ -53,9 +54,11 @@ final private[sim] class SimCommands(
           provided(machine.isBusy, "no job"):
             val skipped = machine.truth("s_obj").arr.map(_.num.toInt).toVector
             machine.truth("s_obj") = ujson.Arr.from((skipped ++ ids).distinct)
-    case "gcode_line"           => text(body, "param").fold(malformed("param")): lines =>
-        lines.linesIterator.foreach(gcode)
-        Answer.Done
+    case "gcode_line"           => text(body, "param")
+        .filter(_.endsWith("\n"))
+        .fold(malformed("param")): lines =>
+          lines.linesIterator.foreach(gcode)
+          Answer.Done
     case "project_file"         => project(body)
     case "gcode_file"           => text(body, "param")
         .collect { case OnCard(path) => path }
@@ -288,6 +291,60 @@ private[sim] object SimCommands:
   private val OnCard: Regex    = raw"(?:(?:file://)?/sdcard|ftp://)(/.+)".r
   private val PlateFile: Regex = raw"Metadata/plate_(\d+)\.gcode".r
   private val Rgba: Regex      = "[0-9A-F]{8}".r
+
+  private enum Kind(val fits: ujson.Value => Boolean):
+    case Text   extends Kind(_.strOpt.isDefined)
+    case Number extends Kind(_.numOpt.isDefined)
+    case Whole  extends Kind(whole(_).isDefined)
+    case Flag   extends Kind(_.boolOpt.isDefined)
+    case Wholes extends Kind(_.arrOpt.exists(_.forall(whole(_).isDefined)))
+
+  import Kind.*
+
+  /** The type of every field that section 6 shows, by command. What a command cannot do without it asks for itself. */
+  private val Fields: Map[String, Map[String, Kind]] =
+    val param                = fields("param" -> Text)
+    val slot                 = fields("ams_id slot_id" -> Whole)
+    Map(
+      "pause"                -> param,
+      "resume"               -> param,
+      "stop"                 -> param,
+      "print_speed"          -> param,
+      "gcode_line"           -> param,
+      "gcode_file"           -> param,
+      "ams_control"          -> param,
+      "skip_objects"         -> fields("obj_list" -> Wholes),
+      "calibration"          -> fields("option" -> Whole),
+      "set_nozzle_temp"      -> fields("extruder_index target_temp" -> Whole),
+      "set_bed_temp"         -> fields("temp" -> Whole),
+      "ams_get_rfid"         -> slot,
+      "ams_change_filament"  -> (slot ++ fields("target curr_temp tar_temp" -> Whole)),
+      "ams_filament_setting" -> (slot ++ fields(
+        "tray_id nozzle_temp_min nozzle_temp_max"       -> Whole,
+        "tray_info_idx setting_id tray_color tray_type" -> Text,
+      )),
+      "extrusion_cali_sel"   -> (slot ++ fields("tray_id cali_idx" -> Whole, "filament_id nozzle_diameter" -> Text)),
+      "project_file"         -> fields(
+        "param url file subtask_name project_id profile_id task_id subtask_id md5 bed_type" -> Text,
+        "timelapse bed_leveling flow_cali vibration_cali layer_inspect use_ams"             -> Flag,
+        "auto_bed_leveling extrude_cali_flag"                                               -> Whole,
+        "ams_mapping skip_objects"                                                          -> Wholes,
+      ),
+      "ledctrl"              -> fields("led_node led_mode" -> Text, LightTimes.mkString(" ") -> Whole),
+      "set_accessories"      -> fields("accessory_type nozzle_type" -> Text, "nozzle_diameter" -> Number),
+      "ipcam_record_set"     -> fields("control" -> Text),
+      "ipcam_timelapse"      -> fields("control" -> Text),
+      "ipcam_resolution_set" -> fields("resolution" -> Text),
+      "xcam_control_set"     -> fields("module_name halt_print_sensitivity" -> Text, "control enable print_halt" -> Flag),
+    )
+
+  private def fields(kinds: (String, Kind)*): Map[String, Kind] =
+    kinds.flatMap((names, kind) => names.split(' ').map(_ -> kind)).toMap
+
+  /** The first field that has another type than the printer expects. */
+  private def mistyped(command: String, body: ujson.Obj): Option[String] =
+    val kinds = Fields.getOrElse(command, Map.empty)
+    body.value.collectFirst { case (name, value) if kinds.get(name).exists(!_.fits(value)) => name }
 
   private val Unsigned = Answer.Refused("failed", "mqtt message verify failed", Some(84033543L))
 

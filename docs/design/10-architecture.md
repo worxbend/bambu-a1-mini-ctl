@@ -2712,8 +2712,9 @@ give the same messages however the time is cut up. `SimMachine` is what goes on 
   truth (`pause` → `gcode_state: PAUSE`, `stg_cur: 16`; `ledctrl` → `lights_report`; `M104` → target, then the
   temperature ramps with a first-order lag, about 3 °C/s nozzle and 0.5 °C/s bed; `G28` → `home_flag` bits 0-2 set after
   a delay; `M84` → bits cleared; `project_file` → `PREPARE` → heating stages → `RUNNING` …). Replies arrive after
-  50-150 ms of simulated time, one request after the other. Field types are checked: a string where research 03 has a
-  number is refused. A command it does not know gets no answer.
+  50-150 ms of simulated time, one request after the other. The type of every field that research 03
+  section 6 shows is checked, and that `gcode_line` ends with a line feed: a string where the printer expects a number is
+  refused. A command it does not know gets no answer.
 - Where research 03 is silent the simulator had to choose, so nothing may be concluded about the printer from:
   a refusal other than the missing signature (`result: "fail"` and an English `reason`), `pause` being honoured in
   `PREPARE` (`resume` then goes on in `RUNNING`), a `stop` that ends in `FAILED` with `print_error 0300_400C` until the
