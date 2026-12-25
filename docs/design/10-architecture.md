@@ -547,8 +547,7 @@ bambu-a1-mini-ctl/
 ├── docs/
 │   research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
 └── .github/
-    ├── workflows/checks.yml  workflows/release.yml       section 17.4-17.5
-    └── dependabot.yml
+    └── workflows/checks.yml  workflows/release.yml       section 17.4-17.5
 ```
 
 ---
@@ -3330,7 +3329,7 @@ the steps whose scripts exist, so 6 and `smoke-pty.py` join with their own tasks
 (`objdump -T`, reject symbols newer than 2.34); `gh release create "$TAG" dist/* --verify-tag --generate-notes`.
 
 Actions are pinned by commit SHA with a version comment, `permissions: contents: read` by default,
-`persist-credentials: false` on every checkout, Dependabot for the `github-actions` ecosystem. No job can reach a
+`persist-credentials: false` on every checkout; the pins are updated by hand (no Dependabot). No job can reach a
 printer: runners have no route to one and no workflow sets `BAMBU_LIVE`.
 
 ---
@@ -3623,20 +3622,6 @@ state.json
 *.unredacted.jsonl
 ```
 
-`.github/dependabot.yml`
-
-```yaml
-version: 2
-updates:
-  - package-ecosystem: github-actions
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      actions:
-        patterns: ["*"]
-```
-
 `scripts/check-boundaries.sh`: the file itself is the reference. It covers rules 1-6 of 3.1 (imports and fully qualified
 uses, comments ignored), the `Console.print` rule of 20-cli §9.6 and the fixture patterns of 15.2.
 
@@ -3915,7 +3900,7 @@ jobs:
 ```
 
 `checks.yml` declares `workflow_call` so this workflow can reuse it. The pinned action SHAs are the ones
-the owner's newest repo uses today (research 02 §2.7, §4.4); Dependabot keeps them current.
+the owner's newest repo uses today (research 02 §2.7, §4.4); they are updated by hand.
 
 ---
 
