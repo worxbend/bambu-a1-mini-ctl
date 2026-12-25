@@ -1677,7 +1677,7 @@ JSON: `{"kind":"Version","version","commit","buildDate","runtime":"native|jvm","
 | `bambu __complete <kind> [PREFIX]` | Dynamic completion values (§10). No network. Exit 0 always. |
 | `bambu __man [DIR]` | Generate man pages / Markdown reference from the `CommandSpec` tree (docs build). |
 | `bambu __tiers` | Print the tier and guard table as JSON, straight from core's `CommandCatalog` (source for the safety matrix test, `help safety`, and the check that `docs/design/commands.tsv` matches the code). |
-| `bambu __sim <SCENARIO> [--speed N] [--frames N]` | Print the simulator's frames as JSONL (how `streams/sim-*.jsonl` fixtures are generated). No network. |
+| `bambu __sim <SCENARIO> [--after DURATION] [--frames N] [--speed N]` | Connect to the simulator and print what it reports as a redacted recording (10-arch §13.2). `--after` lets the scenario run before connecting, `--frames` stops after N messages from the printer. The pace is `--speed` times real time; without it real time, or as fast as possible with `--frames`. How the `streams/sim-*.jsonl` fixtures are generated. No network. |
 | `bambu __project <FILE.json\|FILE.jsonl>` | Feed a report fixture or recording through the real merge + projection and print the resulting `PrinterState` as JSON. No network. The file holds one payload, an array of payloads, or one payload or recording line (10-arch §13.2) per line. The JSON follows the model's Scala names and is not a stable format; times count from the epoch, one second per frame unless a recording says otherwise. An unreadable file, or one without a status report, is exit 2. |
 
 The tool's own log is `bambu logs tool` (§8.9); there is no `debug` command group.

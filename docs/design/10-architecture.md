@@ -3099,7 +3099,7 @@ user's real `XDG_*` directories (the test trait sets them to a temp dir through 
 | `reports/a1-full.json`, `a1-version.json` | derived from `ha-bambulab/.../mock_data/MOCK-A1.json` (MIT), serials replaced | available now; A1, not A1 mini |
 | `reports/p1p-noams-deltas.json` | JSON array of frames: the full frame derived from `MOCK-P1PNOAMS.json`, then synthetic deltas (the mock holds none) | available now; delta-style printer without AMS |
 | `reports/a1mini-*.json`, `streams/a1mini-*.jsonl` | `bambu mqtt dump --record FILE` (redacted by default) on the owner's printer | **to be captured in the first hardware session**; until then synthetic A1-mini variants from `SimPrinter` stand in and are labelled `synthetic` |
-| `streams/sim-*.jsonl` | recorded from `SimPrinter` scenarios | generated, deterministic |
+| `streams/sim-*.jsonl` | recorded from `SimPrinter` scenarios with `bambu __sim`; `SimCmdSpec` fails when they differ from what the simulator says now | generated, deterministic; `StreamReplaySpec` checks its invariants on every file in `streams/` |
 | `threemf/*.3mf` | built by the test helper; later one real sliced plate for `N1` exported from Bambu Studio | helper now, real file later |
 
 Every fixture directory has a `README.md` naming origin and licence. A CI step greps fixtures for the patterns of a

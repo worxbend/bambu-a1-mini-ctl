@@ -26,6 +26,12 @@ Changed against the source:
 - `tray_info_idx` of custom filament presets: `P0000001`, `P0000002`.
 - `upgrade_state.idx2` and `online.version`: `1`. Their meaning is unknown and they look unique per printer.
 
+## `streams/`: recordings, one JSON object per line
+
+Format: `docs/design/10-architecture.md` section 13.2. `StreamReplaySpec` replays every file here. The `sim-*.jsonl` files
+are **synthetic**: `bambu __sim` wrote them, with the arguments listed in `cli/test/.../SimCmdSpec.scala`. After a change
+of the simulator that test fails; `BAMBU_GOLDEN_UPDATE=1` writes them again.
+
 ## `golden/commands/`: request payloads
 
 Written by `CommandEncoderSpec`, one file per sample of `CommandSamples` and one line per published payload. Every shape
