@@ -54,7 +54,7 @@ final class Shell(
 
 object Shell:
   /** The simulated printers; there is no way to a real one. */
-  val sessions: SessionProvider = SimulatedSessions(NoPrinter)
+  val sessions: SessionProvider = HurriedSessions(SimulatedSessions(NoPrinter))
 
   /** Does not exist, so there are no settings, and nothing can be written by accident either. */
   val nowhere: Path = Path.of("/nonexistent")
