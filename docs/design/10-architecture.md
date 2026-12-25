@@ -3255,16 +3255,20 @@ shaped values next to `access`, and fails on a hit.
 
 ### 15.3 Live-printer smoke suite (opt-in)
 
-`protocol/test/src/…/live/*LiveSpec.scala`, base trait `LiveSpec` which calls `assume(...)` so the tests are
-**cancelled** when not enabled (they still compile in every build).
+`protocol/test/src/…/live/*LiveSpec.scala`, base trait `LiveSpec`: it finds the printer, and its tests
+are **cancelled** when not enabled (they still compile in every build). The tests themselves are in traits such as
+`ReadOnlyTests`, which `ReadOnlyTestsSpec` also runs against `SimServer` in every build. Each adapter brings its live test
+with it: so far there are the certificate and the session. What they note down for the hardware log is redacted.
 
 | Variable | Effect |
 |---|---|
 | `BAMBU_LIVE=1` | enable read-only tests: TLS chain dump, connect, `get_version` is `N1`, first full frame, `ControlAuth`, FTPS `LIST /`, discovery listen 10 s, camera one frame |
 | `BAMBU_LIVE_HOST`, `BAMBU_LIVE_SERIAL`, `BAMBU_LIVE_ACCESS_CODE_FILE` | target (never from a committed file) |
+| `BAMBU_LIVE_TLS_PIN` | `sha256:<hex>`, should the bundled authorities not vouch for the printer (H8) |
 | `BAMBU_LIVE_WRITE=1` | additionally: light off → on → restore; upload a 1 KiB file to `/bambu-ctl-live-test.txt`, verify, delete; `Cooldown` when idle. Refuses to run unless `gcodeState` is `Idle`/`Finish`/`Failed` |
 | `BAMBU_LIVE_FTPS_NO_REUSE=1` | one extra run without `installReuse()` to answer whether the A1 mini enforces session reuse |
-| `BAMBU_LIVE_RECORD=path` | write the redacted session as JSONL for new fixtures |
+
+New fixtures are recorded with `bambu mqtt dump --record`.
 
 Never automated, whatever the variables: motion, heating to print temperature, starting a job, calibration. Those
 are manual checklist items in `docs/hardware-log.md`. Run with `./mill protocol.test.testOnly '*LiveSpec'`.
