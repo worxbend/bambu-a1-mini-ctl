@@ -716,6 +716,7 @@ enum JobPhase:
 final case class Job(
     /** `subtask_name`, else the base name of `gcode_file`. */
     name: String,
+    /** The name may still change: it is the file name, or was not sent again since this job began. */
     nameIsFallback: Boolean,
     file: Option[String],
     printType: PrintType,
@@ -1790,9 +1791,15 @@ One extractor per `PrinterState` field. Non-obvious rules, each with its own uni
 - The merged document still holds the numbers of the previous job, so counters (percent, layers, remaining time, start
   time, skipped objects) come only from frames that arrived since the job began. Name, file and plate come from the
   document, because a reprint of the same file does not send them again; so does `total_layer_num` once printing starts.
-- A different non-empty `subtask_name` also starts a new job; upgrading from the `gcode_file` fallback name does not.
+- While a job is prepared, a full frame still repeats the counters of the previous job, so they are taken only from
+  deltas then (`gcode_file_prepare_percent` excepted). Unknown is better than wrong.
+- A different non-empty `subtask_name` also starts a new job, but not while the name is only a guess
+  (`nameIsFallback`): the `gcode_file` name, or the document's `subtask_name` if none was sent since the job began. The
+  name can arrive after `RUNNING` (research 03 §4.1); then the job is renamed and `JobStarted` does not repeat.
 - `IDLE` clears the job regardless of residual values in the delta.
 - On `FINISH` / `FAILED` the job takes the numbers of that frame and is then frozen: name and final numbers are never overwritten afterwards.
+  Only a **full** frame that ends with another name or the other outcome replaces it: that is a later job, which ran while we
+  were disconnected.
 - `percent` is forced to 0 in `PREPARE` / `SLICING` (§4.1).
 - `phase`: `PREPARE|SLICING` → `Preparing`, `RUNNING` → `Printing`, `PAUSE` → `Paused`, `FINISH` → `Finished`,
   `FAILED` → `Failed`.

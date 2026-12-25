@@ -127,7 +127,19 @@ final class DifferSpec extends AnyFunSuite:
     val next = events(running, """{"msg":1,"subtask_name":"b","layer_num":7}""")
     assert(next.map(_.productPrefix) == Vector("JobStarted", "LayerChanged"))
 
+  test("a job is announced once although its name comes late"):
+    val done = """{"msg":0,"gcode_state":"FINISH","subtask_name":"a"}"""
+    assert(
+      kinds(done, """{"msg":1,"gcode_state":"PREPARE"}""", """{"msg":1,"subtask_name":"b"}""").isEmpty,
+    )
+
   test("a job that started and ended while disconnected only ends"):
+    assert(
+      kinds(
+        """{"msg":0,"gcode_state":"FINISH","subtask_name":"a"}""",
+        """{"msg":0,"gcode_state":"FINISH","subtask_name":"b"}""",
+      ) == Vector("JobEnded"),
+    )
     assert(
       kinds(running, """{"msg":0,"gcode_state":"FINISH","subtask_name":"b"}""") == Vector(
         "GcodeStateChanged",

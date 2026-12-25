@@ -162,6 +162,45 @@ final class ProjectorJobSpec extends AnyFunSuite:
     assert(late.head.get.name == "cube.gcode" && late.head.get.nameIsFallback)
     assert(late.last.get.name == "cube" && !late.last.get.nameIsFallback && late.last.get.layer.contains(5))
 
+  test("a name that arrives after the job began renames it"):
+    val late = jobs(
+      done,
+      """{"gcode_state":"PREPARE"}""",
+      """{"gcode_state":"RUNNING","layer_num":1}""",
+      """{"subtask_name":"new"}""",
+    )
+    assert(late.map(_.get.name) == Vector("old", "old", "old", "new"))
+    assert(late.drop(1).map(_.get.observedSince).distinct.size == 1 && late.last.get.layer.contains(1))
+
+  test("a full frame during PREPARE still holds the counters of the previous job"):
+    val stale   =
+      """"mc_remaining_time":7,"layer_num":124,"total_layer_num":124,"gcode_start_time":"1700000000","s_obj":[3]"""
+    val prepare = s"""{"msg":0,"gcode_state":"PREPARE","subtask_name":"new","mc_print_line_number":"9",$stale}"""
+    val first   = replayPrints(json(prepare)).last.job.get
+    val refresh = replayPrints(
+      json("""{"msg":0,"gcode_state":"IDLE"}"""),
+      json("""{"msg":1,"gcode_state":"PREPARE","subtask_name":"new","mc_remaining_time":30}"""),
+      json(prepare),
+    ).last.job.get
+    Vector(first, refresh).foreach: job =>
+      assert(job.layer.isEmpty && job.totalLayers.isEmpty && job.startedAt.isEmpty && job.gcodeLine.isEmpty)
+      assert(job.skippedObjects.isEmpty)
+    assert(first.remaining.isEmpty && refresh.remaining.contains(30.minutes))
+
+  test("a full frame that ends with another job or outcome shows that job"):
+    def afterReconnect(print: String) = replayPrints(
+      json("""{"msg":0,"gcode_state":"FINISH","subtask_name":"a","layer_num":10}"""),
+      json(print),
+    ).map(_.job.get)
+    val other                         = afterReconnect("""{"msg":0,"gcode_state":"FINISH","subtask_name":"b","layer_num":20}""")
+    assert(
+      other.last.name == "b" && other.last.layer.contains(20) && other.last.observedSince != other.head.observedSince,
+    )
+    val failed                        = afterReconnect("""{"msg":0,"gcode_state":"FAILED","subtask_name":"a","layer_num":3}""")
+    assert(failed.last.phase == JobPhase.Failed && failed.last.layer.contains(3))
+    val refresh                       = afterReconnect("""{"msg":0,"gcode_state":"FINISH","subtask_name":"a","layer_num":0}""")
+    assert(refresh.last == refresh.head)
+
   test("an ended job is frozen"):
     val all = jobs(
       """{"gcode_state":"RUNNING","subtask_name":"a","mc_percent":99,"layer_num":9}""",

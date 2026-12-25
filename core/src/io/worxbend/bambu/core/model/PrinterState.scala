@@ -48,6 +48,7 @@ enum JobPhase:
 final case class Job(
     /** `subtask_name`, else the base name of `gcode_file`. */
     name: String,
+    /** The name may still change: it is the file name, or was not sent again since this job began. */
     nameIsFallback: Boolean,
     file: Option[String],
     printType: PrintType,

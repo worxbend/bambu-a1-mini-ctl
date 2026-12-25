@@ -35,17 +35,19 @@ private[report] object JobTracker:
     case _ if state == GcodeState.Idle => None
     case None                          => previous
     case Some(phase)                   =>
-      val named = nameOf(document)
+      // on first sight there is no older job whose values could be mistaken for this one's
+      val firstSight = before match
+        case GcodeState.Unknown(_) => true
+        case _                     => false
+      val named      = nameOf(document, own = firstSight || frame.print.text("subtask_name").isDefined)
+      // while a job is prepared, a full frame still repeats the numbers of the one before it
+      val stale      = phase == JobPhase.Preparing && (firstSight || frame.full)
       previous match
-        case Some(job) if isSame(job, phase, document) =>
-          if isEnded(job.phase) then previous else Some(update(rename(job, named), phase, document, frame.print))
-        case _                                         =>
-          // on first sight there is no older job whose numbers could be mistaken for this one's
-          val firstSight = before match
-            case GcodeState.Unknown(_) => true
-            case _                     => false
-          val numbers    = if firstSight then document else frame.print
-          Some(update(begin(named, phase, now), phase, document, numbers))
+        case Some(job) if isSame(job, phase, document, frame.full) =>
+          if isEnded(job.phase) then previous else Some(update(rename(job, named), phase, document, frame.print, stale))
+        case _                                                     =>
+          val numbers = if firstSight then document else frame.print
+          Some(update(begin(named, phase, now), phase, document, numbers, stale))
 
   def isEnded(phase: JobPhase): Boolean = phase == JobPhase.Finished || phase == JobPhase.Failed
 
@@ -57,16 +59,21 @@ private[report] object JobTracker:
     case GcodeState.Failed                       => Some(JobPhase.Failed)
     case _                                       => None
 
-  private def isSame(job: Job, phase: JobPhase, document: ujson.Obj): Boolean =
-    if isEnded(job.phase) then isEnded(phase)
+  private def isSame(job: Job, phase: JobPhase, document: ujson.Obj, full: Boolean): Boolean =
+    val otherName = !job.nameIsFallback && document.text("subtask_name").exists(_ != job.name)
+    if isEnded(job.phase) then
+      // after a reconnect the full frame may tell of the end of a later job; a delta only names the next one early
+      isEnded(phase) && !(full && (otherName || phase != job.phase))
     else
       val prepareAgain = phase == JobPhase.Preparing && job.phase != JobPhase.Preparing
-      val otherName    = !job.nameIsFallback && document.text("subtask_name").exists(_ != job.name)
       !prepareAgain && !otherName
 
-  /** The name, and whether it is only the file name. */
-  private def nameOf(document: ujson.Obj): (String, Boolean) = document.text("subtask_name") match
-    case Some(name) => (name, false)
+  /**
+   * The name, and whether it is only a guess: the file name, or the name of the previous job, which the document holds
+   * until the printer sends another. `own` says that `subtask_name` was sent for this job.
+   */
+  private def nameOf(document: ujson.Obj, own: Boolean): (String, Boolean) = document.text("subtask_name") match
+    case Some(name) => (name, !own)
     case None       => (document.text("gcode_file").fold("")(path => path.drop(path.lastIndexOf('/') + 1)), true)
 
   private def rename(job: Job, named: (String, Boolean)): Job =
@@ -91,8 +98,9 @@ private[report] object JobTracker:
     subtaskId = None,
   )
 
-  /** A value that `numbers` lacks keeps what the job already had. */
-  private def update(job: Job, phase: JobPhase, document: ujson.Obj, numbers: ujson.Obj): Job =
+  /** A value that was not sent keeps what the job already had. `stale`: the counters in `sent` are not of this job. */
+  private def update(job: Job, phase: JobPhase, document: ujson.Obj, sent: ujson.Obj, stale: Boolean): Job =
+    val numbers   = if stale then ujson.Obj() else sent
     val file      = document.text("gcode_file").orElse(job.file)
     val preparing = phase == JobPhase.Preparing
     job.copy(
@@ -101,7 +109,7 @@ private[report] object JobTracker:
       phase = phase,
       plate = document.at("plate_idx").flatMap(int).filter(_ > 0).orElse(file.flatMap(plateOf)),
       percent = if preparing then Some(0) else numbers.at("mc_percent").flatMap(percent).orElse(job.percent),
-      preparePercent = numbers.at("gcode_file_prepare_percent").flatMap(percent).orElse(job.preparePercent),
+      preparePercent = sent.at("gcode_file_prepare_percent").flatMap(percent).orElse(job.preparePercent),
       layer = numbers.at("layer_num").flatMap(int).filter(_ >= 0).orElse(job.layer),
       totalLayers = layersIn(numbers)
         .orElse(job.totalLayers)
