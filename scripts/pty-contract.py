@@ -55,6 +55,8 @@ class Run:
         slave = self.slave
 
         def attach():
+            # a background job of a shell ignores SIGINT, and the JVM would inherit that
+            signal.signal(signal.SIGINT, signal.SIG_DFL)
             if terminal:
                 fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
 
