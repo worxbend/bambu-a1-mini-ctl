@@ -1131,6 +1131,10 @@ final case class ProjectFile(
     vibrationCalibration: Boolean,
     timelapse: Boolean,
     skipObjects: Vector[Int],
+    /** `printer_model_id` of the 3MF (`N1`), `None` when it names none. For the guard, never sent. */
+    slicedFor: Option[String],
+    /** Nobody chose `amsMapping`, so the guard has the user check it. Never sent. */
+    mappingGuessed: Boolean,
 )
 
 final case class FilamentSetting(
@@ -2099,21 +2103,26 @@ state's `gcodeState` or `control` changed since, it returns `Left(Denied(StaleSt
 
 `evaluate(command, state, overrides)` runs these checks in order and stops at the first refusal:
 
-1. **Link**: not `Online` → `NotOnline` (queries are exempt; `dryRun` skips this check).
-2. **Freshness**: `state.freshness.age(now) > maxStateAge`, or `freshness.complete == false` → `StaleState`. The
+0. **Queries** (`PushAll`, `GetVersion`, `StartPushing`) are `Allowed` without any check: they are how a stale state
+   becomes fresh.
+1. **Link**: not `Online` → `NotOnline`. A `dryRun` is evaluated like the real thing. Printing payloads without a
+   connection (`--dry-run --offline`) uses `CommandEncoder` alone and never gets an `Approved`.
+2. **Freshness**: last message more than `maxStateAge` away from now in either direction (the wall clock may have been
+   set back), or `freshness.complete == false` → `StaleState`. The
    caller's standard reaction is one `refresh()` + `awaitState`, then re-evaluate. Override: `force`.
 3. **Authorization**: `needsDeveloperMode` and `control == SignatureRequired` → `DeveloperModeOff`;
    `control == Unknown` → `StaleState` (7.6). No override exists.
 4. **Model**: command not applicable to the model (aux/chamber fan, chamber temperature on `A1Mini` and `A1`) →
-   `Unsupported` at encode time; `StartProject` whose 3MF `printer_model_id` differs → `WrongPrinterModel`
-   (override: `force`).
+   `Unsupported` at encode time; `StartProject` whose 3MF `printer_model_id` (`ProjectFile.slicedFor`) differs or is
+   missing → `WrongPrinterModel` (override: `force`).
 5. **Readiness** against `gcodeState` (catalog in 7.4, matrix in 8.3) → `PrinterBusy` or `NothingToControl`.
    `overrides.allowWhilePrinting` relaxes `NotBusy` only to `JobPaused`, never to `Running`/`Prepare`/`Slicing`, and
    only for `LoadFilament`, `UnloadFilament`, `Extrude`, and raw G-code classified Thermal or Extrusion.
    **`force` never relaxes readiness.**
 6. **Preconditions**:
    - `StartProject`/`StartGcodeFile` need `sdCard == Some(Normal)` → `SdCardMissing`.
-   - An upload or delete of the file named by the active job → `FileInUse`.
+   - `Filament(Retry | Continue)` needs `printError.awaitsFilamentConfirm`, in whatever state → `NothingToControl`.
+   - An upload or delete of the file named by the active job → `FileInUse` (`FileGuard`).
    - **Homed**: `Jog(axis, …)` needs that axis' `homeFlags` bit; a Z jog additionally needs X and Y homed (the A1
      mini probes Z with the nozzle at a known XY). `homeFlags == None` counts as unhomed. Violation →
      `NotHomed(axes)` with the hint `run: bambu home`. No override. The `M211` soft-endstop wrapper means nothing on
@@ -2160,6 +2169,8 @@ What the flags map to (`GuardOverrides`; the only three relaxations that exist):
 | Travel | 180 × 180 × 180 mm; the `M211` soft-endstop wrapper is always sent; axis must be homed (8.1 step 6) | — | §6.4 | no |
 | Fan | 0..100 %, rounded to a multiple of 10, PWM = `ceil(255 * pct / 100)` | — | §6.4 | no |
 | Speed level | 1..4 | — | §6.2 | no |
+| Filament change | nozzle temperature of `LoadFilament` / `UnloadFilament` from the extrusion minimum to the nozzle maximum; `SetTrayFilament` range within 0..nozzle maximum | — | as extrusion | by the two temperatures |
+| Nozzle diameter | 0.2..0.8 mm | — | §6.13 | no |
 | Calibration | only bits 1, 2, 3 offered | — | §6.9 | no |
 
 `core.session.JogGate` implements the jog-rate row and is consulted by `DefaultCommandGuard` for every `Jog`,
@@ -2181,8 +2192,8 @@ confirmations then say that the limits are unverified for that model.
 
 ### 8.3 State matrix: what is possible when
 
-The table both UIs render from (generated into `core/test/resources/golden/guard-matrix.tsv`; a command without a
-row fails the build). Cells: **ok** = `Allowed`; **y/n** = `NeedsConfirmation(YesNo)`; **typed** = typed word;
+The table both UIs render from (machine form: `core/test/resources/fixtures/golden/guard-matrix.tsv`, derived by hand and compared with the code; a
+command without a row fails the build). Cells: **ok** = `Allowed`; **y/n** = `NeedsConfirmation(YesNo)`; **typed** = typed word;
 **—** = `Refused` (`PrinterBusy` when a job is in the way, `NothingToControl` when there is no job to act on).
 Monitor-only (`SignatureRequired`) refuses every row except the first.
 
@@ -2199,7 +2210,7 @@ Monitor-only (`SignatureRequired`) refuses every row except the first.
 | `SetFan` | ok | y/n | y/n | y/n | — |
 | `SetPrintOption`, `SetXcam` | ok | y/n | y/n | y/n | — |
 | `SetRecording`, `SetTimelapse` | ok | ok | ok | ok | — |
-| `Filament(Retry \| Continue)` | — | — | ok when the printer awaits it | ok when the printer awaits it | — |
+| `Filament(Retry \| Continue)` | ok when the printer awaits it, else — | same | same | same | — |
 | `Filament(Pause \| Reset \| Abort)` | ok | y/n | y/n | y/n | — |
 | `StartProject`, `StartGcodeFile` | y/n or checklist | — | — | — | **none** |
 | `Home`, `Calibrate`, `SetNozzle` | y/n | — | — | — | **none** |
@@ -2209,6 +2220,9 @@ Monitor-only (`SignatureRequired`) refuses every row except the first.
 | `LoadFilament`, `UnloadFilament` | y/n | — | — | —; y/n with `allowWhilePrinting` | `--while-paused` |
 | `RawGcode` | by class (8.4) | Fan class only: y/n | Fan class only: y/n | Fan: y/n; Thermal/Extrusion with `allowWhilePrinting`: y/n | `--while-paused`, `--unsafe` |
 | `RawJson` | typed | typed | typed | typed | `--unsafe` for `upgrade`/`security` |
+
+`INIT`, `OFFLINE` and values this tool does not know are neither idle nor busy: commands with readiness `Always` run, and
+those of tier `Caution` ask; everything else is refused.
 
 Consequences spelled out, because three earlier drafts disagreed on them:
 

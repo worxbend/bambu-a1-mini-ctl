@@ -33,6 +33,8 @@ object CommandSamples:
     vibrationCalibration = false,
     timelapse = false,
     skipObjects = Vector.empty,
+    slicedFor = Some("N1"),
+    mappingGuessed = false,
   )
 
   private val pla = FilamentSetting("GFL99", "PLA", "FF6A13FF", 190, 240)

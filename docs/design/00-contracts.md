@@ -50,6 +50,7 @@ not yet written as code.
 | `PrinterSession`, `SessionSettings`, `SessionMode`, `CommandGuard`, `Verdict`, `Approved`, `ConfirmRequest`, `ConfirmStyle`, `GuardOverrides` | core . `core.session` | §5.9 | compiled |
 | `SessionLoop.start(connector, target, settings, clock): PrinterSession` | core . `core.session` | §7 | prose |
 | `Limits`, `LimitsConfig`, `SafetyConfig`, `ConfirmPolicy` | core . `core.session` | §8.2 | code |
+| `DefaultCommandGuard` (constructor `private[session]`) | core . `core.session` | §8 | code |
 | `Io` (virtual-thread executor), `JogGate`, `FileGuard`, `HeaterWatch`, `GcodeClassifier` | core . `core.session` | §7.1, §8 | prose |
 | `TuiLauncher`, `CommandRunner`, `Ticker`, `JpegDecoder`, `UiStateStore`, `UiPrefs`, `UiSettings`, `LaunchOptions`, `LogRingSource`, `TuiDeps` | uikit . `uikit` | §3.1 | stub (`uikit/Seams.scala` compiles against Glyphora 0.20.0) |
 | `AppContext`, `GlobalOpts`, `Tty`, `Cli`, `CommandDef`, `Invocation`, `Rendered` | cli . `cli` | 20-cli §9, 10-arch §3.1 | prose |

@@ -1,0 +1,568 @@
+command	control	overrides	IDLE	FINISH	FAILED	PREPARE	SLICING	RUNNING	PAUSE	INIT	OFFLINE	(other)
+push-all	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+push-all	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+push-all	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+push-all	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+push-all	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+get-version	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+get-version	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+get-version	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+get-version	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+get-version	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+start-pushing	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+start-pushing	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+start-pushing	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+start-pushing	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+start-pushing	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+pause	Open	-	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
+pause	Open	force	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
+pause	Open	while-paused	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
+pause	Open	unsafe	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
+pause	Open	all	nothing	nothing	nothing	ok	nothing	ok	nothing	nothing	nothing	nothing
+resume	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+stop	Open	-	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+stop	Open	force	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+stop	Open	while-paused	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+stop	Open	unsafe	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+stop	Open	all	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+set-speed	Open	-	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
+set-speed	Open	force	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
+set-speed	Open	while-paused	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
+set-speed	Open	unsafe	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
+set-speed	Open	all	nothing	nothing	nothing	ok	ok	ok	ok	nothing	nothing	nothing
+skip-objects	Open	-	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+skip-objects	Open	force	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+skip-objects	Open	while-paused	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+skip-objects	Open	unsafe	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+skip-objects	Open	all	nothing	nothing	nothing	y/n	y/n	y/n	y/n	nothing	nothing	nothing
+start-project	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project-full	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-gcode-file	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-gcode-file	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-gcode-file	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-gcode-file	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-gcode-file	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-light-on	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-nozzle-temp	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+cooldown	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+cooldown	Open	force	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+cooldown	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+cooldown	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+cooldown	Open	all	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+set-fan	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-fan	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-fan	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-fan	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-fan	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+home-all	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-all	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-all	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-all	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-all	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-x	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-x	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-x	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-x	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+home-x	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+extrude	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+extrude	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+extrude	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+extrude	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+extrude	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+retract	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+retract	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+retract	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+retract	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+retract	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+motors-off	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+motors-off	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+motors-off	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+motors-off	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+motors-off	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+load-filament	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+load-filament	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+load-filament	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+load-filament	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+load-filament	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+load-filament-external	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+load-filament-external	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+load-filament-external	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+load-filament-external	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+load-filament-external	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+unload-filament	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+unload-filament	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+unload-filament	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+unload-filament	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+unload-filament	Open	all	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+filament-retry	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-retry	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-retry	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-retry	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-retry	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-continue	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-continue	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-continue	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-continue	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-continue	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing	nothing
+filament-pause	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-pause	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-pause	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-pause	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-pause	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-reset	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-reset	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-reset	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-reset	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-reset	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-abort	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-abort	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-abort	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-abort	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+filament-abort	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-tray-filament	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-unit-1	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-tray-filament-external	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+read-rfid	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate-all	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate-all	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate-all	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate-all	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+calibrate-all	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-print-option	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-print-option	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-print-option	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-print-option	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-print-option	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-xcam	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-xcam	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-xcam	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-xcam	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-xcam	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-recording	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-recording	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-recording	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-recording	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-recording	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-timelapse	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-timelapse	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-timelapse	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-timelapse	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-timelapse	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-nozzle	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-nozzle	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-nozzle	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-nozzle	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-nozzle	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode	Open	unsafe	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode	Open	all	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json	Open	unsafe	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json	Open	all	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json-unslotted	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json-unslotted	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json-unslotted	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json-unslotted	Open	unsafe	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json-unslotted	Open	all	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+resume (print error)	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (print error)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (print error)	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (print error)	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (print error)	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (HMS)	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (HMS)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (HMS)	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (HMS)	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (HMS)	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (routine HMS)	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (routine HMS)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (routine HMS)	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (routine HMS)	Open	unsafe	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+resume (routine HMS)	Open	all	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
+start-project (no SD card)	Open	-	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (no SD card)	Open	force	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (no SD card)	Open	while-paused	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (no SD card)	Open	unsafe	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (no SD card)	Open	all	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (SD card unknown)	Open	-	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (SD card unknown)	Open	force	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (SD card unknown)	Open	while-paused	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (SD card unknown)	Open	unsafe	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (SD card unknown)	Open	all	no-sd	no-sd	no-sd	busy	busy	busy	busy	busy	busy	busy
+start-project (for an A1)	Open	-	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
+start-project (for an A1)	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (for an A1)	Open	while-paused	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
+start-project (for an A1)	Open	unsafe	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
+start-project (for an A1)	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (for an unknown model)	Open	-	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
+start-project (for an unknown model)	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (for an unknown model)	Open	while-paused	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
+start-project (for an unknown model)	Open	unsafe	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model	wrong-model
+start-project (for an unknown model)	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	force	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+start-project (mapping guessed)	Open	all	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+set-nozzle-temp (281)	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp (281)	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp (281)	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp (281)	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp (281)	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-nozzle-temp (301)	Open	-	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+set-nozzle-temp (301)	Open	force	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+set-nozzle-temp (301)	Open	while-paused	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+set-nozzle-temp (301)	Open	unsafe	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+set-nozzle-temp (301)	Open	all	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+set-bed-temp (71)	Open	-	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp (71)	Open	force	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp (71)	Open	while-paused	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp (71)	Open	unsafe	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp (71)	Open	all	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+set-bed-temp (81)	Open	-	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+set-bed-temp (81)	Open	force	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+set-bed-temp (81)	Open	while-paused	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+set-bed-temp (81)	Open	unsafe	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+set-bed-temp (81)	Open	all	limit	limit	limit	limit	limit	limit	limit	limit	limit	limit
+extrude (cold)	Open	-	cold	cold	cold	busy	busy	busy	busy	busy	busy	busy
+extrude (cold)	Open	force	cold	cold	cold	busy	busy	busy	busy	busy	busy	busy
+extrude (cold)	Open	while-paused	cold	cold	cold	busy	busy	busy	cold	busy	busy	busy
+extrude (cold)	Open	unsafe	cold	cold	cold	busy	busy	busy	busy	busy	busy	busy
+extrude (cold)	Open	all	cold	cold	cold	busy	busy	busy	cold	busy	busy	busy
+filament-retry (awaited)	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-retry (awaited)	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-retry (awaited)	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-retry (awaited)	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-retry (awaited)	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-continue (awaited)	Open	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-continue (awaited)	Open	force	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-continue (awaited)	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-continue (awaited)	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+filament-continue (awaited)	Open	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+push-all	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+push-all	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+get-version	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+get-version	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+start-pushing	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+start-pushing	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+pause	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+pause	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+resume	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+resume	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+stop	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+stop	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-speed	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-speed	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+skip-objects	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+skip-objects	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project-full	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project-full	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-gcode-file	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-gcode-file	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-light-on	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-nozzle-temp	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-nozzle-temp	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-bed-temp	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-bed-temp	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+cooldown	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+cooldown	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-fan	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-fan	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+home-all	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+home-all	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+home-x	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+home-x	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-x	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-x	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-y-negative	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-y-negative	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-z	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-z	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+extrude	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+extrude	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+retract	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+retract	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+motors-off	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+motors-off	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+load-filament	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+load-filament	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+load-filament-external	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+load-filament-external	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+unload-filament	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+unload-filament	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-retry	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-retry	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-continue	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-continue	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-pause	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-pause	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-reset	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-reset	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-abort	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-abort	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-tray-filament	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-tray-filament	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-tray-filament-unit-1	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-tray-filament-unit-1	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-tray-filament-external	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-tray-filament-external	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+read-rfid	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+read-rfid	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+calibrate	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+calibrate	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+calibrate-all	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+calibrate-all	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-print-option	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-print-option	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-xcam	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-xcam	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-recording	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-recording	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-timelapse	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-timelapse	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-nozzle	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-nozzle	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json-unslotted	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json-unslotted	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+resume (print error)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+resume (print error)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+resume (HMS)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+resume (HMS)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+resume (routine HMS)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+resume (routine HMS)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (no SD card)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (no SD card)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (SD card unknown)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (SD card unknown)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (for an A1)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (for an A1)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (for an unknown model)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (for an unknown model)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (mapping guessed)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+start-project (mapping guessed)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-nozzle-temp (281)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-nozzle-temp (281)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-nozzle-temp (301)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-nozzle-temp (301)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-bed-temp (71)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-bed-temp (71)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-bed-temp (81)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+set-bed-temp (81)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+extrude (cold)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+extrude (cold)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-retry (awaited)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-retry (awaited)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-continue (awaited)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+filament-continue (awaited)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+push-all	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+push-all	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+get-version	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+get-version	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+start-pushing	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+start-pushing	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+pause	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+pause	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+resume	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+resume	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+stop	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+stop	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-speed	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-speed	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+skip-objects	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+skip-objects	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project-full	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project-full	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-gcode-file	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-gcode-file	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-light-on	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-on	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-off	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-light-flashing	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
+set-nozzle-temp	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-nozzle-temp	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-bed-temp	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-bed-temp	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+cooldown	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+cooldown	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-fan	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-fan	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+home-all	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+home-all	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+home-x	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+home-x	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-x	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-x	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-y-negative	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-y-negative	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-z	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-z	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+extrude	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+extrude	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+retract	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+retract	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+motors-off	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+motors-off	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+load-filament	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+load-filament	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+load-filament-external	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+load-filament-external	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+unload-filament	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+unload-filament	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-retry	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-retry	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-continue	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-continue	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-pause	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-pause	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-reset	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-reset	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-abort	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-abort	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-tray-filament	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-tray-filament	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-tray-filament-unit-1	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-tray-filament-unit-1	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-tray-filament-external	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-tray-filament-external	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+read-rfid	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+read-rfid	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+calibrate	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+calibrate	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+calibrate-all	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+calibrate-all	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-print-option	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-print-option	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-xcam	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-xcam	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-recording	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-recording	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-timelapse	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-timelapse	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-nozzle	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-nozzle	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json-unslotted	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json-unslotted	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+resume (print error)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+resume (print error)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+resume (HMS)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+resume (HMS)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+resume (routine HMS)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+resume (routine HMS)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (no SD card)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (no SD card)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (SD card unknown)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (SD card unknown)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (for an A1)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (for an A1)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (for an unknown model)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (for an unknown model)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (mapping guessed)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+start-project (mapping guessed)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-nozzle-temp (281)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-nozzle-temp (281)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-nozzle-temp (301)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-nozzle-temp (301)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-bed-temp (71)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-bed-temp (71)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-bed-temp (81)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+set-bed-temp (81)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+extrude (cold)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+extrude (cold)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-retry (awaited)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-retry (awaited)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-continue (awaited)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+filament-continue (awaited)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale

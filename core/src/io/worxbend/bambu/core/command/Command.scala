@@ -84,6 +84,10 @@ final case class ProjectFile(
     vibrationCalibration: Boolean,
     timelapse: Boolean,
     skipObjects: Vector[Int],
+    /** `printer_model_id` of the 3MF (`N1`), `None` when it names none. For the guard, never sent. */
+    slicedFor: Option[String],
+    /** Nobody chose `amsMapping`, so the guard has the user check it. Never sent. */
+    mappingGuessed: Boolean,
 )
 
 final case class FilamentSetting(
