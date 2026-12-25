@@ -1,12 +1,15 @@
 package io.worxbend.bambu.core.session
 
 import io.worxbend.bambu.core.Golden
+import io.worxbend.bambu.core.command.Axis
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandSamples
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.core.model.GcodeState
+import io.worxbend.bambu.core.model.Heater
 import io.worxbend.bambu.core.model.HmsError
+import io.worxbend.bambu.core.model.HomeFlags
 import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrintError
 import io.worxbend.bambu.core.model.PrinterState
@@ -75,7 +78,40 @@ final class GuardMatrixSpec extends AnyFunSuite:
       Command.Extrude(10, 900),
       state => state.copy(temperatures = state.temperatures.copy(nozzle = state.temperatures.bed)),
     ),
-  ) ++ Vector("filament-retry", "filament-continue").map(name => Row(s"$name (awaited)", sample(name), awaited))
+  ) ++ Vector("filament-retry", "filament-continue").map(name =>
+    Row(s"$name (awaited)", sample(name), awaited),
+  ) ++ Vector(
+    Row("jog-x (not homed)", Command.Jog(Axis.X, 1, 3000), flags(0x6)),
+    Row("jog-z (only Z homed)", Command.Jog(Axis.Z, 1, 900), flags(0x4)),
+    Row("jog-x (home flags unknown)", Command.Jog(Axis.X, 1, 3000), _.copy(homeFlags = None)),
+    gcode("thermal", "M104 S220", "M140 S60"),
+    gcode("thermal, 281", "M104 S281"),
+    gcode("thermal, 301", "M109 S301"),
+    gcode("extrusion", "M83", "G1 E5 F300"),
+    gcode("extrusion, cold", "G1 E5 F300")
+      .copy(adjust = s => s.copy(temperatures = s.temperatures.copy(nozzle = Heater(Some(169.0), Some(220.0))))),
+    gcode("homing", "G28"),
+    gcode("move", "G90", "G1 X10 F3000"),
+    gcode("move, not homed", "G1 Z10 F600").copy(adjust = flags(0x4)),
+    gcode("move and extrusion", "G1 X10 E1 F300"),
+    gcode("filament", "M620 R1"),
+    gcode("blocked", "M106 P1 S0", "M500"),
+    gcode("unknown", "M900 K0.02"),
+    gcode("invalid", "M106 P1 S0 G28"),
+    json("fan", """{"print":{"command":"gcode_line","param":"M106 P1 S0\n"}}"""),
+    json("thermal", """{"print":{"command":"gcode_line","param":"M104 S220\n"}}"""),
+    json("homing", """{"print":{"command":"gcode_line","param":"G28\n"}}"""),
+    json("blocked G-code", """{"print":{"command":"gcode_line","param":"M500\n"}}"""),
+    json("unknown command", """{"print":{"command":"clean_print_error"}}"""),
+    json("upgrade", """{"upgrade":{"command":"upgrade_confirm","src_id":2}}"""),
+  )
+
+  private def flags(raw: Long): PrinterState => PrinterState = _.copy(homeFlags = Some(HomeFlags(raw)))
+
+  private def gcode(name: String, lines: String*): Row = Row(s"raw-gcode ($name)", Command.RawGcode(lines.toVector))
+
+  private def json(name: String, text: String): Row =
+    Row(s"raw-json ($name)", Command.RawJson(ujson.Obj(ujson.read(text).obj)))
 
   private def sample(name: String): Command = CommandSamples.all.toMap.apply(name)
 

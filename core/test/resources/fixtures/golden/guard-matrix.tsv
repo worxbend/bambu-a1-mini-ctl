@@ -99,21 +99,21 @@ home-x	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	b
 home-x	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 home-x	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 home-x	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
-jog-x	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-x	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-x	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-x	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-x	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-y-negative	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-y-negative	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-y-negative	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-y-negative	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-y-negative	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-z	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-z	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-z	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-z	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
-jog-z	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+jog-x	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+jog-y-negative	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	while-paused	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+jog-z	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 extrude	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
 extrude	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 extrude	Open	while-paused	ok	ok	ok	busy	busy	busy	y/n	busy	busy	busy
@@ -224,21 +224,21 @@ set-nozzle	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	bu
 set-nozzle	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 set-nozzle	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
 set-nozzle	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
-raw-gcode	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-gcode	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-gcode	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-gcode	Open	unsafe	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-gcode	Open	all	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json	Open	unsafe	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json	Open	all	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json-unslotted	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json-unslotted	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json-unslotted	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json-unslotted	Open	unsafe	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
-raw-json-unslotted	Open	all	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode	Open	-	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+raw-gcode	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+raw-gcode	Open	while-paused	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+raw-gcode	Open	unsafe	ok	ok	ok	y/n	y/n	y/n	y/n	y/n	y/n	y/n
+raw-gcode	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+raw-json	Open	-	nothing	nothing	nothing	typed:publish	typed:publish	typed:publish	typed:publish	nothing	nothing	nothing
+raw-json	Open	force	nothing	nothing	nothing	typed:force	typed:force	typed:force	typed:force	nothing	nothing	nothing
+raw-json	Open	while-paused	nothing	nothing	nothing	typed:publish	typed:publish	typed:publish	typed:publish	nothing	nothing	nothing
+raw-json	Open	unsafe	nothing	nothing	nothing	typed:publish	typed:publish	typed:publish	typed:publish	nothing	nothing	nothing
+raw-json	Open	all	nothing	nothing	nothing	typed:force	typed:force	typed:force	typed:force	nothing	nothing	nothing
+raw-json-unslotted	Open	-	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish
+raw-json-unslotted	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+raw-json-unslotted	Open	while-paused	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish
+raw-json-unslotted	Open	unsafe	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish
+raw-json-unslotted	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
 resume (print error)	Open	-	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
 resume (print error)	Open	force	nothing	nothing	nothing	nothing	nothing	nothing	typed:force	nothing	nothing	nothing
 resume (print error)	Open	while-paused	nothing	nothing	nothing	nothing	nothing	nothing	y/n	nothing	nothing	nothing
@@ -314,6 +314,116 @@ filament-continue (awaited)	Open	force	typed:force	typed:force	typed:force	typed
 filament-continue (awaited)	Open	while-paused	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 filament-continue (awaited)	Open	unsafe	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 filament-continue (awaited)	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+jog-x (not homed)	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x (not homed)	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x (not homed)	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x (not homed)	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x (not homed)	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z (only Z homed)	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z (only Z homed)	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z (only Z homed)	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z (only Z homed)	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-z (only Z homed)	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x (home flags unknown)	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x (home flags unknown)	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x (home flags unknown)	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x (home flags unknown)	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+jog-x (home flags unknown)	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal)	Open	-	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal)	Open	while-paused	ok	ok	ok	busy	busy	busy	y/n	busy	busy	busy
+raw-gcode (thermal)	Open	unsafe	ok	ok	ok	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	typed:force	busy	busy	busy
+raw-gcode (thermal, 281)	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal, 281)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal, 281)	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+raw-gcode (thermal, 281)	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal, 281)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	typed:force	busy	busy	busy
+raw-gcode (thermal, 301)	Open	-	limit	limit	limit	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal, 301)	Open	force	limit	limit	limit	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal, 301)	Open	while-paused	limit	limit	limit	busy	busy	busy	limit	busy	busy	busy
+raw-gcode (thermal, 301)	Open	unsafe	limit	limit	limit	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (thermal, 301)	Open	all	limit	limit	limit	busy	busy	busy	limit	busy	busy	busy
+raw-gcode (extrusion)	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (extrusion)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (extrusion)	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	y/n	busy	busy	busy
+raw-gcode (extrusion)	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (extrusion)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	typed:force	busy	busy	busy
+raw-gcode (extrusion, cold)	Open	-	cold	cold	cold	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (extrusion, cold)	Open	force	cold	cold	cold	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (extrusion, cold)	Open	while-paused	cold	cold	cold	busy	busy	busy	cold	busy	busy	busy
+raw-gcode (extrusion, cold)	Open	unsafe	cold	cold	cold	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (extrusion, cold)	Open	all	cold	cold	cold	busy	busy	busy	cold	busy	busy	busy
+raw-gcode (homing)	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (homing)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (homing)	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (homing)	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (homing)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move)	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move)	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move)	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move, not homed)	Open	-	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move, not homed)	Open	force	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move, not homed)	Open	while-paused	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move, not homed)	Open	unsafe	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move, not homed)	Open	all	not-homed	not-homed	not-homed	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move and extrusion)	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move and extrusion)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move and extrusion)	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move and extrusion)	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (move and extrusion)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (filament)	Open	-	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (filament)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (filament)	Open	while-paused	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (filament)	Open	unsafe	y/n	y/n	y/n	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (filament)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (blocked)	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (blocked)	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (blocked)	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (blocked)	Open	unsafe	typed:send	typed:send	typed:send	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (blocked)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (unknown)	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (unknown)	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (unknown)	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (unknown)	Open	unsafe	typed:send	typed:send	typed:send	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (unknown)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-gcode (invalid)	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (invalid)	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (invalid)	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (invalid)	Open	unsafe	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-gcode (invalid)	Open	all	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json (fan)	Open	-	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish
+raw-json (fan)	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+raw-json (fan)	Open	while-paused	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish
+raw-json (fan)	Open	unsafe	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish
+raw-json (fan)	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+raw-json (thermal)	Open	-	typed:publish	typed:publish	typed:publish	busy	busy	busy	busy	busy	busy	busy
+raw-json (thermal)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-json (thermal)	Open	while-paused	typed:publish	typed:publish	typed:publish	busy	busy	busy	typed:publish	busy	busy	busy
+raw-json (thermal)	Open	unsafe	typed:publish	typed:publish	typed:publish	busy	busy	busy	busy	busy	busy	busy
+raw-json (thermal)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	typed:force	busy	busy	busy
+raw-json (homing)	Open	-	typed:publish	typed:publish	typed:publish	busy	busy	busy	busy	busy	busy	busy
+raw-json (homing)	Open	force	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-json (homing)	Open	while-paused	typed:publish	typed:publish	typed:publish	busy	busy	busy	busy	busy	busy	busy
+raw-json (homing)	Open	unsafe	typed:publish	typed:publish	typed:publish	busy	busy	busy	busy	busy	busy	busy
+raw-json (homing)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-json (blocked G-code)	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json (blocked G-code)	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json (blocked G-code)	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json (blocked G-code)	Open	unsafe	typed:publish	typed:publish	typed:publish	busy	busy	busy	busy	busy	busy	busy
+raw-json (blocked G-code)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
+raw-json (unknown command)	Open	-	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish
+raw-json (unknown command)	Open	force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+raw-json (unknown command)	Open	while-paused	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish
+raw-json (unknown command)	Open	unsafe	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish	typed:publish
+raw-json (unknown command)	Open	all	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force	typed:force
+raw-json (upgrade)	Open	-	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json (upgrade)	Open	force	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json (upgrade)	Open	while-paused	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked	blocked
+raw-json (upgrade)	Open	unsafe	typed:publish	typed:publish	typed:publish	busy	busy	busy	busy	busy	busy	busy
+raw-json (upgrade)	Open	all	typed:force	typed:force	typed:force	busy	busy	busy	busy	busy	busy	busy
 push-all	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 push-all	SignatureRequired	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 get-version	SignatureRequired	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
@@ -440,6 +550,50 @@ filament-retry (awaited)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode
 filament-retry (awaited)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 filament-continue (awaited)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 filament-continue (awaited)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-x (not homed)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-x (not homed)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-z (only Z homed)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-z (only Z homed)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-x (home flags unknown)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+jog-x (home flags unknown)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (thermal)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (thermal)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (thermal, 281)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (thermal, 281)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (thermal, 301)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (thermal, 301)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (extrusion)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (extrusion)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (extrusion, cold)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (extrusion, cold)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (homing)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (homing)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (move)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (move)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (move, not homed)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (move, not homed)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (move and extrusion)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (move and extrusion)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (filament)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (filament)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (blocked)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (blocked)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (unknown)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (unknown)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (invalid)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-gcode (invalid)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (fan)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (fan)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (thermal)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (thermal)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (homing)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (homing)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (blocked G-code)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (blocked G-code)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (unknown command)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (unknown command)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (upgrade)	SignatureRequired	-	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
+raw-json (upgrade)	SignatureRequired	all	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode	dev-mode
 push-all	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 push-all	Unknown	all	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
 get-version	Unknown	-	ok	ok	ok	ok	ok	ok	ok	ok	ok	ok
@@ -566,3 +720,47 @@ filament-retry (awaited)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	sta
 filament-retry (awaited)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 filament-continue (awaited)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
 filament-continue (awaited)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-x (not homed)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-x (not homed)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-z (only Z homed)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-z (only Z homed)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-x (home flags unknown)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+jog-x (home flags unknown)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (thermal)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (thermal)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (thermal, 281)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (thermal, 281)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (thermal, 301)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (thermal, 301)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (extrusion)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (extrusion)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (extrusion, cold)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (extrusion, cold)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (homing)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (homing)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (move)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (move)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (move, not homed)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (move, not homed)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (move and extrusion)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (move and extrusion)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (filament)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (filament)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (blocked)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (blocked)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (unknown)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (unknown)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (invalid)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-gcode (invalid)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (fan)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (fan)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (thermal)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (thermal)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (homing)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (homing)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (blocked G-code)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (blocked G-code)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (unknown command)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (unknown command)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (upgrade)	Unknown	-	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale
+raw-json (upgrade)	Unknown	all	stale	stale	stale	stale	stale	stale	stale	stale	stale	stale

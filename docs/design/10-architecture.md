@@ -479,6 +479,7 @@ bambu-a1-mini-ctl/
 │   │   ├── session/     PrinterSession.scala SessionLoop.scala LinkMachine.scala Backoff.scala
 │   │   │                Sequencer.scala PendingAcks.scala DefaultCommandGuard.scala FileGuard.scala Limits.scala
 │   │   │                CommandSigner.scala Io.scala HeaterWatch.scala JogGate.scala
+│   │   │                ConfirmText.scala RawJsonShape.scala
 │   │   ├── threemf/     ThreeMf.scala SliceInfo.scala PlateInfo.scala
 │   │   ├── history/     JobHistory.scala
 │   │   ├── cache/       SnapshotCache.scala                                             section 10.7 (backlog)
@@ -2021,7 +2022,13 @@ Not in the ADT on purpose: firmware upgrade, `reboot`, `get_access_code`, signin
 as a catalog command (`print.gcode_line`, `print.stop`, `print.project_file`, `print.calibration`,
 `print.ams_change_filament`, …) it is evaluated with **that command's readiness and preconditions**, and a
 `gcode_line` `param` goes through the `GcodeClassifier` of 8.4, so `mqtt pub` cannot jog or home during a job
-either. The tier stays `Typed`. Only payloads the guard does not recognise get `Always`.
+either. The tier stays `Typed`. Limits apply too, and a value that cannot be read (a missing or non-numeric target
+temperature, a `calibration.option` with other bits) is refused as `BlockedGcode(<command>, <why>)`; so are payloads that
+are not one top-level key holding an object with a command name. `core.session.RawJsonShape` does the recognising, by
+command name whatever the top-level key. Commands without a catalog row that research 03 lists as acting on the machine
+are held to the nearest rule: `back_to_center` as `Home`, `xyz_ctrl` as a move of all axes, `set_extrusion_length` as an
+extrusion; `unload_filament`, `extrusion_cali_sel`, `reboot`, and `upgrade` / `security` with `--unsafe` need `NotBusy`. Only
+payloads the guard does not recognise get `Always`.
 
 Conflicting wire details and the chosen default (each has a per-printer override key so hardware testing can flip it
 without a release; a value learned at run time is stored in `state.json` under `profiles.<name>.learned`, never
@@ -2124,7 +2131,7 @@ re-evaluates. The age is left out because an idle printer may be silent for long
    missing → `WrongPrinterModel` (override: `force`).
 5. **Readiness** against `gcodeState` (catalog in 7.4, matrix in 8.3) → `PrinterBusy` or `NothingToControl`.
    `overrides.allowWhilePrinting` relaxes `NotBusy` only to `JobPaused`, never to `Running`/`Prepare`/`Slicing`, and
-   only for `LoadFilament`, `UnloadFilament`, `Extrude`, and raw G-code classified Thermal or Extrusion.
+   only for `LoadFilament`, `UnloadFilament`, `Extrude`, and raw G-code whose lines are all Fan, Thermal or Extrusion.
    **`force` never relaxes readiness.**
 6. **Preconditions**:
    - `StartProject`/`StartGcodeFile` need `sdCard == Some(Normal)` → `SdCardMissing`.
@@ -2134,8 +2141,8 @@ re-evaluates. The age is left out because an idle printer may be silent for long
      mini probes Z with the nozzle at a known XY). `homeFlags == None` counts as unhomed. Violation →
      `NotHomed(axes)` with the hint `run: bambu home`. No override. The `M211` soft-endstop wrapper means nothing on
      an unhomed axis, which is why this is a precondition and not a limit.
-   - After an acknowledged `MotorsOff` (or raw `M84`/`M18`) the session clears the X/Y/Z bits of its cached
-     `homeFlags` until a report carries `home_flag` again.
+   - After an acknowledged `MotorsOff` (or raw `M84`/`M18`; `DefaultCommandGuard.losesHome(command)` tells) the session
+     clears the X/Y/Z bits of its cached `homeFlags` until a report carries `home_flag` again.
 7. **Limits** (8.2) → `OverLimit` / `ColdExtrusion`. No override raises a hard limit.
 8. **Tier** (catalog in 7.4):
 
@@ -2184,8 +2191,11 @@ What the flags map to (`GuardOverrides`; the only three relaxations that exist):
 `core.session.JogGate` implements the jog-rate row and is consulted by `DefaultCommandGuard` for every `Jog`,
 whoever asks (TUI pad, `:jog`, `bambu jog` in a loop): while an earlier `Jog` of this session has neither completed
 nor timed out (5 s) the verdict is `Refused(PrinterBusy("jog in flight"))`; when the summed travel of the last second
-plus this request exceeds the budget it is `Refused(OverLimit("jog travel per second", requested, budget))`. A held
-key therefore produces at most one publish per printer reply and can never queue seconds of motion in the planner.
+plus this request exceeds the budget it is `Refused(OverLimit("jog travel per second", requested, budget))`. A 10 mm Z
+step is more than the budget of a second; it passes when no other Z travel counts, and then counts for the two seconds it
+takes at 5 mm/s, so the average holds. Evaluating claims nothing. The session calls `guard.jogGate.begin(axis, mm)` when
+it publishes a `Jog`, refuses with its `Left`, and runs the function in its `Right` when the reply arrives or publishing
+fails: two jogs may have been approved before either was sent. A held key therefore produces at most one publish per printer reply and can never queue seconds of motion in the planner.
 
 `Limits.merge(model: PrinterModel, profile: LimitsConfig, safety: SafetyConfig): Either[BambuError, Limits]` is the only
 constructor of the effective limits; the hard table itself is not public. For every numeric field the result is
@@ -2227,7 +2237,7 @@ Monitor-only (`SignatureRequired`) refuses every row except the first.
 | `Extrude` | ok when hot enough | — | — | —; y/n with `allowWhilePrinting` | `--while-paused` |
 | `LoadFilament`, `UnloadFilament` | y/n | — | — | —; y/n with `allowWhilePrinting` | `--while-paused` |
 | `RawGcode` | by class (8.4) | Fan class only: y/n | Fan class only: y/n | Fan: y/n; Thermal/Extrusion with `allowWhilePrinting`: y/n | `--while-paused`, `--unsafe` |
-| `RawJson` | typed | typed | typed | typed | `--unsafe` for `upgrade`/`security` |
+| `RawJson` not recognised as a command (else as that command, typed) | typed | typed | typed | typed | `--unsafe` for `upgrade`/`security`, idle only |
 
 `INIT`, `OFFLINE` and values this tool does not know are neither idle nor busy: commands with readiness `Always` run, and
 those of tier `Caution` ask; everything else is refused.
@@ -2250,20 +2260,23 @@ consequence text "Z homing probes the bed with the nozzle. The bed must be clear
 
 ### 8.4 `GcodeClassifier` for `RawGcode`
 
-Each line is normalised (strip comments, upper-case the word), then classified; the command takes the worst class:
+Each line is normalised (strip comments, upper-case, `M0104.0` → `M104`), then classified; the command takes the worst
+class, in the order Fan, Thermal, Extrusion, Filament, Motion, Unknown, Blocked, Invalid. A line that moves *and* extrudes
+is Motion with the cold-extrusion check, so `--while-paused` cannot move the toolhead:
 
 | Class | Words | Readiness | Tier |
 |---|---|---|---|
 | Blocked | `M112 M500 M501 M502 M997 M999` (research 05 §B1.4) and anything matching `safety.gcode-blocklist-extra` | — | refused; with `unsafeGcode`: Typed (`send`) |
-| Motion | `G0 G1 G2 G3 G28 G29 G90 G91 G92 M17 M18 M84 M211` | `NotBusy`; a relative or absolute `G0`/`G1` with X/Y/Z words also needs the homed precondition of 8.1 | Confirm. Stricter than the typed `Jog` on purpose: raw lines carry no soft-endstop wrapper and no step cap |
-| Extrusion | any `G0/G1` with an `E` word, `M82 M83` | Motion rules + cold-extrusion check; `JobPaused` with `allowWhilePrinting` | Confirm |
-| Thermal | `M104 M109 M140 M190` | `Always`; limits applied to the `S` value | Caution (asks when busy or above the soft maximum) |
-| Fan | `M106 M107`, `M400` | `Always` | Caution |
+| Motion | `G0 G1 G2 G3 G28 G29 G90 G91 G92 M17 M18 M84 M211` | `NotBusy`; a relative or absolute `G0`..`G3` also needs the homed precondition of 8.1 for the axes it names (an arc: X and Y), and none may follow `M84`/`M18` in the same command | Confirm. Stricter than the typed `Jog` on purpose: raw lines carry no soft-endstop wrapper and no step cap |
+| Extrusion | `G0/G1` with an `E` word and no X/Y/Z, `M82 M83` | `NotBusy` + cold-extrusion check; `JobPaused` with `allowWhilePrinting` | Confirm |
+| Thermal | `M104 M109 M140 M190` with `S`, `R`, `T` only | `NotBusy`; `JobPaused` with `allowWhilePrinting`; limits applied to `S` and `R` | Caution (asks when busy or above the soft maximum) |
+| Fan | `M106 M107`, `M400`, with `P` and `S` only (`M400 U1` pauses the job); `S` of `M106` 0..255 | `Always` | Caution |
 | Filament | `M620 M621` | `NotBusy` | Confirm |
-| Unknown | anything else matching `^[GM]\d+` | `NotBusy` | refused; with `unsafeGcode`: Typed (`send`) |
-| Invalid | does not match `^[GM]\d+(\.\d+)?(\s+[A-Z][-+]?[\d.]*)*$` | — | refused (`BlockedGcode`) |
+| Unknown | anything else matching `^[GM]\d+`, sub-codes (`G29.1`) and unexpected parameters of a known word | `NotBusy` | refused; with `unsafeGcode`: Typed (`send`) |
+| Invalid | does not match `^[GM]\d+(\.\d+)?([ \t]+[A-Z][-+]?[\d.]*)*$`; a character other than printable ASCII and tab, comments included (a line break would hide a second command); `G`, `M` or `N` as a parameter; a parameter given twice; a temperature word without a readable target or with another parameter | — | refused (`BlockedGcode`), also with `unsafeGcode` |
 
-Lines are joined with `\n` and a trailing `\n`; total payload capped at 4096 bytes.
+`unsafeGcode` lifts Blocked and Unknown only: the limits on temperatures and the fan are applied to such lines as well.
+Lines are joined with `\n` and a trailing `\n`; total payload capped at 4096 bytes (`OverLimit`).
 
 ### 8.5 Files
 

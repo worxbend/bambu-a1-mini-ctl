@@ -76,9 +76,10 @@ camera recording on|off	SetRecording	safe	Always	yes (assumed)	camera.ipcam_reco
 logs ls|download	-	safe	Always	no	FTPS LIST/RETR	backlog
 logs tool	-	safe	local	no	-	backlog
 gcode (Fan class)	RawGcode	caution	Always	yes	print.gcode_line	backlog
-gcode (Thermal class)	RawGcode	caution	Always (limits on S)	yes	print.gcode_line	backlog
+gcode (Thermal class)	RawGcode	caution	NotBusy (JobPaused with --while-paused); limits on S and R	yes	print.gcode_line	backlog
 gcode (Motion class)	RawGcode	confirm	NotBusy (+Homed for G0/G1 XYZ)	yes	print.gcode_line	backlog
-gcode (Extrusion, Filament class)	RawGcode	confirm	NotBusy (JobPaused with --while-paused)	yes	print.gcode_line	backlog
+gcode (Extrusion class)	RawGcode	confirm	NotBusy (JobPaused with --while-paused); nozzle>=170	yes	print.gcode_line	backlog
+gcode (Filament class)	RawGcode	confirm	NotBusy	yes	print.gcode_line	backlog
 gcode --unsafe (Blocked, Unknown class)	RawGcode	typed:send	NotBusy	yes	print.gcode_line	backlog
 mqtt sub	-	safe	Always	no	subscription only	backlog
 mqtt dump	PushAll,GetVersion	safe	Always	no	pushing.pushall, info.get_version	v0.1

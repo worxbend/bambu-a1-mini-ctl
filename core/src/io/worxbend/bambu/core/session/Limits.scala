@@ -1,9 +1,8 @@
 package io.worxbend.bambu.core.session
 
+import io.worxbend.bambu.core.command.GcodeClassifier
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.PrinterModel
-
-import java.util.Locale
 
 /** `profiles.<name>.limits`: may only lower what the model allows. */
 final case class LimitsConfig(nozzleMax: Option[Int] = None, bedMax: Option[Int] = None)
@@ -113,12 +112,12 @@ object Limits:
     if n.toDouble(value) >= n.toDouble(low) && n.toDouble(value) <= n.toDouble(high) then Right(value)
     else Left(BambuError.ConfigInvalid(key, s"$value is outside $low..$high"))
 
-  private val Word = "([GM])0*(\\d+(?:\\.\\d+)?)".r
-
-  private def blocklist(words: Vector[String]): Either[BambuError, Set[String]] =
-    words.foldLeft[Either[BambuError, Set[String]]](Right(Set.empty)): (result, raw) =>
+  private def blocklist(words: Vector[String]): Either[BambuError, Set[String]] = words
+    .foldLeft[Either[BambuError, Set[String]]](Right(Set.empty)): (result, raw) =>
       result.flatMap: accepted =>
-        raw.trim.toUpperCase(Locale.ROOT) match
-          case Word(letter, number) => Right(accepted + s"$letter$number")
-          case _                    =>
-            Left(BambuError.ConfigInvalid("safety.gcode-blocklist-extra", s"'$raw' is not a G-code word such as M900"))
+        GcodeClassifier
+          .normalise(raw)
+          .map(accepted + _)
+          .toRight(
+            BambuError.ConfigInvalid("safety.gcode-blocklist-extra", s"'$raw' is not a G-code word such as M900"),
+          )

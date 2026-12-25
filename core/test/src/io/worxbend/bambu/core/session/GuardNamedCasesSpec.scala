@@ -212,9 +212,11 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
   test("confirm = always makes every caution command ask and nothing else"):
     val always = SafetyConfig(confirm = ConfirmPolicy.Always)
     for (name, command) <- CommandSamples.all; state <- everyState do
-      val before = cell(evaluate(command, ready(state)))
-      val after  = cell(evaluate(command, ready(state), safety = always))
-      if before == "ok" && CommandCatalog.meta(command).tier == Tier.Caution then assert(after == "y/n", name)
+      val before  = cell(evaluate(command, ready(state)))
+      val after   = cell(evaluate(command, ready(state), safety = always))
+      // the sample of raw G-code sets the fan, which is `Caution`; the catalog holds the strictest class
+      val caution = CommandCatalog.meta(command).tier == Tier.Caution || name == "raw-gcode"
+      if before == "ok" && caution then assert(after == "y/n", name)
       else assert(after == before, name)
 
   test("no configuration makes a command ask less"):

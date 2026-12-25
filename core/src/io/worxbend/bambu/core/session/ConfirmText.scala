@@ -2,6 +2,8 @@ package io.worxbend.bambu.core.session
 
 import io.worxbend.bambu.core.command.Axis
 import io.worxbend.bambu.core.command.Command
+import io.worxbend.bambu.core.command.GcodeClass
+import io.worxbend.bambu.core.command.GcodeClassifier
 import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.model.Job
 import io.worxbend.bambu.core.model.PrinterState
@@ -9,6 +11,8 @@ import io.worxbend.bambu.core.model.TrayRef
 
 /** What a confirmation says: the title asks, the consequence states what happens if the answer is yes. */
 private[session] object ConfirmText:
+
+  import DefaultCommandGuard.isAboveSoftMax
 
   def title(command: Command, state: PrinterState): String = command match
     case Command.Stop                     => s"Stop ${job(state)}${state.job.fold("")(progress)}?"
@@ -31,6 +35,8 @@ private[session] object ConfirmText:
     case Command.SetTrayFilament(tray, _) => s"Change what ${source(tray)} is said to hold?"
     case Command.Calibrate(_)             => "Calibrate the printer?"
     case Command.SetNozzle(diameter, _)   => s"Declare a $diameter mm nozzle?"
+    case Command.RawGcode(lines)          => s"Send ${counted(lines.size, "line")} of G-code?"
+    case Command.RawJson(_)               => "Publish this JSON to the printer?"
     case other                            => s"Send ${other.productPrefix}?"
 
   def consequence(command: Command, state: PrinterState, limits: Limits, overrides: GuardOverrides): String =
@@ -73,7 +79,30 @@ private[session] object ConfirmText:
     case Command.UnloadFilament(celsius)                                  => filamentChange(celsius)
     case Command.SetNozzle(_, _)                                          =>
       Vector("The printer takes its flow and temperature limits from this. A wrong value spoils later prints.")
+    case Command.RawGcode(lines)                                          => rawGcode(lines, limits)
+    case Command.RawJson(payload)                                         => Vector(s"It goes out as given: ${shortened(ujson.write(payload))}")
     case _                                                                => Vector.empty
+
+  private def rawGcode(lines: Vector[String], limits: Limits): Vector[String] =
+    val program  = lines.map(GcodeClassifier.classify(_, limits.gcodeBlocklistExtra))
+    val classes  = program.map(_.gcodeClass).toSet
+    val warnings = Vector(
+      program
+        .find(line => line.gcodeClass == GcodeClass.Blocked || line.gcodeClass == GcodeClass.Unknown)
+        .map(line => s"This is sent although ${line.reason}."),
+      Option.when(classes(GcodeClass.Motion)):
+        "This moves without the jog wrapper: no soft endstops, no step limit. The bed must be clear."
+      ,
+      Option.when(classes(GcodeClass.Filament) || program.exists(_.extrudes)):
+        "This moves filament without a length limit."
+      ,
+      Option.when(program.exists(_.isAboveSoftMax(limits)))("A temperature is above its soft maximum."),
+    )
+    s"The lines: ${shortened(lines.mkString(" / "))}" +: warnings.flatten
+
+  private def shortened(text: String): String =
+    val shown = plain(text)
+    if shown.length <= 200 then s"$shown." else s"${shown.take(200)}… and ${shown.length - 200} more characters."
 
   private def filamentChange(celsius: Int): Vector[String] =
     Vector(s"This heats the nozzle to $celsius °C and moves the toolhead.")
