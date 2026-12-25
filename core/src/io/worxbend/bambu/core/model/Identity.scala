@@ -32,6 +32,9 @@ enum PrinterModel(val code: String, val label: String):
   case A1                 extends PrinterModel("N2S", "Bambu Lab A1")
   case Other(raw: String) extends PrinterModel(raw, raw)
 
+  /** Neither has a chamber sensor, an auxiliary or chamber fan, or an Ethernet port, whatever the report says. */
+  def isA1Family: Boolean = this == A1Mini || this == A1
+
 object PrinterModel:
   def fromCode(code: String): PrinterModel = code match
     case "N1"  => A1Mini

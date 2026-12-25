@@ -4,6 +4,7 @@ import io.worxbend.bambu.core.Golden
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.Capabilities
 import io.worxbend.bambu.core.model.Nozzle
+import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.core.session.Sequencer
@@ -98,6 +99,24 @@ final class CommandEncoderSpec extends AnyFunSuite:
   test("the external spool target is a quirk"):
     val load = Command.LoadFilament(TrayRef.External, 215)
     assert(body(load, quirks = WireQuirks(externalLoadTarget = 255))("target").num == 255)
+
+  test("the external spool goes by one tray number for its filament and by another for its pressure advance"):
+    val external = encode(CommandSamples.all.toMap.apply("set-tray-filament-external")).map(_.body)
+    assert(external.map(_("command").str) == Vector("ams_filament_setting", "extrusion_cali_sel"))
+    assert(external.map(_("ams_id").num) == Vector(255, 255) && external.map(_("tray_id").num) == Vector(254, 255))
+
+  test("a single-slot AMS HT is addressed by its unit id"):
+    val slot = TrayRef.Slot(128, 0)
+    assert(body(Command.LoadFilament(slot, 215))("target").num == 128)
+    val set  = encode(Command.SetTrayFilament(slot, FilamentSetting("GFL99", "PLA", "FF6A13FF", 190, 240))).map(_.body)
+    assert(set.map(_("ams_id").num) == Vector(128, 128) && set.map(_("tray_id").num) == Vector(0, 128))
+
+  test("neither printer of the A1 family has an auxiliary or a chamber fan"):
+    val a1    = state.copy(identity = state.identity.copy(model = PrinterModel.A1))
+    for printer <- Vector(state, a1); fan <- Vector(Fan.Aux, Fan.Chamber) do
+      assert(CommandEncoder.encode(Command.SetFan(fan, 50), printer, Sequencer().next).isLeft, printer.identity.model)
+    val other = state.copy(identity = state.identity.copy(model = PrinterModel.Other("C11")))
+    assert(CommandEncoder.encode(Command.SetFan(Fan.Aux, 50), other, Sequencer().next).isRight)
 
   test("a new filament is paired with the nozzle the printer reports"):
     val wide = state.copy(nozzle = Nozzle(Some(0.6), None))

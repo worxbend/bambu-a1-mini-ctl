@@ -56,6 +56,7 @@ final class ProjectorAmsSpec extends AnyFunSuite:
     def active(index: String) = ams(s"""{"msg":0,"ams":{"tray_now":"$index","tray_tar":"$index"}}""")
     assert(active("2").active == TrayRef.Slot(0, 2) && active("2").target == TrayRef.Slot(0, 2))
     assert(active("5").active == TrayRef.Slot(1, 1))
+    assert(active("128").active == TrayRef.Slot(128, 0), "a single-slot AMS HT goes by its unit id")
     assert(active("254").active == TrayRef.External)
     assert(active("255").active == TrayRef.NoTray)
 

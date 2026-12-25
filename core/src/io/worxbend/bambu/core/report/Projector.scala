@@ -46,7 +46,7 @@ object Projector:
     doc.frame.fold(previous): frame =>
       val print        = doc.print
       val gcodeState   = print.text("gcode_state").fold(previous.gcodeState)(parseGcodeState)
-      val a1Family     = isA1Family(previous.identity.model)
+      val a1Family     = previous.identity.model.isA1Family
       // a signed 32-bit number on the wire
       val homeFlags    = print.at("home_flag").flatMap(long).map(raw => HomeFlags(raw & Unsigned32))
       val capabilities = Capabilities(
@@ -186,9 +186,6 @@ object Projector:
   )
 
   private def low(packed: Long): Double = (packed & 0xffffL).toDouble
-
-  /** These printers send values for a chamber sensor, fans and a network cable that they do not have. */
-  private def isA1Family(model: PrinterModel): Boolean = model == PrinterModel.A1Mini || model == PrinterModel.A1
 
   private def fans(print: ujson.Obj, a1Family: Boolean): Fans =
     def percent(key: String): Option[Int] = print.at(key).flatMap(int).map(fanPercent)

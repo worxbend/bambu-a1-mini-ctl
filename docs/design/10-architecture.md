@@ -620,6 +620,9 @@ enum PrinterModel(val code: String, val label: String):
   case A1                 extends PrinterModel("N2S", "Bambu Lab A1")
   case Other(raw: String) extends PrinterModel(raw, raw)
 
+  /** Neither has a chamber sensor, an auxiliary or chamber fan, or an Ethernet port, whatever the report says. */
+  def isA1Family: Boolean = this == A1Mini || this == A1
+
 object PrinterModel:
   def fromCode(code: String): PrinterModel = code match
     case "N1"  => A1Mini
@@ -883,23 +886,31 @@ object PrinterState:
 ```scala
 package io.worxbend.bambu.core.model
 
-/** A filament source. Wire form is the "global tray index": `unit * 4 + slot`, 254 external, 255 none. */
+/**
+ * A filament source. Wire form is the "global tray index": `unit * 4 + slot`, 254 external, 255 none. The units of the
+ * single-slot AMS HT are numbered from 128, and their number is the index.
+ */
 enum TrayRef:
   case NoTray
   case External
   case Slot(unit: Int, slot: Int)
 
   def globalIndex: Int = this match
-    case NoTray           => 255
-    case External         => 254
-    case Slot(unit, slot) => unit * 4 + slot
+    case NoTray                                   => 255
+    case External                                 => 254
+    case Slot(unit, _) if unit >= TrayRef.FirstHt => unit
+    case Slot(unit, slot)                         => unit * 4 + slot
 
 object TrayRef:
+  private val FirstHt = 128
+  private val LastHt  = 135
+
   def fromGlobal(index: Int): TrayRef = index match
-    case 255                    => NoTray
-    case 254                    => External
-    case i if i >= 0 && i < 128 => Slot(i / 4, i % 4)
-    case _                      => NoTray
+    case 255                              => NoTray
+    case 254                              => External
+    case i if i >= 0 && i < FirstHt       => Slot(i / 4, i % 4)
+    case i if i >= FirstHt && i <= LastHt => Slot(i, 0)
+    case _                                => NoTray
 
 final case class Rgba(r: Int, g: Int, b: Int, a: Int):
   def hex: String = String.format(java.util.Locale.ROOT, "#%02X%02X%02X", r, g, b)
@@ -1895,6 +1906,8 @@ Connect sequence (research 03 §1.2), performed by the loop:
   section; the temperature fallback is a second `encode` with `temperaturePath = Gcode`.
 - `RawJson`: a `sequence_id` key in the given object is a slot that the encoder fills with our id (the CLI adds an empty
   one unless `--no-seq`); without it the object goes out unchanged and `WirePayload.sequenceId` is empty.
+- `SetTrayFilament` for the external spool names it `tray_id: 254` in the first request and `255` in the second (research
+  03 §6.8).
 - `Jog` distances reach the G-code with the sign the user gave (Z+ lifts the nozzle, 20-cli §8.5.5). Nothing is negated.
 - `CommandSigner.sign(payload): ujson.Obj` runs last; the only implementation returns `payload.json`.
 - `PendingAcks`: `Map[String, Pending(command, deadlineNanos, future, observe)]`.
@@ -2081,7 +2094,7 @@ state's `gcodeState` or `control` changed since, it returns `Left(Denied(StaleSt
    caller's standard reaction is one `refresh()` + `awaitState`, then re-evaluate. Override: `force`.
 3. **Authorization**: `needsDeveloperMode` and `control == SignatureRequired` → `DeveloperModeOff`;
    `control == Unknown` → `StaleState` (7.6). No override exists.
-4. **Model**: command not applicable to the model (aux/chamber fan, chamber temperature on `A1Mini`) →
+4. **Model**: command not applicable to the model (aux/chamber fan, chamber temperature on `A1Mini` and `A1`) →
    `Unsupported` at encode time; `StartProject` whose 3MF `printer_model_id` differs → `WrongPrinterModel`
    (override: `force`).
 5. **Readiness** against `gcodeState` (catalog in 7.4, matrix in 8.3) → `PrinterBusy` or `NothingToControl`.

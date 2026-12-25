@@ -360,8 +360,9 @@ HMS_{attr>>16:04X}_{attr&0xFFFF:04X}_{code>>16:04X}_{code&0xFFFF:04X}   e.g. HMS
 ```
 
 - `tray_now` / `tray_tar` / `tray_pre` (strings): global tray index = `ams_id * 4 + slot`;
-  **`254` = external spool, `255` = none** (`mqtt.md:251`, `models.py:6017-6048`). Values >= 128 are
-  single-slot AMS HT units (not applicable to A1 mini).
+  **`254` = external spool, `255` = none** (`mqtt.md:251`, `models.py:6017-6048`). Values
+  128..135 are single-slot AMS HT units, whose unit id is also their tray index (`models.py`, `tray_now >= 80`;
+  Studio's `command_ams_change_filament` sends `target = ams_id` for them).
 - Tray keys: `id`, `tray_type` (`PLA`, `PETG`, ...), `tray_sub_brands`, `tray_color` (`RRGGBBAA`),
   `cols` (multi-colour list), `ctype`, `tray_info_idx` (filament profile id, e.g. `GFA00`; `P...` ids
   are user presets), `tray_id_name`, `tag_uid`, `tray_uuid` (all zeros = no RFID), `remain`
@@ -721,6 +722,10 @@ previous filament's K value (`commands.py:174-188`):
 { "print": { "sequence_id": "N", "command": "extrusion_cali_sel", "tray_id": 1, "ams_id": 0, "slot_id": 1,
              "cali_idx": -1, "filament_id": "GFL99", "nozzle_diameter": "0.4" } }
 ```
+
+Here `tray_id` is the global tray index: `ams_id * 4 + slot`, the unit id for an AMS HT, and **255 for the external
+spool** together with `ams_id: 255, slot_id: 0`, although `ams_filament_setting` calls the same spool `254`
+(ha-bambulab `models.py`, `select_default_k_value`, which follows Studio).
 
 Filament ids (checked in `refs/ha-bambulab/custom_components/bambu_lab/pybambu/filaments.json`, MIT
 licensed repo): `GFL99` Generic PLA, `GFL98` Generic PLA-CF, `GFL96` Generic PLA Silk, `GFA00` Bambu

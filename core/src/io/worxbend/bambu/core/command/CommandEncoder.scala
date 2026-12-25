@@ -2,7 +2,6 @@ package io.worxbend.bambu.core.command
 
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.LightMode
-import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.TrayRef
 
@@ -60,7 +59,13 @@ object CommandEncoder:
 
     def cannot(why: String): Encoded = Left(BambuError.Unsupported(command.productPrefix, why))
 
-    def trayFilament(amsId: Int, slotId: Int, trayId: Int, setting: FilamentSetting): Vector[WirePayload] = Vector(
+    def trayFilament(
+        amsId: Int,
+        slotId: Int,
+        trayId: Int,
+        calibrationTray: Int,
+        setting: FilamentSetting,
+    ): Vector[WirePayload] = Vector(
       request(
         "print",
         "ams_filament_setting",
@@ -78,8 +83,7 @@ object CommandEncoder:
       request(
         "print",
         "extrusion_cali_sel",
-        // here the global tray index, unlike in ams_filament_setting
-        "tray_id"         -> (if amsId == 255 then trayId else amsId * 4 + slotId),
+        "tray_id"         -> calibrationTray,
         "ams_id"          -> amsId,
         "slot_id"         -> slotId,
         "cali_idx"        -> -1,
@@ -130,8 +134,9 @@ object CommandEncoder:
         if dedicated then one("print", "set_bed_temp", "temp" -> celsius) else gcode(s"M140 S$celsius\n")
       case Command.Cooldown               => gcode("M104 S0\nM140 S0\n")
       case Command.SetFan(fan, percent)   =>
-        if fan != Fan.Part && state.identity.model == PrinterModel.A1Mini then
-          cannot(s"the A1 mini has no ${if fan == Fan.Aux then "auxiliary" else "chamber"} fan")
+        if fan != Fan.Part && state.identity.model.isA1Family then
+          val model = state.identity.model.label.stripPrefix("Bambu Lab ")
+          cannot(s"the $model has no ${if fan == Fan.Aux then "auxiliary" else "chamber"} fan")
         else gcode(s"M106 P${fan.gcodeIndex} S${pwm(percent)}\n")
       case Command.Home(axes)             =>
         if axes == Axis.values.toSet then gcode("G28\n")
@@ -157,8 +162,9 @@ object CommandEncoder:
       case Command.UnloadFilament(temp)           => one("print", "ams_change_filament", change(0, 255, 255, temp)*)
       case Command.Filament(action)               => one("print", "ams_control", "param" -> action.wire)
       case Command.SetTrayFilament(tray, setting) => tray match
-          case TrayRef.Slot(unit, slot) => Right(trayFilament(unit, slot, slot, setting))
-          case TrayRef.External         => Right(trayFilament(255, 0, 254, setting))
+          case TrayRef.Slot(unit, slot) => Right(trayFilament(unit, slot, slot, tray.globalIndex, setting))
+          // 254 names this spool in the first request, 255 in the second, as Bambu Studio sends them
+          case TrayRef.External         => Right(trayFilament(255, 0, 254, 255, setting))
           case TrayRef.NoTray           => cannot("no tray given")
       case Command.ReadRfid(tray)                 => one("print", "ams_get_rfid", "ams_id" -> tray.unit, "slot_id" -> tray.slot)
 
