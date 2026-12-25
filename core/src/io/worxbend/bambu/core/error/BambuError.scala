@@ -65,7 +65,8 @@ object BambuError:
     def kind          = ErrorKind.Config
     def message       = s"no printer profile named '$name'"
     override def hint = Some(if known.isEmpty then "run: bambu setup" else s"known: ${known.mkString(", ")}")
-  final case class SecretUnavailable(source: String, detail: String)    extends BambuError:
+  final case class SecretUnavailable(source: String, detail: String, override val hint: Option[String] = None)
+      extends BambuError:
     def kind    = ErrorKind.Config
     def message = s"access code not available from $source: $detail"
   final case class InsecurePermissions(path: String, mode: String)      extends BambuError:
@@ -128,7 +129,13 @@ object BambuError:
     def kind          = ErrorKind.NotConfirmed
     def message       = s"$action needs confirmation"
     override def hint = Some("pass --yes, or run in a terminal")
-  case object ConfirmationDeclined                      extends BambuError:
+
+  /** An option that asks a question was given where nobody can answer it. */
+  final case class TerminalRequired(what: String) extends BambuError:
+    def kind          = ErrorKind.NotConfirmed
+    def message       = s"$what needs a terminal"
+    override def hint = Some("run it in a terminal, or use --access-code-stdin or --access-code-file")
+  case object ConfirmationDeclined                extends BambuError:
     def kind    = ErrorKind.NotConfirmed
     def message = "cancelled"
 

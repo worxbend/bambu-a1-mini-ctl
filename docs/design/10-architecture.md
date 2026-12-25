@@ -504,7 +504,7 @@ bambu-a1-mini-ctl/
 │   ├── resources/io/worxbend/bambu/config/reference.conf   defaults, loaded with parseResources
 │   ├── src/io/worxbend/bambu/config/
 │   │   AppPaths.scala ConfigLoader.scala Settings.scala Section.scala Profiles.scala ProfileWriter.scala
-│   │   Credentials.scala SecretTool.scala StateStore.scala AtomicFile.scala EnvNames.scala
+│   │   Credentials.scala SecretTool.scala HelperProcess.scala StateStore.scala AtomicFile.scala EnvNames.scala
 │   └── test/src/…
 ├── sim/
 │   ├── resources/io/worxbend/bambu/sim/
@@ -1439,7 +1439,8 @@ object BambuError:
     def kind          = ErrorKind.Config
     def message       = s"no printer profile named '$name'"
     override def hint = Some(if known.isEmpty then "run: bambu setup" else s"known: ${known.mkString(", ")}")
-  final case class SecretUnavailable(source: String, detail: String)    extends BambuError:
+  final case class SecretUnavailable(source: String, detail: String, override val hint: Option[String] = None)
+      extends BambuError:
     def kind    = ErrorKind.Config
     def message = s"access code not available from $source: $detail"
   final case class InsecurePermissions(path: String, mode: String)      extends BambuError:
@@ -1502,7 +1503,13 @@ object BambuError:
     def kind          = ErrorKind.NotConfirmed
     def message       = s"$action needs confirmation"
     override def hint = Some("pass --yes, or run in a terminal")
-  case object ConfirmationDeclined                      extends BambuError:
+
+  /** An option that asks a question was given where nobody can answer it. */
+  final case class TerminalRequired(what: String) extends BambuError:
+    def kind          = ErrorKind.NotConfirmed
+    def message       = s"$what needs a terminal"
+    override def hint = Some("run it in a terminal, or use --access-code-stdin or --access-code-file")
+  case object ConfirmationDeclined                extends BambuError:
     def kind    = ErrorKind.NotConfirmed
     def message = "cancelled"
 
@@ -2956,7 +2963,7 @@ One resolver, one order, table-driven spec. First hit wins; each step returns `R
 
 1. An explicit flag source (mutually exclusive, checked after parsing, 20-cli §9.3):
    `--access-code-stdin` (first line of stdin), `--access-code-file PATH` (0600 or stricter), or `--access-code`
-   (arity 0: prompt on the controlling terminal without echo; no terminal → exit 7).
+   (arity 0: prompt on the controlling terminal without echo; no terminal → `TerminalRequired`, exit 7).
 2. `BAMBU_ACCESS_CODE_FILE`.
 3. `BAMBU_ACCESS_CODE`.
 4. The profile's `access-code.source`:
@@ -2969,11 +2976,17 @@ One resolver, one order, table-driven spec. First hit wins; each step returns `R
      serial <SERIAL>`, secret on stdin.
    - `file`: `credentials.conf`, permission-checked (group/world readable → `InsecurePermissions`).
    - `env`: the named variable.
-   - `none` (`--store none`): nothing is stored, go on to step 5.
+   - `none` (`--store none`): nothing is stored.
+
+   Only an empty answer goes on to step 5: `none`, an unset variable, no entry in `credentials.conf`, or
+   `secret-tool` exiting non-zero without a complaint on stderr (its "no such item"). Every failure ends the search.
 5. Interactive terminal only (stdin and `/dev/tty` usable, `--no-input` not set): masked prompt on `/dev/tty`
    (20-cli §3.3), with an offer to store it (`keyring` / `file` / `no`). Writing `credentials.conf` happens only on
    the explicit `file` answer here or `--store file`.
-6. `SecretUnavailable` (exit 3).
+6. `SecretUnavailable` (exit 3), naming the source of step 4 and why it had nothing.
+
+Helpers are looked up on `PATH` and started without `BAMBU_ACCESS_CODE` in their environment. What a `command` prints on
+stderr is discarded, not reported: it may hold the code.
 
 There is no `--access-code VALUE` form. The code is validated as 1..32 printable ASCII bytes (the camera auth packet
 has a 32-byte field). It lives in a `Secret`, is registered with the `Redactor` on resolution, and is masked in every
