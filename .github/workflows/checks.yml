@@ -17,6 +17,10 @@ concurrency:
 env:
   COURSIER_REPOSITORIES: https://repo.maven.apache.org/maven2
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   test:
     name: Format, lint, test, jar smoke
@@ -71,6 +75,49 @@ jobs:
           name: bambu-jar
           path: dist/bambu.jar
           if-no-files-found: error
+
+  # The job id is the job name: ROADMAP M0-12 and M6-10 select it by that name.
+  native-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Mill, Coursier and toolchains
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: |
+            ~/.cache/coursier
+            ~/.cache/mill
+            ~/.mill
+          key: ${{ runner.os }}-${{ runner.arch }}-mill-native-${{ hashFiles('build.mill', 'mill', '.mill-version', '.mill-jvm-version') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-mill-native-
+            ${{ runner.os }}-${{ runner.arch }}-mill-
+
+      - name: Build native image
+        id: native
+        run: |
+          ref="$(./mill --no-daemon show native.nativeImage | sed -n 's/^"\(.*\)"$/\1/p' | tail -n 1)"
+          path="${ref##*:}"
+          test -x "${path}"
+          echo "path=${path}" >> "${GITHUB_OUTPUT}"
+
+      # Every call inside these scripts runs under `timeout` and asserts the exit code.
+      - name: Smoke test native binary
+        env:
+          BIN: ${{ steps.native.outputs.path }}
+        run: scripts/smoke-cli.sh --bin "${BIN}"
+
+      # The loopback servers run from the jar, which needs Java 25.
+      - name: Native MQTT round trip over TLS
+        run: PATH="${JAVA_HOME_25_X64}/bin:${PATH}" scripts/spike-native.sh mqtt
+
+      - name: Native FTPS with TLS session reuse
+        run: PATH="${JAVA_HOME_25_X64}/bin:${PATH}" scripts/spike-native.sh ftps
 
   actionlint:
     name: Lint workflows

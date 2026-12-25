@@ -3038,7 +3038,7 @@ Same shape for `protocol` (`io/worxbend/bambu/protocol/**`), `config` (`io/worxb
 ### 16.5 CI gates (GitHub Actions)
 
 `checks.yml` on push to `main`, pull requests and manual dispatch (target file in 17.4; the committed file holds only
-the steps whose scripts exist, so 6, 8 and `smoke-pty.py` join with their own tasks):
+the steps whose scripts exist, so 6 and `smoke-pty.py` join with their own tasks):
 
 1. `./mill --no-daemon mill.scalalib.scalafmt/checkFormatAll`
 2. `./mill --no-daemon __.fix --check`
@@ -3048,7 +3048,8 @@ the steps whose scripts exist, so 6, 8 and `smoke-pty.py` join with their own ta
 6. `scripts/check-snapshots.sh`
 7. `./mill --no-daemon desktop.writeAssembly` → `scripts/smoke-cli.sh --jar dist/bambu.jar` → `scripts/smoke-pty.py`
 8. job `native-smoke`: `./mill --no-daemon show native.nativeImage` → `scripts/smoke-cli.sh --bin <path>` →
-   `scripts/smoke-pty.py`
+   `scripts/smoke-pty.py` → `scripts/spike-native.sh mqtt` and `ftps`, so a change that breaks TLS, MQTT or FTPS only in
+   the native image fails here
 9. job `actionlint`
 
 `release.yml` on tag `v*` (17.5): tag equals `Versions.project`; matrix `ubuntu-24.04` (amd64) and
@@ -3386,6 +3387,10 @@ concurrency:
 env:
   COURSIER_REPOSITORIES: https://repo.maven.apache.org/maven2
 
+defaults:
+  run:
+    shell: bash   # with pipefail
+
 jobs:
   test:
     name: Format, lint, test, jar smoke
@@ -3448,8 +3453,8 @@ jobs:
           path: dist/bambu.jar
           if-no-files-found: error
 
+  # The job id is the job name: ROADMAP M0-12 and M6-10 select it by that name.
   native-smoke:
-    name: Native image smoke (linux-amd64)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -3465,28 +3470,34 @@ jobs:
             ~/.cache/coursier
             ~/.cache/mill
             ~/.mill
-          key: ${{ runner.os }}-${{ runner.arch }}-mill-native-${{ hashFiles('build.mill', 'mill', '.mill-version') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-mill-native-${{ hashFiles('build.mill', 'mill', '.mill-version', '.mill-jvm-version') }}
           restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-mill-native-
             ${{ runner.os }}-${{ runner.arch }}-mill-
 
       - name: Build native image
         id: native
         run: |
-          set -euo pipefail
           ref="$(./mill --no-daemon show native.nativeImage | sed -n 's/^"\(.*\)"$/\1/p' | tail -n 1)"
           path="${ref##*:}"
           test -x "${path}"
           echo "path=${path}" >> "${GITHUB_OUTPUT}"
 
+      # Every call inside these scripts runs under `timeout` and asserts the exit code.
       - name: Smoke test native binary
         env:
           BIN: ${{ steps.native.outputs.path }}
         run: |
-          set -euo pipefail
-          # Every call inside these scripts runs under `timeout` and asserts the exit code.
           scripts/smoke-cli.sh --bin "${BIN}"
           python3 -m pip install --quiet -r scripts/requirements.txt
           python3 scripts/smoke-pty.py --bin "${BIN}"
+
+      # The loopback servers run from the jar, which needs Java 25.
+      - name: Native MQTT round trip over TLS
+        run: PATH="${JAVA_HOME_25_X64}/bin:${PATH}" scripts/spike-native.sh mqtt
+
+      - name: Native FTPS with TLS session reuse
+        run: PATH="${JAVA_HOME_25_X64}/bin:${PATH}" scripts/spike-native.sh ftps
 
   actionlint:
     name: Lint workflows
