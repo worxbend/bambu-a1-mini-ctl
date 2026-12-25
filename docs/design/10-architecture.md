@@ -2197,7 +2197,9 @@ runs every check below except the age of the state once more, with the overrides
 returns the violation as `Left(Denied(…))`. A confirmation can stay open for minutes, and `evaluate` believes whatever
 state its caller passes, so an approval alone proves too little: a `Home` confirmed while idle must not go out after a
 job has started. A command that was allowed without a question and would need one now is a `StaleState`; the caller
-re-evaluates. The age is left out because an idle printer may be silent for longer than it takes to type a word.
+re-evaluates. So is one whose question was answered about another job than the one that is there now: a `stop` typed for
+the job that has just ended must not end the next. The age is left out because an idle printer may be silent for longer
+than it takes to type a word; `freshness.complete == false` still refuses.
 
 `evaluate(command, state, overrides)` runs these checks in order and stops at the first refusal:
 

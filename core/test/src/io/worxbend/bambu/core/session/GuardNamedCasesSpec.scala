@@ -303,6 +303,28 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
     val query  = approved(guard_.evaluate(Command.PushAll, CommandSamples.state, GuardOverrides()))
     assert(guard_.recheck(query, CommandSamples.state).isEmpty)
 
+  test("an approval does not survive a connection whose full report is missing"):
+    val guard_                                               = guard()
+    val partial                                              = ready().copy(freshness = ready().freshness.copy(complete = false))
+    def recheck(command: Command, overrides: GuardOverrides) =
+      guard_.recheck(approved(guard_.evaluate(command, ready(), overrides)), partial)
+    assert(recheck(Command.Cooldown, GuardOverrides()).exists(_.isInstanceOf[GuardViolation.StaleState]))
+    assert(recheck(Command.Cooldown, GuardOverrides(force = true)).isEmpty)
+    assert(recheck(Command.PushAll, GuardOverrides()).isEmpty)
+
+  test("the answer about one job is no answer about the next"):
+    val guard_                                         = guard()
+    def printing(seconds: Long, percent: Int)          =
+      val current = job("benchy").copy(observedSince = Now.plusSeconds(seconds), percent = Some(percent))
+      ready(GcodeState.Running).copy(job = Some(current))
+    def recheck(command: Command, later: PrinterState) =
+      guard_.recheck(approved(guard_.evaluate(command, printing(0, 63), GuardOverrides())), later)
+    for command <- Vector(Command.Stop, Command.SkipObjects(Vector(206)), Command.SetBedTemp(0)) do
+      assert(recheck(command, printing(0, 64)).isEmpty, command)
+      assert(recheck(command, printing(600, 2)).exists(_.isInstanceOf[GuardViolation.StaleState]), command)
+    // nobody was asked
+    assert(recheck(Command.Pause, printing(600, 2)).isEmpty)
+
   test("overrides stay attached to the approval"):
     val paused = GuardOverrides(allowWhilePrinting = true)
     val load   = approved(guard().evaluate(Command.UnloadFilament(220), ready(GcodeState.Pause), paused))

@@ -54,7 +54,8 @@ final class DefaultCommandGuard private[session] (
   /**
    * To be asked right before publishing, with the state of that moment: a confirmation can stay open for minutes, and
    * nothing makes a caller of `evaluate` pass the real state. Only the age of the state is not looked at again; an idle
-   * printer may be silent for longer than it takes to type a word.
+   * printer may be silent for longer than it takes to type a word. An answer to a question holds for the job it was
+   * about.
    */
   private[session] def recheck(approved: Approved, current: PrinterState): Option[GuardViolation] =
     import approved.command
@@ -63,8 +64,14 @@ final class DefaultCommandGuard private[session] (
     else
       val mustAskNow = request(command, current, overrides).isDefined
       val hasAsked   = request(command, approved.basedOn, overrides).isDefined
+      val isPartial  = !overrides.force && !current.freshness.complete
       refusal(command, current, overrides, checkAge = false)
-        .orElse(Option.when(mustAskNow && !hasAsked)(stale(current)))
+        .orElse(Option.when(isPartial)(stale(current)))
+        .orElse(Option.when(mustAskNow && !(hasAsked && isSameJob(approved.basedOn, current)))(stale(current)))
+
+  /** `observedSince` is set once, when a job is first seen. */
+  private def isSameJob(before: PrinterState, now: PrinterState): Boolean =
+    !now.gcodeState.isBusy || before.job.map(_.observedSince) == now.job.map(_.observedSince)
 
   private def refusal(
       command: Command,
