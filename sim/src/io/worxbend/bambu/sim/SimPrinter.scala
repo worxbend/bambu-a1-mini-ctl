@@ -53,11 +53,11 @@ final class SimPrinter(
 
   def advance(by: FiniteDuration): Vector[SimEvent] = advanceTo(elapsed + by)
 
-  /** Takes a message from the request topic. The printer deals with requests one after the other. */
-  def request(payload: ujson.Obj): Unit =
+  /** Takes a message from the request topic, sent at `at`. The printer deals with requests one after the other. */
+  def request(payload: ujson.Obj, at: FiniteDuration = elapsed): Unit =
     val delay = quirks.ackDelay.fold(50L + delays.nextInt(101))(_.toMillis)
     update: now =>
-      val due = now.inbox.lastOption.fold(0L)(_.dueMillis + 1).max(now.millis + delay)
+      val due = now.inbox.lastOption.fold(0L)(_.dueMillis + 1).max(now.millis.max(at.toMillis) + delay)
       now.copy(inbox = now.inbox.enqueue(Request(due, copy(payload))))
 
   /** Lets steps happen beside the scenario. */
@@ -65,6 +65,17 @@ final class SimPrinter(
 
   /** The `print` object a full report would hold now. */
   def report: ujson.Obj = present(machine.truth)
+
+  /** What the camera sees. */
+  private[sim] def scene: SimScene = SimScene(
+    printed = machine.printed,
+    moving = machine.text("gcode_state") == "RUNNING",
+    lit = machine.truth("lights_report")(0)("mode").str != "off",
+    color = machine
+      .spoolIn(machine.trayNow)
+      .fold(SimScene.Orange)(spool => Integer.parseInt(spool("tray_color").str.take(6), 16)),
+    second = machine.seconds,
+  )
 
   /** The bytes that go over the network. */
   def encode(payload: ujson.Obj): Array[Byte] =
@@ -182,7 +193,12 @@ final class SimPrinter(
 object SimPrinter:
   val Serial: String     = "03SIM0000000000"
   val AccessCode: String = "00000000"
-  val DefaultSeed: Long  = 1L
+
+  /** The version of the `ota` module. */
+  lazy val Firmware: String =
+    resource("base/a1mini-version.json").arr.find(_("name").str == "ota").fold("")(_("sw_ver").str)
+
+  val DefaultSeed: Long = 1L
 
   /** Finds the job in a file on the SD card: absolute path, and the plate of a 3MF. `Left` says why there is none. */
   type Load = (path: String, plate: Option[Int]) => Either[String, SimJob]
@@ -228,8 +244,11 @@ object SimPrinter:
 
   private def copy(value: ujson.Obj): ujson.Obj = ujson.Obj(ujson.copy(value).obj)
 
-  private def resource(name: String): ujson.Value =
+  private def resource(name: String): ujson.Value = ujson.read(resourceBytes(name))
+
+  /** A file shipped with this module. */
+  private[sim] def resourceBytes(name: String): Array[Byte] =
     val path   = s"/io/worxbend/bambu/sim/$name"
     val stream = Option(getClass.getResourceAsStream(path))
       .getOrElse(throw IllegalStateException(s"missing resource $path"))
-    ujson.read(Using.resource(stream)(_.readAllBytes()))
+    Using.resource(stream)(_.readAllBytes())

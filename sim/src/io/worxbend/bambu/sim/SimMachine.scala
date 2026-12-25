@@ -35,8 +35,8 @@ final private[sim] class SimMachine(val truth: ujson.Obj, steps: Vector[Step], s
 
   def isPaused: Boolean = state.get.pausedIn.isDefined
 
-  /** The part of the current job that is done, 0 to 1. */
-  def jobFraction: Option[Double] = state.get.job.map(_.fraction)
+  /** How much of the last job's part stands on the bed, 0 to 1. */
+  def printed: Double = state.get.job.fold(state.get.onBed)(_.fraction)
 
   /** One second passes. */
   def tick(): Unit =
@@ -204,7 +204,7 @@ final private[sim] class SimMachine(val truth: ujson.Obj, steps: Vector[Step], s
     truth("ams_status") = fedStatus
     heat(SimHeater.Nozzle, 0)
     heat(SimHeater.Bed, 0)
-    update(_.copy(job = None))
+    update(now => now.copy(job = None, onBed = now.job.fold(now.onBed)(_.fraction)))
 
   // ---- filament
 
@@ -361,6 +361,7 @@ private[sim] object SimMachine:
       /** What commands started; goes on while the job is paused. */
       aside: Lane = Lane(Nil),
       job: Option[JobRun] = None,
+      onBed: Double = 0.0,
       /** While paused: the stage to go back to. */
       pausedIn: Option[Int] = None,
       /** HMS entries that go away by themselves, with the second at which they do. */

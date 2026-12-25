@@ -61,7 +61,8 @@ not yet written as code.
 | `RenderBridge` | tui . `tui` | 10-arch §11 | prose (15 lines of code in the doc) |
 | `BambuTui`, `UiState`, `Msg`, `Action`, `Update`, `CameraSlot`, `Motion` | tui . `tui` | 30-tui §6 | prose |
 | `AppPaths`, `Settings`, `Profile`, `Credentials`, `StateStore` | config . `config` | 10-arch §14 | prose |
-| `SimPrinter`, `SimConnector`, `SimClock`, `Scenarios`, `SimServer` | sim . `sim` | 10-arch §13 | prose |
+| `SimPrinter`, `SimConnector`, `SimClock`, `Scenarios` | sim . `sim` | 10-arch §13 | code |
+| `SimServer` | sim . `sim` | 10-arch §13.3 | prose |
 | `Main`, `Wiring`, `Platform` | app . `app` | 10-arch §3.1, §17 | prose |
 | `JvmMain`, `ImageIoJpegDecoder` | desktop . `desktop` | 10-arch §3.1 | prose |
 

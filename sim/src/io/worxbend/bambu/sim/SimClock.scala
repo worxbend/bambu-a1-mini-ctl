@@ -54,10 +54,12 @@ final class SimClock(val startedAt: Instant = SimClock.Epoch) extends Clock, Aut
     if paced.compareAndSet(false, true) then
       val _ = Thread.ofVirtual().name("bambu-sim-clock").start(() => pace(System.nanoTime()))
 
-  /** The process takes part until the result is closed. */
-  def attach(process: SimProcess): AutoCloseable =
+  /** The process takes part until it is detached. */
+  def attach(process: SimProcess): Unit =
     val _ = processes.updateAndGet(_ :+ process)
-    () => detach(process)
+
+  def detach(process: SimProcess): Unit =
+    val _ = processes.updateAndGet(_.filterNot(_ eq process))
 
   /** Completes on the advancing thread once `delay` of simulated time has passed. */
   def after(delay: FiniteDuration): CompletableFuture[Unit] =
@@ -68,14 +70,11 @@ final class SimClock(val startedAt: Instant = SimClock.Epoch) extends Clock, Aut
       def run(at: FiniteDuration): Unit  =
         detach(this)
         val _ = done.complete(())
-    val _    = attach(once)
+    attach(once)
     done
 
   /** Time stops passing by itself. */
   override def close(): Unit = closed.set(true)
-
-  private def detach(process: SimProcess): Unit =
-    val _ = processes.updateAndGet(_.filterNot(_ eq process))
 
   @tailrec
   private def stepTo(end: FiniteDuration): Unit =

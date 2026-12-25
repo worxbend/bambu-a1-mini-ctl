@@ -2307,7 +2307,7 @@ nowhere else: `benchy` (default), `idle` (starts unhomed), `monitor-only`, `runo
 | Time warp | x1 / x10 / x60 so a three-hour print demos in three minutes (`f6`) |
 | Files | an in-memory SD tree with two sliced 3MFs (tiny generated archives with `slice_info.config` and a `plate_1.png`), one unsliced, a timelapse; transfers progress at a simulated 150 kB/s |
 | Camera | procedurally drawn frames (bed, growing part proportional to the layer, moving toolhead), 1 fps, delivered as `CameraFrame` with `rgba = Some(RawImage(...))` (so the native build shows them too) and a small real JPEG in `jpeg` (so `camera snapshot` and the decoder path are exercised in the JVM build) |
-| Discovery | two fake announcements |
+| Discovery | one announcement, that of the simulated printer |
 | Determinism | seeded; with an injected clock the same script yields the same frames — this is what golden tests and README screenshots use |
 | Replay | `--replay capture.jsonl` feeds a redacted capture (from `w` on the MQTT screen or `bambu mqtt dump --record`) through the same session interface at recorded or warped speed, read-only (commands are rejected with "replay") |
 
