@@ -43,24 +43,24 @@
   },
   "temperatures": {
     "nozzle": {
-      "current": null,
-      "target": null
+      "current": 25.90625,
+      "target": 0
     },
     "bed": {
-      "current": null,
-      "target": null
+      "current": 23.125,
+      "target": 0
     },
-    "chamber": null
+    "chamber": 5
   },
   "fans": {
-    "part": null,
-    "heatbreak": null,
-    "aux": null,
-    "chamber": null
+    "part": 0,
+    "heatbreak": 0,
+    "aux": 0,
+    "chamber": 0
   },
   "speed": {
-    "level": null,
-    "magnitudePercent": null
+    "level": "Standard",
+    "magnitudePercent": 100
   },
   "ams": {
     "units": [],
@@ -71,26 +71,28 @@
     "filamentAtToolhead": null
   },
   "lights": {
-    "chamber": null
+    "chamber": "On"
   },
   "camera": {
-    "recording": null,
-    "timelapse": null,
+    "recording": false,
+    "timelapse": false,
     "resolution": null
   },
   "network": {
-    "wifiSignalDbm": null,
-    "ip": null,
-    "wired": null
+    "wifiSignalDbm": -42,
+    "ip": "192.0.2.1",
+    "wired": false
   },
-  "sdCard": null,
+  "sdCard": "Normal",
   "nozzle": {
-    "diameterMm": null,
-    "kind": null
+    "diameterMm": 0.4,
+    "kind": "stainless_steel"
   },
   "hms": [],
   "printError": null,
-  "homeFlags": null,
+  "homeFlags": {
+    "raw": 224477464
+  },
   "control": "Unknown",
   "capabilities": {
     "fun": null,
@@ -98,9 +100,9 @@
     "flag3": null
   },
   "firmwareUpdate": {
-    "status": null,
-    "updateAvailable": null,
-    "progressPercent": null
+    "status": "UPGRADE_SUCCESS",
+    "updateAvailable": false,
+    "progressPercent": 100
   },
   "xcam": {}
 }

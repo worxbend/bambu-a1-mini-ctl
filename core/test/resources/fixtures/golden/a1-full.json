@@ -53,24 +53,24 @@
   "job": null,
   "temperatures": {
     "nozzle": {
-      "current": null,
-      "target": null
+      "current": 27.8125,
+      "target": 0
     },
     "bed": {
-      "current": null,
-      "target": null
+      "current": 29.75,
+      "target": 0
     },
     "chamber": null
   },
   "fans": {
-    "part": null,
-    "heatbreak": null,
+    "part": 0,
+    "heatbreak": 0,
     "aux": null,
     "chamber": null
   },
   "speed": {
-    "level": null,
-    "magnitudePercent": null
+    "level": "Standard",
+    "magnitudePercent": 100
   },
   "ams": {
     "units": [],
@@ -81,26 +81,28 @@
     "filamentAtToolhead": null
   },
   "lights": {
-    "chamber": null
+    "chamber": "Off"
   },
   "camera": {
-    "recording": null,
-    "timelapse": null,
-    "resolution": null
+    "recording": false,
+    "timelapse": false,
+    "resolution": "1080p"
   },
   "network": {
-    "wifiSignalDbm": null,
-    "ip": null,
+    "wifiSignalDbm": -48,
+    "ip": "192.0.2.1",
     "wired": null
   },
-  "sdCard": null,
+  "sdCard": "Normal",
   "nozzle": {
-    "diameterMm": null,
-    "kind": null
+    "diameterMm": 0.4,
+    "kind": "stainless_steel"
   },
   "hms": [],
   "printError": null,
-  "homeFlags": null,
+  "homeFlags": {
+    "raw": 863847839
+  },
   "control": "Unknown",
   "capabilities": {
     "fun": null,
@@ -108,9 +110,11 @@
     "flag3": null
   },
   "firmwareUpdate": {
-    "status": null,
-    "updateAvailable": null,
+    "status": "IDLE",
+    "updateAvailable": false,
     "progressPercent": null
   },
-  "xcam": {}
+  "xcam": {
+    "buildplate_marker_detector": true
+  }
 }

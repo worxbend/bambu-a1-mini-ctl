@@ -460,6 +460,10 @@ Signed 32-bit int on the wire (can be negative); treat as unsigned.
 | 27 | `0x08000000` | P1S upgrade kit supported |
 | 29 | `0x20000000` | supports air-print detection (Studio) |
 
+The idle A1 of `MOCK-A1.json` (`863847839`) has bits 18 and 20 set although an A1 has no Ethernet port and nothing is
+printing: do not read "wired" or "tangle detected" from them on the A1 family until a capture of the A1 mini settles it.
+**UNVERIFIED**
+
 Bits 15/16 conflict between the two sources only in that ha-bambulab leaves them unnamed.
 
 ### 4.13 Capability / authorization flags - HIGH for `fun` bit 29, MEDIUM for `flag3`

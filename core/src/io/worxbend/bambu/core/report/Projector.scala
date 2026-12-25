@@ -14,6 +14,9 @@ import java.util.Locale
  */
 object Projector:
 
+  /** Of `home_flag`. */
+  private val WiredNetworkBit = 1L << 18
+
   /**
    * Takes one decoded message from the printer: a status frame or the version reply. Everything else leaves the state
    * as it is.
@@ -41,6 +44,9 @@ object Projector:
     doc.frame.fold(previous): frame =>
       val print      = doc.print
       val gcodeState = print.text("gcode_state").fold(previous.gcodeState)(parseGcodeState)
+      val a1Family   = isA1Family(previous.identity.model)
+      // a signed 32-bit number on the wire
+      val homeFlags  = print.at("home_flag").flatMap(long).map(raw => HomeFlags(raw & 0xffffffffL))
       previous.copy(
         freshness = Freshness(
           complete = doc.complete,
@@ -51,6 +57,31 @@ object Projector:
         gcodeState = gcodeState,
         stage = print.at("stg_cur").flatMap(int).map(stage(_, gcodeState)),
         job = JobTracker.next(previous.job, previous.gcodeState, gcodeState, print, frame, now),
+        temperatures = temperatures(frame.print, previous.temperatures, a1Family),
+        fans = fans(print, a1Family),
+        speed = Speed(
+          level = print.at("spd_lvl").flatMap(int).flatMap(wire => SpeedLevel.values.find(_.wire == wire)),
+          magnitudePercent = print.at("spd_mag").flatMap(int),
+        ),
+        lights = Lights(chamber = chamberLight(print)),
+        camera = CameraSettings(
+          recording = print.at("ipcam", "ipcam_record").flatMap(bool),
+          timelapse = print.at("ipcam", "timelapse").flatMap(bool),
+          resolution = print.text("ipcam", "resolution"),
+        ),
+        network = Network(
+          wifiSignalDbm = print.at("wifi_signal").flatMap(int),
+          ip = print.items("net", "info").headOption.flatMap(_.at("ip")).flatMap(long).flatMap(ipv4),
+          wired = homeFlags.map(flags => (flags.raw & WiredNetworkBit) != 0L).filterNot(_ => a1Family),
+        ),
+        sdCard = homeFlags.map(_.sdCard).orElse(print.at("sdcard").flatMap(bool).map(legacySdCard)),
+        nozzle = Nozzle(diameterMm = print.at("nozzle_diameter").flatMap(double), kind = print.text("nozzle_type")),
+        homeFlags = homeFlags,
+        firmwareUpdate = firmwareUpdate(print),
+        xcam = print
+          .at("xcam")
+          .flatMap(_.objOpt)
+          .fold(Map.empty)(_.collect { case (key, ujson.Bool(on)) => key -> on }.toMap),
       )
 
   /** Applies the reply to `info.get_version`. The serial it reports is for the session to compare, not to adopt. */
@@ -105,3 +136,72 @@ object Projector:
     case GcodeState.Idle | GcodeState.Finish | GcodeState.Failed if code == 0 =>
       Stage(code, StageTable.Idle, StageKind.Idle)
     case _                                                                    => StageTable.lookup(code)
+
+  /**
+   * Newer firmware packs both temperatures into `device`, older firmware has flat fields, and a printer may send one
+   * form in full frames and the other in deltas. So the frame decides, and what it does not carry stays.
+   */
+  private def temperatures(frame: ujson.Obj, last: Temperatures, a1Family: Boolean): Temperatures =
+    val extruder = frame.items("device", "extruder", "info").find(_.at("id").flatMap(int).contains(0))
+    Temperatures(
+      nozzle = packedHeater(extruder.flatMap(_.at("temp")))
+        .getOrElse(flatHeater(frame, "nozzle_temper", "nozzle_target_temper", last.nozzle)),
+      bed = packedHeater(frame.at("device", "bed", "info", "temp"))
+        .getOrElse(flatHeater(frame, "bed_temper", "bed_target_temper", last.bed)),
+      chamber =
+        if a1Family then None
+        else
+          frame
+            .at("device", "ctc", "info", "temp")
+            .flatMap(long)
+            .map(low)
+            .orElse(frame.at("chamber_temper").flatMap(double))
+            .orElse(last.chamber),
+    )
+
+  private def packedHeater(value: Option[ujson.Value]): Option[Heater] =
+    value.flatMap(long).map(both => Heater(Some(low(both)), Some(low(both >> 16))))
+
+  private def flatHeater(frame: ujson.Obj, current: String, target: String, last: Heater): Heater = Heater(
+    current = frame.at(current).flatMap(double).orElse(last.current),
+    target = frame.at(target).flatMap(double).orElse(last.target),
+  )
+
+  private def low(packed: Long): Double = (packed & 0xffffL).toDouble
+
+  /** These printers send values for a chamber sensor, fans and a network cable that they do not have. */
+  private def isA1Family(model: PrinterModel): Boolean = model == PrinterModel.A1Mini || model == PrinterModel.A1
+
+  private def fans(print: ujson.Obj, a1Family: Boolean): Fans =
+    def percent(key: String): Option[Int] = print.at(key).flatMap(int).map(fanPercent)
+    Fans(
+      part = percent("cooling_fan_speed"),
+      heatbreak = percent("heatbreak_fan_speed"),
+      aux = if a1Family then None else percent("big_fan1_speed"),
+      chamber = if a1Family then None else percent("big_fan2_speed"),
+    )
+
+  /** 0..15 on the wire, rounded up to the next 10 % so that it does not flicker between two steps. */
+  private def fanPercent(step: Int): Int = (step.max(0).min(15) * 10 + 14) / 15 * 10
+
+  private def chamberLight(print: ujson.Obj): Option[LightMode] =
+    print.items("lights_report").find(_.text("node").contains("chamber_light")).flatMap(_.text("mode")).collect {
+      case "on"       => LightMode.On
+      case "off"      => LightMode.Off
+      case "flashing" => LightMode.Flashing
+    }
+
+  /** Little-endian: the first octet is the lowest byte. 0 is "no address". */
+  private def ipv4(packed: Long): Option[String] =
+    Option.when(packed != 0L)((0 to 24 by 8).map(shift => (packed >> shift) & 0xffL).mkString("."))
+
+  private def legacySdCard(present: Boolean): SdCard = if present then SdCard.Normal else SdCard.Absent
+
+  private def firmwareUpdate(print: ujson.Obj): FirmwareUpdate = FirmwareUpdate(
+    status = print.text("upgrade_state", "status"),
+    updateAvailable = print.at("upgrade_state", "new_version_state").flatMap(int).collect {
+      case 1 => true
+      case 2 => false
+    },
+    progressPercent = print.at("upgrade_state", "progress").flatMap(int),
+  )

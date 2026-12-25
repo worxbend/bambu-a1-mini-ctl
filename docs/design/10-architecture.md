@@ -1753,8 +1753,8 @@ One extractor per `PrinterState` field. Non-obvious rules, each with its own uni
 
 | Field | Rule (source: research 03 unless noted) |
 |---|---|
-| temperatures | prefer `device.extruder/bed.info` when present, else flat `nozzle_temper` etc. (§4.3); `chamber` is `None` when the model is `A1Mini` |
-| fans | `ceil((v / 15 * 100) / 10) * 10` from string 0..15 (§4.4); aux and chamber are `None` on `A1Mini` |
+| temperatures | prefer `device.extruder/bed.info` when present, else flat `nozzle_temper` etc. (§4.3); decided per frame, so flat deltas after a `device` full frame are not lost; `chamber` is `None` on `A1Mini` and `A1`, which have no sensor |
+| fans | `ceil((v / 15 * 100) / 10) * 10` from string 0..15 (§4.4); aux and chamber are `None` on `A1Mini` and `A1` |
 | speed | `spd_lvl` 1..4; show `spd_mag` as reported (§4.5) |
 | stage | `StageTable.lookup(stg_cur)`; unknown → `Stage(n, s"stage $n", Other)`; 255 and -1 → idle; 0 ("printing") → idle while `gcode_state` is `IDLE`, `FINISH` or `FAILED` (§4.2) |
 | control | on a full frame: `capabilities.controlAuthOnFullFrame` (`fun` bit 29, else `flag3 & 0x10`, else `Open`); on a delta: the same when the delta carries `fun` or `flag3`, otherwise keep the previous value; `Unknown` only before the first full frame (7.6, §4.13) |
@@ -1764,7 +1764,7 @@ One extractor per `PrinterState` field. Non-obvious rules, each with its own uni
 | ams.external | `vt_tray`, else first of `vir_slot` (§4.8) |
 | hms | `{attr, code}` pairs + `HmsTable.text(id, model)` (§4.6). `hms_en.json` holds the most common text of every code over all models (`generic`) and the A1 mini texts that differ (`A1MINI`) |
 | printError | `print_error != 0`, text from `HmsTable.errorText(id, model)` |
-| network.ip | `net.info[0].ip` little-endian packed IPv4 (§4.9) |
+| network | `ip`: `net.info[0].ip` little-endian packed IPv4 (§4.9), 0 → `None`; `wired`: `home_flag` bit 18, but `None` on `A1Mini` and `A1`: they have no Ethernet port and still set it (§4.12) |
 | job | `JobTracker` (6.5) |
 
 ### 6.5 `JobTracker` (ported from the owner's Go agent, research 02 §7.4)
