@@ -1735,6 +1735,11 @@ final class SpecBuilder(spec: CommandSpec):
 type Invocation = AppContext => Either[BambuError, Rendered]         // never throws for expected failures
 ```
 
+As built so far (`cli/dsl/CommandDsl.scala`, since M0-05): `CommandDef` has `name`, `summary`, `subcommands` and `run`,
+and `Invocation` is `AppContext => Int`, because `BambuError` does not exist before M1-02. M3-09 and M3-10 grow it to
+the shape above. The help and version flags are declared by hand: picocli's `mixinStandardHelpOptions` reads an
+annotated class through reflection, which the native image must not need.
+
 `Cli.build(ctx: AppContext, launcher: TuiLauncher): CommandLine` walks the `CommandDef` tree, creates each
 `CommandSpec.wrapWithoutInspection(runner)`, applies the shared settings (§9.6) and returns the root.
 The entry point is `app.Main` (10-arch §3.1): `System.exit(Wiring.run(args.toVector, Platform(jpeg = None)))`;

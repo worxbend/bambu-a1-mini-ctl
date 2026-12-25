@@ -1,0 +1,72 @@
+package io.worxbend.bambu.cli
+
+import io.worxbend.bambu.cli.dsl.CommandDef
+import io.worxbend.bambu.cli.dsl.Invocation
+import io.worxbend.tui.terminal.ColorDepth
+
+import java.io.PrintWriter
+import java.io.StringWriter
+
+import org.scalatest.funsuite.AnyFunSuite
+
+/** The dispatch rules of the tree itself, exercised with commands that exist only here. */
+final class CliSpec extends AnyFunSuite:
+
+  private def command(commandName: String, children: CommandDef*)(action: Invocation): CommandDef = new CommandDef:
+    val name: String                          = commandName
+    val summary: String                       = s"The $commandName command"
+    override val subcommands: Seq[CommandDef] = children
+    val run: Invocation                       = action
+
+  private val tree = Seq(
+    command("nine")(_ => 9),
+    command("broken")(_ => throw IllegalStateException("wires crossed")),
+    command(
+      "outer",
+      command("inner")(ctx =>
+        ctx.out.println("inner ran"); 0,
+      ),
+    )(_ => 0),
+  )
+
+  final private case class Result(exit: Int, out: String, err: String)
+
+  private def execute(argv: String*): Result = executeWith(ColorDepth.NoColor)(argv*)
+
+  private def executeWith(colors: ColorDepth)(argv: String*): Result =
+    val out  = StringWriter()
+    val err  = StringWriter()
+    val ctx  = AppContext(PrintWriter(out, true), PrintWriter(err, true), Map.empty, 100, colors, interactive = false)
+    val exit = Cli.commandLine(ctx, tree).execute(argv*)
+    Result(exit, out.toString, err.toString)
+
+  test("a command's result is the exit code"):
+    assert(execute("nine") == Result(9, "", ""))
+
+  test("nested commands run"):
+    assert(execute("outer", "inner") == Result(0, "inner ran\n", ""))
+
+  test("an uncaught exception is exit 1, reported on stderr without a stack trace"):
+    val result = execute("broken")
+    assert(result.exit == ExitCodes.Internal)
+    assert(result.out.isEmpty)
+    assert(result.err.startsWith("error: unexpected failure: java.lang.IllegalStateException: wires crossed\n"))
+    assert(!result.err.contains("\tat "))
+
+  test("a mistyped command is exit 2 and names the likely one"):
+    val result = execute("brokn")
+    assert(result.exit == ExitCodes.Usage)
+    assert(result.err.contains("did you mean") && result.err.contains("broken"), result.err)
+
+  test("a usage error points at the help of the command that was given"):
+    assert(execute("outer", "inner", "--nope").err.contains("› try 'bambu outer inner --help'"))
+
+  test("every command has --help on stdout with exit 0"):
+    Seq(Seq("--help"), Seq("nine", "-h"), Seq("outer", "inner", "--help")).foreach: argv =>
+      val result = execute(argv*)
+      assert(result.exit == ExitCodes.Ok && result.err.isEmpty, argv)
+      assert(result.out.contains("Usage: bambu"), argv)
+
+  test("help is styled only when the context has colour"):
+    assert(!execute("--help").out.contains("\u001b["))
+    assert(executeWith(ColorDepth.Ansi256)("--help").out.contains("\u001b["))
