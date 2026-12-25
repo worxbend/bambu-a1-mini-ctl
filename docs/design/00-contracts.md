@@ -189,4 +189,5 @@ Listed so nobody discovers them halfway through a task. Each is backlog and need
 3. Every `bambu <path>` in a 30-tui code span or mockup is a `path` in `commands.tsv`.
 4. No private address, 15-character serial or 8-digit access code literal in `docs/`, fixtures or goldens
    (`<PRINTER_IP>`, `<SERIAL>`, `<ACCESS_CODE>` are the placeholders).
-5. Once code exists: the scala blocks of 10-arch §5 equal the sources under `core/src` (extract and `diff`).
+5. The scala blocks of 10-arch §5 equal the sources under `core/src` (`scripts/extract-contract.py`; `--write` pastes
+   the blocks into the sources).

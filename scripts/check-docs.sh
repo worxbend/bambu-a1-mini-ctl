@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Consistency of the documents: rules 1-4 of docs/design/00-contracts.md section 7.
+# Consistency of the documents: the rules of docs/design/00-contracts.md section 7.
 set -euo pipefail
 shopt -s globstar nullglob
 cd "$(dirname "$0")/.."
@@ -66,6 +66,11 @@ report 'serial number (write <SERIAL>)' \
   "$(grep -noHE '\b0[0-9A-Z]{14}\b' "${data[@]}" | grep -vE ':(03SIM0000000000|030XXXXXXXXXXXX)$' || true)"
 report 'access code (write <ACCESS_CODE>)' \
   "$(grep -niHE '(access.?code|passw(or)?d|bblp)[^0-9]{0,40}\b[0-9]{8}\b' "${data[@]}" | grep -v '\b00000000\b' || true)"
+
+# Rule 5: the contract in 10-architecture section 5 is the code.
+if ! contract="$(python3 scripts/extract-contract.py 2>&1)"; then
+  report 'section 5 of 10-architecture.md differs from core/src (change both in one commit)' "${contract}"
+fi
 
 if [[ "${fail}" -eq 0 ]]; then
   echo "docs ok (${#docs[@]} documents, ${#scenarios[@]} scenarios, ${#paths[@]} command paths)"
