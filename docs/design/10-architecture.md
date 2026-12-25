@@ -1578,7 +1578,14 @@ trait MqttPort extends AutoCloseable:
   def onConnectionLost(handler: BambuError => Unit): Unit
   def isConnected: Boolean
 
-final case class RemoteEntry(path: RemotePath, directory: Boolean, size: Long, modified: Option[Instant])
+final case class RemoteEntry(
+    path: RemotePath,
+    directory: Boolean,
+    size: Long,
+    modified: Option[Instant],
+    /** False when only the day of `modified` is known, as in a listing of files older than half a year. */
+    timeKnown: Boolean = true,
+)
 
 type Progress = (Long, Option[Long]) => Unit
 
@@ -2499,8 +2506,9 @@ A1 mini presents. If PKIX rejects it, step 3 (TOFU with fingerprint display) sti
 - `FtpsFileStore extends FileStore`: a single-thread executor (`bambu-ftps-<profile>`). Connects lazily on the first
   operation; closes after `ftps.idle-close` (30 s) without work in a long-lived session, immediately after the
   command in a one-shot. Optional `NOOP` keep-alive is off by default (UNVERIFIED mid-transfer).
-- Operations: `list` (LIST + `ListParser` with the two regexes of research 04 §1.2 as a fallback to Commons Net's
-  parser; year-less timestamps resolved to the latest year not more than 31 days ahead), `size` (SIZE),
+- Operations: `list` (LIST, every line through `ListParser`, which covers the two forms of research 04 §1.2 and hands back
+  the lines it cannot read; Commons Net's parser is not used, because it does not tell a date without a time from
+  midnight; year-less timestamps resolved to the latest year not more than 31 days ahead), `size` (SIZE),
   `download` (SIZE first for the total, `CopyStreamListener` → `Progress`), `upload` (DELE ignoring 550, STOR,
   accept 226 or 426, then SIZE must equal the local length), `delete`, `makeDirectory`.
 - Progress is reported to the caller's `Progress` callback and mirrored as `TransferProgress` events on the

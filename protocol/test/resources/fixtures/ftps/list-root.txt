@@ -1,0 +1,10 @@
+total 8432
+drwxr-xr-x    2 1000     1000         4096 Dec 25 08:01 .
+drwxr-xr-x    9 1000     1000         4096 Dec 25 08:01 ..
+drwxr-xr-x    2 1000     1000            0 Nov 02 18:40 cache
+drwxr-xr-x    2 1000     1000            0 Mar  3  2024 System Volume Information
+-rw-r--r--    1 1000     1000      1992114 Dec 25 14:11 benchy.gcode.3mf
+-rw-r--r--    1 1000     1000       412631 Dec 20 09:03 Cube + Cube.3mf
+-rw-r--r--    1 1000     1000            0 Jan  9 00:00  leading and  double  spaces.gcode
+-rw-r--r--    1 1000     1000     10737418 Aug 31  2025 Żółw – 12:30 2024.3mf
+lrwxrwxrwx    1 root     root           11 Oct 01 10:00 latest.3mf -> cache/a.3mf

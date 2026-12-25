@@ -21,7 +21,14 @@ trait MqttPort extends AutoCloseable:
   def onConnectionLost(handler: BambuError => Unit): Unit
   def isConnected: Boolean
 
-final case class RemoteEntry(path: RemotePath, directory: Boolean, size: Long, modified: Option[Instant])
+final case class RemoteEntry(
+    path: RemotePath,
+    directory: Boolean,
+    size: Long,
+    modified: Option[Instant],
+    /** False when only the day of `modified` is known, as in a listing of files older than half a year. */
+    timeKnown: Boolean = true,
+)
 
 type Progress = (Long, Option[Long]) => Unit
 
