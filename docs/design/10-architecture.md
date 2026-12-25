@@ -2598,7 +2598,8 @@ Rules:
   fields and packed IPs inside logged payloads. The same `Redactor` drives `mqtt dump` / `--record` (on by default
   there), the global `--redact` flag, `config view` and the `--json` output of `profile show`.
   `Redactor.text` is for lines (serial as above, host and any RFC 1918 address as `<PRINTER_IP>`); `Redactor.json` is
-  for dumps and recordings and writes the fixture placeholders (`<SERIAL>`, `<SSID>`, packed address `16908480`). Both
+  for dumps and recordings and writes the fixture placeholders (`<SERIAL>`, `<SSID>`, packed address `16908480`); it
+  also removes account, cloud print and spool ids, and with `withNames(true)` the names of jobs and files (13.2). Both
   also catch serials nobody configured, by their shape (`\b0[0-9A-Z]{14}\b`), and `ip` fields written as strings; `json`
   cleans object keys and numbers too.
 - No log call inside the per-message hot path above `Trace`.
@@ -2714,10 +2715,20 @@ Recording format (shared by `bambu mqtt dump --record`, fixtures and replay) —
 {"t":410,"dir":"rx","topic":"device/<SERIAL>/report","payload":{"print":{"command":"push_status","msg":0,"gcode_state":"IDLE"}}}
 ```
 
-`t` is milliseconds since the first frame. `Replay(file, speed)` plays `rx` frames on schedule; it is read-only:
-commands are refused with `Unsupported("commands", "replay")`. `Recording.redact` replaces serial, access code,
-host, `sn`, packed IPs, Wi-Fi SSID, and (with `--redact-names`) `subtask_name`/`gcode_file`. Redaction is **on by
-default** in `mqtt dump --record`; `--no-redact` exists for local debugging and prints a warning. **A recording is
+`t` is milliseconds since the recording began; `topic` and `note`, `model`, `firmware` of the header may be missing.
+`Recorder(model, redactor, clock)(write)` writes the lines while messages arrive, `Recording.parse(text)` reads them.
+The `Redactor` of section 12 decides what is kept: serials, access code, host, `sn`, packed IPs, Wi-Fi SSID, `user_id`,
+ids of cloud prints (`project_id`, `profile_id`, `task_id`, `subtask_id` become `1`) and of RFID spools (`tag_uid`,
+`tray_uuid` become `F…`), and (with `--redact-names`) `subtask_name`, `gcode_file`, `url` and `file` as `<NAME>`, except
+the plate file inside an archive. Redaction is **on by default** in `mqtt dump --record`; `--no-redact` exists for local
+debugging, prints a warning and still removes the access code.
+
+`Replay(recording, clock)` is a `PrinterConnector` that plays the `rx` frames on schedule from the first subscription on;
+`clock.run(speed)` sets the pace. Connect with its `target`: whatever serial was recorded, the version reply names the
+simulator's, because the session compares it. It is read-only: every request but `get_version`, `pushall` and
+`pushing.start`/`stop` is refused with `Unsupported("commands", "replay")`, and so are files, camera and discovery. The
+three queries are answered from what has been played so far; before the first full frame was played they get no answer,
+because the recording brings it. After the last frame the connection stays open and the state stays as it is. **A recording is
 committed only after redaction and review; fixtures derived from other projects' mocks are marked
 `"note":"derived from ha-bambulab MOCK-A1.json (MIT)"`.**
 

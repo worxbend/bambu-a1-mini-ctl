@@ -40,6 +40,18 @@ final class RedactorSpec extends AnyFunSuite:
     val both = Redactor.empty.withSecret(Secret.of("abcd")).withSecret(Secret.of("abcdef"))
     assert(both.text("abcdef abcd") == "*** ***")
 
+  test("a serial that contains the access code stays a serial"):
+    val sim  = Redactor.empty.withTarget(target("printer").copy(accessCode = Secret.of("00000000")))
+    val line = s"device/$simSerial/report 00000000"
+    assert(sim.text(line) == "device/03S************/report ***")
+    assert(ujson.write(sim.json(ujson.Str(line))) == "\"device/<SERIAL>/report ***\"")
+    assert(sim.withIdentifiers(redacted = false).text(line) == s"device/$simSerial/report ***")
+
+  test("a secret that is, or begins with, the serial is removed"):
+    Vector(simSerial, simSerial + "x").foreach: secret =>
+      val open = redactor.withSecret(Secret.of(secret)).withIdentifiers(redacted = false)
+      assert(open.text(s"a $secret b") == "a *** b")
+
   test("an empty access code or host redacts nothing"):
     val blank = Redactor.empty.withSecret(Secret.of("")).withTarget(target(" "))
     assert(blank.text("plain text") == "plain text")
@@ -116,4 +128,32 @@ final class RedactorSpec extends AnyFunSuite:
       ujson.write(
         open.json(ujson.Obj("sn" -> "AMS00001", "access_code" -> "x")),
       ) == """{"sn":"AMS00001","access_code":"***"}""",
+    )
+
+  test("a JSON document loses account, cloud print and spool ids; what they say about the printer stays"):
+    val frame = ujson.read(
+      """{"user_id":"42","task_id":"7788","subtask_id":99,"project_id":"0","profile_id":"",""" +
+        """"tray":[{"tag_uid":"A1B2","tray_uuid":"00C3"},{"tag_uid":"0000","tray_uuid":""}]}""",
+    )
+    assert(
+      ujson.write(Redactor.empty.json(frame)) ==
+        """{"user_id":"<USER_ID>","task_id":"1","subtask_id":1,"project_id":"0","profile_id":"",""" +
+        """"tray":[{"tag_uid":"FFFF","tray_uuid":"FFFF"},{"tag_uid":"0000","tray_uuid":""}]}""",
+    )
+    assert(Redactor.empty.withIdentifiers(redacted = false).json(frame) == frame)
+
+  test("names of jobs and files are kept unless asked for"):
+    val frame = ujson.read(
+      """[{"subtask_name":"gift","gcode_file":"/cache/gift.gcode","project_name":"N1"},""" +
+        """{"command":"project_file","param":"Metadata/plate_2.gcode","url":"file:///sdcard/gift.3mf","file":""},""" +
+        """{"command":"gcode_file","param":"/sdcard/gift.gcode"},{"command":"gcode_line","param":"G28\\n"},""" +
+        """{"gcode_file":"/data/Metadata/plate_1.gcode","subtask_name":""}]""",
+    )
+    assert(Redactor.empty.json(frame) == frame)
+    assert(
+      ujson.write(Redactor.empty.withNames(redacted = true).json(frame)) ==
+        """[{"subtask_name":"<NAME>","gcode_file":"<NAME>","project_name":"N1"},""" +
+        """{"command":"project_file","param":"Metadata/plate_2.gcode","url":"<NAME>","file":""},""" +
+        """{"command":"gcode_file","param":"<NAME>"},{"command":"gcode_line","param":"G28\\n"},""" +
+        """{"gcode_file":"/data/Metadata/plate_1.gcode","subtask_name":""}]""",
     )
