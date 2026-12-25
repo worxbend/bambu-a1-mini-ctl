@@ -162,6 +162,7 @@ final private[sim] class SimMachine(val truth: ujson.Obj, steps: Vector[Step], s
       truth("gcode_file") = job.file
       truth("print_type") = job.kind
       truth("stg") = ujson.Arr.from(job.plannedStages)
+      truth("stg_cur") = job.plannedStages.headOption.getOrElse(IdleStage)
       truth("s_obj") = ujson.Arr()
       truth("print_error") = 0
       truth("hms") = ujson.Arr()

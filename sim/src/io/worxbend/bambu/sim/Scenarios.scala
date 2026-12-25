@@ -1,0 +1,35 @@
+package io.worxbend.bambu.sim
+
+import scala.concurrent.duration.*
+
+/** The scenarios of 10-arch section 13.2, which is where their names are decided. */
+object Scenarios:
+
+  /** The job the scenarios print unless they are about another one: about two hours, three colours. */
+  val BenchyJob: SimJob = SimJob(
+    name = "benchy",
+    file = "Metadata/plate_1.gcode",
+    layers = 225,
+    perLayer = 30.seconds,
+    filaments = Vector(0, 1, 2),
+  )
+
+  val benchy: Scenario = Scenario(
+    name = "benchy",
+    description = "a whole job: prepare, heat, level, print 225 layers in three colours, finish, cool down",
+    steps = BenchyJob.steps,
+    cue = 30.minutes,
+  )
+
+  val idle: Scenario = Scenario(
+    name = "idle",
+    description = "a quiet printer just switched on: heaters off, four spools, axes not homed",
+    steps = Vector.empty,
+  )
+
+  /** In the order in which they are listed to the user. */
+  val all: Vector[Scenario] = Vector(benchy, idle)
+
+  val default: Scenario = benchy
+
+  def find(name: String): Option[Scenario] = all.find(_.name == name)

@@ -2642,8 +2642,18 @@ enum Step:
   case Pause(stage: Int)                                // until `resume`
   case Disconnect(time: FiniteDuration)
   case Finish(failed: Boolean = false)
-final case class Scenario(name: String, description: String, steps: Vector[Step], ams: Boolean = true, quirks: SimQuirks = SimQuirks())
+final case class Scenario(
+    name: String,
+    description: String,
+    steps: Vector[Step],
+    ams: Boolean = true,
+    quirks: SimQuirks = SimQuirks(),
+    cue: FiniteDuration = Duration.Zero,
+)
 ```
+
+`cue` is the moment a scenario is about. A one-shot command (`bambu pause --demo=benchy`) advances the clock by it before
+it connects, so that it finds the printer printing; the TUI starts at zero and shows the whole scenario.
 
 Steps run one after the other. `SimJob` (name, layers, time per layer, trays, temperatures) knows the steps of a whole
 job: `preparation`, `printing` with a filament change between trays, `Finish`. A scenario with a fault takes the

@@ -94,8 +94,9 @@ final case class SimJob(
   /** The whole job when nothing goes wrong. */
   def steps: Vector[Step] = preparation ++ printing :+ Step.Finish()
 
-  /** `stg`, the stages the job is going to pass. */
-  def plannedStages: Vector[Int] = preparation.collect { case Step.Stage(code) => code }
+  /** `stg`, the stages the job is going to pass before it prints. A job without layers is not a print. */
+  def plannedStages: Vector[Int] =
+    if layers == 0 then Vector.empty else preparation.collect { case Step.Stage(code) => code }
 
 /** The link goes down once in every `every` of simulated time and stays down for `lasting`. */
 final case class LinkDrops(every: FiniteDuration, lasting: FiniteDuration)
@@ -131,4 +132,9 @@ final case class Scenario(
     /** Whether an AMS lite is attached. */
     ams: Boolean = true,
     quirks: SimQuirks = SimQuirks(),
+    /**
+     * The moment the scenario is about. A command that looks at the printer only once should find it here: advance the
+     * clock by this much before connecting.
+     */
+    cue: FiniteDuration = Duration.Zero,
 )
