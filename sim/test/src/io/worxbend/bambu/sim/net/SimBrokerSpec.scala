@@ -13,14 +13,9 @@ import java.io.IOException
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets.UTF_8
-import java.security.SecureRandom
-import java.security.cert.CertificateException
-import java.security.cert.X509Certificate
 import java.util.concurrent.ConcurrentLinkedQueue
 import javax.net.ssl.SNIHostName
-import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
-import javax.net.ssl.X509TrustManager
 
 import scala.annotation.tailrec
 import scala.concurrent.duration.DurationInt
@@ -35,17 +30,7 @@ final class SimBrokerSpec extends AnyFunSuite:
   private val Report  = s"device/${SimPrinter.Serial}/report"
   private val Request = s"device/${SimPrinter.Serial}/request"
 
-  private val tls =
-    val client = SSLContext.getInstance("TLS")
-    client.init(Array.empty, Array(OnlySimulator), SecureRandom())
-    client
-
-  private object OnlySimulator extends X509TrustManager:
-    private val root                                                              = SimTls.rootCertificate()
-    def getAcceptedIssuers: Array[X509Certificate]                                = Array(root)
-    def checkServerTrusted(chain: Array[X509Certificate], authType: String): Unit =
-      chain.zip(chain.drop(1) :+ root).foreach((signed, by) => signed.verify(by.getPublicKey))
-    def checkClientTrusted(chain: Array[X509Certificate], authType: String): Unit = throw CertificateException()
+  private val tls = OnlySimulator.context()
 
   final private class Client(port: Int, protocol: String = "TLSv1.2", serverName: Option[String] = None)
       extends AutoCloseable:

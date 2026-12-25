@@ -49,7 +49,7 @@ final class SimCmdSpec extends AnyFunSuite, TempHome:
 
   test("the printed profile leads to the printer"):
     val served = serving("--scenario", "benchy"):
-      assert(Files.readString(ports).matches("mqtt=[0-9]+\n"))
+      assert(Files.readString(ports).matches("mqtt=[0-9]+\nftps=[0-9]+\n"))
       val profile = bambu("profile", "show", "--json")
       assert(profile.exit == 0 && profile.out.contains("simulator, benchy"), profile)
       val state   = bambu("status", "--field", "state")

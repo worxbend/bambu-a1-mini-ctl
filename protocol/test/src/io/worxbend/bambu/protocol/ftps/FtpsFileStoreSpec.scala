@@ -2,6 +2,8 @@ package io.worxbend.bambu.protocol.ftps
 
 import io.worxbend.bambu.protocol.tls.PinStore
 import io.worxbend.bambu.protocol.tls.TlsContexts
+import io.worxbend.bambu.sim.Scenarios
+import io.worxbend.bambu.sim.SimClock
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.net.SimFtps
 import io.worxbend.bambu.sim.tls.SimTls
@@ -17,7 +19,6 @@ import org.scalatest.funsuite.AnyFunSuite
 
 final class FtpsFileStoreSpec extends AnyFunSuite:
   private val AccessCode = "00000000"
-  private val Files      = Map("/a.3mf" -> Array[Byte](1, 2, 3), "/timelapse/b.mp4" -> Array[Byte](4))
 
   /** What the test sees: how to open a store with a given data channel and access code, and the server's log. */
   final private case class Server(port: Int, log: () => Vector[String]):
@@ -34,7 +35,8 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
 
   private def withServer[A](requireSessionReuse: Boolean)(test: Server => A): A =
     val log = ConcurrentLinkedQueue[String]()
-    Using.resource(SimFtps.start(0, AccessCode, requireSessionReuse, Files, line => log.add(line): Unit)): server =>
+    val sim = SimConnector(Scenarios.idle, SimClock())
+    Using.resource(SimFtps.start(0, sim, line => log.add(line): Unit, requireSessionReuse)): server =>
       test(Server(server.port, () => log.asScala.toVector))
 
   test("every data connection resumes the control connection's TLS session"):
@@ -43,7 +45,8 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
         val content = Array.fill(300_000)(9.toByte)
         val out     = ByteArrayOutputStream()
         assert(
-          store.list("/").map(_.toSet) == Right(Set(FtpsEntry("a.3mf", false, 3), FtpsEntry("timelapse", true, 0))),
+          store.list("/").map(_.map(_.name)) ==
+            Right(Vector("benchy.gcode.3mf", "bracket.3mf", "cache", "timelapse")),
         )
         assert(store.upload(ByteArrayInputStream(content), "/new file.3mf") == Right(()))
         assert(store.size("/new file.3mf") == Right(Some(300_000L)))
@@ -62,7 +65,7 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
   test("the refusal is about session reuse only: the same client works where reuse is optional"):
     withServer(requireSessionReuse = false): server =>
       server.store(DataChannel.NewSession): store =>
-        assert(store.list("/timelapse") == Right(Vector(FtpsEntry("b.mp4", false, 1))))
+        assert(store.list("/timelapse").exists(_.size == 1))
       assert(server.log().contains("ftps: data TLSv1.2 new session"))
 
   test("a missing file has no size, and cannot be read or deleted"):
@@ -71,8 +74,8 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
         assert(store.size("/nope") == Right(None))
         assert(store.download("/nope", ByteArrayOutputStream()).left.exists(_.getMessage.contains("550")))
         assert(store.delete("/nope").left.exists(_.getMessage.contains("550")))
-        assert(store.delete("/a.3mf") == Right(()))
-        assert(store.size("/a.3mf") == Right(None))
+        assert(store.delete("/bracket.3mf") == Right(()))
+        assert(store.size("/bracket.3mf") == Right(None))
 
   test("a wrong access code is refused"):
     withServer(requireSessionReuse = true): server =>

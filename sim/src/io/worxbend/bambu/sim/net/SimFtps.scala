@@ -1,5 +1,12 @@
 package io.worxbend.bambu.sim.net
 
+import io.worxbend.bambu.core.command.RemotePath
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.model.Secret
+import io.worxbend.bambu.core.port.RemoteEntry
+import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.sim.SimCard
+import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.tls.SimTls
 
 import java.io.BufferedReader
@@ -8,19 +15,36 @@ import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.nio.charset.StandardCharsets.UTF_8
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 
 import scala.annotation.tailrec
-import scala.collection.concurrent.TrieMap
+import scala.concurrent.duration.DurationInt
+import scala.jdk.DurationConverters.ScalaDurationOps
 
-/** The simulated printer's SD card: an implicit-TLS FTP server over an in-memory file tree. */
+/**
+ * The SD card of a simulated printer behind FTP with implicit TLS, on 127.0.0.1. It knows the commands that printers are
+ * known to have (docs/research/04 section 1.2) and answers any other one with 502.
+ */
 final class SimFtps private (listener: TlsListener) extends AutoCloseable:
-  def port: Int     = listener.port
-  def close(): Unit = listener.close()
+  export listener.{close, port}
 
 object SimFtps:
   val Username: String = "bblp"
+
+  /** What goes wrong with an upload. */
+  enum StoreFault:
+    case None
+
+    /** The file is complete, but the reply says otherwise. Real printers do that at times. */
+    case Spurious426
+
+    /** The last byte is lost, and nothing is said about it. */
+    case Truncated
 
   private val DataTimeoutMillis = 10_000
 
@@ -30,36 +54,41 @@ object SimFtps:
    * @param requireSessionReuse
    *   refuse data connections that do not resume the TLS session of their control connection, as vsFTPd's
    *   `require_ssl_reuse` does
-   * @param files
-   *   the initial content, by absolute path
+   * @param log
+   *   gets a line for everything that happens; never an access code
    */
   def start(
       port: Int,
-      accessCode: String,
-      requireSessionReuse: Boolean,
-      files: Map[String, Array[Byte]],
+      printer: SimConnector,
       log: String => Unit,
+      requireSessionReuse: Boolean = true,
+      fault: StoreFault = StoreFault.None,
   ): SimFtps =
-    val tls  = SimTls.serverContext()
-    val tree = TrieMap.from(files)
+    val tls = SimTls.serverContext()
     SimFtps(
-      TlsListener.start(tls, port, "ftps", log)(Connection(_, tls, accessCode, requireSessionReuse, tree, log).run()),
+      TlsListener.start(tls, port, "ftps", log)(Connection(_, tls, printer, requireSessionReuse, fault, log).run()),
     )
 
-  /** `passive` is the open data port of the last PASV; every transfer uses it up. */
+  /**
+   * `code` is there once the user is logged in. `passive` is the open data port of the last PASV; every transfer uses it
+   * up.
+   */
   final private case class State(
       user: String = "",
-      loggedIn: Boolean = false,
+      code: Option[Secret] = None,
+      directory: RemotePath = Root,
       dataProtected: Boolean = false,
       passive: Option[ServerSocket] = None,
   )
 
+  private val Root = RemotePath.parse("/").fold(why => throw IllegalStateException(why), identity)
+
   final private class Connection(
       control: SSLSocket,
       tls: SSLContext,
-      accessCode: String,
+      printer: SimConnector,
       requireSessionReuse: Boolean,
-      files: TrieMap[String, Array[Byte]],
+      fault: StoreFault,
       log: String => Unit,
   ):
     private val in = BufferedReader(InputStreamReader(control.getInputStream, UTF_8))
@@ -78,42 +107,92 @@ object SimFtps:
         if verb == "QUIT" then
           state.passive.foreach(_.close())
           reply("221 bye")
-        else serve(execute(state, verb, argument))
+        else
+          val next = state.code match
+            case None       => logIn(state, verb, argument)
+            case Some(code) => card(code) match
+                case Right(card) => Some(execute(state, card, verb, argument))
+                // the Wi-Fi is down, or the printer was switched off
+                case Left(_)     => None
+          next match
+            case Some(state) => serve(state)
+            case None        => state.passive.foreach(_.close())
 
-    private def execute(state: State, verb: String, argument: String): State = verb match
-      case "USER"                             =>
-        reply("331 password required")
-        state.copy(user = argument, loggedIn = false)
-      case "PASS"                             =>
-        val accepted = state.user == Username && argument == accessCode
-        reply(if accepted then "230 logged in" else "530 login incorrect")
-        state.copy(loggedIn = accepted)
-      case _ if !state.loggedIn               => answered(state, "530 log in first")
-      case "PBSZ" | "TYPE"                    => answered(state, "200 ok")
-      case "PROT"                             =>
-        reply(if argument == "P" then "200 ok" else "536 only P is supported")
-        state.copy(dataProtected = argument == "P")
-      case "PASV"                             =>
+    private def card(code: Secret): Result[SimCard] = printer.card(SimConnector.target.copy(accessCode = code))
+
+    private def logIn(state: State, verb: String, argument: String): Option[State] = verb match
+      case "USER" => Some(answered(state.copy(user = argument), "331 password required"))
+      case "PASS" =>
+        val code = Secret.of(argument)
+        card(code) match
+          case Right(_) if state.user == Username          => Some(answered(state.copy(code = Some(code)), "230 logged in"))
+          case Right(_) | Left(BambuError.AuthRejected(_)) => Some(answered(state, "530 login incorrect"))
+          case Left(_)                                     => None
+      case _      => Some(answered(state, "530 log in first"))
+
+    private def execute(state: State, card: SimCard, verb: String, argument: String): State = verb match
+      case "PBSZ" | "TYPE" | "NOOP" => answered(state, "200 ok")
+      case "PROT"                   =>
+        val isPrivate = argument == "P"
+        answered(state.copy(dataProtected = isPrivate), if isPrivate then "200 ok" else "536 only P is supported")
+      case "PASV"                   =>
         state.passive.foreach(_.close())
         val data = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
         data.setSoTimeout(DataTimeoutMillis)
-        reply(s"227 entering passive mode (127,0,0,1,${data.getLocalPort >> 8},${data.getLocalPort & 0xff})")
-        state.copy(passive = Some(data))
-      case "SIZE"                             => answered(state, files.get(argument).fold("550 no such file")(content => s"213 ${content.length}"))
-      case "DELE"                             => answered(state, if files.remove(argument).isDefined then "250 deleted" else "550 no such file")
-      case "LIST"                             => transfer(state)(_.getOutputStream.write(listing(argument).getBytes(UTF_8)))
-      case "RETR" if files.contains(argument) =>
-        val content = files(argument)
-        transfer(state)(_.getOutputStream.write(content))
-      case "RETR"                             => answered(state, "550 no such file")
-      case "STOR"                             => transfer(state)(data => files.update(argument, data.getInputStream.readAllBytes()))
-      case _                                  => answered(state, s"502 $verb is not implemented")
+        // some printers name no usable address: the client knows where it is connected to
+        answered(
+          state.copy(passive = Some(data)),
+          s"227 entering passive mode (0,0,0,0,${data.getLocalPort >> 8},${data.getLocalPort & 0xff})",
+        )
+      case "PWD"                    => answered(state, s"257 \"${state.directory.value}\"")
+      case _                        => below(state.directory, argument) match
+          case Left(why)   => answered(state, s"550 $why")
+          case Right(path) => touch(state, card, verb, path)
+
+    private def touch(state: State, card: SimCard, verb: String, path: RemotePath): State = verb match
+      case "CWD"           => card.list(path) match
+          case Right(_)  => answered(state.copy(directory = path), "250 ok")
+          case Left(why) => answered(state, s"550 $why")
+      case "SIZE"          => answered(state, card.read(path).fold("550 Could not get file size.")(it => s"213 ${it.length}"))
+      case "DELE"          => answered(state, card.delete(path).fold(why => s"550 $why", _ => "250 deleted"))
+      case "MKD"           => answered(
+          state,
+          card.makeDirectory(path, printer.clock.now()).fold(why => s"550 $why", _ => s"257 \"${path.value}\" created"),
+        )
+      case "LIST" | "NLST" => card.list(path) match
+          case Left(why)      => answered(state, s"550 $why")
+          case Right(entries) =>
+            val now   = printer.clock.now()
+            val lines = entries.map(entry => if verb == "LIST" then longLine(entry, now) else entry.path.name)
+            transfer(state): data =>
+              data.getOutputStream.write(lines.map(_ + "\r\n").mkString.getBytes(UTF_8))
+              Done
+      case "RETR"          => card.read(path) match
+          case None          => answered(state, "550 Failed to open file.")
+          case Some(content) => transfer(state): data =>
+              data.getOutputStream.write(content)
+              Done
+      case "STOR"          =>
+        if !isWritable(card, path) then answered(state, "553 Could not create file.")
+        else transfer(state)(data => stored(card, path, data.getInputStream.readAllBytes()))
+      case _               => answered(state, s"502 $verb is not implemented")
+
+    private def isWritable(card: SimCard, path: RemotePath): Boolean =
+      path.name.nonEmpty && card.list(path).isLeft && below(path, "..").exists(card.list(_).isRight)
+
+    private def stored(card: SimCard, path: RemotePath, content: Array[Byte]): String =
+      val kept = if fault == StoreFault.Truncated then content.dropRight(1) else content
+      card.write(path, kept, printer.clock.now()) match
+        case Left(why)                                    => s"553 $why"
+        case Right(()) if fault == StoreFault.Spurious426 => "426 Failure reading network stream."
+        case Right(())                                    => Done
 
     private def answered(state: State, line: String): State =
       reply(line)
       state
 
-    private def transfer(state: State)(action: SSLSocket => Unit): State =
+    /** `action` returns the final reply. */
+    private def transfer(state: State)(action: SSLSocket => String): State =
       state.passive match
         case None                            => reply("425 use PASV first")
         case Some(_) if !state.dataProtected => reply("521 use PROT P first")
@@ -126,8 +205,7 @@ object SimFtps:
       state.passive.foreach(_.close())
       state.copy(passive = None)
 
-    /** Returns the final reply. */
-    private def exchange(passive: ServerSocket)(action: SSLSocket => Unit): String =
+    private def exchange(passive: ServerSocket)(action: SSLSocket => String): String =
       val plain = passive.accept()
       tls.getSocketFactory.createSocket(plain, "127.0.0.1", plain.getPort, true) match
         case data: SSLSocket =>
@@ -139,24 +217,37 @@ object SimFtps:
             val resumed = data.getSession.getId.sameElements(control.getSession.getId)
             log(s"ftps: data ${data.getSession.getProtocol} ${if resumed then "resumed" else "new"} session")
             if requireSessionReuse && !resumed then "522 SSL connection failed: session reuse required"
-            else
-              action(data)
-              "226 transfer complete"
+            else action(data)
           finally data.close()
         case _               => throw IOException("the TLS context produced a plain socket")
-
-    private def listing(directory: String): String =
-      val prefix         = if directory.endsWith("/") then directory else s"$directory/"
-      val below          = files.toVector.collect:
-        case (path, content) if path.startsWith(prefix) => (path.drop(prefix.length), content.length)
-      val (nested, here) = below.partition(_._1.contains('/'))
-      val directories    = nested.map(_._1.takeWhile(_ != '/')).distinct
-      val lines          = directories.map(name => s"drwxr-xr-x 1 root root 0 Dec 01 10:00 $name") ++
-        here.map((name, size) => s"-rw-r--r-- 1 root root $size Dec 01 10:00 $name")
-      lines.sorted.map(_ + "\r\n").mkString
 
     private def reply(line: String): Unit =
       log(s"ftps: < $line")
       val out = control.getOutputStream
       out.write(s"$line\r\n".getBytes(UTF_8))
       out.flush()
+
+  private val Done = "226 transfer complete"
+
+  /** What a client means by `argument` while it is in `directory`. */
+  private def below(directory: RemotePath, argument: String): Either[String, RemotePath] =
+    val parts = (if argument.startsWith("/") then "" else directory.value).split('/') ++ argument.split('/')
+    RemotePath.parse:
+      parts
+        .foldLeft(Vector.empty[String]):
+          case (path, "..") => path.dropRight(1)
+          case (path, part) => path :+ part
+        .mkString("/")
+
+  /** As long as a file is that recent, the listing has the time of day, after that the year. */
+  private val Recent = 180.days.toJava
+
+  private val WithTime = DateTimeFormatter.ofPattern("MMM dd HH:mm", Locale.ROOT).withZone(ZoneOffset.UTC)
+  private val WithYear = DateTimeFormatter.ofPattern("MMM dd  yyyy", Locale.ROOT).withZone(ZoneOffset.UTC)
+
+  /** A line of `ls -l`, as research 04 section 1.2 has it from a printer. */
+  private[net] def longLine(entry: RemoteEntry, now: Instant): String =
+    val at     = entry.modified.getOrElse(Instant.EPOCH)
+    val date   = if at.isAfter(now.minus(Recent)) then WithTime.format(at) else WithYear.format(at)
+    val access = if entry.directory then "drwxr-xr-x" else "-rw-r--r--"
+    f"$access    1 1000     1000     ${entry.size}%8d $date ${entry.path.name}"

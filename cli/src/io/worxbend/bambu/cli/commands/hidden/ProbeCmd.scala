@@ -13,11 +13,12 @@ import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.protocol.ftps.DataChannel
-import io.worxbend.bambu.protocol.ftps.FtpsEntry
 import io.worxbend.bambu.protocol.ftps.FtpsFileStore
 import io.worxbend.bambu.protocol.mqtt.PahoMqtt
 import io.worxbend.bambu.protocol.tls.PinStore
 import io.worxbend.bambu.protocol.tls.TlsContexts
+import io.worxbend.bambu.sim.Scenarios
+import io.worxbend.bambu.sim.SimClock
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.net.SimBroker
 import io.worxbend.bambu.sim.net.SimFtps
@@ -64,8 +65,7 @@ object ProbeCmd extends PlainCommand:
   private val PayloadBytes = 40_000
 
   private val UploadBytes = 2_000_000
-  private val SeededFile  = "/Benchy.gcode.3mf"
-  private val SeededBytes = 1234
+  private val SeededFile  = "/benchy.gcode.3mf"
 
   private def leaf(commandName: String, text: String)(action: AppContext => Int): CommandDef = new PlainCommand:
     val name: String    = commandName
@@ -162,13 +162,13 @@ object ProbeCmd extends PlainCommand:
 
     Using.resource(step(ctx, "login with session reuse")(open(AccessCode, DataChannel.ResumedSession))): store =>
       val root       = step(ctx, "LIST /")(store.list("/"))
-      expect(ctx, "the listing is parsed", root.toSet)(
-        Set(FtpsEntry(SeededFile.drop(1), directory = false, SeededBytes), FtpsEntry("timelapse", directory = true, 0)),
+      expect(ctx, "the listing is parsed", root.map(entry => entry.name -> entry.directory))(
+        Vector("benchy.gcode.3mf" -> false, "bracket.3mf" -> false, "cache" -> true, "timelapse" -> true),
       )
       step(ctx, s"STOR $UploadBytes bytes")(store.upload(ByteArrayInputStream(content), uploaded))
       expect(ctx, "SIZE matches", step(ctx, "SIZE")(store.size(uploaded)))(Some(UploadBytes.toLong))
       expect(ctx, "the name survives", step(ctx, "LIST /timelapse")(store.list("/timelapse")).map(_.name).sorted)(
-        Vector(uploaded.drop("/timelapse/".length), "video.mp4"),
+        Vector(uploaded.drop("/timelapse/".length), "video_2025-12-30_18-04-11.mp4"),
       )
       val downloaded = ByteArrayOutputStream()
       step(ctx, "RETR")(store.download(uploaded, downloaded))
@@ -177,8 +177,7 @@ object ProbeCmd extends PlainCommand:
       expect(ctx, "the file is gone", step(ctx, "SIZE of a missing file")(store.size(uploaded)))(None)
 
   private def serveFtps(ctx: AppContext): Int =
-    val files  = Map(SeededFile -> new Array[Byte](SeededBytes), "/timelapse/video.mp4" -> new Array[Byte](10))
-    val server = SimFtps.start(0, AccessCode, requireSessionReuse = true, files, ctx.out.println)
+    val server = SimFtps.start(0, SimConnector(Scenarios.idle, SimClock()), ctx.out.println)
     ctx.out.println(s"port ${server.port}")
     waitForever()
 

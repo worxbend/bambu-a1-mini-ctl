@@ -59,6 +59,9 @@ final class SimConnector(
 
   def files(target: PrinterTarget): Result[FileStore] = admit(target, Channel.Ftps)(openFiles())
 
+  /** The card itself, without the slowness of the printer: over a socket a transfer takes the time that it takes. */
+  private[sim] def card(target: PrinterTarget): Result[SimCard] = admit(target, Channel.Ftps)(card)
+
   def camera(target: PrinterTarget): CameraSource = new CameraSource:
     def open(): Result[CameraStream]                           = admit(target, Channel.Camera)(openCamera())
     def snapshot(timeout: FiniteDuration): Result[CameraFrame] = admit(target, Channel.Camera)(frame(1))

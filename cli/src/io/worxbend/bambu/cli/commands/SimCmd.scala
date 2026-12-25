@@ -68,7 +68,7 @@ object SimCmd extends PlainCommand:
       val portFile = spec.option("--port-file")(
         "<FILE>",
         Converters.path,
-        "Write the port here once the printer can be reached, as mqtt=PORT. The file goes when the printer does.",
+        "Write the ports here once the printer can be reached, as mqtt=PORT and ftps=PORT. The file goes when the printer does.",
       )
       val speed    = spec.option("--speed")("<N>", Converters.positiveInt, "Run N times as fast as real time.")
       ctx =>
@@ -106,9 +106,9 @@ object SimCmd extends PlainCommand:
       model = target.model,
       accessCode = AccessCodeSource.Command(Vector("echo", target.accessCode.reveal)),
       trust = target.trust,
-      ports = ProfilePorts(mqtt = server.mqttPort),
+      ports = ProfilePorts(mqtt = server.mqttPort, ftps = server.ftpsPort),
     )
-    s"# A simulated printer of 'bambu sim serve'. The port is another one each time.\n${ProfileWriter.render(stored)}"
+    s"# A simulated printer of 'bambu sim serve'. The ports are others each time.\n${ProfileWriter.render(stored)}"
 
   /** Closing it ends the wait. */
   final private class Serving(server: SimServer, portFile: Option[Path]) extends AutoCloseable:
@@ -120,7 +120,10 @@ object SimCmd extends PlainCommand:
     def announce(): Result[Unit] =
       try
         portFile.foreach: file =>
-          val part = Files.writeString(file.resolveSibling(s".${file.getFileName}.part"), s"mqtt=${server.mqttPort}\n")
+          val part = Files.writeString(
+            file.resolveSibling(s".${file.getFileName}.part"),
+            s"mqtt=${server.mqttPort}\nftps=${server.ftpsPort}\n",
+          )
           val _    = Files.move(part, file, ATOMIC_MOVE, REPLACE_EXISTING)
         Right(())
       catch
