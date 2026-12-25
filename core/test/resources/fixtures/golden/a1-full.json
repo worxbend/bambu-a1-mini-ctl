@@ -73,12 +73,136 @@
     "magnitudePercent": 100
   },
   "ams": {
-    "units": [],
-    "external": null,
+    "units": [
+      {
+        "id": 0,
+        "kind": "Lite",
+        "humidityIndex": null,
+        "humidityPercent": null,
+        "temperature": null,
+        "trays": [
+          {
+            "ref": {
+              "Slot": {
+                "unit": 0,
+                "slot": 0
+              }
+            },
+            "loaded": true,
+            "material": "PLA",
+            "brand": null,
+            "color": {
+              "r": 118,
+              "g": 217,
+              "b": 244,
+              "a": 255
+            },
+            "extraColors": [],
+            "filamentId": "P0000001",
+            "remainPercent": 100,
+            "nozzleTempMin": 190,
+            "nozzleTempMax": 240,
+            "rfidTagged": false,
+            "pressureAdvanceK": 0.019999999552965164
+          },
+          {
+            "ref": {
+              "Slot": {
+                "unit": 0,
+                "slot": 1
+              }
+            },
+            "loaded": true,
+            "material": "PLA",
+            "brand": null,
+            "color": {
+              "r": 255,
+              "g": 241,
+              "b": 68,
+              "a": 255
+            },
+            "extraColors": [],
+            "filamentId": "P0000002",
+            "remainPercent": 100,
+            "nozzleTempMin": 190,
+            "nozzleTempMax": 240,
+            "rfidTagged": false,
+            "pressureAdvanceK": 0.019999999552965164
+          },
+          {
+            "ref": {
+              "Slot": {
+                "unit": 0,
+                "slot": 2
+              }
+            },
+            "loaded": true,
+            "material": "PLA",
+            "brand": null,
+            "color": {
+              "r": 255,
+              "g": 128,
+              "b": 255,
+              "a": 255
+            },
+            "extraColors": [],
+            "filamentId": "P0000001",
+            "remainPercent": 100,
+            "nozzleTempMin": 190,
+            "nozzleTempMax": 240,
+            "rfidTagged": false,
+            "pressureAdvanceK": 0.019999999552965164
+          },
+          {
+            "ref": {
+              "Slot": {
+                "unit": 0,
+                "slot": 3
+              }
+            },
+            "loaded": true,
+            "material": "PLA",
+            "brand": null,
+            "color": {
+              "r": 10,
+              "g": 204,
+              "b": 56,
+              "a": 255
+            },
+            "extraColors": [],
+            "filamentId": "P0000002",
+            "remainPercent": 100,
+            "nozzleTempMin": 190,
+            "nozzleTempMax": 240,
+            "rfidTagged": false,
+            "pressureAdvanceK": 0.019999999552965164
+          }
+        ]
+      }
+    ],
+    "external": {
+      "ref": "External",
+      "loaded": true,
+      "material": "PLA",
+      "brand": null,
+      "color": {
+        "r": 255,
+        "g": 255,
+        "b": 255,
+        "a": 255
+      },
+      "extraColors": [],
+      "filamentId": "GFA00",
+      "remainPercent": null,
+      "nozzleTempMin": 190,
+      "nozzleTempMax": 240,
+      "rfidTagged": false,
+      "pressureAdvanceK": 0.019999999552965164
+    },
     "active": "NoTray",
     "target": "NoTray",
     "activity": "Idle",
-    "filamentAtToolhead": null
+    "filamentAtToolhead": false
   },
   "lights": {
     "chamber": "Off"

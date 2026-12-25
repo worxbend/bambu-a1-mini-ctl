@@ -63,6 +63,7 @@ object Projector:
           level = print.at("spd_lvl").flatMap(int).flatMap(wire => SpeedLevel.values.find(_.wire == wire)),
           magnitudePercent = print.at("spd_mag").flatMap(int),
         ),
+        ams = AmsProjector.project(print, previous.identity.modules),
         lights = Lights(chamber = chamberLight(print)),
         camera = CameraSettings(
           recording = print.at("ipcam", "ipcam_record").flatMap(bool),
@@ -99,8 +100,9 @@ object Projector:
           )
     if modules.isEmpty then previous
     else
-      previous.copy(identity =
-        previous.identity.copy(
+      previous.copy(
+        ams = AmsProjector.withKinds(previous.ams, modules),
+        identity = previous.identity.copy(
           model = reported.flatMap(modelOf).headOption.getOrElse(previous.identity.model),
           firmware =
             modules.find(_.name == "ota").map(_.softwareVersion).filter(_.nonEmpty).orElse(previous.identity.firmware),

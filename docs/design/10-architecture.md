@@ -474,7 +474,7 @@ bambu-a1-mini-ctl/
 │   │   ├── event/       PrinterEvent.scala EventHub.scala LocalEventHub.scala Mailbox.scala
 │   │   ├── error/       BambuError.scala
 │   │   ├── port/        Ports.scala
-│   │   ├── report/      Lenient.scala ReportDocument.scala Projector.scala Differ.scala JobTracker.scala
+│   │   ├── report/      Lenient.scala ReportDocument.scala Projector.scala AmsProjector.scala Differ.scala JobTracker.scala
 │   │   │                StageTable.scala HmsTable.scala Redactor.scala CanonicalJson.scala Resources.scala
 │   │   ├── session/     PrinterSession.scala SessionLoop.scala LinkMachine.scala Backoff.scala
 │   │   │                Sequencer.scala PendingAcks.scala DefaultCommandGuard.scala FileGuard.scala Limits.scala
@@ -1760,8 +1760,10 @@ One extractor per `PrinterState` field. Non-obvious rules, each with its own uni
 | control | on a full frame: `capabilities.controlAuthOnFullFrame` (`fun` bit 29, else `flag3 & 0x10`, else `Open`); on a delta: the same when the delta carries `fun` or `flag3`, otherwise keep the previous value; `Unknown` only before the first full frame (7.6, §4.13) |
 | sdCard | `home_flag` bits 8-9, else legacy `sdcard` bool (§4.12) |
 | ams.active/target | `tray_now`/`tray_tar` through `TrayRef.fromGlobal` (§4.7) |
-| ams.units[].kind | from `get_version` module name/hw (`ams_f1` → `Lite`), not assumed (§4.7) |
-| ams.external | `vt_tray`, else first of `vir_slot` (§4.8) |
+| ams.units[].kind | from the `get_version` module name (`ams_f1/<id>` → `Lite`, `ams/` → `Standard`, `n3f/` → `Pro2`, `n3s/` → `Ht`), not assumed; `Unknown("")` until that reply arrives (§4.7) |
+| ams.units[] | units whose `ams_exist_bits` bit is clear are left out; humidity and temperature are `None` on a `Lite`, which has no sensors; `trays` is indexed by slot (§4.7) |
+| ams tray `loaded` | the tray has more than an `id` **and** its `tray_exist_bits` bit is not clear: a delta cannot say that a spool was removed in any other way. An empty slot has no other value |
+| ams.external | `vt_tray`, else first of `vir_slot` (§4.8); `loaded` when it has a material; `remainPercent` only with an RFID tag, because both mocks report 0 for a spool in use |
 | hms | `{attr, code}` pairs + `HmsTable.text(id, model)` (§4.6). `hms_en.json` holds the most common text of every code over all models (`generic`) and the A1 mini texts that differ (`A1MINI`) |
 | printError | `print_error != 0`, text from `HmsTable.errorText(id, model)` |
 | network | `ip`: `net.info[0].ip` little-endian packed IPv4 (§4.9), 0 → `None`; `wired`: `home_flag` bit 18, but `None` on `A1Mini` and `A1`: they have no Ethernet port and still set it (§4.12) |

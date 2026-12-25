@@ -64,11 +64,29 @@
   },
   "ams": {
     "units": [],
-    "external": null,
-    "active": "NoTray",
+    "external": {
+      "ref": "External",
+      "loaded": true,
+      "material": "PETG",
+      "brand": null,
+      "color": {
+        "r": 22,
+        "g": 22,
+        "b": 22,
+        "a": 255
+      },
+      "extraColors": [],
+      "filamentId": "GFSNL08",
+      "remainPercent": null,
+      "nozzleTempMin": 230,
+      "nozzleTempMax": 280,
+      "rfidTagged": false,
+      "pressureAdvanceK": 0.019999999552965164
+    },
+    "active": "External",
     "target": "NoTray",
     "activity": "Idle",
-    "filamentAtToolhead": null
+    "filamentAtToolhead": true
   },
   "lights": {
     "chamber": "Off"
