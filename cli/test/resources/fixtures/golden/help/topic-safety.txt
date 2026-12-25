@@ -8,6 +8,8 @@ Where nobody can be asked (no terminal, CI, --no-input) such a command
 sends nothing and ends with exit code 7. -y, --yes agrees in advance.
 
 Commands:
+  print           a checklist when it has chosen the spools · asks first · needs Developer Mode
+                  only while no job is active
   pause           never asks · needs Developer Mode · state PREPARE or RUNNING
   resume          asks when an error is active · needs Developer Mode · state PAUSE
   stop            typed confirmation (type "stop") · needs Developer Mode

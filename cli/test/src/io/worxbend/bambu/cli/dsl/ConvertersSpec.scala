@@ -52,6 +52,19 @@ final class ConvertersSpec extends AnyFunSuite:
     assert(Converters.slot.parse("0") == Left("'0' is not a slot; slots are numbered from 1"))
     assert(Converters.slot.parse("A0") == Left("'A0' is not a slot; slots are numbered from 1"))
 
+  test("the sources of the filaments are pairs, or a list in their order"):
+    accepts(Converters.amsMap)(
+      "1=2,2=ext" -> Map(1 -> TrayRef.Slot(0, 1), 2 -> TrayRef.External),
+      "2,-,ext"   -> Map(1 -> TrayRef.Slot(0, 1), 3 -> TrayRef.External),
+      " 3 = B1 "  -> Map(3 -> TrayRef.Slot(1, 0)),
+      "4"         -> Map(1 -> TrayRef.Slot(0, 3)),
+    )
+    rejects(Converters.amsMap)("", "-", "1=", "=1", "0=1", "1=2=3", "1=5", "1=2,3", "1=2,1=3", "1,,2", "x=1", "1=-")
+
+  test("object ids are a list of numbers"):
+    accepts(Converters.ids)("123" -> Vector(123), "206, 123,206" -> Vector(206, 123))
+    rejects(Converters.ids)("", "a", "1,", "0", "-3", "1 2")
+
   test("remote paths are absolute and stay below the root"):
     accepts(Converters.remotePath)(
       "/cache/x.3mf"     -> "/cache/x.3mf",

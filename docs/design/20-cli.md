@@ -1072,86 +1072,94 @@ bambu print <FILE | sd:/REMOTE> [--plate N] [--ams-map MAP | --no-ams] [--bed-ty
             [--[no-]bed-leveling] [--[no-]flow-cali] [--[no-]vibration-cali] [--[no-]timelapse]
             [--skip-objects ID,…] [--remote-name NAME] [--remote-dir /] [--keep-existing] [--no-upload]
             [--no-preflight] [--upload-while-printing]
-            [--wait[=finished|started]] [--deadline DURATION] [--raw-gcode] [-y]
+            [--wait[=finished|started]] [--deadline DURATION] [-y]
 ```
 | Option | Type | Default | Meaning / wire field [R3 §6.5] |
 |---|---|---|---|
-| `<FILE>` | local path or `sd:` remote path | required | Local: sliced `.gcode.3mf` / `.3mf`. `sd:/…`: already on the card, no upload. Completion: local `*.3mf`, or cached remote names after `sd:`. |
-| `--plate N` | int ≥ 1 | the only plate; else lowest index, and a prompt if interactive | `param: "Metadata/plate_N.gcode"`. Plates are enumerated from ZIP entries `^Metadata/plate_(\d+)\.gcode$`, never assumed to be 1 [R4 §4.2]. |
+| `<FILE>` | local path or `sd:` remote path | required | Local: sliced `.gcode.3mf` / `.3mf`. `sd:/…`: already on the card, no upload. The tool fetches it into a temporary file, looks into that and deletes it. Completion: local files. |
+| `--plate N` | int ≥ 1 | the only plate; else a prompt (never with `--dry-run`); without a terminal the lowest index, with a warning | `param: "Metadata/plate_N.gcode"`. Plates are enumerated from ZIP entries `^Metadata/plate_(\d+)\.gcode$`, never assumed to be 1 [R4 §4.2]. |
 | `--ams-map MAP` | `f=slot,…` or positional list | auto (below) | `ams_mapping` array: index = filament id − 1, value = global tray, `-1` unused, `254` external. Examples: `1=2,2=ext`, or `2,-,ext` (positional, `-` = unused). |
-| `--no-ams` | flag | off | `use_ams: false`, print from the external spool. Mutually exclusive with `--ams-map` (ArgGroup). |
+| `--no-ams` | flag | off | `use_ams: false`, print from the external spool. Mutually exclusive with `--ams-map` (ArgGroup). A warning when the plate has several filaments. |
 | `--bed-type` | enum | `auto` | `bed_type`. |
-| `--[no-]bed-leveling` | negatable | on | `bed_leveling` + `auto_bed_leveling: 0/1`. Turning it off prints a warning [R3 §8.2]. |
+| `--[no-]bed-leveling` | negatable | on | `bed_leveling` + `auto_bed_leveling: 0/1`. Turning it off is a point of the checklist [R3 §8.2]. |
 | `--[no-]flow-cali` | negatable | off | `flow_cali` + `extrude_cali_flag`. |
 | `--[no-]vibration-cali` | negatable | off | `vibration_cali`. |
 | `--[no-]timelapse` | negatable | off | `timelapse`. |
-| `--skip-objects` | int list | — | `skip_objects` (ids = `identify_id` in `slice_info.config`). |
-| `--remote-name` | file name | sanitised local name | Name on the card; must end `.gcode.3mf` or `.3mf`. |
+| `--skip-objects` | int list | — | `skip_objects` (ids = `identify_id` in `slice_info.config`). Refused (exit 6) when the plate has no such object, when nothing would be left, or when the slicer has not labelled the objects. |
+| `--remote-name` | file name | sanitised local name | Name on the card; must end `.gcode.3mf` or `.3mf`. The name of the local file is cut to 60 characters before its ending, with `_` for what a FAT card does not take and for `%` and `#`, which mean something in a URL. |
 | `--remote-dir` | remote dir | `/` | Upload directory. |
 | `--keep-existing` | flag | off | Fail (exit 6) instead of replacing a same-named remote file. Default is delete-then-store [R4 §1.3]. |
-| `--no-upload` | flag | off | Assume the file is already at the remote path (still verified with `SIZE`). |
-| `--no-preflight` | flag | off | Skip the summary and model checks (needed for `sd:` files that are not in the local cache and should not be downloaded). |
-| `--upload-while-printing` | flag | off | Permit the upload phase while a job runs (then stop before starting). Off by default [R4 §1.3]. |
-| `--wait[=WHEN]` | enum | off; bare = `finished` | After start: `started` waits for `RUNNING`; `finished` behaves like `bambu wait` (exit 8 / 124 apply; `--deadline <DURATION>` bounds it). |
-| `--raw-gcode` | flag | off | Experimental: `<FILE>` is a plain `.gcode`; uses `print.gcode_file` [R3 §6.6]. ⚑HW |
+| `--no-upload` | flag | off | The file is already at the remote path: `SIZE` must be that of the local file, which the checks are about. |
+| `--no-preflight` | flag | off | No summary. An `sd:` file is not fetched either, so `--plate` and `--ams-map` or `--no-ams` must say what is in it, and `core` refuses it without `--force`: nobody knows which printer it is for. The checks of `core` always stay. |
+| `--upload-while-printing` | flag | off | During a job: upload after a question, say how to start the file later, and stop there (exit 0, `command` is `null`). Without it a job is exit 6 before anything is uploaded [R4 §1.3]. |
+| `--wait[=WHEN]` | enum | off; bare = `finished` | After the start: `started` waits for `RUNNING`; `finished` for `FINISH`. A print that ends any other way is exit 8; `--deadline <DURATION>` bounds the wait, exit 124. The session reconnects meanwhile. The print goes on whatever ends the wait. |
+| `--raw-gcode` | flag | off | Not in v0.1. Experimental: `<FILE>` is a plain `.gcode`; uses `print.gcode_file` [R3 §6.6]. ⚑HW |
 
 Flow [R4 §4.4]:
 1. **Inspect** the local file (same data as `bambu inspect`).
-2. **Connect**, wait for a fresh report; guards `dev-mode`, `idle-only`, `sd-present`, `model-match`, `hms-clear` (warn).
+2. **Connect**, wait for a fresh report. What `core` refuses (Developer Mode, a job, the card, model, nozzle) is
+   refused now, before a question, a download or an upload; the guard judges the complete command again in step 4.
+   Active HMS and print errors are warnings.
 3. **Map filaments** (auto unless given): for each filament the plate uses, candidates are trays with the same
    `tray_type`; prefer equal `tray_info_idx`, then smallest RGB distance to the sliced colour. Exactly one
-   filament and no AMS → external spool (`use_ams: false`). No candidate or a tie → a numbered choice per
-   filament on the terminal (`cli.Tty`); with `--no-input` or no terminal → exit 6 `› pass --ams-map`. A wrong mapping does not fail on the printer,
+   filament and no AMS → external spool (`use_ams: false`). A tie, or one spool that suits two filaments → a numbered
+   choice per filament on the terminal (`cli.Tty`); with `--dry-run`, `--no-input` or no terminal → exit 6
+   `› pass --ams-map`. No spool of the material → exit 6. A spool of another material, which only `--ams-map` or
+   `--no-ams` can name, → exit 6 unless `--force` is given. A wrong mapping does not fail on the printer,
    it pauses and waits [R3 §6.5], hence the strictness.
 4. **Preflight summary** and confirmation (tier `confirm`; a guessed mapping or `--no-bed-leveling` turns it into
-   a checklist: each line must be acknowledged, `-y` acknowledges all). A file sliced for another model or
+   a checklist: each line must be acknowledged, `-y` acknowledges all). The summary goes where the question goes: to the
+   terminal, or with `-y` to stdout for people. A file sliced for another model or
    nozzle is refused (`model_mismatch`, `nozzle_mismatch`) unless the global `--force` is given, which makes the confirmation typed (`force`).
 5. **Upload** over FTPS: `DELE` (ignore 550) → `STOR` → accept 226 or 426 → `SIZE` must equal the local size
-   [R4 §1.3, §1.7]. Progress on stderr.
-6. **Start**: publish `project_file` with `url: "file:///sdcard/<path>"`, `subtask_name` = name without
+   [R4 §1.3, §1.7]. Progress on stderr. A local file that has changed since step 1 is refused.
+6. **Start**: a slot that no longer holds what the summary said ends the command. Else publish `project_file` with
+   `url: "file:///sdcard/<path>"`, `subtask_name` = name without
    extension, ids `"0"`, `md5: ""`, `layer_inspect: false` (no lidar) [R3 §6.5, R4 §4.4].
-7. **Observe**: `gcode_state` leaves `IDLE` (→ `PREPARE`) within 30 s, `subtask_name` matches.
+7. **Observe**: `gcode_state` becomes `PREPARE` or `RUNNING` (60 s). A job of another name is a warning.
 
-⚑HW fallbacks, tried only when step 7 fails without an explicit rejection: `url: "ftp:///<path>"`, then
-additionally sending `bed_levelling` [R3 §6.5]. The variant that worked is stored per profile
+⚑HW Not in v0.1, because only gate G3 can show whether they are needed: when step 7 fails without an explicit rejection,
+`url: "ftp:///<path>"`, then
+additionally sending `bed_levelling` [R3 §6.5]. The variant that worked would be stored per profile
 (`state.json`: `profiles.<name>.learned.projectUrl`; pin it with `profiles.<name>.quirks.project-url`) and reported
 in `CommandResult.warnings`.
 
 **Tier:** confirm. **Exit:** W + 8 and 124 (with `--wait`). A failure after a completed upload keeps
-the file and says so.
+the file and says how to start it without another upload.
 
 ```
 $ bambu print benchy.gcode.3mf
-╭─ Preflight · benchy.gcode.3mf ───────────────────────────────────────────────╮
-│  Plate       1 (only plate)              Sliced for   A1 mini (N1)        ✔  │
-│  Estimate    1h 30m 30s                  Nozzle       0.4 mm              ✔  │
-│  Filament    23.45 g · 7.86 m            Layers       150                    │
-│                                                                              │
-│  Filament mapping                                                            │
-│    #1  PLA  ██ #F4EE2A  23.45 g   →   slot 2  PLA  ██ #F4EE2A  82 % left  ✔  │
-│                                                                              │
-│  Options     bed leveling on · flow cali off · vibration cali off            │
-│              timelapse off · bed type auto                                   │
-│  Upload      → /benchy.gcode.3mf   1.9 MB   (replaces existing file)         │
-╰──────────────────────────────────────────────────────────────────────────────╯
-⚠ slicer warning: bed_temperature_too_high_than_filament
-Start this print on mini (A1 mini)? [y/N] y
-↑ benchy.gcode.3mf  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  1.9/1.9 MB  148 kB/s  0:13
-✔ uploaded and verified (1 992 114 bytes)
-✔ start acknowledged
-● PREPARE  heatbed preheating        › bambu status --watch   › bambu wait
+╭ Preflight · benchy.gcode.3mf ──────────────────────────────────────────────────────────╮
+│ Plate       1 (the only one)                                                           │
+│ Sliced for  A1 mini (N1) ✔                                                             │
+│ Nozzle      0.4 mm ✔                                                                   │
+│ Estimate    1h 30m 30s · 150 layers · 23.45 g                                          │
+│ Filament    #1 PLA ██ #F4EE2A 23.45 g → slot 2 PLA ██ #F4EE2A 82 % left  ✔             │
+│ Options     bed leveling on · flow cali off · vibration cali off · timelapse off ·     │
+│             bed type auto                                                              │
+│ File        → /benchy.gcode.3mf · 2.0 MB · replaces the existing file                  │
+│ Warning     ⚠ slicer: bed_temperature_too_high_than_filament                           │
+╰────────────────────────────────────────────────────────────────────────────────────────╯
+Print "benchy", plate 1? This heats the bed and the nozzle and moves all axes. The build plate must be empty.
+  1/1 The filament sources were guessed: filament 1 from slot 2 (PLA). OK? [y/N] y
+Print "benchy", plate 1? [y/N] y
+↑ benchy.gcode.3mf  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  1.9/2.0 MB  148 kB/s  0:01
+✔ benchy.gcode.3mf → /benchy.gcode.3mf  2.0 MB in 13.4 s, size verified
+✔ print started · PREPARE                         benchy · 0 %
+› follow it: bambu status --watch
 ```
-*Panel border `border` role, rounded; labels muted; `✔` success; mismatches would show `✘` error and block;
-swatches in the filament's own colour; `[y/N]` prompt bold. With kitty/iTerm2 graphics and width ≥ 110 the
+*Panel border `border` role, rounded, at most 100 columns; labels muted; `✔` success, `✘` error;
+swatches in the filament's own colour. Not in v0.1: with kitty/iTerm2 graphics and width ≥ 110 the
 plate thumbnail (`Metadata/plate_N.png`, PNG decoder is native-safe [R1 §11]) is drawn left of the panel via
-`pixelImage`; half-block fallback otherwise; never when piped.*
+`pixelImage`; half-block fallback otherwise; never when piped. `bambu inspect --thumbnail` shows it.*
 
 ```json
-{"schemaVersion":1,"kind":"PrintResult","file":"benchy.gcode.3mf","remotePath":"/benchy.gcode.3mf","plate":1,
- "preflight":{ "…": "same object as bambu inspect --json, plate filtered" },
- "mapping":[{"filament":1,"type":"PLA","color":"#F4EE2AFF","slot":2,"trayId":1,"match":"profile+color"}],
+{"schemaVersion":1,"kind":"PrintResult","dryRun":false,"file":"benchy.gcode.3mf","remotePath":"/benchy.gcode.3mf","plate":1,
+ "preflight":{ "…": "same object as bambu inspect --json, plate filtered; null when nobody has looked" },
+ "mapping":[{"filament":1,"type":"PLA","color":"#F4EE2AFF","slot":2,"trayId":1,"match":"profile+color"}],"guessed":true,
  "upload":{"bytes":1992114,"seconds":13.4,"verified":true,"skipped":false},
- "command":{"kind":"CommandResult","command":"project_file","sent":[…],"ack":{…},"observed":{"reached":true,"state":"PREPARE"}}}
+ "command":{"kind":"CommandResult","command":"print","sent":[…],"ack":{…},"observed":{"reached":true,"state":"PREPARE"}},
+ "waited":{"for":"finished","met":true,"state":"FINISH","seconds":5430.0},"warnings":[]}
 ```
 
 #### 8.4.2 `bambu inspect`
@@ -2141,7 +2149,8 @@ MVP = usable daily for one A1 mini in LAN + Developer Mode. v1 = complete contro
 | `hms dismiss` | later | ⚑HW |
 | `info` | MVP | |
 | `print` (local 3MF, plate, auto map, preflight, upload, start) | MVP | the headline feature |
-| `print --wait`, `sd:` remote files, thumbnail in preflight | v1 | |
+| `print --wait`, `sd:` remote files | MVP | |
+| thumbnail in preflight | v1 | |
 | `print --raw-gcode` | later | ⚑HW |
 | `inspect` | MVP | shares code with `print` |
 | `pause`, `resume`, `stop` | MVP | |

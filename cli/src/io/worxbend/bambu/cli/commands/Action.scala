@@ -5,6 +5,7 @@ import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.WirePayload
 import io.worxbend.bambu.core.model.PrinterState
+import io.worxbend.bambu.core.port.Result
 
 import scala.concurrent.duration.FiniteDuration
 
@@ -30,11 +31,27 @@ final private[cli] case class Action(
     aboutJob: Boolean = false,
     /** What to add once it is done, from the state after it. */
     notes: PrinterState => Vector[Note] = _ => Vector.empty,
+    /** What there is to do besides sending. */
+    stages: Action.Stages = Action.Stages(),
     /** The words for one of several commands. */
     step: Command => String = _.productPrefix,
 )
 
 private[cli] object Action:
+
+  /**
+   * @param show
+   *   what to look at before the user is asked
+   * @param prepare
+   *   what has to be done between the consent and the first message; nothing is sent when it fails
+   * @param rehearsal
+   *   `prepare` in words, for `--dry-run`
+   */
+  final case class Stages(
+      show: () => Unit = () => (),
+      prepare: () => Result[Unit] = () => Right(()),
+      rehearsal: Vector[String] = Vector.empty,
+  )
 
   /**
    * A printer that already is as the user wants it refuses the command, which is no failure for a script.

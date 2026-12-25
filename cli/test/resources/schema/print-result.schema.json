@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu print -o json",
+  "description": "`preflight` is the document of `bambu inspect` with this plate only, `null` when nobody has looked into the file. `command` is a CommandResult, `null` when the file was uploaded only. `waited` is there with --wait. With --dry-run nothing has been sent, and `command.sent` holds what would be. New keys may join in later versions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion", "kind", "dryRun", "file", "remotePath", "plate", "preflight", "mapping", "guessed", "upload",
+    "command", "waited", "warnings"
+  ],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "PrintResult" },
+    "dryRun": { "type": "boolean" },
+    "file": { "type": "string" },
+    "remotePath": { "type": "string", "pattern": "^/" },
+    "plate": { "type": "integer", "minimum": 1 },
+    "preflight": { "type": ["object", "null"] },
+    "mapping": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["filament", "type", "color", "slot", "trayId", "match"],
+        "properties": {
+          "filament": { "type": "integer", "minimum": 1 },
+          "type": { "type": ["string", "null"] },
+          "color": { "type": ["string", "null"] },
+          "slot": { "type": ["integer", "null"] },
+          "trayId": { "type": "integer" },
+          "match": { "enum": ["profile+color", "color", "material", "unknown", "mismatch"] }
+        }
+      }
+    },
+    "guessed": { "type": "boolean" },
+    "upload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bytes", "seconds", "verified", "skipped"],
+      "properties": {
+        "bytes": { "type": ["integer", "null"] },
+        "seconds": { "type": ["number", "null"] },
+        "verified": { "type": ["boolean", "null"] },
+        "skipped": { "type": "boolean" }
+      }
+    },
+    "command": { "type": ["object", "null"] },
+    "waited": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["for", "met", "state", "seconds"],
+      "properties": {
+        "for": { "enum": ["started", "finished"] },
+        "met": { "type": "boolean" },
+        "state": { "type": ["string", "null"] },
+        "seconds": { "type": "number" }
+      }
+    },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  }
+}

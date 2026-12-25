@@ -12,6 +12,7 @@ import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.Readiness
 import io.worxbend.bambu.core.command.Tier
 import io.worxbend.bambu.core.session.AckWait
+import io.worxbend.bambu.core.threemf.TinyThreeMf
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -124,7 +125,12 @@ final class SafetyMatrixSpec extends AnyFunSuite, BeforeAndAfterAll:
   // ---- the command lines of this build
 
   /** What to add to a command that wants arguments. */
-  private val arguments = Map("speed" -> Seq("sport"), "light" -> Seq("on"), "temp set" -> Seq("--bed", "60"))
+  private val arguments = Map(
+    "print"    -> Seq(TinyThreeMf.simple().toString),
+    "speed"    -> Seq("sport"),
+    "light"    -> Seq("on"),
+    "temp set" -> Seq("--bed", "60"),
+  )
 
   private val sending: Vector[(String, CommandDef)] = CommandDef.sending(Cli.commands(_ => 0))
 
@@ -174,7 +180,9 @@ final class SafetyMatrixSpec extends AnyFunSuite, BeforeAndAfterAll:
 
   test("every command line that sends something is in commands.tsv, with what it sends"):
     sending.foreach: (path, command) =>
-      val rows = documented.filter(row => row("path") == path || row("path").startsWith(s"$path --"))
+      // an option can come later than its command
+      val rows = documented.filter: row =>
+        row("path") == path || (row("path").startsWith(s"$path --") && row("scope") == "v0.1")
       assert(rows.flatMap(names).toSet == command.core.map(_.productPrefix).toSet, path)
       assert(rows.forall(_("scope") == "v0.1"), path)
     val listed = tiers.flatMap(item => item("cli").arr.map(_.str)).toSet

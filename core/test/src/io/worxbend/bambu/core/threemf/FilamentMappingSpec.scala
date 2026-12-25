@@ -106,7 +106,7 @@ final class FilamentMappingSpec extends AnyFunSuite:
   test("a choice names every filament of the plate, no other, and only spools that are there"):
     val spools                          = lite(tray(0, "PLA", orange), tray(1, "PETG", blue), tray(2, "PLA", red).copy(loaded = false))
     val two                             = plate(wanted(2, "PLA", orange), wanted(4, "PETG", blue))
-    def choose(choice: (Int, TrayRef)*) = FilamentMapping.chosen(two, choice.toMap, spools)
+    def choose(choice: (Int, TrayRef)*) = FilamentMapping.chosen(two, choice.toMap, Some(spools))
     val right                           = choose(2 -> TrayRef.Slot(0, 1), 4 -> TrayRef.External)
     assert(right.exists(mapping => mapping.wire == Vector(-1, 1, -1, 254) && mapping.useAms && !mapping.isGuessed))
     assert(right.exists(_.sources.map(_.fit) == Vector(FilamentFit.Mismatch, FilamentFit.Unknown)))
@@ -115,8 +115,27 @@ final class FilamentMappingSpec extends AnyFunSuite:
     assert(choose((all :+ (1 -> TrayRef.Slot(0, 0)))*) == Left("plate 1 does not use filament 1"))
     assert(choose(2 -> TrayRef.Slot(0, 2), 4 -> TrayRef.Slot(0, 1)) == Left("there is no filament in slot 3"))
     assert(choose(2 -> TrayRef.Slot(0, 3), 4 -> TrayRef.Slot(0, 1)) == Left("there is no filament in slot 4"))
-    assert(FilamentMapping.chosen(plate(), Map.empty, spools).isLeft)
+    assert(FilamentMapping.chosen(plate(), Map.empty, Some(spools)).isLeft)
+    val unasked                         = FilamentMapping.chosen(two, Map(2 -> TrayRef.Slot(0, 3), 4 -> TrayRef.External), None)
+    assert(unasked.exists(_.sources.forall(_.fit == FilamentFit.Unknown)), "nobody has asked a printer")
+
+  test("a mapping says which spool is of another material, and which one was changed since"):
+    val before          = lite(tray(0, "PLA", orange), tray(1, "PETG", blue))
+    val one             = plate(wanted(1, "PLA", orange))
+    def from(slot: Int) = FilamentMapping.chosen(one, Map(1 -> TrayRef.Slot(0, slot)), Some(before)).toOption.get
+    assert(from(0).mismatch.isEmpty)
+    assert(from(1).mismatch.contains("filament 1 is PLA, but slot 2 holds PETG"))
+    assert(from(0).changed(before).isEmpty)
+    assert(from(0).changed(lite(tray(0, "PLA", orange), tray(1, "PLA", red))).isEmpty, "that is another slot")
+    Seq(
+      lite(tray(0, "PLA", blue)),
+      lite(tray(0, "PETG", orange)),
+      lite(tray(0, "PLA", orange).copy(loaded = false)),
+      none,
+    )
+      .foreach: after =>
+        assert(from(0).changed(after).contains("slot 1 no longer holds the same filament"), after)
 
   test("everything from the external spool goes without the AMS"):
-    val mapping = FilamentMapping.external(plate(wanted(1, "PLA", orange), wanted(2, "PLA", red)), none)
+    val mapping = FilamentMapping.external(plate(wanted(1, "PLA", orange), wanted(2, "PLA", red)), Some(none))
     assert(!mapping.useAms && mapping.wire == Vector(254, 254) && !mapping.isGuessed)

@@ -51,6 +51,9 @@ final class HurriedSessions(real: SessionProvider) extends SessionProvider:
 object HurriedSessions:
   private val Step = 50.millis
 
+  /** For what takes hours. */
+  private val Leap = 1.second
+
   /** What takes longer is a time limit, and it is not for this to make those come sooner. */
   private val Longest = 5.seconds
 
@@ -58,12 +61,15 @@ object HurriedSessions:
   private val Transfer = 1.minute
 
   final private class Hurried(real: PrinterSession, time: SimClock) extends PrinterSession:
-    export real.{awaitState, camera, close, events, guard, rawDocument, refresh, state, target}
+    export real.{camera, close, events, guard, rawDocument, refresh, state, target}
 
     def awaitOnline(timeout: FiniteDuration): Result[PrinterState] = hurry(real.awaitOnline(timeout))
 
     def send(approved: Approved, dryRun: Boolean, waiting: AckWait): Result[CommandOutcome] =
       hurry(real.send(approved, dryRun, waiting))
+
+    def awaitState(timeout: FiniteDuration)(predicate: PrinterState => Boolean): Result[PrinterState] =
+      hurry(real.awaitState(timeout)(predicate), timeout + Step, Leap)
 
     def files: Result[FileStore] = real.files.map(Files(_))
 
@@ -74,12 +80,12 @@ object HurriedSessions:
       def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] =
         hurry(store.upload(from, length, to, progress), Transfer)
 
-    private def hurry[A](waiting: => A, within: FiniteDuration = Longest): A =
+    private def hurry[A](waiting: => A, within: FiniteDuration = Longest, step: FiniteDuration = Step): A =
       val result              = Io.submit(waiting)
       val end                 = time.elapsed + within
       @tailrec def go(): Unit = if !result.isDone && time.elapsed < end then
         // connecting takes no simulated time, only that of a thread
-        if !isConnecting then time.advance(Step)
+        if !isConnecting then time.advance(step)
         // The answer comes when the session has dealt with all that has happened, so time does not run away from it.
         val _ = real.rawDocument()
         go()

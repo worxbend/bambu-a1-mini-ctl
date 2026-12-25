@@ -144,11 +144,11 @@ final class ConfigCmdSpec extends AnyFunSuite, TempHome:
     assert(bambu("config", "validate", "--allow-insecure-permissions").exit == 0)
 
   test("validate warns of option defaults that nothing reads"):
-    config("defaults { print.plate = 2, status.wach = 1s, stop.no-wait = true, field = job }")
+    config("defaults { calibrate.bed = true, status.wach = 1s, stop.no-wait = true, field = job }")
     val result = bambu("config", "validate")
     assert(result.exit == 0)
     assert(
-      result.err == s"""⚠ defaults.print.plate (${paths.configFile}:1): this build has no command 'print'
+      result.err == s"""⚠ defaults.calibrate.bed (${paths.configFile}:1): this build has no command 'calibrate'
                        |⚠ defaults.status.wach (${paths.configFile}:1): there is no option --wach
                        |""".stripMargin,
     )

@@ -10,6 +10,7 @@ import io.worxbend.bambu.core.command.CommandCatalog
 import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.CommandReply
 import io.worxbend.bambu.core.command.WirePayload
+import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.Job
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.PrinterTarget
@@ -79,7 +80,7 @@ final private[cli] class CommandResult(ctx: AppContext, action: Action, target: 
     json(payloads, None, Seen(None, None), state, isDryRun = true),
     ctx =>
       val messages = payloads.flatMap: payload =>
-        Vector(s"would publish  $topic  qos ${payload.qos}", ujson.write(payload.json))
+        Vector(s"would publish  $topic  qos ${payload.qos}", ujson.write(shown(payload)))
       val lines    = checks.map(ctx.printable) ++ messages
       (s"dry run ${ctx.glyphs.separator} nothing sent" +: lines.map(line => s"  $line")).mkString("\n"),
   )
@@ -100,7 +101,7 @@ final private[cli] class CommandResult(ctx: AppContext, action: Action, target: 
       "printer"       -> target.profile,
       "dryRun"        -> isDryRun,
       "sent"          -> ujson.Arr.from(
-        payloads.map(payload => ujson.Obj("topic" -> topic, "qos" -> payload.qos, "payload" -> payload.json)),
+        payloads.map(payload => ujson.Obj("topic" -> topic, "qos" -> payload.qos, "payload" -> shown(payload))),
       ),
       "ack"           -> ujson.Obj(
         "status"    -> (if reply.isDefined then "success" else "none"),
@@ -123,6 +124,11 @@ final private[cli] class CommandResult(ctx: AppContext, action: Action, target: 
           "layer"   -> ujson.Obj("current" -> JsonModel.int(job.layer), "total" -> JsonModel.int(job.totalLayers)),
         )
     document
+
+  /** What goes out names files and jobs, too. */
+  private def shown(payload: WirePayload): ujson.Value =
+    if redact then Log.redactor.withIdentifiers(redacted = true).withNames(redacted = true).json(payload.json)
+    else payload.json
 
   private def jobName(job: Job): String = if redact then Redactor.NamePlaceholder else job.name
 

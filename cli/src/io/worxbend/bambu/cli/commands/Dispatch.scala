@@ -26,6 +26,7 @@ import io.worxbend.bambu.core.report.Redactor
 import io.worxbend.bambu.core.session.AckWait
 import io.worxbend.bambu.core.session.Approved
 import io.worxbend.bambu.core.session.ConfirmRequest
+import io.worxbend.bambu.core.session.ConfirmStyle
 import io.worxbend.bambu.core.session.GuardOverrides
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.Verdict
@@ -55,6 +56,11 @@ private[cli] object Dispatch:
     if options.offline && options.dryRun then offline(ctx, temperatures, plan)
     else ctx.withPrinter(SessionMode.OneShot, temperatures)(opened => new Dispatch(ctx, opened, waiting).run(plan))
 
+  /** The same for a command that has more to do with the printer than to send something. */
+  def on(ctx: AppContext, opened: OpenSession, waiting: AckWait)(
+      plan: PrinterState => Result[Action],
+  ): Result[Rendered] = new Dispatch(ctx, opened, waiting).run(plan)
+
   private def offline(
       ctx: AppContext,
       temperatures: Option[TemperaturePath],
@@ -70,7 +76,11 @@ private[cli] object Dispatch:
       payloads        <- each(action.commands)(
                            CommandEncoder.encode(_, state, () => ids.getAndIncrement().toString, quirks),
                          )
-    yield CommandResult(ctx, action, target).dryRun(payloads.flatten, Vector("guard  not checked (--offline)"), state)
+    yield CommandResult(ctx, action, target).dryRun(
+      payloads.flatten,
+      "guard  not checked (--offline)" +: action.stages.rehearsal,
+      state,
+    )
 
   /** `approve` is for after the answer to `question`, or for a dry run, which sends nothing. */
   final private case class Judged(question: Option[ConfirmRequest], approve: () => Approved)
@@ -99,7 +109,8 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
 
   private def perform(action: Action, result: CommandResult, before: PrinterState): Result[Rendered] =
     for
-      approved <- each(action.commands)(approve(action.name, _))
+      approved <- each(action.commands)(approve(action, _))
+      _        <- action.stages.prepare()
       steps    <- sendAll(action, approved)
     yield
       if waiting == AckWait.NoWait then result.notAwaited(steps, session.state)
@@ -127,13 +138,21 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
     val _                                      = events.drain(Int.MaxValue)
     session.refresh().isRight && isHeard(System.nanoTime() + opened.onlineWithin.toNanos)
 
-  private def approve(name: String, command: Command): Result[Approved] = judge(command).flatMap: judged =>
-    judged.question.fold(Right(()))(request => Confirm.ask(ctx, name, shown(request))).map(_ => judged.approve())
+  private def approve(action: Action, command: Command): Result[Approved] = judge(command).flatMap: judged =>
+    judged.question
+      .fold(Right(())): request =>
+        action.stages.show()
+        Confirm.ask(ctx, action.name, shown(command, request))
+      .map(_ => judged.approve())
 
   /** `core` names the job in quotes. */
-  private def shown(request: ConfirmRequest): ConfirmRequest =
-    val name = session.state.job.map(job => AppContext.harmless(job.name)).filter(_.nonEmpty)
+  private def shown(command: Command, request: ConfirmRequest): ConfirmRequest =
+    val name = command match
+      case Command.StartProject(file) => Some(file.subtaskName)
+      case _                          => session.state.job.map(_.name)
     name
+      .map(AppContext.harmless)
+      .filter(_.nonEmpty)
       .filter(_ => ctx.globals.output.redact)
       .fold(request): name =>
         request.copy(title = request.title.replace(s"\"$name\"", s"\"${Redactor.NamePlaceholder}\""))
@@ -144,7 +163,7 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
     Using.resource(session.events.subscribe()): events =>
       val sent = approved.foldLeft[(Vector[Action.Step], Option[BambuError])](Vector.empty -> None):
         case ((steps, None), next) =>
-          send(action.name, next, events).fold(e => steps -> Some(e), step => (steps :+ step) -> None)
+          send(action, next, events).fold(e => steps -> Some(e), step => (steps :+ step) -> None)
         case (stopped, _)          => stopped
       sent match
         case (steps, None)        => Right(steps)
@@ -157,13 +176,13 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
             )
           Left(error)
 
-  private def send(name: String, approved: Approved, events: Subscription): Result[Action.Step] =
+  private def send(action: Action, approved: Approved, events: Subscription): Result[Action.Step] =
     val command              = approved.command
     val begin                = opened.clock.nanoTime()
     def attempt(a: Approved) = session.send(a, waiting = waiting)
     val outcome              = attempt(approved) match
       // the printer has moved on since it was allowed, and now the user has to be asked
-      case Left(BambuError.Denied(GuardViolation.StaleState(_), _)) => approve(name, command).flatMap(attempt)
+      case Left(BambuError.Denied(GuardViolation.StaleState(_), _)) => approve(action, command).flatMap(attempt)
       case other                                                    => other
     outcome.flatMap:
       case CommandOutcome.Unconfirmed(waited) if CommandCatalog.unconfirmedIsFailure(command) =>
@@ -185,8 +204,20 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
     yield
       val state  = session.state
       val passed = action.commands.map(Safety.guards(_, options, state, ctx.glyphs.ok)).distinct
-      val asked  = judged.flatMap(_.question).map(request => s"would ask  ${shown(request).title}")
-      result.dryRun(payloads.flatten, passed.map(guards => s"guard  $guards") ++ asked, state)
+      val asked  = action.commands
+        .zip(judged)
+        .flatMap((command, one) => one.question.map(shown(command, _)).toVector.flatMap(questions))
+      result.dryRun(
+        payloads.flatten,
+        passed.map(guards => s"guard  $guards") ++ asked ++ action.stages.rehearsal,
+        state,
+      )
+
+  private def questions(request: ConfirmRequest): Vector[String] =
+    val items = request.style match
+      case ConfirmStyle.Checklist(items) => items
+      case _                             => Vector.empty
+    (request.title +: items).map(text => s"would ask  $text")
 
   private def planned(outcome: CommandOutcome): Vector[WirePayload] = outcome match
     case CommandOutcome.DryRun(payloads) => payloads

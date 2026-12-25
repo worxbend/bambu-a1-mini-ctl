@@ -1,0 +1,50 @@
+Usage: bambu print [OPTIONS] <FILE>
+
+Upload a sliced file and start it
+
+It shows what is about to happen and asks. The build plate must be empty: nothing can sense that.
+
+Arguments:
+  <FILE>   A sliced .gcode.3mf or .3mf, or sd:/PATH for one on the card.
+
+Options:
+  -h, --help                         Show this help.
+      --plate <N>                    Which plate, if there are several.
+      --ams-map <MAP>                Filament=slot, such as 1=2,2=ext, or the slots in order: 2,-,
+                                       ext.
+      --no-ams                       Everything from the external spool.
+      --bed-type <TYPE>              The build plate: auto, cool_plate, eng_plate, hot_plate,
+                                       textured_plate.
+      --[no-]bed-leveling            Probe the bed first (on).
+      --[no-]flow-cali               Calibrate the flow first (off).
+      --[no-]vibration-cali          Calibrate the vibrations first (off).
+      --[no-]timelapse               Record a timelapse (off).
+      --skip-objects <IDS>           Leave these objects out: 123,206. 'bambu inspect --objects'
+                                       shows the ids.
+      --remote-name <NAME>           Name on the card, if not that of the file.
+      --remote-dir <DIR>             Directory on the card (/).
+      --keep-existing                Fail instead of replacing a file on the card.
+      --no-upload                    The file is on the card already; only its size is compared.
+      --no-preflight                 No summary. A file on the card is not looked into then, which
+                                       needs --force.
+      --upload-while-printing        During a job, upload the file and stop there.
+      --wait[=<UNTIL>]               Wait until it is started, or finished (the default).
+      --deadline <DURATION>          With --wait: give up after this time.
+      --no-wait                      Do not wait for the printer to confirm.
+      --ack-timeout <DURATION>       How long to wait for the reply (5s).
+      --observe-timeout <DURATION>   How long to wait until the status shows the effect.
+
+Examples:
+  bambu print benchy.gcode.3mf             choose the spools for me, then ask
+  bambu print benchy.gcode.3mf --dry-run   all checks, and what would be sent
+  bambu print a.3mf --plate 2 --no-ams     plate 2, from the external spool
+  bambu print a.3mf --ams-map 1=2,2=4      filament 1 from slot 2, 2 from slot 4
+  bambu print sd:/cache/clip.gcode.3mf     a file that is on the card already
+
+Safety: a checklist when it has chosen the spools · asks first · needs Developer Mode
+  only while no job is active
+Exit codes: 0 ok · 4 no connection to the printer or no confirmation from it
+  6 refused, such as in the wrong state · 7 not confirmed by you · 9 Developer Mode off
+  8 the print failed (--wait) · 124 --deadline is over · see 'bambu help exit-codes'
+
+Global options such as --json and --demo: 'bambu help options'

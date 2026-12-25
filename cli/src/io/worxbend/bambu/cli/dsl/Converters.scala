@@ -106,6 +106,37 @@ object Converters:
     case raw if SlotFromZero.matches(raw)   => Left(s"'$raw' is not a slot; slots are numbered from 1")
     case raw                                => Left(s"'$raw' is not a slot; use 1..4, A1..D4 or ext")
 
+  /**
+   * The source of every filament, by filament id: `1=2,2=ext`, or one after the other as `2,-,ext`, where `-` is for a
+   * filament that is not used.
+   */
+  val amsMap: Conv[Map[Int, TrayRef]] = Conv: raw =>
+    val items  = raw.split(",", -1).toVector.map(_.trim)
+    val named  = items.exists(_.contains('='))
+    val pairs  = items.zipWithIndex.map: (item, index) =>
+      if !named then slot.parse(item).map(index + 1 -> _)
+      else
+        item.split("=", -1).map(_.trim) match
+          case Array(id, from) => positiveInt
+              .parse(id)
+              .left
+              .map(_ => s"'$id' is not a filament number")
+              .flatMap(id => slot.parse(from).map(id -> _))
+          case _               => Left(s"'$item' is not filament=slot, such as 1=2")
+    val chosen = if named then pairs else pairs.zip(items).collect { case (pair, item) if item != "-" => pair }
+    chosen.collectFirst { case Left(why) => why } match
+      case Some(why) => Left(why)
+      case None      =>
+        val sources = chosen.flatMap(_.toOption)
+        if sources.isEmpty then Left(s"'$raw' names no slot")
+        else if sources.map(_._1).distinct.size < sources.size then Left(s"'$raw' names a filament twice")
+        else Right(sources.toMap)
+
+  /** `123,206` */
+  val ids: Conv[Vector[Int]] = Conv: raw =>
+    val parsed = raw.split(",", -1).toVector.map(item => positiveInt.parse(item.trim))
+    parsed.collectFirst { case Left(why) => why }.toLeft(parsed.flatMap(_.toOption).distinct)
+
   /** An absolute path on the SD card, optionally written `sd:/...`. */
   val remotePath: Conv[String] = Conv: raw =>
     val path = raw.stripPrefix("sd:").replaceAll("/{2,}", "/")

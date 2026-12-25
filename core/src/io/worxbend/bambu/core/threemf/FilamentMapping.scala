@@ -58,6 +58,21 @@ final case class FilamentMapping(sources: Vector[FilamentSource], isGuessed: Boo
     val trays = sources.map(source => source.filament.id -> source.from.globalIndex).toMap
     (1 to trays.keys.maxOption.getOrElse(0)).map(trays.getOrElse(_, FilamentMapping.NotUsed)).toVector
 
+  /** A spool of another material than its filament, in words. */
+  def mismatch: Option[String] = sources
+    .find(_.fit == FilamentFit.Mismatch)
+    .map: source =>
+      val wanted = source.filament.material.getOrElse("")
+      val loaded = source.tray.flatMap(_.material).getOrElse("")
+      s"filament ${source.filament.id} is $wanted, but ${FilamentMapping.place(source.from)} holds $loaded"
+
+  /** A place that no longer holds what it held when this was made, in words. */
+  def changed(ams: Ams): Option[String] =
+    def content(tray: Option[Tray]) = tray.map(tray => (tray.loaded, tray.material, tray.filamentId, tray.color))
+    sources
+      .find(source => content(source.tray) != content(ams.tray(source.from)))
+      .map(source => s"${FilamentMapping.place(source.from)} no longer holds the same filament")
+
 /** Finds and checks the filament sources of a plate (20-cli section 8.4.1, step 3). */
 object FilamentMapping:
 
@@ -112,21 +127,27 @@ object FilamentMapping:
   /**
    * What the user has chosen, by filament id. `Left` says what is wrong with it: every filament of the plate needs a
    * source, a source must hold something, and nothing may be named that the plate does not use.
+   *
+   * @param ams
+   *   `None` when no printer was asked; then nothing is known about the sources
    */
-  def chosen(plate: PlateInfo, choice: Map[Int, TrayRef], ams: Ams): Either[String, FilamentMapping] =
+  def chosen(plate: PlateInfo, choice: Map[Int, TrayRef], ams: Option[Ams]): Either[String, FilamentMapping] =
     val known = plate.filaments.map(_.id)
     if known.isEmpty then Left("the file does not say which filaments the plate uses")
     else
       for
         _      <- none(choice.keys.toVector.sorted.diff(known))(id => s"plate ${plate.index} does not use filament $id")
         _      <- none(known.diff(choice.keys.toVector))(id => s"filament $id of plate ${plate.index} has no source")
-        sources = plate.filaments.map(one => FilamentSource(one, choice(one.id), ams.tray(choice(one.id))))
-        _      <- none(sources.filterNot(isThere))(source => s"there is no filament in ${place(source.from)}")
+        sources = plate.filaments.map(one => FilamentSource(one, choice(one.id), ams.flatMap(_.tray(choice(one.id)))))
+        _      <-
+          none(sources.filterNot(ams.isEmpty || isThere(_)))(source => s"there is no filament in ${place(source.from)}")
       yield FilamentMapping(sources, isGuessed = false)
 
   /** Everything from the external spool. */
-  def external(plate: PlateInfo, ams: Ams): FilamentMapping =
-    FilamentMapping(plate.filaments.map(FilamentSource(_, TrayRef.External, ams.external)), isGuessed = false)
+  def external(plate: PlateInfo, ams: Option[Ams]): FilamentMapping = FilamentMapping(
+    plate.filaments.map(FilamentSource(_, TrayRef.External, ams.flatMap(_.external))),
+    isGuessed = false,
+  )
 
   private def none[A](found: Vector[A])(problem: A => String): Either[String, Unit] =
     found.headOption.map(problem).toLeft(())

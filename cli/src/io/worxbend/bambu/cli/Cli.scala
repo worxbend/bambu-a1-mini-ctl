@@ -7,6 +7,7 @@ import io.worxbend.bambu.cli.commands.HelpCmd
 import io.worxbend.bambu.cli.commands.InspectCmd
 import io.worxbend.bambu.cli.commands.LightCmd
 import io.worxbend.bambu.cli.commands.PauseCmd
+import io.worxbend.bambu.cli.commands.PrintCmd
 import io.worxbend.bambu.cli.commands.ProfileCmd
 import io.worxbend.bambu.cli.commands.ResumeCmd
 import io.worxbend.bambu.cli.commands.SimCmd
@@ -98,6 +99,7 @@ object Cli:
       ProfileCmd,
       StatusCmd,
       TuiCmd(launcher),
+      PrintCmd,
       InspectCmd,
       PauseCmd,
       ResumeCmd,

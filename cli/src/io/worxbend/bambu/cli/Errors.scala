@@ -301,6 +301,7 @@ object Errors:
   /** `SetNozzleTemp` is "set nozzle temp"; a name as on the wire or in the shell stays as it is. */
   private def words(command: String): String =
     if command.contains(' ') then command
+    else if command == "StartProject" then "print"
     else command.replaceAll("(?<=[a-z0-9])(?=[A-Z])", " ").toLowerCase(Locale.ROOT)
 
   private def list(items: Seq[String]): String =

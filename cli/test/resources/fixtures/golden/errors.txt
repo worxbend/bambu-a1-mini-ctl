@@ -199,19 +199,19 @@ error: cannot pause: not connected to the printer
 
 exit 6
 error: no usable SD card
-{"schemaVersion":1,"kind":"Error","code":"no_sd_card","exit":6,"message":"no usable SD card","hint":null,"details":{"command":"start project"}}
+{"schemaVersion":1,"kind":"Error","code":"no_sd_card","exit":6,"message":"no usable SD card","hint":null,"details":{"command":"print"}}
 
 exit 6
 error: file was sliced for N2S (A1), this printer is N1 (A1 mini)
-{"schemaVersion":1,"kind":"Error","code":"model_mismatch","exit":6,"message":"file was sliced for N2S (A1), this printer is N1 (A1 mini)","hint":null,"details":{"command":"start project","expected":"N1","actual":"N2S"}}
+{"schemaVersion":1,"kind":"Error","code":"model_mismatch","exit":6,"message":"file was sliced for N2S (A1), this printer is N1 (A1 mini)","hint":null,"details":{"command":"print","expected":"N1","actual":"N2S"}}
 
 exit 6
 error: file was sliced for a 0.2 mm nozzle, this printer has 0.4 mm
-{"schemaVersion":1,"kind":"Error","code":"nozzle_mismatch","exit":6,"message":"file was sliced for a 0.2 mm nozzle, this printer has 0.4 mm","hint":null,"details":{"command":"start project","installed":0.4,"slicedFor":[0.2]}}
+{"schemaVersion":1,"kind":"Error","code":"nozzle_mismatch","exit":6,"message":"file was sliced for a 0.2 mm nozzle, this printer has 0.4 mm","hint":null,"details":{"command":"print","installed":0.4,"slicedFor":[0.2]}}
 
 exit 6
 error: file was sliced for an unknown nozzle, this printer does not report its own
-{"schemaVersion":1,"kind":"Error","code":"nozzle_mismatch","exit":6,"message":"file was sliced for an unknown nozzle, this printer does not report its own","hint":null,"details":{"command":"start project","installed":null,"slicedFor":[]}}
+{"schemaVersion":1,"kind":"Error","code":"nozzle_mismatch","exit":6,"message":"file was sliced for an unknown nozzle, this printer does not report its own","hint":null,"details":{"command":"print","installed":null,"slicedFor":[]}}
 
 exit 6
 error: /cache/benchy.3mf belongs to the running job
