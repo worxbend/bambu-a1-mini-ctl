@@ -2006,14 +2006,14 @@ enum Action:                                              // each maps to one co
 | `Tick1s(now)` | push a temp/progress sample (or a gap when stale); update `staleBucket`, `minute` |
 | `Intent(a)` | `session.guard.evaluate(a.toCommand, session.state, GuardOverrides())` (pure, on this thread): `Allowed(approved)` -> `sendOff(a, approved)`; `NeedsConfirmation(request, confirm)` -> push the modal for `request.style` (`Confirm.scala`), which dispatches `Confirmed(a, confirm)` on accept; `Refused(violation)` -> toast with the violation text + A30 lock flash. A `Jog` intent while `jogInFlight` is dropped |
 | `Confirmed(a, confirm)` | `sendOff(a, confirm())` |
-| `sendOff(a, approved)` | `deps.io.execute(() => { val r = session.send(approved); owner.execute(dispatch(SendReturned(a, r))) })`: `send` blocks until the outcome, so it never runs here. The TUI cannot build an `Approved`, so there is no path around the guard |
+| `sendOff(a, approved)` | `deps.io.execute(() => { val r = session.send(approved); queue.post(dispatch(SendReturned(a, r))) })`: `send` blocks until the outcome, so it never runs here. The TUI cannot build an `Approved`, so there is no path around the guard |
 | `SendReturned(a, Left(error))` | toast `session.describe(error)`; `Right(Unconfirmed)` -> "sent, not confirmed" in the command log |
 | `Navigate(to)` | `screen.set(to)`, A02; start/stop screen-scoped resources (camera stream, discovery listener, file listing) through that screen's `TaskScope` |
 | `Focus(f)` | `motion.focused.set(f)` |
 
 Blocking work (`session.send`, `session.refresh`, FTPS list/transfer, camera open, discovery listen, 3MF parsing,
 image decode, CSV export, `CommandRunner.run`) always runs on **`deps.io`** (core's virtual-thread executor) and comes
-back as a `Msg` through `owner.execute` [R01 section 9]. It never runs on the render thread and never on Glyphora's
+back as a `Msg` through `RenderQueue.post` (10-arch §11). It never runs on the render thread and never on Glyphora's
 `Async` worker pool (section 6.2, rule 2). A per-screen `Async.scope()` is still created in the `Navigate` handler and
 closed on leave and in `onStop`, but only to drop results that arrive after the screen was left (`latest(key)` for
 latest-wins); it carries no blocking work. One helper, `state/Effects.scala` `offload[A](work: => A)(done: A => Msg)`,
@@ -2029,8 +2029,8 @@ plain functions returning `Element`, or `widget(CustomWidget(...))` leaves.
 Rule: signals may be written only on the render thread; a per-owner queue holds at most 1024 callbacks and throws
 `RejectedExecutionException` on the *calling* thread when full [R01 section 9].
 
-The bridge is **`tui.RenderBridge`, defined in `10-architecture.md` §11** (about 15 lines; this document does not
-define a second one). Core's per-subscriber mailbox already does the coalescing: `StateUpdated` is conflated to the
+The bridge is **`tui.RenderBridge`, defined in `10-architecture.md` §11** together with `tui.RenderQueue`, through
+which every other hop to the render thread goes as well (this document does not define a second one). Core's per-subscriber mailbox already does the coalescing: `StateUpdated` is conflated to the
 newest one, discrete events are queued in order in a bounded ring, overflow yields one `Lagged(dropped)`, and
 `onAvailable` fires only on the empty → non-empty transition. `RenderBridge` posts at most one callback to the render
 loop and, in it, drains up to 256 events and hands the batch to `apply`.
@@ -2042,25 +2042,24 @@ What the TUI adds is `apply` and one more slot:
 def applyBatch(batch: Vector[PrinterEvent]): Unit = batch.foreach(e => dispatch(Msg.Printer(e)))
 
 // tui/state/CameraSlot.scala: latest-wins hand-off for camera frames, same wake-up discipline as RenderBridge
-final class CameraSlot(owner: RenderThread.RenderLoop, deliver: CameraFrame => Unit):
+final class CameraSlot(queue: RenderQueue, deliver: CameraFrame => Unit):
   private val scheduled = java.util.concurrent.atomic.AtomicBoolean(false)
   @volatile private var stream: Option[CameraStream] = None
   def attach(s: CameraStream): Unit =                                   // any thread
     stream = Some(s)
     s.onFrame: () =>
       if scheduled.compareAndSet(false, true) then
-        try if !owner.execute { scheduled.set(false); stream.flatMap(_.latest).foreach(deliver) } then scheduled.set(false)
-        catch case _: java.util.concurrent.RejectedExecutionException => scheduled.set(false)
+        queue.post { scheduled.set(false); stream.flatMap(_.latest).foreach(deliver) }
 ```
 
 Wiring in `BambuTui.onStart()` (render thread; the loop exists now, never in constructors [R01 section 9]):
 
 ```scala
 override def onStart(): Unit =
-  val owner = RenderThread.capture()                                    // capture before handing callbacks out
+  val queue = RenderQueue.capture(deps.ticker)                          // capture before handing callbacks out
   session   = SessionLoop.start(deps.connector, target, SessionSettings(SessionMode.LongLived), deps.clock)   // returns at once
-  bridge    = RenderBridge(session.events.subscribe(), applyBatch); bridge.start()
-  sampler   = deps.ticker.every(1.second)(() => { val _ = owner.execute(ui.dispatch(Msg.Tick1s(deps.clock.now()))) })
+  bridge    = RenderBridge(session.events.subscribe(), queue, applyBatch); bridge.start()
+  sampler   = deps.ticker.every(1.second)(() => queue.post(ui.dispatch(Msg.Tick1s(deps.clock.now()))))
 override def onStop(): Unit =                                           // runs on every exit path
   sampler.close(); cameraStream.foreach(_.close()); session.close()
 ```
@@ -2081,7 +2080,7 @@ UPSTREAM candidate: a `RenderThread.mailbox` / `Signal.fedBy` adapter in Glyphor
 tui/src/io/worxbend/bambu/tui/
   BambuTui.scala                 TuiApp: config, theme, bindings, splash, lifecycle, root view
   Launcher.scala                 implements uikit.TuiLauncher (TuiDeps itself is defined in uikit, 10-arch §3.1)
-  RenderBridge.scala             the bridge of 10-arch §11
+  RenderBridge.scala  RenderQueue.scala   the bridge of 10-arch §11
   state/
     UiState.scala  Msg.scala  Update.scala  Effects.scala  CameraSlot.scala
     Derive.scala                 snapshot -> JobView, TempView, AmsView, HmsView, HeroMode, JobSummary
@@ -2134,7 +2133,7 @@ Custom components and what Glyphora already gives:
 | `Confirm` modals | `Screen(...)` + `input`, `checkbox`, `button(...).variant(ButtonRole.Danger)`; simple y/N uses `Screen.confirm(title, message)(onConfirm, onCancel)` (neither callback pops for you [R01 14.3]) | typed-word and checklist kinds | typed confirm: maybe |
 | `ConfettiEffect`, `HazardStripes` | `trait Effect` / `Widget` | no particle effect upstream | confetti: yes (fun demo) |
 | `Motion` gate | `AnimationClock.elapsedEvery` | no reduced-motion switch upstream | yes |
-| `RenderBridge`, `CameraSlot` | `RenderThread.capture()`, `RenderLoop.execute` | no stream adapter upstream [R01 gap 3] | yes (top of the list) |
+| `RenderBridge`, `RenderQueue`, `CameraSlot` | `RenderThread.capture()`, `RenderLoop.execute` | no stream adapter upstream [R01 gap 3] | yes (top of the list) |
 | `Borders.dashed` | `container(children*)(place, chrome, measure)` | no dashed `BorderType` | yes |
 
 ### 6.6 Theme system
@@ -2278,7 +2277,7 @@ by the `slow` soak below. Tests never wait for a toast to disappear; they assert
 | Widgets | every `widgets/*` at fixed sizes and fixed `elapsed` values | `Snapshot.render(Size(w, h))(view)` + `BufferAssertions.text` goldens under `tui/test/resources/golden/widgets/`; animated widgets tested at `elapsed = 0`, mid-period and wrap-around — never through the global clock |
 | Effects | `ConfettiEffect`, `HazardStripes` | deterministic seed; apply to a buffer at fixed `elapsed`, assert bounds (only empty cells touched, nothing outside `area`) |
 | Update | `Update` against a session over `SimConnector` | feed `Msg`s, assert signal values and the commands the simulator received. **Verdict matrix:** every `Action` x {IDLE, RUNNING, PAUSE, monitor-only, unhomed} ends in send / the modal core asked for / refusal exactly as core's `golden/guard-matrix.tsv` says; the TUI has no expected-tier table of its own |
-| Bridge | `RenderBridge` + `CameraSlot` | flood 100 000 events from 4 threads against a slow consumer: no exception on producers, order preserved for discrete events, memory bounded, final state delivered, `Lagged` surfaced once |
+| Bridge | `RenderBridge` + `CameraSlot` | flood 100 000 events from 4 threads against a slow consumer: no exception on producers, order preserved for discrete events, memory bounded, final state delivered, `Lagged` surfaced; a refused callback is offered again |
 | Screens (golden frames) | each screen x {120x36, 80x24} x scenario fixture | `Pilot.using(Size(120, 36))(b => app.runWith(b, clock.reading))` with the simulator as connector, motion `off`, theme `molten`, glyphs `unicode`; `SimClock.advance`, `pilot.waitUntil(...)`, `pilot.assertGolden("dashboard-running-120")`; styled goldens (`assertGoldenStyled`) for one frame per theme |
 | Flows | pause: one `p` sends `Pause` once, no modal, with no second key; stop confirm (typing `sto` + enter does nothing, `stop` sends once); preflight (Start disabled until the box is ticked); jog: unfocused `h` sends nothing, locked jog in `PAUSE` flashes and sends nothing, unhomed axis refuses, 20 rapid `l` presses with a silent simulator send exactly one `Jog`; connection lost -> modal -> recover; monitor-only banner; access code never present in `screenText` | `Pilot.press/typeText/waitForIdle`, `ManualTicker.advance` for time-outs |
 | Frame budget (`slow`) | idle + motion off: draw count does not grow over 3 real seconds; printing + motion full: draws <= cap x seconds + 10 %; unfocused: no clock-driven draws | real time, `HeadlessBackend` draw counter + `FrameTiming`; tagged `slow` (`./mill tui.test.slow`), not in the default run; ceiling 10 ms per frame to catch regressions, not to benchmark |

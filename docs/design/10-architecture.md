@@ -2752,36 +2752,40 @@ Consumers:
 | `mqtt dump` / recorder | `SessionSettings.tap`, not the hub: a `SessionTap` gets every message of the session, both ways, from the first one on, as JSON before interpretation and before redaction. What is no JSON object is not in it |
 | hooks (10.8), snapshot cache (10.7), job history (10.6) | their own subscriptions on a virtual thread |
 
-`tui.RenderBridge` (the only code that crosses from core threads to Glyphora's render thread):
+`tui.RenderBridge` and `tui.RenderQueue` (the only code that crosses from other threads to Glyphora's render thread):
 
 ```scala
-final class RenderBridge(sub: Subscription, apply: Vector[PrinterEvent] => Unit):
-  private val scheduled = java.util.concurrent.atomic.AtomicBoolean(false)
+/** Hands work to the render thread, from any thread. What that thread refuses is offered again after 50 ms. */
+final class RenderQueue private (owner: RenderThread.RenderLoop, ticker: Ticker):
+  def post(work: => Unit): Unit     // at once if this is the render thread
+  def postLast(work: => Unit): Unit // render thread only: behind what waits already
+object RenderQueue:
+  def capture(ticker: Ticker): RenderQueue // call from `TuiApp.onStart()`
 
-  /** Call from `TuiApp.onStart()` (render thread). */
-  def start(): Unit =
-    val owner = RenderThread.capture()
-    sub.onAvailable: () =>
-      if scheduled.compareAndSet(false, true) then
-        try
-          if !owner.execute { scheduled.set(false); pump() } then scheduled.set(false)
-        catch case _: java.util.concurrent.RejectedExecutionException => scheduled.set(false)
+final class RenderBridge(events: Subscription, queue: RenderQueue, apply: Vector[PrinterEvent] => Unit) extends AutoCloseable:
+  private val scheduled = AtomicBoolean(false)
 
-  /** Called by the hop above; also from `TuiApp.onTick()` if a tick rate is configured. Render thread only. */
-  def pump(): Unit =
-    val batch = sub.drain(256)
-    if batch.nonEmpty then
-      apply(batch)
-      pump() // until empty: the next wake-up comes only after that
+  def start(): Unit = events.onAvailable(() => if scheduled.compareAndSet(false, true) then queue.post(pump()))
+
+  private def pump(): Unit =
+    scheduled.set(false) // before reading: whatever arrives after the last read must be able to schedule the next one
+    val batch = events.drain(RenderBridge.Batch) // 256
+    try if batch.nonEmpty then apply(batch)
+    finally if batch.sizeIs == RenderBridge.Batch && scheduled.compareAndSet(false, true) then queue.postLast(pump())
 ```
+
+The mailbox wakes its reader only when it turns from empty to non-empty. A wake-up that is lost would therefore leave
+the UI silent for good. Two things follow. When Glyphora's queue is full (`RejectedExecutionException`), the callback is
+offered again instead of being forgotten. And `pump` runs until the mailbox is empty, even when `apply` throws; between
+two batches it goes to the end of the queue, so that a flood does not keep input and frames waiting.
 
 `RenderBridge` is the only bridge class; `30-tui.md` §6.4 describes how the TUI turns each drained batch into its
 `Msg` values and adds a latest-wins slot for camera frames, but it does not define a second queue type. Hub event
 names used by the TUI are exactly those of 5.6 (`StateUpdated`, `LinkChanged`, `GcodeStateChanged`, `HmsRaised`, …).
 
-At most one callback is ever pending on Glyphora's queue, so the 1024-callback cap (research 01 §9) cannot be hit,
-and a `pushall` burst costs one repaint. `apply` updates signals: one `Signal[PrinterState]` (plus `Computed` slices
-per panel as fields), and feeds toasts, the event log `LogState` and effects from the discrete events.
+At most one callback of the bridge is ever pending on Glyphora's queue, so it cannot fill the 1024 places (research 01
+§9) by itself, and a `pushall` burst costs one repaint. `apply` updates signals: one `Signal[PrinterState]` and what
+is derived from it, and feeds toasts, the event log and effects from the discrete events.
 
 ---
 

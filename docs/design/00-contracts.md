@@ -69,7 +69,7 @@ not yet written as code.
 | `Glyphs` | uikit . `uikit` | 20-cli §3.4 | code |
 | `BambuTheme`, `Palette` | uikit . `uikit` | 30-tui §1.2 | code |
 | `Fmt`, `LiveView`; `StatusView`, `Banner` | uikit . `uikit`, `uikit.views` | 20-cli §8.3.1, §7.1 | code |
-| `RenderBridge` | tui . `tui` | 10-arch §11 | prose (15 lines of code in the doc) |
+| `RenderBridge` | tui . `tui` | 10-arch §11 | prose (code in the doc) |
 | `BambuTui`, `UiState`, `Msg`, `Action`, `Update`, `CameraSlot`, `Motion` | tui . `tui` | 30-tui §6 | prose |
 | `AppPaths`, `Settings`, `Profile`, `Credentials`, `StateStore` | config . `config` | 10-arch §14 | code |
 | `TlsContexts`, `PrinterTrust` (`TrustBasis`), `PrinterTrustManager`, `PinStore`, `TlsProbe` (`TlsGreeting`), `CertInfo`, `TrustFailure` | protocol . `protocol.tls` | 10-arch §10.1 | code |
