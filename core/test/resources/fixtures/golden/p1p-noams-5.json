@@ -106,16 +106,23 @@
     "diameterMm": 0.4,
     "kind": "stainless_steel"
   },
-  "hms": [],
+  "hms": [
+    {
+      "id": "0300_0100_0001_0007",
+      "attr": 50331904,
+      "code": 65543,
+      "text": "The heatbed temperature is abnormal; the sensor may have an open circuit."
+    }
+  ],
   "printError": null,
   "homeFlags": {
     "raw": 224477464
   },
-  "control": "Unknown",
+  "control": "SignatureRequired",
   "capabilities": {
     "fun": null,
     "fun2": null,
-    "flag3": null
+    "flag3": 671
   },
   "firmwareUpdate": {
     "status": "UPGRADE_SUCCESS",

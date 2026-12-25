@@ -111,11 +111,11 @@
   "homeFlags": {
     "raw": 224477464
   },
-  "control": "Unknown",
+  "control": "SignatureRequired",
   "capabilities": {
     "fun": null,
     "fun2": null,
-    "flag3": null
+    "flag3": 671
   },
   "firmwareUpdate": {
     "status": "UPGRADE_SUCCESS",

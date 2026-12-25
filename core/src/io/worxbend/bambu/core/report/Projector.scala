@@ -14,6 +14,8 @@ import java.util.Locale
  */
 object Projector:
 
+  private val Unsigned32 = 0xffffffffL
+
   /** Of `home_flag`. */
   private val WiredNetworkBit = 1L << 18
 
@@ -42,11 +44,16 @@ object Projector:
   /** The state after the last frame of `doc`. Call it once for every frame, because history builds on it. */
   def project(doc: ReportDocument, previous: PrinterState, now: Instant): PrinterState =
     doc.frame.fold(previous): frame =>
-      val print      = doc.print
-      val gcodeState = print.text("gcode_state").fold(previous.gcodeState)(parseGcodeState)
-      val a1Family   = isA1Family(previous.identity.model)
+      val print        = doc.print
+      val gcodeState   = print.text("gcode_state").fold(previous.gcodeState)(parseGcodeState)
+      val a1Family     = isA1Family(previous.identity.model)
       // a signed 32-bit number on the wire
-      val homeFlags  = print.at("home_flag").flatMap(long).map(raw => HomeFlags(raw & 0xffffffffL))
+      val homeFlags    = print.at("home_flag").flatMap(long).map(raw => HomeFlags(raw & Unsigned32))
+      val capabilities = Capabilities(
+        fun = print.at("fun").flatMap(hexLong),
+        fun2 = print.at("fun2").flatMap(hexLong),
+        flag3 = print.at("flag3").flatMap(long),
+      )
       previous.copy(
         freshness = Freshness(
           complete = doc.complete,
@@ -77,7 +84,16 @@ object Projector:
         ),
         sdCard = homeFlags.map(_.sdCard).orElse(print.at("sdcard").flatMap(bool).map(legacySdCard)),
         nozzle = Nozzle(diameterMm = print.at("nozzle_diameter").flatMap(double), kind = print.text("nozzle_type")),
+        hms = print.items("hms").flatMap(hmsError(_, previous.identity.model)),
+        printError = print
+          .at("print_error")
+          .flatMap(long)
+          .map(_ & Unsigned32)
+          .filter(_ != 0L)
+          .map(printError(_, previous.identity.model)),
         homeFlags = homeFlags,
+        control = controlAuth(doc, frame, capabilities, previous.control),
+        capabilities = capabilities,
         firmwareUpdate = firmwareUpdate(print),
         xcam = print
           .at("xcam")
@@ -198,6 +214,32 @@ object Projector:
     Option.when(packed != 0L)((0 to 24 by 8).map(shift => (packed >> shift) & 0xffL).mkString("."))
 
   private def legacySdCard(present: Boolean): SdCard = if present then SdCard.Normal else SdCard.Absent
+
+  private def hmsError(entry: ujson.Value, model: PrinterModel): Option[HmsError] =
+    for
+      attr <- entry.at("attr").flatMap(long)
+      code <- entry.at("code").flatMap(long)
+    yield
+      val fault = HmsError(attr & Unsigned32, code & Unsigned32, text = None)
+      fault.copy(text = HmsTable.text(fault.id, model))
+
+  private def printError(code: Long, model: PrinterModel): PrintError =
+    val error = PrintError(code, text = None)
+    error.copy(text = HmsTable.errorText(error.id, model))
+
+  /**
+   * A full frame always settles it. A delta does only when it carries a flag: the owner switched Developer Mode. What a
+   * rejected command taught the session (10-arch 7.6) lives in `previous`, so a delta without flags keeps it.
+   */
+  private def controlAuth(
+      doc: ReportDocument,
+      frame: ReportFrame,
+      capabilities: Capabilities,
+      previous: ControlAuth,
+  ): ControlAuth =
+    if frame.full || frame.carries("fun") || frame.carries("flag3") then capabilities.controlAuthOnFullFrame
+    else if doc.complete || capabilities.signatureRequired.isDefined then previous
+    else ControlAuth.Unknown
 
   private def firmwareUpdate(print: ujson.Obj): FirmwareUpdate = FirmwareUpdate(
     status = print.text("upgrade_state", "status"),

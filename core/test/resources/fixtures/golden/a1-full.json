@@ -227,11 +227,11 @@
   "homeFlags": {
     "raw": 863847839
   },
-  "control": "Unknown",
+  "control": "SignatureRequired",
   "capabilities": {
     "fun": null,
     "fun2": null,
-    "flag3": null
+    "flag3": 31
   },
   "firmwareUpdate": {
     "status": "IDLE",
