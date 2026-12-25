@@ -9,6 +9,7 @@ import com.typesafe.config.Config
 import com.typesafe.config.ConfigException
 import com.typesafe.config.ConfigUtil
 import com.typesafe.config.ConfigValue
+import com.typesafe.config.ConfigValueType
 
 /**
  * Typed access to one section. Reads go through the root, so that messages name the whole key (`ui.camera.renderer`,
@@ -27,6 +28,11 @@ final private[config] class Section(root: Config, at: Option[String]):
   def strings(path: String): Vector[String]  = root.getStringList(full(path)).asScala.toVector
   def ints(path: String): Vector[Int]        = root.getIntList(full(path)).asScala.map(_.toInt).toVector
   def optional(path: String): Option[String] = Option.when(has(path))(string(path))
+
+  def isSection(path: String): Boolean = root.getValue(full(path)).valueType == ConfigValueType.OBJECT
+
+  /** Reads a string with one of the parsers the command line uses, whose `Left` is the message. */
+  def parsed[A](path: String)(parse: String => Either[String, A]): A = parse(string(path)).fold(bad(path, _), identity)
 
   def bad(path: String, message: String): Nothing =
     throw ConfigException.BadValue(root.getValue(full(path)).origin, full(path), message)

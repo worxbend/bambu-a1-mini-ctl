@@ -2708,7 +2708,7 @@ a profile by name.
 | Path | Format | Written by | Content |
 |---|---|---|---|
 | `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/config.conf` | HOCON | the user (and `bambu config set` for scalar keys when the file has no comments) | settings, and optionally `profiles { … }` |
-| `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/profiles.d/<name>.conf` | HOCON | `bambu setup`, `bambu profile add/remove/rename` (whole-file, atomic) | one profile object |
+| `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/profiles.d/<name>.conf` | HOCON | `bambu setup`, `bambu profile add/remove/rename` (whole-file, atomic) | one profile object: the keys of `profiles.<name>` at the top level |
 | `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/credentials.conf` | HOCON, mode 0600, dir 0700 | `bambu setup` / `profile add` / `profile set-code` **only** after an explicit `--store file` choice | `profiles.<name>.access-code = "…"` |
 | `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/theme` | Glyphora theme file | the user | optional (`Theme.parse` + the `x.*` keys of 30-tui §1.3) |
 | `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/keymap` | Glyphora keymap file | the user | optional TUI rebinding (30-tui §6.8) |
@@ -2746,6 +2746,7 @@ Profile selection (`config.Profiles.select`, one function, table-driven spec):
    named `env` (TLS mode `ca`, pin not persisted unless `--save`)
 8. `ProfileNotFound` (exit 3, hint `run: bambu setup`)
 
+A profile name has 1 to 32 letters, digits, `-` or `_` and does not start with a sign (it is also a file name).
 Names match exactly, then by unique prefix; an ambiguous prefix is exit 3 listing the candidates. A profile defined
 both in `config.conf` and in `profiles.d/` is a `ConfigInvalid` (no silent winner). When a profile was resolved,
 `--host`/`--serial`/`--tls`/`--tls-pin` override its fields for this run.
@@ -2787,7 +2788,7 @@ profiles {
     model  = "N1"                             # N1 = A1 mini; verified against get_version on connect
 
     access-code {
-      source = "keyring"                      # keyring | file | env | command
+      source = "keyring"                      # keyring | file | env | command | none (ask every time)
       # source = "file"                       # reads profiles.mini.access-code from credentials.conf (0600)
       # source = "env",     env = "BAMBU_ACCESS_CODE_MINI"
       # source = "command", command = ["pass", "show", "printers/mini"]   # argv, never a shell string
@@ -2931,6 +2932,7 @@ One resolver, one order, table-driven spec. First hit wins; each step returns `R
      serial <SERIAL>`, secret on stdin.
    - `file`: `credentials.conf`, permission-checked (group/world readable → `InsecurePermissions`).
    - `env`: the named variable.
+   - `none` (`--store none`): nothing is stored, go on to step 5.
 5. Interactive terminal only (stdin and `/dev/tty` usable, `--no-input` not set): masked prompt on `/dev/tty`
    (20-cli §3.3), with an offer to store it (`keyring` / `file` / `no`). Writing `credentials.conf` happens only on
    the explicit `file` answer here or `--store file`.
