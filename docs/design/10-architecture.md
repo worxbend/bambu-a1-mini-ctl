@@ -2915,13 +2915,14 @@ user's real `XDG_*` directories (the test trait sets them to a temp dir through 
 | Fixture | Origin | Status |
 |---|---|---|
 | `reports/a1-full.json`, `a1-version.json` | derived from `ha-bambulab/.../mock_data/MOCK-A1.json` (MIT), serials replaced | available now; A1, not A1 mini |
-| `reports/p1p-noams-deltas.json` | derived from `MOCK-P1PNOAMS.json` | available now; delta-style printer without AMS |
+| `reports/p1p-noams-deltas.json` | JSON array of frames: the full frame derived from `MOCK-P1PNOAMS.json`, then synthetic deltas (the mock holds none) | available now; delta-style printer without AMS |
 | `reports/a1mini-*.json`, `streams/a1mini-*.jsonl` | `bambu mqtt dump --record FILE` (redacted by default) on the owner's printer | **to be captured in the first hardware session**; until then synthetic A1-mini variants from `SimPrinter` stand in and are labelled `synthetic` |
 | `streams/sim-*.jsonl` | recorded from `SimPrinter` scenarios | generated, deterministic |
 | `threemf/*.3mf` | built by the test helper; later one real sliced plate for `N1` exported from Bambu Studio | helper now, real file later |
 
 Every fixture directory has a `README.md` naming origin and licence. A CI step greps fixtures for the patterns of a
-real serial (`\b0[0-9A-Z]{14}\b` not equal to the sim serial), private IPv4 ranges, and 8-character access-code
+real serial (`\b0[0-9A-Z]{14}\b` not equal to the sim serial), any `sn` value other than the sim serial or `<SERIAL>`,
+private IPv4 ranges, packed `net.info[].ip` integers other than `192.0.2.1` (`16908480`), and 8-character access-code
 shaped values next to `access`, and fails on a hit.
 
 ### 15.3 Live-printer smoke suite (opt-in)

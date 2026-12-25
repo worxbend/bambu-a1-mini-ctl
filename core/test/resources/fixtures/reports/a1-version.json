@@ -1,0 +1,54 @@
+{
+  "info": {
+    "command": "get_version",
+    "sequence_id": "0",
+    "module": [
+      {
+        "name": "ota",
+        "project_name": "N2S",
+        "sw_ver": "01.05.00.00",
+        "hw_ver": "OTA",
+        "sn": "03SIM0000000000",
+        "flag": 3
+      },
+      {
+        "name": "esp32",
+        "project_name": "N2S",
+        "sw_ver": "01.13.33.99",
+        "hw_ver": "AP05",
+        "sn": "<SERIAL>",
+        "flag": 0
+      },
+      {
+        "name": "mc",
+        "project_name": "N2S",
+        "sw_ver": "00.01.29.83",
+        "loader_ver": "00.00.00.32",
+        "hw_ver": "MC02",
+        "sn": "<SERIAL>",
+        "flag": 0
+      },
+      {
+        "name": "th",
+        "project_name": "N2S",
+        "sw_ver": "00.00.07.69",
+        "loader_ver": "00.00.00.26",
+        "hw_ver": "TH01",
+        "sn": "<SERIAL>",
+        "flag": 0
+      },
+      {
+        "name": "ams_f1/0",
+        "project_name": "",
+        "sw_ver": "00.00.07.94",
+        "loader_ver": "00.00.00.00",
+        "ota_ver": "00.00.00.00",
+        "hw_ver": "AMS_F102",
+        "sn": "<SERIAL>",
+        "flag": 0
+      }
+    ],
+    "result": "success",
+    "reason": ""
+  }
+}

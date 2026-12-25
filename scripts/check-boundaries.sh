@@ -43,6 +43,11 @@ if [[ "${#fixtures[@]}" -gt 0 ]]; then
   report 'private address in a fixture' \
     "$(grep -noHIE '\b(10(\.[0-9]{1,3}){3}|192\.168(\.[0-9]{1,3}){2}|172\.(1[6-9]|2[0-9]|3[01])(\.[0-9]{1,3}){2})\b' \
       "${fixtures[@]}" || true)"
+  report 'value of "sn" in a fixture that is neither the simulator serial nor <SERIAL>' \
+    "$(grep -noHIE '"sn" *: *"[^"]*"' "${fixtures[@]}" | grep -vE '"(03SIM0000000000|<SERIAL>|)"$' || true)"
+  # Reports carry addresses as a little-endian integer; 16908480 is the documentation address 192.0.2.1.
+  report 'packed address in a fixture (write 16908480)' \
+    "$(grep -noHIE '"ip" *: *[0-9]+' "${fixtures[@]}" | grep -vE ': *(0|16908480)$' || true)"
   report 'access code in a fixture' \
     "$(grep -niHIE 'access.{0,20}\b[0-9a-z]{8}\b' "${fixtures[@]}" || true)"
 fi

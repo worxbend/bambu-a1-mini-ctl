@@ -1,0 +1,249 @@
+[
+  {
+    "print": {
+      "upgrade_state": {
+        "sequence_id": 0,
+        "progress": "100",
+        "status": "UPGRADE_SUCCESS",
+        "consistency_request": false,
+        "dis_state": 3,
+        "err_code": 0,
+        "force_upgrade": false,
+        "message": "0%, 0B/s",
+        "module": "ota",
+        "new_version_state": 2,
+        "cur_state_code": 0,
+        "idx2": 1,
+        "new_ver_list": []
+      },
+      "ipcam": {
+        "ipcam_dev": "1",
+        "ipcam_record": "disable",
+        "timelapse": "disable",
+        "resolution": "",
+        "tutk_server": "enable",
+        "mode_bits": 3
+      },
+      "upload": {
+        "status": "idle",
+        "progress": 0,
+        "message": ""
+      },
+      "net": {
+        "conf": 0,
+        "info": [
+          {
+            "ip": 16908480,
+            "mask": 16777215
+          }
+        ]
+      },
+      "nozzle_temper": 25.90625,
+      "nozzle_target_temper": 0,
+      "bed_temper": 23.125,
+      "bed_target_temper": 0,
+      "chamber_temper": 5,
+      "mc_print_stage": "1",
+      "heatbreak_fan_speed": "0",
+      "cooling_fan_speed": "0",
+      "big_fan1_speed": "0",
+      "big_fan2_speed": "0",
+      "mc_percent": 100,
+      "mc_remaining_time": 0,
+      "ams_status": 0,
+      "ams_rfid_status": 6,
+      "hw_switch_state": 1,
+      "spd_mag": 100,
+      "spd_lvl": 2,
+      "print_error": 0,
+      "lifecycle": "product",
+      "wifi_signal": "-42dBm",
+      "gcode_state": "FINISH",
+      "gcode_file_prepare_percent": "100",
+      "queue_number": 0,
+      "queue_total": 0,
+      "queue_est": 0,
+      "queue_sts": 0,
+      "project_id": "1",
+      "profile_id": "1",
+      "task_id": "1",
+      "subtask_id": "1",
+      "subtask_name": "sample_låda_v2",
+      "gcode_file": "",
+      "stg": [],
+      "stg_cur": 255,
+      "print_type": "idle",
+      "home_flag": 224477464,
+      "mc_print_line_number": "0",
+      "mc_print_sub_stage": 0,
+      "sdcard": true,
+      "force_upgrade": false,
+      "mess_production_state": "active",
+      "layer_num": 124,
+      "total_layer_num": 124,
+      "s_obj": [],
+      "filam_bak": [],
+      "fan_gear": 0,
+      "nozzle_diameter": "0.4",
+      "nozzle_type": "stainless_steel",
+      "cali_version": 0,
+      "k": "0.0200",
+      "flag3": 671,
+      "hms": [],
+      "online": {
+        "ahb": false,
+        "rfid": false,
+        "version": 1
+      },
+      "ams": {
+        "ams": [],
+        "ams_exist_bits": "0",
+        "tray_exist_bits": "0",
+        "tray_is_bbl_bits": "0",
+        "tray_tar": "255",
+        "tray_now": "254",
+        "tray_pre": "254",
+        "tray_read_done_bits": "0",
+        "tray_reading_bits": "0",
+        "version": 1,
+        "insert_flag": true,
+        "power_on_flag": false
+      },
+      "vt_tray": {
+        "id": "254",
+        "tag_uid": "0000000000000000",
+        "tray_id_name": "",
+        "tray_info_idx": "GFSNL08",
+        "tray_type": "PETG",
+        "tray_sub_brands": "",
+        "tray_color": "BCBCBCFF",
+        "tray_weight": "0",
+        "tray_diameter": "0.00",
+        "tray_temp": "0",
+        "tray_time": "0",
+        "bed_temp_type": "0",
+        "bed_temp": "0",
+        "nozzle_temp_max": "280",
+        "nozzle_temp_min": "230",
+        "xcam_info": "000000000000000000000000",
+        "tray_uuid": "00000000000000000000000000000000",
+        "remain": 0,
+        "k": 0.019999999552965164,
+        "n": 1,
+        "cali_idx": -1
+      },
+      "lights_report": [
+        {
+          "node": "chamber_light",
+          "mode": "on"
+        }
+      ],
+      "command": "push_status",
+      "msg": 0,
+      "sequence_id": "58072"
+    }
+  },
+  {
+    "print": {
+      "gcode_state": "PREPARE",
+      "print_type": "local",
+      "subtask_name": "sample_ask_v1",
+      "gcode_file": "Metadata/plate_1.gcode",
+      "gcode_file_prepare_percent": "40",
+      "stg": [
+        2,
+        1
+      ],
+      "stg_cur": 2,
+      "nozzle_target_temper": 140,
+      "bed_target_temper": 70,
+      "hw_switch_state": 1,
+      "command": "push_status",
+      "msg": 1,
+      "sequence_id": "58073"
+    }
+  },
+  {
+    "print": {
+      "gcode_file_prepare_percent": "100",
+      "nozzle_temper": 96.5,
+      "bed_temper": 41.25,
+      "upload": {
+        "progress": 100
+      },
+      "command": "push_status",
+      "msg": 1,
+      "sequence_id": "58074"
+    }
+  },
+  {
+    "print": {
+      "gcode_state": "RUNNING",
+      "stg_cur": 0,
+      "mc_percent": 0,
+      "mc_remaining_time": 62,
+      "layer_num": 1,
+      "total_layer_num": 180,
+      "nozzle_target_temper": 255,
+      "cooling_fan_speed": "5",
+      "command": "push_status",
+      "msg": 1,
+      "sequence_id": "58075"
+    }
+  },
+  {
+    "print": {
+      "mc_percent": 3,
+      "mc_remaining_time": 60,
+      "layer_num": 6,
+      "nozzle_temper": 254.8125,
+      "bed_temper": 70,
+      "cooling_fan_speed": "15",
+      "wifi_signal": "-44dBm",
+      "lights_report": [
+        {
+          "node": "chamber_light",
+          "mode": "off"
+        }
+      ],
+      "ipcam": {
+        "timelapse": "enable"
+      },
+      "command": "push_status",
+      "msg": 1,
+      "sequence_id": "58076"
+    }
+  },
+  {
+    "print": {
+      "gcode_state": "PAUSE",
+      "stg_cur": 21,
+      "hms": [
+        {
+          "attr": 50331904,
+          "code": 65543
+        }
+      ],
+      "vt_tray": {
+        "id": "254",
+        "tray_color": "161616FF"
+      },
+      "command": "push_status",
+      "msg": 1,
+      "sequence_id": "58077"
+    }
+  },
+  {
+    "print": {
+      "gcode_state": "RUNNING",
+      "stg_cur": 0,
+      "hms": [],
+      "mc_percent": 4,
+      "layer_num": 7,
+      "mc_remaining_time": 59,
+      "command": "push_status",
+      "msg": 1,
+      "sequence_id": "58078"
+    }
+  }
+]
