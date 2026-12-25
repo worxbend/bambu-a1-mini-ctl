@@ -14,7 +14,10 @@ trait Subscription extends AutoCloseable:
   /** Blocks the calling (virtual) thread. `None` on timeout or after `close()`. CLI `watch` / `wait` use this. */
   def take(timeout: FiniteDuration): Option[PrinterEvent]
 
-  /** Called on the publisher's thread each time the mailbox goes from empty to non-empty. Must not block. */
+  /**
+   * Called on the publisher's thread each time the mailbox goes from empty to non-empty, and at once if events are
+   * already waiting. Must not block. Whoever was woken reads until the mailbox is empty: there is no second call before.
+   */
   def onAvailable(wake: () => Unit): Unit
 
 trait EventHub:

@@ -1339,7 +1339,10 @@ trait Subscription extends AutoCloseable:
   /** Blocks the calling (virtual) thread. `None` on timeout or after `close()`. CLI `watch` / `wait` use this. */
   def take(timeout: FiniteDuration): Option[PrinterEvent]
 
-  /** Called on the publisher's thread each time the mailbox goes from empty to non-empty. Must not block. */
+  /**
+   * Called on the publisher's thread each time the mailbox goes from empty to non-empty, and at once if events are
+   * already waiting. Must not block. Whoever was woken reads until the mailbox is empty: there is no second call before.
+   */
   def onAvailable(wake: () => Unit): Unit
 
 trait EventHub:
@@ -2435,7 +2438,10 @@ Glyphora's `notifyDesktop`, not hooks. Not part of v0.1.
   - A discrete event is appended; on overflow the oldest is dropped and a single `Lagged(dropped)` is placed at the
     head, with its counter increasing while the subscriber stays behind.
   - `drain` returns queued discrete events in order, then the pending `StateUpdated` last.
-- **Wake-up**: `onAvailable` fires on the empty → non-empty transition only.
+- **Wake-up**: `onAvailable` fires on the empty → non-empty transition only, and once at registration when events are
+  already waiting (a new subscription always holds its two initial events). A reader must therefore drain until the
+  mailbox is empty; one that stops earlier is not woken again.
+- `subscribe` and `publish` share a lock, so a new subscriber gets the current state and every event after it.
 
 Consumers:
 
@@ -2468,7 +2474,9 @@ final class RenderBridge(sub: Subscription, apply: Vector[PrinterEvent] => Unit)
   /** Called by the hop above; also from `TuiApp.onTick()` if a tick rate is configured. Render thread only. */
   def pump(): Unit =
     val batch = sub.drain(256)
-    if batch.nonEmpty then apply(batch)
+    if batch.nonEmpty then
+      apply(batch)
+      pump() // until empty: the next wake-up comes only after that
 ```
 
 `RenderBridge` is the only bridge class; `30-tui.md` §6.4 describes how the TUI turns each drained batch into its

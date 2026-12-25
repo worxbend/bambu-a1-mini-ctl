@@ -44,6 +44,7 @@ not yet written as code.
 | `CommandEncoder`, `WireQuirks`, `TemperaturePath`, `ProjectUrl` | core . `core.command` | §7.4 | code |
 | `Sequencer` | core . `core.session` | §7.4 | code |
 | `PrinterEvent` (sealed), `Section`, `EventHub`, `Subscription` | core . `core.event` | §5.6, §11 | compiled |
+| `LocalEventHub(initial, clock)` with `publish(event)`; `Mailbox` (internal) | core . `core.event` | §11 | code |
 | `BambuError` (sealed), `ErrorKind`, `GuardViolation` | core . `core.error` | §5.7, §9 | compiled |
 | `MqttPort`, `FileStore`, `CameraSource`, `CameraStream`, `CameraFrame`, `RawImage`, `Discovery`, `Clock`, `PrinterConnector` | core . `core.port` | §5.8 | compiled |
 | `PrinterSession`, `SessionSettings`, `SessionMode`, `CommandGuard`, `Verdict`, `Approved`, `ConfirmRequest`, `ConfirmStyle`, `GuardOverrides` | core . `core.session` | §5.9 | compiled |
