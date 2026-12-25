@@ -145,6 +145,7 @@ object Errors:
           s"printer refused the connection: $detail",
           "close Bambu Studio / other LAN clients and retry",
         )("channel" -> name(channel))
+      case DataChannelRefused(reply)              => plain("reuse_refused")("reply" -> reply)
       case AuthRejected(channel)                  => report(
           "auth",
           "access code rejected by the printer",

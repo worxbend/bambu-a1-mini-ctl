@@ -114,6 +114,12 @@ object BambuError:
     def message       = s"$channel: printer refused the connection: $detail"
     override def hint = Some("close other LAN clients (Bambu Studio, Home Assistant) and retry")
 
+  /** The FTPS server takes only data connections that resume the TLS session of the control connection. */
+  final case class DataChannelRefused(reply: String) extends BambuError:
+    def kind          = ErrorKind.Unreachable
+    def message       = s"data channel TLS was refused (session reuse): $reply"
+    override def hint = Some("please report this with 'bambu doctor --ftp --json'")
+
   // ---- authentication and trust
   final case class AuthRejected(channel: Channel) extends BambuError:
     def kind          = ErrorKind.Auth

@@ -71,6 +71,7 @@ final class ErrorsSpec extends AnyFunSuite:
     BambuError.Timeout("first report", 8.seconds),
     BambuError.ConnectionLost(Channel.Mqtt, "the Wi-Fi link went down"),
     BambuError.Busy(Channel.Ftps, "421 too many connections"),
+    BambuError.DataChannelRefused("SSL connection failed: session reuse required"),
     BambuError.TrustRejected("the printer sent no certificate", None),
     untrusted("Path does not chain with any of the trust anchors", TrustProblem.UnknownIssuer),
     untrusted("it belongs to another device", TrustProblem.OtherDevice),

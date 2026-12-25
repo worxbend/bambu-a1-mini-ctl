@@ -57,6 +57,11 @@ error: printer refused the connection: 421 too many connections
 › close Bambu Studio / other LAN clients and retry
 {"schemaVersion":1,"kind":"Error","code":"busy","exit":4,"message":"printer refused the connection: 421 too many connections","hint":"close Bambu Studio / other LAN clients and retry","details":{"channel":"ftps"}}
 
+exit 4
+error: data channel TLS was refused (session reuse): SSL connection failed: session reuse required
+› please report this with 'bambu doctor --ftp --json'
+{"schemaVersion":1,"kind":"Error","code":"reuse_refused","exit":4,"message":"data channel TLS was refused (session reuse): SSL connection failed: session reuse required","hint":"please report this with 'bambu doctor --ftp --json'","details":{"reply":"SSL connection failed: session reuse required"}}
+
 exit 11
 error: TLS certificate not trusted: the printer sent no certificate
 › verify the fingerprint on a trusted path, then: bambu profile trust

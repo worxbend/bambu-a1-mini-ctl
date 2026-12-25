@@ -1,82 +1,273 @@
 package io.worxbend.bambu.protocol.ftps
 
+import io.worxbend.bambu.core.command.RemotePath
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.error.Channel
+import io.worxbend.bambu.core.error.TrustProblem
+import io.worxbend.bambu.core.model.Secret
+import io.worxbend.bambu.core.model.Serial
+import io.worxbend.bambu.core.port.Progress
+import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.protocol.tls.PinStore
 import io.worxbend.bambu.protocol.tls.TlsContexts
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.SimClock
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.net.SimFtps
+import io.worxbend.bambu.sim.net.SimFtps.StoreFault
 import io.worxbend.bambu.sim.tls.SimTls
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.net.InetAddress
+import java.net.ServerSocket
+import java.nio.charset.StandardCharsets.UTF_8
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicReference
 
+import scala.concurrent.duration.*
 import scala.jdk.CollectionConverters.CollectionHasAsScala
 import scala.util.Using
 
 import org.scalatest.funsuite.AnyFunSuite
 
+/** The SD card of a simulated printer over real FTPS on 127.0.0.1. */
 final class FtpsFileStoreSpec extends AnyFunSuite:
-  private val AccessCode = "00000000"
+  private val Code                = "00000000"
+  private val Quiet: Progress     = (_, _) => ()
+  private def path(value: String) = RemotePath.parse(value).fold(fail(_), identity)
 
-  /** What the test sees: how to open a store with a given data channel and access code, and the server's log. */
-  final private case class Server(port: Int, log: () => Vector[String]):
+  private def tls(serial: Serial = SimConnector.target.serial) =
+    TlsContexts(PinStore.Forgetful, anchors = Set(SimTls.rootCertificate()))
+      .forPrinter(SimConnector.target.copy(serial = serial))
+      .fold(error => fail(error.message), identity)
 
-    def open(channel: DataChannel, accessCode: String = AccessCode): Either[Throwable, FtpsFileStore] =
-      TlsContexts(PinStore.Forgetful, anchors = Set(SimTls.rootCertificate()))
-        .forPrinter(SimConnector.target)
-        .left
-        .map(error => IllegalStateException(error.message))
-        .flatMap(FtpsFileStore.open("127.0.0.1", port, _, SimFtps.Username, accessCode, channel))
+  /** What a test has: the printer, its FTP server and the lines that this has logged. */
+  final private class Server(requireSessionReuse: Boolean = true, fault: StoreFault = StoreFault.None)
+      extends AutoCloseable:
+    private val lines = ConcurrentLinkedQueue[String]()
+    val printer       = SimConnector(Scenarios.idle, SimClock(Instant.now()))
+    private val ftps  = SimFtps.start(0, printer, line => lines.add(line): Unit, requireSessionReuse, fault)
 
-    def store[A](channel: DataChannel)(test: FtpsFileStore => A): A =
-      open(channel).fold(error => fail(error), Using.resource(_)(test))
+    def log: Vector[String]          = lines.asScala.toVector
+    def commands: Vector[String]     = log.collect { case s"ftps: > $command" => command }
+    def dataSessions: Vector[String] = log.collect { case s"ftps: data TLSv1.2 $kind session" => kind }
+    def connections: Int             = log.count(_.startsWith("ftps: handshake"))
+    def handshakes: Vector[String]   = log.filter(_.startsWith("ftps: handshake"))
+    def port: Int                    = ftps.port
+    def close(): Unit                =
+      ftps.close()
+      printer.close()
 
-  private def withServer[A](requireSessionReuse: Boolean)(test: Server => A): A =
-    val log = ConcurrentLinkedQueue[String]()
-    val sim = SimConnector(Scenarios.idle, SimClock())
-    Using.resource(SimFtps.start(0, sim, line => log.add(line): Unit, requireSessionReuse)): server =>
-      test(Server(server.port, () => log.asScala.toVector))
+    def store(options: FtpsOptions = FtpsOptions(), code: String = Code, serial: Serial = SimConnector.target.serial) =
+      FtpsFileStore("127.0.0.1", port, tls(serial), "bblp", Secret.of(code), options)
 
-  test("every data connection resumes the control connection's TLS session"):
-    withServer(requireSessionReuse = true): server =>
-      server.store(DataChannel.ResumedSession): store =>
-        val content = Array.fill(300_000)(9.toByte)
-        val out     = ByteArrayOutputStream()
-        assert(
-          store.list("/").map(_.map(_.name)) ==
-            Right(Vector("benchy.gcode.3mf", "bracket.3mf", "cache", "timelapse")),
-        )
-        assert(store.upload(ByteArrayInputStream(content), "/new file.3mf") == Right(()))
-        assert(store.size("/new file.3mf") == Right(Some(300_000L)))
-        assert(store.download("/new file.3mf", out) == Right(()))
-        assert(out.toByteArray.sameElements(content))
-        val data    = server.log().filter(_.startsWith("ftps: data "))
-        assert(data == Vector.fill(3)("ftps: data TLSv1.2 resumed session"))
+    /** Waits in real time for something that another thread does. */
+    def eventually(what: String)(condition: => Boolean): Unit =
+      val patience = System.nanoTime() + 20.seconds.toNanos
+      while !condition do
+        if System.nanoTime() > patience then fail(s"in vain: $what; $log")
+        Thread.`yield`()
 
-  test("without session reuse a server that requires it refuses, and an empty listing is not mistaken for success"):
-    withServer(requireSessionReuse = true): server =>
-      server.store(DataChannel.NewSession): store =>
-        assert(store.list("/").left.exists(_.getMessage.contains("522")))
-      server.store(DataChannel.NewSession): store =>
-        assert(store.upload(ByteArrayInputStream(Array(1)), "/x").isLeft)
+  private def withStore[A](server: Server, options: FtpsOptions = FtpsOptions())(test: FtpsFileStore => A): A =
+    Using.resource(server)(_ => Using.resource(server.store(options))(test))
+
+  private def read(store: FtpsFileStore, from: String): Result[Array[Byte]] =
+    val out = ByteArrayOutputStream()
+    store
+      .download(path(from), out, Quiet)
+      .map(size =>
+        assert(size == out.size); out.toByteArray,
+      )
+
+  private def bytes(size: Int): Array[Byte] = Array.tabulate(size)(index => (index * 31).toByte)
+
+  private def upload(store: FtpsFileStore, content: Array[Byte], to: String, progress: Progress = Quiet): Result[Unit] =
+    store.upload(ByteArrayInputStream(content), content.length, path(to), progress)
+
+  // ---- the operations
+
+  test("files come and go unchanged, and every data connection resumes the session of the control connection"):
+    val server = Server()
+    withStore(server): store =>
+      val content                      = bytes(300_000)
+      val name                         = "/cache/Cube + W\u00fcrfel.3mf"
+      assert(server.connections == 0, "nothing is contacted before it is needed")
+      val seen                         = AtomicReference(Vector.empty[(Long, Option[Long])])
+      val note                         = (moved: Long, total: Option[Long]) => seen.updateAndGet(_ :+ (moved -> total)): Unit
+      assert(upload(store, content, name, note) == Right(()))
+      assert(seen.get.last == (300_000L                      -> Some(300_000L)) && seen.get.map(_._1) == seen.get.map(_._1).sorted)
+      assert(store.size(path(name)) == Right(Some(300_000L)))
+      seen.set(Vector.empty)
+      val out                          = ByteArrayOutputStream()
+      assert(store.download(path(name), out, note) == Right(300_000L) && out.toByteArray.sameElements(content))
+      assert(seen.get.size > 1 && seen.get.last == (300_000L -> Some(300_000L)))
+      assert(store.list(path("/cache")).map(_.map(_.path.value)) == Right(Vector(name, "/cache/cable_clip.gcode.3mf")))
+      assert(store.isSessionResumed.contains(true))
+      assert(store.delete(path(name)) == Right(()) && store.size(path(name)) == Right(None))
+      assert(server.dataSessions == Vector("resumed", "resumed", "resumed"))
+      assert(server.connections == 1 && server.handshakes.forall(_.contains(" TLSv1.2 ")))
+    // research 04 section 1.2: nobody knows whether printers bear these
+    assert(!server.commands.exists(line => Set("FEAT", "OPTS", "EPSV", "SYST", "NOOP")(line.takeWhile(_ != ' '))))
+    assert(server.commands.last == "QUIT")
+
+  test("the listing has sizes, kinds and dates"):
+    withStore(Server(), FtpsOptions(zone = ZoneOffset.UTC)): store =>
+      val entries = store.list(path("/")).fold(error => fail(error.message), identity)
+      assert(entries.map(_.path.name) == Vector("benchy.gcode.3mf", "bracket.3mf", "cache", "timelapse"))
+      assert(entries.map(_.directory) == Vector(false, false, true, true) && entries.head.size > 1000)
+      val age     = entries.head.modified.map(java.time.Duration.between(_, Instant.now()).toHours)
+      assert(entries.head.timeKnown && age.exists(hours => hours >= 47 && hours <= 49), entries)
+
+  test("directories"):
+    withStore(Server()): store =>
+      assert(store.makeDirectory(path("/parts")) == Right(()) && store.list(path("/parts")) == Right(Vector.empty))
+      assert(store.makeDirectory(path("/parts")).left.exists(refusedWith(550)))
+      assert(store.size(path("/parts")) == Right(None))
+      assert(store.list(path("/missing")).left.exists(refusedWith(550)))
+
+  private def refusedWith(code: Int)(error: BambuError): Boolean = error match
+    case BambuError.FileFailure(_, detail, Some(`code`)) => detail.nonEmpty && !detail.startsWith(code.toString)
+    case _                                               => false
+
+  test("what the server refuses is said in its words, and the connection goes on"):
+    val server = Server()
+    withStore(server): store =>
+      assert(read(store, "/missing") == Left(BambuError.FileFailure("/missing", "Failed to open file.", Some(550))))
+      assert(store.delete(path("/missing")).left.exists(refusedWith(550)))
+      assert(upload(store, bytes(3), "/missing/a.3mf").left.exists(refusedWith(553)))
+      assert(store.list(path("/")).isRight && server.connections == 1)
+
+  // ---- uploads
+
+  test("a file that exists is deleted first"):
+    val server = Server()
+    withStore(server): store =>
+      assert(upload(store, bytes(10), "/bracket.3mf") == Right(()))
+      assert(server.commands.filter(_.endsWith("/bracket.3mf")).map(_.take(4)) == Vector("DELE", "STOR", "SIZE"))
+      assert(read(store, "/bracket.3mf").exists(_.sameElements(bytes(10))))
+
+  test("a 426 after an upload that is complete does not matter"):
+    withStore(Server(fault = StoreFault.Spurious426)): store =>
+      assert(upload(store, bytes(10), "/a.3mf") == Right(()) && read(store, "/a.3mf").exists(_.length == 10))
+
+  test("an upload that is not complete is a failure, whatever the server says, and is not left there"):
+    withStore(Server(fault = StoreFault.Truncated)): store =>
+      val result = upload(store, bytes(10), "/a.3mf")
+      assert(result == Left(BambuError.FileFailure("/a.3mf", "9 bytes on the card instead of 10 bytes", None)))
+      assert(store.size(path("/a.3mf")) == Right(None))
+
+  test("a local file that cannot be read any more is not a problem of the printer"):
+    val broken = new InputStream:
+      def read(): Int = throw IOException("disk on fire")
+    withStore(Server()): store =>
+      val result = store.upload(broken, 10, path("/a.3mf"), Quiet)
+      assert(
+        result.left.exists {
+          case BambuError.FileFailure("/a.3mf", why, None) => why.contains("disk on fire"); case _ => false
+        },
+        result,
+      )
+      assert(store.list(path("/")).isRight, "with a new connection")
+
+  // ---- session reuse
+
+  test("without installReuse a server that requires it refuses, and an empty listing is not mistaken for success"):
+    val server = Server()
+    withStore(server, FtpsOptions(dataChannel = DataChannel.NewSession)): store =>
+      def isRefused(result: Result[Any]) = result.left.exists:
+        case BambuError.DataChannelRefused(reply) => reply.contains("session reuse required")
+        case _                                    => false
+      assert(isRefused(store.list(path("/"))) && store.isSessionResumed.contains(false))
+      assert(isRefused(read(store, "/bracket.3mf")))
+      assert(isRefused(upload(store, bytes(5_000_000), "/x.3mf")))
+      assert(server.dataSessions.distinct == Vector("new"))
 
   test("the refusal is about session reuse only: the same client works where reuse is optional"):
-    withServer(requireSessionReuse = false): server =>
-      server.store(DataChannel.NewSession): store =>
-        assert(store.list("/timelapse").exists(_.size == 1))
-      assert(server.log().contains("ftps: data TLSv1.2 new session"))
+    withStore(Server(requireSessionReuse = false), FtpsOptions(dataChannel = DataChannel.NewSession)): store =>
+      assert(store.list(path("/timelapse")).exists(_.size == 1))
 
-  test("a missing file has no size, and cannot be read or deleted"):
-    withServer(requireSessionReuse = true): server =>
-      server.store(DataChannel.ResumedSession): store =>
-        assert(store.size("/nope") == Right(None))
-        assert(store.download("/nope", ByteArrayOutputStream()).left.exists(_.getMessage.contains("550")))
-        assert(store.delete("/nope").left.exists(_.getMessage.contains("550")))
-        assert(store.delete("/bracket.3mf") == Right(()))
-        assert(store.size("/bracket.3mf") == Right(None))
+  // ---- the way in
 
   test("a wrong access code is refused"):
-    withServer(requireSessionReuse = true): server =>
-      assert(server.open(DataChannel.ResumedSession, "99999999").left.exists(_.getMessage.contains("530")))
+    Using.resource(Server()): server =>
+      Using.resource(server.store(code = "99999999")): store =>
+        assert(store.list(path("/")) == Left(BambuError.AuthRejected(Channel.Ftps)))
+
+  test("the access code is not sent to another printer"):
+    Using.resource(Server()): server =>
+      val other = Serial.parse("03SIM9999999999").fold(fail(_), identity)
+      Using.resource(server.store(serial = other)): store =>
+        store.list(path("/")) match
+          case Left(error: BambuError.TrustRejected) => assert(error.problem == TrustProblem.OtherDevice)
+          case result                                => fail(s"$result")
+        assert(server.commands.isEmpty)
+
+  test("nobody there"):
+    val server = Server()
+    server.close()
+    Using.resource(server.store()): store =>
+      store.list(path("/")) match
+        case Left(BambuError.Unreachable(Channel.Ftps, endpoint, _)) => assert(endpoint == s"127.0.0.1:${server.port}")
+        case result                                                  => fail(s"$result")
+
+  test("a printer with too many clients says so without TLS"):
+    Using.resource(ServerSocket(0, 5, InetAddress.getLoopbackAddress)): server =>
+      val _ = Thread
+        .ofVirtual()
+        .start: () =>
+          while !server.isClosed do
+            try
+              Using.resource(server.accept()): client =>
+                client.getOutputStream.write("421 There are too many connections.\r\n".getBytes(UTF_8))
+                // a reset would take the line away from a client that has sent something
+                client.shutdownOutput()
+                val _ = client.getInputStream.readAllBytes()
+            catch case _: IOException => ()
+      Using.resource(FtpsFileStore("127.0.0.1", server.getLocalPort, tls(), "bblp", Secret.of(Code))): store =>
+        assert(store.list(path("/")) == Left(BambuError.Busy(Channel.Ftps, "421 There are too many connections.")))
+
+  // ---- the life of the connection
+
+  test("a connection that nobody uses is closed, and the next operation makes another one"):
+    val server = Server()
+    withStore(server, FtpsOptions(idleClose = 20.millis)): store =>
+      assert(store.list(path("/")).isRight)
+      server.eventually("it leaves")(server.commands.contains("QUIT"))
+      assert(store.list(path("/")).isRight && server.connections == 2)
+
+  test("a connection that the printer has dropped meanwhile is noticed"):
+    val server = Server()
+    withStore(server, FtpsOptions(checkAfter = Duration.Zero)): store =>
+      assert(store.list(path("/")).isRight && store.list(path("/")).isRight && server.connections == 1)
+      server.printer.close()
+      assert(store.list(path("/")).isLeft)
+      assert(server.connections == 2, "it has tried again")
+
+  test("close ends a transfer that is running, and there is nothing after that"):
+    withStore(Server()): store =>
+      val begun  = CountDownLatch(1)
+      val ended  = CountDownLatch(1)
+      val result = AtomicReference(Option.empty[Result[Unit]])
+      // the first bytes come, and then nothing until the connection is gone
+      val slow   = new InputStream:
+        def read(): Int                                                     = 0
+        override def read(into: Array[Byte], offset: Int, length: Int): Int =
+          if begun.getCount == 0 then ended.await()
+          begun.countDown()
+          length
+      val thread = Thread
+        .ofVirtual()
+        .start: () =>
+          result.set(Some(store.upload(slow, 10_000_000, path("/a.3mf"), Quiet)))
+      begun.await()
+      store.close()
+      ended.countDown()
+      thread.join()
+      val closed = Left(BambuError.ConnectionLost(Channel.Ftps, "closed"))
+      assert(result.get.contains(closed) && store.list(path("/")) == closed)

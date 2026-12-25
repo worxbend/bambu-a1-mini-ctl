@@ -6,14 +6,17 @@ import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
+import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.error.TrustProblem
 import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.model.Serial
+import io.worxbend.bambu.core.port.Progress
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.protocol.ftps.DataChannel
 import io.worxbend.bambu.protocol.ftps.FtpsFileStore
+import io.worxbend.bambu.protocol.ftps.FtpsOptions
 import io.worxbend.bambu.protocol.mqtt.PahoMqtt
 import io.worxbend.bambu.protocol.tls.PinStore
 import io.worxbend.bambu.protocol.tls.TlsContexts
@@ -105,11 +108,7 @@ object ProbeCmd extends PlainCommand:
       PahoMqtt(Host, port, tlsFor(serial), SimBroker.Username, Secret.of(accessCode), serverName)
 
     def refused(step: String, mqtt: PahoMqtt)(isExpected: BambuError => Boolean): Unit = Using.resource(mqtt):
-      session =>
-        session.connect("probe-refused", 10.seconds, Timeout) match
-          case Left(error) if isExpected(error) => passed(ctx, step)
-          case Left(error)                      => throw ProbeFailed(s"$step: refused for another reason", Some(thrown(error)))
-          case Right(_)                         => throw ProbeFailed(s"$step: the connection was accepted")
+      session => refusedWith(ctx, step, session.connect("probe-refused", 10.seconds, Timeout))(isExpected)
 
     refused("another printer's certificate is refused", client("03SIM9999999999", AccessCode)):
       case error: BambuError.TrustRejected => error.problem == TrustProblem.OtherDevice
@@ -145,47 +144,61 @@ object ProbeCmd extends PlainCommand:
 
   private def ftps(ctx: AppContext, port: Int): Unit =
     val tls      = tlsFor(SimTls.Serial)
-    val uploaded = "/timelapse/Cube + W\u00fcrfel.3mf"
+    val uploaded = path("/timelapse/Cube + W\u00fcrfel.3mf")
     val content  = Array.tabulate(UploadBytes)(index => (index * 31).toByte)
 
-    def open(accessCode: String, dataChannel: DataChannel): Either[Throwable, FtpsFileStore] =
-      FtpsFileStore.open(Host, port, tls, SimFtps.Username, accessCode, dataChannel)
+    def store(accessCode: String = AccessCode, dataChannel: DataChannel = DataChannel.ResumedSession): FtpsFileStore =
+      FtpsFileStore(Host, port, tls, SimFtps.Username, Secret.of(accessCode), FtpsOptions(dataChannel = dataChannel))
 
-    refusedWith(ctx, "a wrong access code is refused", "530")(open("99999999", DataChannel.ResumedSession))
+    def names(files: FtpsFileStore, directory: String): Vector[(String, Boolean)] =
+      step(ctx, s"LIST $directory")(told(files.list(path(directory)))).map(entry => entry.path.name -> entry.directory)
 
-    Using.resource(step(ctx, "login without session reuse")(open(AccessCode, DataChannel.NewSession))): store =>
-      refusedWith(ctx, "LIST without session reuse is refused", "522")(store.list("/"))
-    Using.resource(step(ctx, "second login without session reuse")(open(AccessCode, DataChannel.NewSession))): store =>
-      refusedWith(ctx, "RETR without session reuse is refused", "522")(
-        store.download(SeededFile, ByteArrayOutputStream()),
-      )
+    Using.resource(store(accessCode = "99999999")): files =>
+      refusedWith(ctx, "a wrong access code is refused", files.size(path(SeededFile))):
+        case BambuError.AuthRejected(Channel.Ftps) => true
+        case _                                     => false
 
-    Using.resource(step(ctx, "login with session reuse")(open(AccessCode, DataChannel.ResumedSession))): store =>
-      val root       = step(ctx, "LIST /")(store.list("/"))
-      expect(ctx, "the listing is parsed", root.map(entry => entry.name -> entry.directory))(
+    Using.resource(store(dataChannel = DataChannel.NewSession)): files =>
+      def withoutReuse(verb: String)(result: Result[Any]): Unit =
+        refusedWith(ctx, s"$verb without session reuse is refused", result):
+          case BambuError.DataChannelRefused(reply) => reply.contains("session reuse")
+          case _                                    => false
+      withoutReuse("LIST")(files.list(path("/")))
+      withoutReuse("RETR")(files.download(path(SeededFile), ByteArrayOutputStream(), Unwatched))
+
+    Using.resource(store()): files =>
+      expect(ctx, "the listing is parsed", names(files, "/"))(
         Vector("benchy.gcode.3mf" -> false, "bracket.3mf" -> false, "cache" -> true, "timelapse" -> true),
       )
-      step(ctx, s"STOR $UploadBytes bytes")(store.upload(ByteArrayInputStream(content), uploaded))
-      expect(ctx, "SIZE matches", step(ctx, "SIZE")(store.size(uploaded)))(Some(UploadBytes.toLong))
-      expect(ctx, "the name survives", step(ctx, "LIST /timelapse")(store.list("/timelapse")).map(_.name).sorted)(
-        Vector(uploaded.drop("/timelapse/".length), "video_2025-12-30_18-04-11.mp4"),
+      step(ctx, s"STOR $UploadBytes bytes")(
+        told(files.upload(ByteArrayInputStream(content), UploadBytes, uploaded, Unwatched)),
+      )
+      expect(ctx, "the name survives", names(files, "/timelapse").map(_._1).sorted)(
+        Vector(uploaded.name, "video_2025-12-30_18-04-11.mp4"),
       )
       val downloaded = ByteArrayOutputStream()
-      step(ctx, "RETR")(store.download(uploaded, downloaded))
+      expect(ctx, "all of it comes", step(ctx, "RETR")(told(files.download(uploaded, downloaded, Unwatched))))(
+        UploadBytes,
+      )
       expect(ctx, "the content survives", downloaded.toByteArray.sameElements(content))(true)
-      step(ctx, "DELE")(store.delete(uploaded))
-      expect(ctx, "the file is gone", step(ctx, "SIZE of a missing file")(store.size(uploaded)))(None)
+      step(ctx, "DELE")(told(files.delete(uploaded)))
+      expect(ctx, "the file is gone", step(ctx, "SIZE of a missing file")(told(files.size(uploaded))))(None)
+      expect(ctx, "the TLS session was resumed", files.isSessionResumed)(Some(true))
+
+  private val Unwatched: Progress = (_, _) => ()
+
+  private def path(value: String): RemotePath = RemotePath.parse(value).fold(why => throw ProbeFailed(why), identity)
 
   private def serveFtps(ctx: AppContext): Int =
     val server = SimFtps.start(0, SimConnector(Scenarios.idle, SimClock()), ctx.out.println)
     ctx.out.println(s"port ${server.port}")
     waitForever()
 
-  private def refusedWith(ctx: AppContext, name: String, reply: String)(result: Either[Throwable, Any]): Unit =
+  private def refusedWith(ctx: AppContext, name: String, result: Result[Any])(isExpected: BambuError => Boolean): Unit =
     result match
-      case Left(error) if causes(error).exists(_.contains(reply)) => passed(ctx, name)
-      case Left(error)                                            => throw ProbeFailed(s"$name: refused for another reason", Some(error))
-      case Right(value)                                           => throw ProbeFailed(s"$name: it succeeded with $value")
+      case Left(error) if isExpected(error) => passed(ctx, name)
+      case Left(error)                      => throw ProbeFailed(s"$name: refused for another reason", Some(thrown(error)))
+      case Right(value)                     => throw ProbeFailed(s"$name: it succeeded with $value")
 
   private def expect[A](ctx: AppContext, name: String, actual: A)(expected: A): Unit =
     if actual == expected then passed(ctx, name) else throw ProbeFailed(s"$name: got $actual, not $expected")
@@ -205,6 +218,3 @@ object ProbeCmd extends PlainCommand:
   private def thrown(error: BambuError): Throwable = IllegalStateException(error.toString)
 
   private def passed(ctx: AppContext, name: String): Unit = ctx.out.println(s"ok   $name")
-
-  private def causes(error: Throwable): Vector[String] =
-    Vector.unfold(Option(error))(_.map(current => (current.toString, Option(current.getCause))))

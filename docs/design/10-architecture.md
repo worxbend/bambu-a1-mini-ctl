@@ -1497,6 +1497,12 @@ object BambuError:
     def message       = s"$channel: printer refused the connection: $detail"
     override def hint = Some("close other LAN clients (Bambu Studio, Home Assistant) and retry")
 
+  /** The FTPS server takes only data connections that resume the TLS session of the control connection. */
+  final case class DataChannelRefused(reply: String) extends BambuError:
+    def kind          = ErrorKind.Unreachable
+    def message       = s"data channel TLS was refused (session reuse): $reply"
+    override def hint = Some("please report this with 'bambu doctor --ftp --json'")
+
   // ---- authentication and trust
   final case class AuthRejected(channel: Channel) extends BambuError:
     def kind          = ErrorKind.Auth
@@ -2470,9 +2476,10 @@ with a one-key `Cooldown`; `status` prints a warning line.
 | any `SSLException` on 8883 that is not about trust | `Unreachable(Mqtt, host:8883, "TLS: …")` |
 | `SSLHandshakeException` caused by our trust manager | the error in its `TrustFailure`: `TrustRejected(detail, presentedSpkiSha256, problem, certificate)` |
 | `SSLException: Unsupported or unrecognized SSL message` on 990 | re-read one cleartext line → `Busy(Ftps, "421 …")` (research 04 §1.1) |
-| FTP 530 | `AuthRejected(Ftps)` |
+| FTP 530 to the login | `AuthRejected(Ftps)` |
+| FTP 421 | `Busy(Ftps, text)` |
 | FTP 550 / other 4xx-5xx | `FileFailure(path, text, Some(code))` |
-| FTP 522, or 425/426 right after 150 | `FileFailure(path, "data channel TLS refused (session reuse)", …)` |
+| FTP 522, or 425/426 right after 150 | `DataChannelRefused(text)`; a 426 after an upload counts only if `SIZE` is wrong, too |
 | Camera EOF before the first frame | `AuthRejected(Camera)` with hint "or the camera is unavailable" |
 | Camera frame size outside 5 B..8 MiB, bad SOI/EOI | `ProtocolViolation(Camera, …)` |
 | `BindException` on UDP 2021 | `Busy(Discovery, "another program owns UDP 2021")` |
@@ -2585,7 +2592,7 @@ If PKIX rejects it, trust on first use, with the fingerprint shown, still yields
 - `PrinterFtpsClient`: the class in research 04 §1.6, including `installReuse()` after `execPROT("P")`,
   `connect(String)` (never `InetAddress`), passive-NAT strategy that always uses the control address, no
   `FEAT`/`OPTS`/`EPSV`, `SYST_UNIX` list parsing.
-- `FtpsFileStore extends FileStore`: a single-thread executor (`bambu-ftps-<profile>`). Connects lazily on the first
+- `FtpsFileStore extends FileStore`: one connection. Connects lazily on the first
   operation; closes after `ftps.idle-close` (30 s) without work in a long-lived session, immediately after the
   command in a one-shot. Optional `NOOP` keep-alive is off by default (UNVERIFIED mid-transfer).
 - Operations: `list` (LIST, every line through `ListParser`, which covers the two forms of research 04 §1.2 and hands back
@@ -2604,11 +2611,20 @@ If PKIX rejects it, trust on first use, with the fingerprint shown, still yields
 - Active-job metadata probe: try `/data/Metadata` then `/Metadata` for `plate_N.png` and `slice_info.config`
   (research 04 §1.3 #5); every directory is optional (550 → "not present").
 
-**As built so far (M0-09):** `PrinterFtpsClient` is private to `protocol.ftps`; `FtpsFileStore.open(...)` does the
-connect and login sequence and has `list`, `size`, `download`, `upload` and `delete`, returning `Either[Throwable, A]`
-until `BambuError` exists. After a `LIST` the reply code must be checked: Commons Net returns an empty listing, not an
-error, when the server refuses the data connection with 522. `DataChannel.NewSession` turns session reuse off, only so
-that the tests and `__probe ftps` can show that `SimFtps` refuses it. M8 completes the class.
+`FtpsFileStore` works on the thread of its caller, one operation at a time (a lock, no executor of its own: the callers
+are on `core.session.Io` already). `close` may be called from any thread and ends the operation that runs. The reply code
+is checked after every `LIST`: a server that refuses the data connection with 522 would otherwise look like an empty
+directory. What an error leaves behind:
+
+- a negative reply: the connection stays;
+- any exception: the connection is dropped, because nobody knows what the next reply would be the answer to, and the next
+  operation makes another one. When the data connection broke, the server gets 2 s to say why on the control connection
+  (`522`, or `425`/`426` before a byte has moved: `DataChannelRefused`);
+- a connection that nobody used for 5 s is tried with `PWD` before it is relied on.
+
+`FtpsOptions` holds the timeouts, the zone that the clock of the printer is taken to be in (that of this computer) and
+`DataChannel.NewSession`, which turns session reuse off, only so that the tests and `__probe ftps` can show that the server
+refuses it. `isSessionResumed` is for `doctor --ftp`.
 
 ### 10.3 Camera (`protocol.camera`)
 

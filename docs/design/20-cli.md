@@ -428,7 +428,7 @@ Catalogue (`code` is the JSON error code; texts are normative for golden tests):
 | `job_failed` | 8 | `error: job 'benchy' ended: failed` |
 | `partial` | 12 | `error: 2 succeeded, 2 failed: /a.3mf, /b.3mf` |
 | `protocol`, `internal` | 1 | unexpected data from the printer; a bug, with the address to report it to |
-| `reuse_refused` | 4 | `error: data channel TLS was refused (session reuse)` / `› please report this with 'bambu doctor --json'` [R4 §1.6] |
+| `reuse_refused` | 4 | `error: data channel TLS was refused (session reuse): <reply>` / `› please report this with 'bambu doctor --ftp --json'` [R4 §1.6] |
 
 `developer_mode_required` (also printed by `doctor`) [R3 §7.4]:
 
