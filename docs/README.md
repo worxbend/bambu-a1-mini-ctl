@@ -1,8 +1,8 @@
 # Documentation index
 
 Planning package for `bambu-a1-mini-ctl`: a local-network (no cloud) control tool for the Bambu Lab A1 mini with a
-picocli CLI and an animated Glyphora TUI. Status 2026-12-25: research and design are complete, no code exists yet,
-nothing has been run against a printer.
+picocli CLI and an animated Glyphora TUI. Status 2026-12-25: research and design are complete, milestone M0 is
+built (see `ROADMAP.md`), nothing has been run against a printer.
 
 ## Reading order
 

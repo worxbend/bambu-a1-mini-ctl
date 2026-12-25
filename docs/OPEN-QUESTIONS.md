@@ -52,7 +52,7 @@ preview**; snapshots to a file work everywhere, and the simulator's camera works
 - Alternative A: make the JVM launcher the default once the camera lands (about 150-400 ms slower start).
 - Alternative B: write or upstream a pure-Scala baseline JPEG decoder (about 600 lines, no AWT) so the native binary
   gets the preview. Needs H10 first (baseline vs progressive JPEG).
-- This decision is forced early if spike M0-08 or M0-09 fails: then the jar is the only artifact.
+- Spikes M0-08 and M0-09 passed, so the native binary is not ruled out; H14 repeats the check at the printer.
 
 ### D5. Noun for a saved printer
 
@@ -165,7 +165,7 @@ tool checks send at most `info.get_version` and `pushing.pushall` over MQTT, an 
 | H11 | Report shape: `msg` 0/1 present? `device.*` blocks? cadence while idle and printing; AMS tray arrays in deltas | full-frame detection, merge rules, staleness thresholds | heuristics cover both forms; about 1 report per second while printing |
 | H12 | Does the broker accept a second client (this tool beside Bambu Studio, or two instances)? | "one connection per process" rule, `status --watch` beside the TUI | yes for two; limit unknown |
 | H13 | SD-card layout: which directories exist (`/cache`, `/timelapse`, `/model`, `/image`, `/logger`, `/data/Metadata`) | files browser, thumbnails for jobs not started here | every directory optional |
-| H14 | Does the native binary behave like the jar against the real printer (TLS, MQTT, FTPS)? | D4 | yes if spikes M0-08 / M0-09 pass |
+| H14 | Does the native binary behave like the jar against the real printer (TLS, MQTT, FTPS)? | D4 | yes (spikes M0-08 / M0-09 passed on loopback) |
 
 ### The checks
 

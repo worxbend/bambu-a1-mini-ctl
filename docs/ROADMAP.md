@@ -91,6 +91,9 @@ Exit criteria: all three spikes pass, or their documented fallback is chosen in 
 `MiniMqtt` instead of Paho; the JVM jar as the only distribution). If M0-08 or M0-09 fails on native, **stop and tell
 the owner** before M1: it changes OPEN-QUESTIONS D4.
 
+Result (M0-13): all three spikes passed, so no fallback is used: no `tickRate`, Paho stays, the native binary stays the
+headline download. This is loopback evidence on linux-amd64 only; the printer is first met at gate G1.
+
 ---
 
 ## M1 — Contracts and report pipeline

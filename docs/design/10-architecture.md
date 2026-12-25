@@ -51,7 +51,8 @@ contract sources of section 5 (four-value `Tier`, `ConfirmStyle`, `NotHomed`, th
 | Native: picocli **programmatic** API (`CommandSpec.wrapWithoutInspection`, `AutoComplete.bash`) needs **no reflect config** | **VERIFIED** |
 | Native: Mill does **not** pull the GraalVM reachability-metadata repository; Paho fails with `MissingResourceException ... nls.logcat` until metadata is vendored | **VERIFIED** (failure, then fix) |
 | Native: Paho 1.2.5 with the vendored metadata of section 16.3 **constructs** a client, loads its TLS network module and reports `32103 Unable to connect to server` with message text | **VERIFIED, construction only** (loopback, refused port; the probe log is six lines: no handshake, no subscribe, no publish ever ran) |
-| Native: a real TLS 1.2 handshake through `PrinterTrustManager`, an MQTT subscribe/publish round trip, Commons Net listing parsers (class-by-name lookups), the FTPS session-reuse subclass, JSSE session cache behaviour | **NOT TESTED**. This is ROADMAP milestone M0 task M0-08/M0-09 (a throwaway native spike against loopback stubs) and must be recorded in this table before feature code is written. `MiniMqtt` (ADR-06) is the fallback, with the trigger stated there |
+| Native: a real TLS 1.2 handshake through `PrinterTrustManager` and an MQTT session with Paho, against `SimBroker` on loopback | **VERIFIED** (M0-08, `scripts/spike-native.sh mqtt`, GraalVM CE 25.0.2, linux-amd64): TLSv1.2 with ECDHE-RSA-AES256-GCM although the server also offers 1.3; PKIX through CAs without keyUsage, plus the CN check; subscribe; 40 kB published with QoS 0 and QoS 1 and received back unchanged; keep-alive pings; a wrong serial and a wrong access code are refused. The metadata of 16.3 was enough. Connection-loss reporting ran on the JVM only (`PahoMqttSpec`) |
+| Native: Commons Net listing parsers, the FTPS session-reuse subclass and the JSSE session cache, against a `SimFtps` on loopback that refuses data connections without reuse | **VERIFIED** (M0-09, `scripts/spike-native.sh ftps`, same binary): LIST, STOR and RETR of 2 MB, SIZE and DELE, every data connection resumed, with server session tickets on and off and Extended Master Secret on and off. With reuse turned off the same client gets `522`. Commons Net needs no metadata |
 | Paho applies its own SNI after the socket factory ran (`SSLNetworkModule.start()`: `new SSLParameters`, `setServerNames([SNIHostName(host)])`, `setSSLParameters`) | **VERIFIED** by `javap` on the 1.2.5 jar; consequences in 10.1 |
 | picocli 4.7.7 `--demo` with `arity 0..1` + `fallbackValue`, inherited, programmatic API | **VERIFIED** (13.2) |
 | Native: classpath resources via `reachability-metadata.json` glob, the 5-cert BBL CA bundle through `CertificateFactory`, `PKIXParameters`, `SSLContext("TLSv1.2")` with an `X509ExtendedTrustManager` (constructed, no handshake), StAX, virtual threads, ujson, Typesafe Config `parseString`, Glyphora `Console.render` | **VERIFIED** |
@@ -59,7 +60,6 @@ contract sources of section 5 (four-value `Tier`, `ConfirmStyle`, `NotHomed`, th
 | Startup: native `--version` about 4 ms, native full probe about 9 ms; JVM jar `--version` about 90 ms | **VERIFIED** (10-run loops) |
 | Real TLS handshake, MQTT session, FTPS and camera against a printer | **NOT TESTED** (needs hardware; section 19) |
 | Glyphora ambient ticks without `config.tickRate`: a spinner animates, a toast expires, a still screen is never repainted | **VERIFIED** (M0-07, `TickSpikeSpec`, real time): spinner 25 draws in 2 s (one per 80 ms), a 1000 ms toast gone after 1045 ms, 0 draws in 3 s when idle, after the spinner and after the toast. Same behaviour from the JLine backend under a pseudo-terminal: 0 bytes written in 3 s when idle. No `tickRate` fallback needed |
-| Commons Net under native image beyond constructing `FTPSClient` | **NOT TESTED** |
 | `linux-arm64` native build | **NOT TESTED** |
 
 Two traps found on the way, both encoded in section 17:
@@ -184,16 +184,17 @@ Each entry: **Decision** / **Why** / **Rejected**. "Research NN" refers to `docs
   implementing `core.port.MqttPort`. Paho's own auto-reconnect is **off**; the session loop owns reconnect.
   `MemoryPersistence` always. The metadata file of section 16.3 is committed.
 - **Why.** One dependency-free jar, MQTT 3.1.1, a custom `SocketFactory` for trust (the SSL context of 10.1).
-  Constructing the client is verified in a native image; a full session is not yet (section 0, ROADMAP M0).
+  A full session over TLS is verified in the native image against the loopback broker (section 0).
   The printer protocol needs one subscription and QoS 0/1 publishes; nothing more.
 - **Rejected.** HiveMQ 1.4.2 (Netty + RxJava + dagger, no native metadata, `Unsafe` banner risk on a TUI, research
   05 §A4); Vert.x MQTT (whole Vert.x); in-house client from day one (zero config, but unproven keep-alive and framing
   against real hardware on day one is the wrong risk to take first).
-- **Escalation path, prepared.** `sim` contains an MQTT 3.1.1 packet codec for its loopback broker
-  (section 13.3). `protocol.mqtt.MiniMqtt` reuses that codec to implement `MqttPort` in about 300 lines; nothing
-  above the port changes. **Trigger:** the M0 native spike (ROADMAP M0-08) fails to complete a TLS connect +
-  subscribe + publish + receive round trip with Paho in the native binary, or the first hardware session shows Paho
+- **`MiniMqtt`: decided no (M0-13).** The native spike passed, so Paho stays and no in-house client is written.
+- **Escalation path, if hardware forces it.** `protocol.mqtt.MiniMqtt`, an own client behind `MqttPort`, estimated at
+  about 300 lines; nothing above the port changes. **Remaining triggers:** the first hardware session shows Paho
   mishandling Wi-Fi drops, or the printer turns out to require an SNI value Paho cannot be made to send (10.1).
+  `sim.net.MqttCodec` is a starting point, not a drop-in: it has only the server's half, and `protocol` may not depend
+  on `sim`, so the codec would have to move.
 
 ### ADR-07 JSON: ujson 4.4.3, mutable document inside the session loop, immutable projection outside
 
@@ -2266,8 +2267,8 @@ resumption possible).
     `SSLParameters`, sets `serverNames = [new SNIHostName(<host of the connect URI>)]` and applies it. Anything a
     socket factory configured for SNI is overwritten. With `ssl://<IPv4>:8883` the ClientHello therefore carries the
     IP text as SNI; an IPv6 literal makes `SNIHostName` throw `IllegalArgumentException`. Null fields of that
-    `SSLParameters` (protocols, cipher suites) leave the socket's values untouched (JSSE behaviour, read not run:
-    the M0 spike asserts the negotiated protocol is TLSv1.2).
+    `SSLParameters` (protocols, cipher suites) leave the socket's values untouched (the M0-08 spike asserts
+    that TLSv1.2 is negotiated).
   - **Default (`quirks.sni = "host"`)**: no SNI manipulation. MQTT uses `ctx.getSocketFactory` as is; the camera
     socket sets no server name. `profiles.<name>.host` must be an IPv4 literal or an RFC 1123 hostname (`HostConv`
     rejects IPv6 with "the printer is IPv4 only").
@@ -2974,7 +2975,7 @@ Reflection approach, per dependency:
 | Glyphora, JLine 4, ujson, Typesafe Config (`parse*` only), Scala library | nothing | verified |
 | Paho | one reflective constructor ×2, one service file, two resource bundles | section 16.3 (verified) |
 | our classpath resources | resource globs | section 16.4 (verified for `core`) |
-| Commons Net | expected none (plain sockets; `FTPSClient` construction verified) | native smoke against `SimFtps` decides; if a class-by-name lookup shows up (system-type parser factory), add it to `bambu-protocol/reachability-metadata.json` |
+| Commons Net | nothing | verified natively against `SimFtps` (M0-09), listing parser included; if a later operation needs a class by name, add it to `bambu-protocol/reachability-metadata.json` |
 | `javax.imageio` / AWT | **must not be reachable** | ADR-13 + boundary check |
 
 Mill's `NativeImageModule` does **not** fetch the GraalVM reachability-metadata repository (verified by the Paho
@@ -3676,7 +3677,7 @@ architecture's view of the same facts.
 | 11 | SD tree, timelapse container, `/data/Metadata` | every directory optional | `files tree --depth 2` |
 | 12 | Camera resolution, frame interval, viewer limit, JFIF baseline or progressive | sizes read from the frame; one stream per process | `camera snapshot`, then `file` on the output |
 | 13 | SSDP ports and interval on the A1 mini | listen on 2021 and 1990, 8 s window | `discover --timeout 30s -v` |
-| 14 | Commons Net and a full Paho TLS session inside the native image | loopback spike in M0 (section 0); `MiniMqtt`; the jar is the fallback distribution | run the native binary for all of the above |
+| 14 | Commons Net and a full Paho TLS session inside the native image, against the real printer (loopback passed in M0, section 0) | the jar is the fallback distribution; `MiniMqtt` (ADR-06) | run the native binary for all of the above |
 | 17 | Does the broker require a particular TLS SNI? | default sends the host; `quirks.sni = "serial"` fallback (10.1) | `doctor --verbose` prints the SNI sent and the handshake result |
 | 18 | Do FTPS writes and the camera work with Developer Mode off? | errors re-mapped to the Developer Mode hint (7.6) | `doctor --ftp --camera` with Developer Mode off; `--write-test` only when the owner agrees |
 | 19 | `home_flag` bits 0-2 after power-on, after `G28`, after `M84` | unhomed unless the bit is set; cleared locally after `MotorsOff` (8.1) | `status --field homeFlags` at each point |
