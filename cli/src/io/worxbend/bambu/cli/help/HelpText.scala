@@ -2,11 +2,10 @@ package io.worxbend.bambu.cli.help
 
 import io.worxbend.bambu.cli.BuildInfo
 import io.worxbend.bambu.cli.GlobalOpts
-import io.worxbend.bambu.cli.Safety
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Group
+import io.worxbend.bambu.cli.dsl.SafetyNotes
 import io.worxbend.bambu.core.AppInfo
-import io.worxbend.bambu.core.command.Command
 
 import scala.jdk.CollectionConverters.ListHasAsScala
 import scala.jdk.CollectionConverters.SeqHasAsJava
@@ -77,7 +76,7 @@ object HelpText:
 
   private def installBelow(parent: CommandLine, command: CommandDef, separator: String): Unit =
     val line = parent.getSubcommands.get(command.name)
-    layout(line, command.examples, Option.when(command.core.nonEmpty)(help => safety(help, command.core, separator)))
+    layout(line, command.examples, command.safety.map(notes => help => safety(help, notes, separator)))
     command.subcommands.foreach(installBelow(line, _, separator))
 
   private def layout(line: CommandLine, examples: Seq[(String, String)], safety: Option[Help => String]): Unit =
@@ -183,9 +182,9 @@ object HelpText:
     val rules = safety.fold("")(text => s"\n${text(help)}")
     s"$shown$rules\nGlobal options such as ${option(help, "--json")} and ${option(help, "--demo")}: '${AppInfo.Binary} help options'\n"
 
-  private def safety(help: Help, sends: Vector[Command], separator: String): String =
-    val codes = Safety.exitCodes(sends) :+ s"see '${AppInfo.Binary} help exit-codes'"
-    headed(help, "Safety", Safety.facts(sends), separator) + headed(help, "Exit codes", codes, separator)
+  private def safety(help: Help, notes: SafetyNotes, separator: String): String =
+    val codes = notes.exitCodes :+ s"see '${AppInfo.Binary} help exit-codes'"
+    headed(help, "Safety", notes.facts, separator) + headed(help, "Exit codes", codes, separator)
 
   private def exampleRows(examples: Seq[(String, String)]): String =
     val width = examples.map(_._1.length).max

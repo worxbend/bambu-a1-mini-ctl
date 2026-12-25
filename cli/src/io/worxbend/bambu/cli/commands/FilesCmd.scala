@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli.commands
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.NamePattern
 import io.worxbend.bambu.cli.Note
+import io.worxbend.bambu.cli.OpenSession
 import io.worxbend.bambu.cli.OutputFormat
 import io.worxbend.bambu.cli.Rendered
 import io.worxbend.bambu.cli.dsl.CommandDef
@@ -10,31 +11,38 @@ import io.worxbend.bambu.cli.dsl.Conv
 import io.worxbend.bambu.cli.dsl.Converters
 import io.worxbend.bambu.cli.dsl.Group
 import io.worxbend.bambu.cli.dsl.Invocation
+import io.worxbend.bambu.cli.dsl.SafetyNotes
 import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.cli.render.FilesView
 import io.worxbend.bambu.cli.render.JsonModel
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.RemoteEntry
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.ConfirmRequest
+import io.worxbend.bambu.core.session.FileOperation
 import io.worxbend.bambu.core.session.SessionMode
+import io.worxbend.bambu.uikit.Fmt
 import io.worxbend.bambu.uikit.views.FileKind
 
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
+import java.util.Locale
 
 /** `bambu files`: the SD card over FTPS (20-cli section 8.6). */
 object FilesCmd extends CommandDef:
   val name: String                             = "files"
-  val summary: String                          = "SD card: ls, download"
+  val summary: String                          = "SD card: ls, upload, download, rm"
   override val group: Group                    = Group.FilesCamera
   override val description: Seq[String]        = Seq("Without a subcommand it lists the top directory of the card.")
   override val formats: Set[OutputFormat]      = Set(OutputFormat.Human, OutputFormat.Json)
-  override val subcommands: Seq[CommandDef]    = Seq(LsCmd, DownloadCmd)
+  override val subcommands: Seq[CommandDef]    = Seq(LsCmd, UploadCmd, DownloadCmd, RmCmd)
   override val examples: Seq[(String, String)] = Seq(
     "bambu files ls -l"                      -> "with size and date",
     "bambu files download /benchy.gcode.3mf" -> "into the current directory",
+    "bambu files upload part.gcode.3mf"      -> "an existing file of that name is replaced",
   )
 
   def build(spec: SpecBuilder): Invocation = ctx => list(ctx, Root, long = true, Wanted())
@@ -183,7 +191,7 @@ object FilesCmd extends CommandDef:
     )
 
   private def fetch(ctx: AppContext, pairs: Vector[Download], overwrite: Boolean, verify: Boolean): Result[Rendered] =
-    connected(ctx): transfers =>
+    connected(ctx): (_, transfers) =>
       val view    = FilesView(ctx)
       val results = Transfers.each(pairs)(one => transfers.download(one.from, one.to, overwrite, verify))
       Right(
@@ -213,7 +221,7 @@ object FilesCmd extends CommandDef:
         Right(
           Rendered.Document(ujson.Obj(), _ => view.dryRun(Vector(s"would send  SIZE, RETR ${view.name(one)}  → -"))),
         )
-      case Vector(one)                                                                                          => connected(ctx): transfers =>
+      case Vector(one)                                                                                          => connected(ctx): (_, transfers) =>
           transfers
             .receive(one, ctx.data, verify, "standard output")
             .map: _ =>
@@ -221,11 +229,228 @@ object FilesCmd extends CommandDef:
               Rendered.Done()
       case _                                                                                                    => usage("--to - is for one file", "several files need a directory for --to")
 
+  // ---- files upload
+
+  /** Where to, and whether the user has said with a slash at its end that it is a directory. */
+  final private case class Destination(path: RemotePath, isDirectory: Boolean)
+
+  private object UploadCmd extends CommandDef:
+    val name: String                             = "upload"
+    override val aliases: Seq[String]            = Seq("put")
+    val summary: String                          = "Copy files from this computer to the SD card"
+    override val description: Seq[String]        = Seq("A file of the same name on the card is replaced.")
+    override val formats: Set[OutputFormat]      = FilesCmd.formats
+    override val safety: Option[SafetyNotes]     = Some(
+      SafetyNotes(
+        Vector(
+          "asks during a job",
+          "only while no job is active, or with --while-printing",
+          "never the file being printed",
+        ),
+        exits("6 refused, such as without an SD card"),
+      ),
+    )
+    override val examples: Seq[(String, String)] = Seq(
+      "bambu files upload part.gcode.3mf"           -> "to the top of the card",
+      "bambu files upload *.gcode.3mf --to /cache/" -> "several, into a directory",
+      "bambu files upload a.3mf --to /b.3mf"        -> "under another name",
+    )
+
+    def build(spec: SpecBuilder): Invocation =
+      val from   = spec.arguments("<LOCAL>", Converters.path, required = true, "Files on this computer.")
+      val to     = spec.option("--to")(
+        "<REMOTE>",
+        Conv(raw => Remote.parse(raw).map(Destination(_, raw.endsWith("/")))),
+        "A directory on the card (/), or the new name of a single file.",
+      )
+      val keep   = spec.flag("--keep-existing")("Fail instead of replacing a file.")
+      val anyway = spec.flag("--while-printing")("Also during a job, which slows the printer down.")
+      ctx =>
+        upload(ctx, from.value, to.value.getOrElse(Destination(Root, isDirectory = true)), keep.value, anyway.value)
+
+  private def upload(
+      ctx: AppContext,
+      from: Vector[Path],
+      to: Destination,
+      keep: Boolean,
+      whilePrinting: Boolean,
+  ): Result[Rendered] =
+    for
+      sources  <- all(from.distinct)(LocalFile.open(ctx, _))
+      allowed  <- mayUploadDuringJob(ctx, whilePrinting)
+      rendered <- connected(ctx): (opened, transfers) =>
+                    for
+                      pairs    <- destinations(transfers, sources, to)
+                      operation = FileOperation.Upload(pairs.map(_._2), allowed)
+                      question <- FileConsent.judge(opened, name = "upload", operation)
+                      rendered <-
+                        if ctx.globals.confirm.dryRun then Right(plannedUpload(ctx, pairs, question))
+                        else
+                          FileConsent
+                            .ask(ctx, "files upload", question)
+                            .map(_ => store(ctx, opened, transfers, pairs, keep, allowed))
+                    yield rendered
+    yield rendered
+
+  /** `--while-printing`, or its setting. */
+  private[commands] def mayUploadDuringJob(ctx: AppContext, asked: Boolean): Result[Boolean] =
+    if asked then Right(true) else ctx.user.config.map(_.settings.safety.allowUploadWhilePrinting)
+
+  private def destinations(
+      transfers: Transfers,
+      sources: Vector[LocalFile],
+      to: Destination,
+  ): Result[Vector[(LocalFile, RemotePath)]] =
+    val isDirectory = if to.isDirectory || sources.size > 1 then Right(true) else transfers.isDirectory(to.path)
+    isDirectory.flatMap: isDirectory =>
+      all(sources): source =>
+        if isDirectory then
+          Remote
+            .parse(s"${to.path.value}/${source.name}")
+            .left
+            .map(why => BambuError.FileFailure(source.shown, why, None))
+            .map(source -> _)
+        else Right(source -> to.path)
+      .filterOrElse(
+        pairs => pairs.map(_._2.value.toLowerCase(Locale.ROOT)).distinct.size == pairs.size,
+        BambuError.WrongUsage("two of the files have the same name", Some("send them one by one, with --to")),
+      )
+
+  private def plannedUpload(
+      ctx: AppContext,
+      pairs: Vector[(LocalFile, RemotePath)],
+      question: Option[ConfirmRequest],
+  ): Rendered =
+    val view = FilesView(ctx)
+    Rendered.Document(
+      view.transfersJson(pairs.map((source, to) => (source.shown, to, None))),
+      _ =>
+        view.dryRun(
+          question.map(request => s"would ask  ${request.title}").toVector ++ pairs.map: (source, to) =>
+            s"would send  DELE, STOR, SIZE ${view.name(to)}  (${view.local(source.shown)}, ${Fmt.bytes(source.size)})",
+        ),
+    )
+
+  private def store(
+      ctx: AppContext,
+      opened: OpenSession,
+      transfers: Transfers,
+      pairs: Vector[(LocalFile, RemotePath)],
+      keep: Boolean,
+      whilePrinting: Boolean,
+  ): Rendered =
+    val view    = FilesView(ctx)
+    val results = Transfers.each(pairs): (source, to) =>
+      // a job may have begun since the user was asked
+      FileConsent
+        .judge(opened, name = "upload", FileOperation.Upload(Vector(to), whilePrinting))
+        .flatMap(_ => transfers.upload(source, to, keep))
+    Rendered.Document(
+      view.transfersJson(results.map { case ((source, to), result) => (source.shown, to, Some(result)) }),
+      _ =>
+        results
+          .collect { case ((source, to), Right(moved)) => view.moved(view.local(source.shown), view.name(to), moved) }
+          .mkString("\n"),
+      failures(view, results.map { case ((_, to), result) => to -> result }),
+      Transfers.failure(results.map { case ((source, _), result) => view.local(source.shown) -> result }),
+    )
+
+  // ---- files rm
+
+  private object RmCmd extends CommandDef:
+    val name: String                             = "rm"
+    val summary: String                          = "Delete files from the SD card"
+    override val description: Seq[String]        = Seq("Directories stay.")
+    override val formats: Set[OutputFormat]      = FilesCmd.formats
+    override val safety: Option[SafetyNotes]     = Some(
+      SafetyNotes(
+        Vector(
+          "asks first",
+          "for their number with --glob or more than 5",
+          "never the file being printed",
+        ),
+        exits("6 refused, or no such file"),
+      ),
+    )
+    override val examples: Seq[(String, String)] = Seq(
+      "bambu files rm /old.gcode.3mf"            -> "one file",
+      "bambu files rm --glob '/timelapse/*.mp4'" -> "all videos; asks for their number",
+    )
+
+    def build(spec: SpecBuilder): Invocation =
+      val paths    = spec.arguments("<REMOTE>", Remote, required = true, "Files on the card, such as /old.gcode.3mf.")
+      val patterns = spec.flag("--glob")("The names are patterns, such as '/timelapse/*.mp4'.")
+      ctx => remove(ctx, paths.value.distinct, patterns.value)
+
+  private def remove(ctx: AppContext, named: Vector[RemotePath], patterns: Boolean): Result[Rendered] =
+    if named.exists(_.name.isEmpty) then
+      Left(BambuError.WrongUsage("/ is a directory", Some("name the files, as 'bambu files ls' shows them")))
+    else
+      ctx.withPrinter(SessionMode.OneShot): opened =>
+        Transfers.using(ctx, opened.session.files): files =>
+          val view = FilesView(ctx)
+          for
+            paths    <- if patterns then all(named)(expanded(files, _)).map(_.flatten.distinct) else Right(named)
+            question <- FileConsent.judge(opened, name = "delete", FileOperation.Delete(paths, patterns))
+            asked     = question.map(request => request.copy(title = view.withoutNames(request.title, paths)))
+            rendered <-
+              if ctx.globals.confirm.dryRun then Right(plannedRemoval(view, paths, asked))
+              else FileConsent.ask(ctx, "files rm", asked).map(_ => removed(view, files, paths))
+          yield rendered
+
+  /** The files, not the directories, whose names are like the last part of `pattern`. */
+  private def expanded(files: FileStore, pattern: RemotePath): Result[Vector[RemotePath]] =
+    for
+      names  <- NamePattern.parse(pattern.name).left.map(BambuError.WrongUsage(_, None))
+      parent <- parentOf(pattern)
+      found  <- files.list(parent)
+      paths   = found.filter(entry => !entry.directory && names.matches(entry.path.name)).map(_.path).sortBy(_.value)
+      _      <-
+        if paths.isEmpty then Left(BambuError.FileFailure(pattern.value, "no file has such a name", None))
+        else Right(())
+    yield paths
+
+  private def plannedRemoval(view: FilesView, paths: Vector[RemotePath], question: Option[ConfirmRequest]): Rendered =
+    Rendered.Document(
+      view.removalJson(paths.map(_ -> None)),
+      _ =>
+        view.dryRun(
+          question.map(request => s"would ask  ${request.title}").toVector ++
+            paths.map(path => s"would send  DELE ${view.name(path)}"),
+        ),
+    )
+
+  private def removed(view: FilesView, files: FileStore, paths: Vector[RemotePath]): Rendered =
+    val results = Transfers.each(paths)(files.delete)
+    Rendered.Document(
+      view.removalJson(results.map((path, result) => path -> Some(result))),
+      _ => results.collect { case (path, Right(())) => view.done(s"deleted ${view.name(path)}") }.mkString("\n"),
+      failures(view, results),
+      Transfers.failure(results.map((path, result) => view.name(path) -> result)),
+    )
+
   // ---- all of them
 
-  private def connected(ctx: AppContext)(action: Transfers => Result[Rendered]): Result[Rendered] =
+  private[commands] def parentOf(path: RemotePath): Result[RemotePath] =
+    RemotePath.parse(path.value.dropRight(path.name.length)).left.map(BambuError.WrongUsage(_, None))
+
+  /** What `use` makes of every item, or the first failure. */
+  private def all[A, B](items: Vector[A])(use: A => Result[B]): Result[Vector[B]] =
+    items.foldLeft[Result[Vector[B]]](Right(Vector.empty)): (done, item) =>
+      done.flatMap(results => use(item).map(results :+ _))
+
+  private def exits(refused: String): Vector[String] = Vector(
+    "0 ok",
+    "4 no connection to the printer",
+    refused,
+    "7 not confirmed by you",
+    "9 Developer Mode off",
+    "12 some of several files failed",
+  )
+
+  private def connected(ctx: AppContext)(action: (OpenSession, Transfers) => Result[Rendered]): Result[Rendered] =
     ctx.withPrinter(SessionMode.OneShot): opened =>
-      Transfers.using(ctx, opened.session.files)(files => action(Transfers(ctx, opened.clock, files)))
+      Transfers.using(ctx, opened.session.files)(files => action(opened, Transfers(ctx, opened.clock, files)))
 
   /** One line for each of several files that have not made it; that of a single one is the error of the command. */
   private def failures(view: FilesView, results: Vector[(RemotePath, Result[Any])]): Vector[Note] =

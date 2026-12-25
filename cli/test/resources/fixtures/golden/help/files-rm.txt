@@ -1,0 +1,23 @@
+Usage: bambu files rm [OPTIONS] <REMOTE>...
+
+Delete files from the SD card
+
+Directories stay.
+
+Arguments:
+  <REMOTE>...   Files on the card, such as /old.gcode.3mf.
+
+Options:
+  -h, --help   Show this help.
+      --glob   The names are patterns, such as '/timelapse/*.mp4'.
+
+Examples:
+  bambu files rm /old.gcode.3mf              one file
+  bambu files rm --glob '/timelapse/*.mp4'   all videos; asks for their number
+
+Safety: asks first · for their number with --glob or more than 5 · never the file being printed
+Exit codes: 0 ok · 4 no connection to the printer · 6 refused, or no such file
+  7 not confirmed by you · 9 Developer Mode off · 12 some of several files failed
+  see 'bambu help exit-codes'
+
+Global options such as --json and --demo: 'bambu help options'

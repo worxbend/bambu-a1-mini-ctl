@@ -48,7 +48,7 @@ def expect(condition, message):
 class Run:
     """One process whose controlling terminal, if it has one, is a new pseudo-terminal."""
 
-    def __init__(self, command, env, terminal=True, stdin="terminal", stdout="pipe"):
+    def __init__(self, command, env, terminal=True, stdin="terminal", stdout="pipe", stderr="pipe"):
         self.screen, self.out, self.err = b"", b"", b""
         self.master, self.slave = pty.openpty()
         fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack("HHHH", ROWS, COLUMNS, 0, 0))
@@ -70,7 +70,7 @@ class Run:
             command,
             stdin=slave if stdin == "terminal" else self.unread,
             stdout=slave if stdout == "terminal" else subprocess.PIPE,
-            stderr=subprocess.PIPE,
+            stderr=slave if stderr == "terminal" else subprocess.PIPE,
             env=env,
             start_new_session=True,
             preexec_fn=attach,
@@ -265,6 +265,17 @@ def watch_piped(start):
         expect(re.fullmatch(rb"(\^C)?", run.screen) and run.err == b"", f"something besides the documents; {run}")
 
 
+def progress(start):
+    video = ("files", "download", "/timelapse/video_2025-12-30_18-04-11.mp4", "--to", "-", "--demo=idle")
+    with start(*video, stderr="terminal") as run:
+        run.end(0)
+        expect(len(run.out) == 900_000, f"{len(run.out)} bytes on stdout; {run}")
+        expect(b" of 900.0 kB" in run.screen and run.screen.endswith(b"\r\x1b[K"), f"no progress, or it stays; {run}")
+    with start(*video) as run:
+        run.end(0)
+        expect(len(run.out) == 900_000 and run.err == b"" and run.screen == b"", f"something besides the file; {run}")
+
+
 CHECKS = {
     "stdout holds one document and nothing else": data_only,
     "yes or no is asked on the terminal": confirm("yes-no", (b"[y/N]", "y")),
@@ -280,6 +291,7 @@ CHECKS = {
     "status --watch: Ctrl+C leaves, the terminal is restored": watch_left(lambda run: run.type("\x03")),
     "status --watch: SIGINT leaves, the terminal is restored": watch_left(lambda run: run.process.send_signal(signal.SIGINT)),
     "status --watch --json in a pipe": watch_piped,
+    "the progress of a download is on stderr, if that is a terminal": progress,
 }
 
 

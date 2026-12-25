@@ -1528,7 +1528,11 @@ wiped when the transfer ends. The lines with `✔` are the answer, on stdout. A 
 complete, and an existing local file is replaced only with `--overwrite` (else exit 6). `--to -` prints nothing but the
 bytes; unlike text (§3.3) a file that nobody reads to its end is an error, exit 6. When one of several files fails,
 the others still go on, unless the connection is to blame; each failure is a `⚠` line on stderr and the exit code is 12.
-With one file the error is that of the file. `--dry-run` shows the FTP verbs and does not touch local files either.
+With one file the error is that of the file. What core refuses (the file being printed, a job without `--while-printing`,
+no card) or a local file that cannot be read stops the command before anything has changed, however many files it names;
+core looks once more before every single file. `--to` of an upload is a directory when it ends with `/`, there are several
+files, or the card has a directory of that name; otherwise it is the new name. `--keep-existing` fails for a file that is
+there. `rm --glob` takes patterns in the last part of the path only, and never means directories. `--dry-run` shows the FTP verbs and does not touch local files either.
 ```json
 {"schemaVersion":1,"kind":"FileList","path":"/","items":[
  {"name":"benchy.gcode.3mf","path":"/benchy.gcode.3mf","type":"file","sizeBytes":1992114,
@@ -1537,6 +1541,7 @@ With one file the error is that of the file. `--dry-run` shows the FTP verbs and
 ```
 `modifiedPrecision` is `day` for files older than half a year, whose time the listing leaves out.
 Transfers: `{"kind":"TransferResult","dryRun":false,"items":[{"local","remote","bytes","seconds","verified":true,"status":"ok|failed|planned","error":null}]}`;
+`files rm` prints `{"kind":"RemovalResult","dryRun":false,"items":[{"remote","status","error"}]}`.
 `error` is `{"code","message"}` as in §6. The document comes even when a file has failed, and stderr then has the `Error`
 document of the command.
 Busy server (cleartext `421` on port 990): exit 4 with the printer's line quoted [R4 §1.1].

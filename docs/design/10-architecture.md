@@ -2421,6 +2421,7 @@ Lines are joined with `\n` and a trailing `\n`; total payload capped at 4096 byt
   `FileOperation` (`Upload`, `Delete`). There is no `Approved` for files: the `FileStore` of a session asks
   `FileGuard.recheck` itself before every upload and delete, so nothing touches the active job's file even when a UI
   forgets to ask. Whether the user agreed to an upload during a job is only in `evaluate`.
+- The CLI puts the questions through `cli.commands.FileConsent` and asks once for all files of a command.
 - The active job's file: any file on the card whose name without `.gcode`, `.3mf` equals `subtask_name` or the last part
   of `gcode_file`, whatever its directory and letter case. While neither names the job for sure, every printable file.
 - Remote names: `RemotePath.parse` (no CR/LF/NUL, no `..`). Local targets are never derived from 3MF entry names.

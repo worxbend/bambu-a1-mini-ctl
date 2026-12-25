@@ -6,6 +6,7 @@ import io.worxbend.bambu.cli.GlobalOpts
 import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.OutputFormat
 import io.worxbend.bambu.cli.Rendered
+import io.worxbend.bambu.cli.Safety
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.port.Result
 
@@ -32,6 +33,9 @@ enum Group(val title: String):
   case FilesCamera extends Group("FILES & CAMERA")
   case Advanced    extends Group("ADVANCED")
   case Tool        extends Group("TOOL")
+
+/** What a command asks for before it changes something, and how it may end. */
+final case class SafetyNotes(facts: Vector[String], exitCodes: Vector[String])
 
 /**
  * One command, declared as data. [[CommandDsl.spec]] turns the tree into picocli's model without annotations or
@@ -66,6 +70,9 @@ trait CommandDef:
   /** One example of each kind of command it may send to change something; its safety rules are those of the catalog. */
   def core: Vector[Command] = Vector.empty
 
+  /** What its help says about safety: the rules of `core`, unless what it changes are files. */
+  def safety: Option[SafetyNotes] = Option.when(core.nonEmpty)(SafetyNotes(Safety.facts(core), Safety.exitCodes(core)))
+
   def subcommands: Seq[CommandDef] = Nil
 
   /** Declares arguments and options on `spec` and returns the action, which reads their values once they are parsed. */
@@ -80,10 +87,15 @@ object CommandDef:
     case _                => None
 
   /** Every command below `commands` that sends something, with its full name without `bambu`: `temp set`. */
-  def sending(commands: Seq[CommandDef]): Vector[(String, CommandDef)] =
+  def sending(commands: Seq[CommandDef]): Vector[(String, CommandDef)] = those(commands)(_.core.nonEmpty)
+
+  /** Those that change something on the printer, be it a file. */
+  def changing(commands: Seq[CommandDef]): Vector[(String, CommandDef)] = those(commands)(_.safety.isDefined)
+
+  private def those(commands: Seq[CommandDef])(wanted: CommandDef => Boolean): Vector[(String, CommandDef)] =
     def below(parent: String)(command: CommandDef): Vector[(String, CommandDef)] =
       val path = parent + command.name
-      Option.when(command.core.nonEmpty)(path -> command).toVector ++ command.subcommands.flatMap(below(s"$path "))
+      Option.when(wanted(command))(path -> command).toVector ++ command.subcommands.flatMap(below(s"$path "))
     commands.toVector.filterNot(_.hidden).flatMap(below(""))
 
 /** A command without arguments and options of its own. */

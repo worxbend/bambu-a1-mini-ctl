@@ -1,6 +1,6 @@
 Usage: bambu files [OPTIONS] <command>
 
-SD card: ls, download
+SD card: ls, upload, download, rm
 
 Without a subcommand it lists the top directory of the card.
 
@@ -9,10 +9,13 @@ Options:
 
 Commands:
   ls             List a directory of the SD card
+  upload, put    Copy files from this computer to the SD card
   download, get  Copy files from the SD card to this computer
+  rm             Delete files from the SD card
 
 Examples:
   bambu files ls -l                        with size and date
   bambu files download /benchy.gcode.3mf   into the current directory
+  bambu files upload part.gcode.3mf        an existing file of that name is replaced
 
 Global options such as --json and --demo: 'bambu help options'

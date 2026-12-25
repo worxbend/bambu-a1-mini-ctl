@@ -130,6 +130,8 @@ check 0 out 'sliced for this printer' inspect "${work}/clip.gcode.3mf" --printer
 check 0 out 'benchy.gcode.3mf' files ls --demo=idle
 check 0 out 'size verified' files download /benchy.gcode.3mf --to "${work}/benchy.gcode.3mf" --demo=idle
 check 0 out '#3 PLA #FFFFFF' inspect "${work}/benchy.gcode.3mf"
+check 0 out 'size verified' files upload "${work}/clip.gcode.3mf" --demo=idle
+check 6 err 'belongs to the running job' files rm /benchy.gcode.3mf -y --demo=benchy
 check 6 err 'it declares or uses entities' inspect "${work}/clip.gcode.3mf.bad"
 
 if "${loopback}"; then

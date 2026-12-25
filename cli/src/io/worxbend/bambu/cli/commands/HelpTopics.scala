@@ -1,6 +1,5 @@
 package io.worxbend.bambu.cli.commands
 
-import io.worxbend.bambu.cli.Safety
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.core.error.ErrorKind
 
@@ -42,8 +41,8 @@ private[commands] object HelpTopics:
    *   lays out the facts about one command behind its name
    */
   def safety(commands: Seq[CommandDef], facts: (String, Vector[String]) => String): Vector[String] =
-    val sending = CommandDef.sending(commands)
-    val width   = sending.map(_._1.length).maxOption.getOrElse(0) + 3
+    val changing = CommandDef.changing(commands)
+    val width    = changing.map(_._1.length).maxOption.getOrElse(0) + 3
     Vector(
       "Before a command:",
       "  never asks           runs, also from a script",
@@ -55,7 +54,9 @@ private[commands] object HelpTopics:
       "sends nothing and ends with exit code 7. -y, --yes agrees in advance.",
       "",
       "Commands:",
-    ) ++ sending.map((path, command) => facts(s"  ${path.padTo(width, ' ')}", Safety.facts(command.core))) ++ Vector(
+    ) ++ changing.map((path, command) =>
+      facts(s"  ${path.padTo(width, ' ')}", command.safety.fold(Vector.empty)(_.facts)),
+    ) ++ Vector(
       "",
       "What no option overrides:",
       "  Developer Mode and the hard temperature limits",

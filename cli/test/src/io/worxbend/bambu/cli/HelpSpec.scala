@@ -29,7 +29,9 @@ final class HelpSpec extends AnyFunSuite:
     )
     Seq("set", "off").foreach(command => check(s"temp-$command", bambu)("temp", command, "--help"))
     check("files", bambu)("files", "--help")
-    Seq("ls", "download").foreach(command => check(s"files-$command", bambu)("files", command, "--help"))
+    Seq("ls", "upload", "download", "rm").foreach(command =>
+      check(s"files-$command", bambu)("files", command, "--help"),
+    )
     check("profile", bambu)("profile", "--help")
     Seq("add", "list", "use", "show", "remove", "set-code").foreach(command =>
       check(s"profile-$command", bambu)("profile", command, "--help"),

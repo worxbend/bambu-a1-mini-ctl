@@ -1,0 +1,27 @@
+Usage: bambu files upload [OPTIONS] <LOCAL>...
+
+Copy files from this computer to the SD card
+
+A file of the same name on the card is replaced.
+
+Arguments:
+  <LOCAL>...   Files on this computer.
+
+Options:
+  -h, --help             Show this help.
+      --to <REMOTE>      A directory on the card (/), or the new name of a single file.
+      --keep-existing    Fail instead of replacing a file.
+      --while-printing   Also during a job, which slows the printer down.
+
+Examples:
+  bambu files upload part.gcode.3mf             to the top of the card
+  bambu files upload *.gcode.3mf --to /cache/   several, into a directory
+  bambu files upload a.3mf --to /b.3mf          under another name
+
+Safety: asks during a job · only while no job is active, or with --while-printing
+  never the file being printed
+Exit codes: 0 ok · 4 no connection to the printer · 6 refused, such as without an SD card
+  7 not confirmed by you · 9 Developer Mode off · 12 some of several files failed
+  see 'bambu help exit-codes'
+
+Global options such as --json and --demo: 'bambu help options'

@@ -8,14 +8,18 @@ Where nobody can be asked (no terminal, CI, --no-input) such a command
 sends nothing and ends with exit code 7. -y, --yes agrees in advance.
 
 Commands:
-  pause       never asks · needs Developer Mode · state PREPARE or RUNNING
-  resume      asks when an error is active · needs Developer Mode · state PAUSE
-  stop        typed confirmation (type "stop") · needs Developer Mode
-              state PREPARE, SLICING, RUNNING or PAUSE
-  speed       never asks · needs Developer Mode · state PREPARE, SLICING, RUNNING or PAUSE
-  temp set    asks during a job and above the soft maximum · needs Developer Mode · any state
-  temp off    never asks · needs Developer Mode · only while no job is active
-  light       never asks · works without Developer Mode · any state
+  pause           never asks · needs Developer Mode · state PREPARE or RUNNING
+  resume          asks when an error is active · needs Developer Mode · state PAUSE
+  stop            typed confirmation (type "stop") · needs Developer Mode
+                  state PREPARE, SLICING, RUNNING or PAUSE
+  speed           never asks · needs Developer Mode · state PREPARE, SLICING, RUNNING or PAUSE
+  temp set        asks during a job and above the soft maximum · needs Developer Mode · any state
+  temp off        never asks · needs Developer Mode · only while no job is active
+  light           never asks · works without Developer Mode · any state
+  files upload    asks during a job · only while no job is active, or with --while-printing
+                  never the file being printed
+  files rm        asks first · for their number with --glob or more than 5
+                  never the file being printed
 
 What no option overrides:
   Developer Mode and the hard temperature limits

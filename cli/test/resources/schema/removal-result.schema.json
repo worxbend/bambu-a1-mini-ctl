@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu files rm -o json",
+  "description": "With --dry-run every `status` is `planned`. New keys may join in later versions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "dryRun", "items"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "RemovalResult" },
+    "dryRun": { "type": "boolean" },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["remote", "status", "error"],
+        "properties": {
+          "remote": { "type": "string", "pattern": "^/" },
+          "status": { "enum": ["ok", "failed", "planned"] },
+          "error": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["code", "message"],
+            "properties": { "code": { "type": "string" }, "message": { "type": "string" } }
+          }
+        }
+      }
+    }
+  }
+}

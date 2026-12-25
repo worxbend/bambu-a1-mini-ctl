@@ -235,11 +235,12 @@ object Errors:
         )().copy(context = Vector("Authorization Control is active. Status, camera and the light still work."))
       case PrinterBusy("jog in flight")        =>
         report("jog_rate", "a jog is still in flight", "wait for the previous move")()
-      case PrinterBusy(state)                  => report(
-          "wrong_state",
-          s"cannot $command while the printer is $state",
-          "this is only possible when no job is active; wait for the job or stop it",
-        )("state" -> state)
+      case PrinterBusy(state)                  =>
+        val hint =
+          if command == "upload" then
+            "wait for the job, or add --while-printing: it slows the printer down and can disturb the print"
+          else "this is only possible when no job is active; wait for the job or stop it"
+        report("wrong_state", s"cannot $command while the printer is $state", hint)("state" -> state)
       case NothingToControl(state)             =>
         report("wrong_state", s"cannot $command: the printer is $state", "see what it is doing: bambu status")(
           "state" -> state,

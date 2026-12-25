@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.JsonSchema
+import io.worxbend.bambu.cli.KeptPrinter
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.TempHome
 import io.worxbend.bambu.core.Golden
@@ -13,6 +14,7 @@ import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
 
 import scala.jdk.CollectionConverters.*
+import scala.util.Using
 
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -50,7 +52,9 @@ final class FilesReadSpec extends AnyFunSuite, TempHome:
     val shown = terminal("files", "--demo=benchy")
     assert(shown.exit == 0 && shown.err.isEmpty, shown)
     Goldens.check("files-ls.txt", shown.out.replaceAll(raw"\d{4}-\d\d-\d\d \d\d:\d\d", "2026-12-25 14:11"))
-    assert(terminal("files", "--demo=idle").out == terminal("files", "ls", "-l", "/", "--demo=idle").out)
+    Using.resource(KeptPrinter("--demo=idle")): printer =>
+      val same = Shell(width = 80, interactive = true, sessions = printer)
+      assert(same("files").out == same("files", "ls", "-l", "/").out)
     assert(!terminal("files", "--demo=idle").out.contains("printing"))
     assert(terminal("files", "ls", "--demo=benchy", "--ascii").out.contains("benchy.gcode.3mf  * printing\n"))
 

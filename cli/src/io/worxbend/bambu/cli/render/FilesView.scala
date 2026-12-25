@@ -115,6 +115,20 @@ final private[cli] class FilesView(ctx: AppContext):
       ujson.Obj("code" -> report.code, "message" -> report.message)
     case _                 => ujson.Null
 
+  /** `kind: RemovalResult`. Without a result it is a dry run. */
+  def removalJson(items: Vector[(RemotePath, Option[Result[Unit]])]): ujson.Obj = ujson.Obj(
+    "schemaVersion" -> 1,
+    "kind"          -> "RemovalResult",
+    "dryRun"        -> items.forall(_._2.isEmpty),
+    "items"         -> ujson.Arr.from(items.map: (path, result) =>
+      ujson.Obj("remote" -> name(path), "status" -> status(result), "error" -> error(result))),
+  )
+
+  /** `text`, which names `paths`, for a screen on which no names are to be seen. */
+  def withoutNames(text: String, paths: Vector[RemotePath]): String =
+    if redact then paths.sortBy(-_.value.length).foldLeft(text)((text, path) => text.replace(path.value, name(path)))
+    else text
+
   /** `✔ /benchy.gcode.3mf → ./benchy.gcode.3mf  2.0 MB in 13.4 s, size verified` */
   def moved(from: String, to: String, moved: Moved): String =
     val check = if moved.verified then ", size verified" else ""

@@ -14,6 +14,7 @@ import io.worxbend.bambu.uikit.views.TransferLine
 import io.worxbend.tui.core.Span
 
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -78,6 +79,45 @@ final private[cli] class Transfers(ctx: AppContext, clock: Clock, files: FileSto
                         Left(BambuError.FileFailure(from.value, s"$bytes bytes have come instead of $size", None))
                       case _                           => Right(false)
       yield bytes -> verified
+
+  /**
+   * An existing file is replaced.
+   *
+   * @param keep
+   *   whether that is a failure instead
+   */
+  def upload(from: LocalFile, to: RemotePath, keep: Boolean): Result[Moved] = timed(TransferKind.Upload, from.name):
+    progress =>
+      for
+        _    <- if keep then absent(to) else Right(())
+        _    <- read(from)(files.upload(_, from.size, to, progress))
+        size <- files.size(to)
+        _    <-
+          if size.contains(from.size) then Right(())
+          else
+            val stored = size.fold("nothing")(size => s"$size bytes")
+            Left(BambuError.FileFailure(to.value, s"$stored on the card instead of ${from.size} bytes", None))
+      yield from.size -> true
+
+  /** Whether the card has a directory of that name. */
+  def isDirectory(path: RemotePath): Result[Boolean] =
+    if path.name.isEmpty then Right(true)
+    else
+      FilesCmd
+        .parentOf(path)
+        .flatMap(files.list)
+        .map(_.exists(entry => entry.directory && entry.path.value.equalsIgnoreCase(path.value)))
+
+  private def absent(path: RemotePath): Result[Unit] = files
+    .size(path)
+    .filterOrElse(_.isEmpty, BambuError.FileFailure(path.value, "exists already, and --keep-existing is given", None))
+    .map(_ => ())
+
+  private def read[A](from: LocalFile)(use: InputStream => Result[A]): Result[A] =
+    try Using.resource(Files.newInputStream(from.path))(use)
+    catch
+      case error: IOException =>
+        Left(BambuError.FileFailure(from.shown, s"cannot be read (${error.getClass.getSimpleName})", None))
 
   private def timed(kind: TransferKind, name: String)(move: Progress => Result[(Long, Boolean)]): Result[Moved] =
     val display = Display(kind, name)

@@ -21,7 +21,7 @@ HARDWARE
   light        Toolhead light on, off, flash
 
 FILES & CAMERA
-  files        SD card: ls, download
+  files        SD card: ls, upload, download, rm
 
 ADVANCED
   sim          Simulated printer for tests over the network
