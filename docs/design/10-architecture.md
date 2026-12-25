@@ -3445,7 +3445,7 @@ the steps whose scripts exist, so 6 and `smoke-pty.py` join with their own tasks
 5. `scripts/check-boundaries.sh` (import rules of 3.1, fixture hygiene of 15.2) and `scripts/check-docs.sh`
 6. `scripts/check-snapshots.sh`
 7. `./mill --no-daemon desktop.writeAssembly` → `scripts/smoke-cli.sh --jar dist/bambu.jar --loopback` → `scripts/pty-contract.py --jar dist/bambu.jar` → `scripts/smoke-pty.py`
-8. job `native-smoke`: `./mill --no-daemon show native.nativeImage` → `scripts/smoke-cli.sh --bin <path>` →
+8. job `native-smoke`: `./mill --no-daemon show native.nativeImage` → `scripts/smoke-cli.sh --bin <path> --loopback` →
    `scripts/smoke-pty.py` → `scripts/spike-native.sh mqtt` and `ftps`, so a change that breaks TLS, MQTT or FTPS only in
    the native image fails here
 9. job `actionlint`
@@ -3889,7 +3889,7 @@ jobs:
         env:
           BIN: ${{ steps.native.outputs.path }}
         run: |
-          scripts/smoke-cli.sh --bin "${BIN}"
+          scripts/smoke-cli.sh --bin "${BIN}" --loopback
           python3 scripts/pty-contract.py --bin "${BIN}"
           python3 -m pip install --quiet -r scripts/requirements.txt
           python3 scripts/smoke-pty.py --bin "${BIN}"

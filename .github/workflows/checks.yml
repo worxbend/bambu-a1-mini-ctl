@@ -115,7 +115,7 @@ jobs:
         env:
           BIN: ${{ steps.native.outputs.path }}
         run: |
-          scripts/smoke-cli.sh --bin "${BIN}"
+          scripts/smoke-cli.sh --bin "${BIN}" --loopback
           python3 scripts/pty-contract.py --bin "${BIN}"
 
       # The loopback servers run from the jar, which needs Java 25.
