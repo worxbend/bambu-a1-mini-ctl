@@ -1,0 +1,106 @@
+{
+  "identity": {
+    "serial": "03SIM0000000000",
+    "model": {
+      "Other": {
+        "raw": "C11"
+      }
+    },
+    "name": null,
+    "firmware": null,
+    "modules": []
+  },
+  "link": "Disconnected",
+  "freshness": {
+    "complete": true,
+    "lastFullAt": "2026-01-01T12:00:00Z",
+    "lastMessageAt": "2026-01-01T12:00:06Z",
+    "messages": 7
+  },
+  "gcodeState": "Running",
+  "stage": {
+    "code": 0,
+    "label": "printing",
+    "kind": "Printing"
+  },
+  "job": {
+    "name": "sample_ask_v1",
+    "nameIsFallback": false,
+    "file": "Metadata/plate_1.gcode",
+    "printType": "Local",
+    "phase": "Printing",
+    "plate": 1,
+    "percent": 4,
+    "preparePercent": 100,
+    "layer": 7,
+    "totalLayers": 180,
+    "remaining": "PT59M",
+    "startedAt": null,
+    "observedSince": "2026-01-01T12:00:01Z",
+    "gcodeLine": null,
+    "skippedObjects": [],
+    "subtaskId": "1"
+  },
+  "temperatures": {
+    "nozzle": {
+      "current": null,
+      "target": null
+    },
+    "bed": {
+      "current": null,
+      "target": null
+    },
+    "chamber": null
+  },
+  "fans": {
+    "part": null,
+    "heatbreak": null,
+    "aux": null,
+    "chamber": null
+  },
+  "speed": {
+    "level": null,
+    "magnitudePercent": null
+  },
+  "ams": {
+    "units": [],
+    "external": null,
+    "active": "NoTray",
+    "target": "NoTray",
+    "activity": "Idle",
+    "filamentAtToolhead": null
+  },
+  "lights": {
+    "chamber": null
+  },
+  "camera": {
+    "recording": null,
+    "timelapse": null,
+    "resolution": null
+  },
+  "network": {
+    "wifiSignalDbm": null,
+    "ip": null,
+    "wired": null
+  },
+  "sdCard": null,
+  "nozzle": {
+    "diameterMm": null,
+    "kind": null
+  },
+  "hms": [],
+  "printError": null,
+  "homeFlags": null,
+  "control": "Unknown",
+  "capabilities": {
+    "fun": null,
+    "fun2": null,
+    "flag3": null
+  },
+  "firmwareUpdate": {
+    "status": null,
+    "updateAvailable": null,
+    "progressPercent": null
+  },
+  "xcam": {}
+}

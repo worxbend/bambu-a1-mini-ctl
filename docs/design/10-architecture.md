@@ -475,7 +475,7 @@ bambu-a1-mini-ctl/
 │   │   ├── error/       BambuError.scala
 │   │   ├── port/        Ports.scala
 │   │   ├── report/      Lenient.scala ReportDocument.scala Projector.scala Differ.scala JobTracker.scala
-│   │   │                StageTable.scala HmsTable.scala Redactor.scala
+│   │   │                StageTable.scala HmsTable.scala Redactor.scala CanonicalJson.scala Resources.scala
 │   │   ├── session/     PrinterSession.scala SessionLoop.scala LinkMachine.scala Backoff.scala
 │   │   │                Sequencer.scala PendingAcks.scala DefaultCommandGuard.scala FileGuard.scala Limits.scala
 │   │   │                CommandSigner.scala Io.scala HeaterWatch.scala JogGate.scala
@@ -1744,6 +1744,11 @@ first thing to pin with a fixture from the real printer (section 19, item 6).
 
 ### 6.4 `Projector.project(doc, previous, now): PrinterState`
 
+Call it once for every applied frame: a value that depends on history is built from `previous` and the frame applied
+last (`ReportDocument.frame`). `Projector.receive(doc, previous, payload, now)` does the routing of 6.2 for the messages
+that change the state (status frames and the version reply) and then merges and projects. `link` is never touched: the
+session owns it.
+
 One extractor per `PrinterState` field. Non-obvious rules, each with its own unit test:
 
 | Field | Rule (source: research 03 unless noted) |
@@ -1751,7 +1756,7 @@ One extractor per `PrinterState` field. Non-obvious rules, each with its own uni
 | temperatures | prefer `device.extruder/bed.info` when present, else flat `nozzle_temper` etc. (§4.3); `chamber` is `None` when the model is `A1Mini` |
 | fans | `ceil((v / 15 * 100) / 10) * 10` from string 0..15 (§4.4); aux and chamber are `None` on `A1Mini` |
 | speed | `spd_lvl` 1..4; show `spd_mag` as reported (§4.5) |
-| stage | `StageTable.lookup(stg_cur)`; unknown → `Stage(n, s"stage $n", Other)`; 255 and -1 → idle (§4.2) |
+| stage | `StageTable.lookup(stg_cur)`; unknown → `Stage(n, s"stage $n", Other)`; 255 and -1 → idle; 0 ("printing") → idle while `gcode_state` is `IDLE`, `FINISH` or `FAILED` (§4.2) |
 | control | on a full frame: `capabilities.controlAuthOnFullFrame` (`fun` bit 29, else `flag3 & 0x10`, else `Open`); on a delta: the same when the delta carries `fun` or `flag3`, otherwise keep the previous value; `Unknown` only before the first full frame (7.6, §4.13) |
 | sdCard | `home_flag` bits 8-9, else legacy `sdcard` bool (§4.12) |
 | ams.active/target | `tray_now`/`tray_tar` through `TrayRef.fromGlobal` (§4.7) |
@@ -1764,10 +1769,14 @@ One extractor per `PrinterState` field. Non-obvious rules, each with its own uni
 
 ### 6.5 `JobTracker` (ported from the owner's Go agent, research 02 §7.4)
 
-- A new job starts on `* → PREPARE`, or `IDLE|FINISH|FAILED → RUNNING`. Counters reset; `observedSince = now`.
+- A new job starts on `* → PREPARE` (but `SLICING → PREPARE` is one job), or `IDLE|FINISH|FAILED → RUNNING`. Counters
+  reset; `observedSince = now`.
+- The merged document still holds the numbers of the previous job, so counters (percent, layers, remaining time, start
+  time, skipped objects) come only from frames that arrived since the job began. Name, file and plate come from the
+  document, because a reprint of the same file does not send them again; so does `total_layer_num` once printing starts.
 - A different non-empty `subtask_name` also starts a new job; upgrading from the `gcode_file` fallback name does not.
 - `IDLE` clears the job regardless of residual values in the delta.
-- On `FINISH` / `FAILED` the job is frozen: name and final numbers are never overwritten afterwards.
+- On `FINISH` / `FAILED` the job takes the numbers of that frame and is then frozen: name and final numbers are never overwritten afterwards.
 - `percent` is forced to 0 in `PREPARE` / `SLICING` (§4.1).
 - `phase`: `PREPARE|SLICING` → `Preparing`, `RUNNING` → `Printing`, `PAUSE` → `Paused`, `FINISH` → `Finished`,
   `FAILED` → `Failed`.
@@ -2896,7 +2905,7 @@ works in the printer's current mode:
 | Layer | Kind | What is asserted | Tools |
 |---|---|---|---|
 | `core.report` | unit + table-driven | `Lenient` accepts number/string forms; every `Projector` rule of 6.4; `StageTable`, HMS id formatting, `home_flag` bits, fan percent rounding | ScalaTest |
-| `core.report` | **golden JSON** | fixture report → `PrinterState` rendered as canonical JSON equals `golden/<name>.json` (`BAMBU_GOLDEN_UPDATE=1` rewrites) | fixtures in 15.2 |
+| `core.report` | **golden JSON** | fixture report → `PrinterState` rendered as canonical JSON (`CanonicalJson`, every field under its Scala name; not a public format) equals `golden/<name>.json` (`BAMBU_GOLDEN_UPDATE=1` rewrites) | fixtures in 15.2 |
 | `core.report` | **stream replay** | a JSONL stream is fed frame by frame; invariants after every frame: no field that was `Some` becomes `None` without a full frame or IDLE reset ("never flickers to zero", research 02 §7.4); final state equals the golden; event sequence equals `golden/<name>.events.txt` | `sim.Replay` format |
 | `core.report` | property | merging a full frame, then any permutation-safe split of a second full frame into deltas, equals merging the second full frame | ScalaCheck not needed: hand-rolled generator over fixture keys |
 | `core.command` | golden payloads | every `Command` in the catalog encodes to the exact JSON of research 03 §6 (`golden/commands/<name>.json`); field types checked (string vs int) | — |

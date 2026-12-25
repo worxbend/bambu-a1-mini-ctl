@@ -1,5 +1,6 @@
 package io.worxbend.bambu.core.report
 
+import io.worxbend.bambu.core.report.Fixtures.json
 import io.worxbend.bambu.core.report.Lenient.*
 
 import scala.util.Random
@@ -7,8 +8,6 @@ import scala.util.Random
 import org.scalatest.funsuite.AnyFunSuite
 
 final class ReportDocumentSpec extends AnyFunSuite:
-
-  private def json(text: String): ujson.Obj = ujson.Obj(ujson.read(text).obj)
 
   /** The merged document after a full frame and then deltas. */
   private def merged(full: ujson.Obj, deltas: ujson.Obj*): ujson.Obj =

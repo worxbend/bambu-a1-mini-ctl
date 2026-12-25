@@ -1,0 +1,116 @@
+{
+  "identity": {
+    "serial": "03SIM0000000000",
+    "model": "A1",
+    "name": null,
+    "firmware": "01.05.00.00",
+    "modules": [
+      {
+        "name": "ota",
+        "softwareVersion": "01.05.00.00",
+        "hardwareVersion": "OTA",
+        "productName": ""
+      },
+      {
+        "name": "esp32",
+        "softwareVersion": "01.13.33.99",
+        "hardwareVersion": "AP05",
+        "productName": ""
+      },
+      {
+        "name": "mc",
+        "softwareVersion": "00.01.29.83",
+        "hardwareVersion": "MC02",
+        "productName": ""
+      },
+      {
+        "name": "th",
+        "softwareVersion": "00.00.07.69",
+        "hardwareVersion": "TH01",
+        "productName": ""
+      },
+      {
+        "name": "ams_f1/0",
+        "softwareVersion": "00.00.07.94",
+        "hardwareVersion": "AMS_F102",
+        "productName": ""
+      }
+    ]
+  },
+  "link": "Disconnected",
+  "freshness": {
+    "complete": true,
+    "lastFullAt": "2026-01-01T12:00:01Z",
+    "lastMessageAt": "2026-01-01T12:00:01Z",
+    "messages": 1
+  },
+  "gcodeState": "Idle",
+  "stage": {
+    "code": 0,
+    "label": "idle",
+    "kind": "Idle"
+  },
+  "job": null,
+  "temperatures": {
+    "nozzle": {
+      "current": null,
+      "target": null
+    },
+    "bed": {
+      "current": null,
+      "target": null
+    },
+    "chamber": null
+  },
+  "fans": {
+    "part": null,
+    "heatbreak": null,
+    "aux": null,
+    "chamber": null
+  },
+  "speed": {
+    "level": null,
+    "magnitudePercent": null
+  },
+  "ams": {
+    "units": [],
+    "external": null,
+    "active": "NoTray",
+    "target": "NoTray",
+    "activity": "Idle",
+    "filamentAtToolhead": null
+  },
+  "lights": {
+    "chamber": null
+  },
+  "camera": {
+    "recording": null,
+    "timelapse": null,
+    "resolution": null
+  },
+  "network": {
+    "wifiSignalDbm": null,
+    "ip": null,
+    "wired": null
+  },
+  "sdCard": null,
+  "nozzle": {
+    "diameterMm": null,
+    "kind": null
+  },
+  "hms": [],
+  "printError": null,
+  "homeFlags": null,
+  "control": "Unknown",
+  "capabilities": {
+    "fun": null,
+    "fun2": null,
+    "flag3": null
+  },
+  "firmwareUpdate": {
+    "status": null,
+    "updateAvailable": null,
+    "progressPercent": null
+  },
+  "xcam": {}
+}
