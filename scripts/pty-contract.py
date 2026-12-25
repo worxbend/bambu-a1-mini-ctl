@@ -232,9 +232,12 @@ def secret_interrupted(start):
         expect(b"half" not in run.screen + run.err + run.out, f"the access code was shown; {run}")
         expect(not (run.config / "profiles.d/interrupted.conf").exists(), "it saved a profile")
     with start(*add("late"), "--timeout=1500ms") as run:
+        # from the question on: how long the start takes says nothing. A command that hangs is given up after 6 s.
+        run.until(CODE)
         begin = time.monotonic()
-        run.until(CODE).end(124)
-        expect(time.monotonic() - begin < 5, "--timeout waited for the answer")
+        run.end(124)
+        took = time.monotonic() - begin
+        expect(took < 5, f"--timeout waited for the answer: {took:.1f} s")
 
 
 def watch_left(how):
