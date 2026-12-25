@@ -32,11 +32,13 @@ import io.worxbend.bambu.core.report.Lenient.*
 import io.worxbend.bambu.core.report.Projector
 import io.worxbend.bambu.core.report.ReportDocument
 
+import java.time.Instant
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.*
@@ -73,6 +75,10 @@ final private[session] class SessionLoop private (
   private val closing    = AtomicBoolean(false)
   private val ended      = AtomicBoolean(false)
   private val terminated = CompletableFuture[Unit]()
+
+  /** Frames in the inbox. Only they are dropped when there are too many; everything else is rare and must arrive. */
+  private val framesWaiting = AtomicInteger(0)
+  private val framesDropped = AtomicBoolean(false)
 
   /** Read and written only by the loop, like everything else below `// ---- the loop`. */
   private val own = AtomicReference(
@@ -165,7 +171,10 @@ final private[session] class SessionLoop private (
           case Left(error) => step(LinkInput.Broken(error), now)
     case Msg.Lost(link, error, now)          => if isCurrent(link) then step(LinkInput.Broken(error), now)
     case Msg.Frame(link, payload, now)       =>
-      if isCurrent(link) && isUp then Lenient.parse(payload).foreach(receive(_, now))
+      framesWaiting.decrementAndGet()
+      if isCurrent(link) && isUp then
+        update(_.copy(heardAt = now, isWoken = false))
+        Lenient.parse(payload).foreach(receive(_, now))
     case Msg.Send(approved, waiting, answer) =>
       send(Task.of(approved, waiting, settings.commandTimeout, answer), Moment.of(clock))
     case Msg.Await(waiter, orNow)            => if !(orNow && waiter.isAnsweredBy(latest.get)) then
@@ -202,10 +211,30 @@ final private[session] class SessionLoop private (
     if isUp && !own.get.link.exists(_.isConnected) then step(LinkInput.Broken(NotConnected), now)
     step(LinkInput.Time, now)
     settle(_.onTime(now), now)
+    resync()
     requestReport(now)
+    wakeUp(now)
     val (late, waiting) = own.get.waiters.partition(waiter => now.hasReached(waiter.due))
     update(_.copy(waiters = waiting))
     late.foreach(waiter => waiter.fail(waiter.onTimeout))
+
+  /** Called with the frames of the connection thread. It must not be held up, so the frame is dropped if need be. */
+  private def enqueue(link: MqttLink, payload: Array[Byte]): Unit =
+    if framesWaiting.incrementAndGet() <= MaxFrames then inbox.put(Msg.Frame(link, payload, Moment.of(clock)))
+    else
+      framesWaiting.decrementAndGet()
+      framesDropped.set(true)
+
+  /** What was in the dropped frames is known again only after a full report. */
+  private def resync(): Unit =
+    if framesWaiting.get == 0 && framesDropped.getAndSet(false) then update(_.copy(reportWanted = isUp))
+
+  /** Once per silence. Some firmware stops reporting to a listener after a while; an idle printer has nothing to say. */
+  private def wakeUp(now: Moment): Unit =
+    if isUp && !own.get.isWoken && now.since(own.get.heardAt) >= settings.quietAfter then
+      update(_.copy(isWoken = true))
+      // if this fails the connection is down, and that will be noticed anyway
+      val _ = request(Command.StartPushing)
 
   // ---- connection
 
@@ -243,7 +272,7 @@ final private[session] class SessionLoop private (
   private def connect(): Unit =
     val link = MqttLink(
       target,
-      onFrame = (link, payload) => inbox.put(Msg.Frame(link, payload, Moment.of(clock))),
+      onFrame = enqueue,
       onLost = (link, error) => inbox.put(Msg.Lost(link, error, Moment.of(clock))),
     )
     update(_.copy(link = Some(link)))
@@ -259,7 +288,9 @@ final private[session] class SessionLoop private (
 
   /** What every connection begins with. The last known state stays, marked as incomplete. */
   private def greet(now: Moment): Unit =
-    update(_.copy(document = ReportDocument(), reportWanted = true, wantsSignature = false))
+    framesDropped.set(false)
+    update:
+      _.copy(document = ReportDocument(), reportWanted = true, wantsSignature = false, heardAt = now, isWoken = false)
     val last  = latest.get
     val stale = last.copy(freshness = last.freshness.copy(complete = false), control = ControlAuth.Unknown)
     show(stale.copy(link = advance(LinkInput.Subscribed, now)), now)
@@ -504,6 +535,9 @@ object SessionLoop:
 
   private val TickEvery = 250.millis
 
+  /** Many minutes of reports. More can only pile up while the loop is stuck. */
+  private[session] val MaxFrames = 2048
+
   /** Never two `pushall` within this time, whatever the reason: they slow the printer down. */
   private val PushAllFloor = 5.seconds
 
@@ -540,6 +574,10 @@ object SessionLoop:
       reportAskedAt: Option[Moment] = None,
       /** When the user last asked for a full report. */
       refreshedAt: Option[Moment] = None,
+      /** The last message from the printer, or the beginning of the connection. */
+      heardAt: Moment = Moment(Instant.EPOCH, 0),
+      /** Nothing was heard since the printer was asked to go on reporting. */
+      isWoken: Boolean = false,
       acks: PendingAcks = PendingAcks(),
       /** The printer has rejected a command for want of a signature. Holds for the connection, whatever the flags say. */
       wantsSignature: Boolean = false,

@@ -1901,7 +1901,7 @@ object SessionLoop:
 
 | Thread | Does | Never does |
 |---|---|---|
-| Paho callback thread | `inbox.offer(Incoming(topic, bytes, now))`, `inbox.offer(LinkLost(e))` | parse, merge, block, touch a signal |
+| Paho callback thread | posts `Frame` (or drops it, see below) and `Lost` | parse, merge, block, touch a signal |
 | `bambu-session-<profile>` (one virtual thread) | owns document, pending acks, link FSM; runs the pipeline of section 6; publishes to the hub | block on network I/O other than `MqttPort.publish` (bounded by timeout) |
 | `bambu-connect-<profile>` (one virtual thread per attempt) | `MqttLink.open`: connect and subscribe, then posts `Opened` | touch state |
 | `bambu-timer` (one platform daemon thread, `ScheduledExecutorService`) | posts `Tick` every 250 ms | touch state |
@@ -1909,11 +1909,12 @@ object SessionLoop:
 | `bambu-ftps-<profile>` (one virtual thread) | executes file operations in order | — |
 | `bambu-camera-<profile>` (one virtual thread) | reads frames | — |
 
-The inbox is a `LinkedBlockingQueue[Msg]` capped at 2048. If `offer` fails, the session sets `resyncNeeded`, drops the
-frame, and sends one `pushall` when the queue drains (subject to the 5 s floor of 7.5).
+The inbox is a `LinkedBlockingQueue[Msg]`. At most 2048 of its messages may be frames; the callback thread drops what
+comes on top of that, and as soon as the queued frames are dealt with one `pushall` is due (subject to the 5 s floor of
+7.5). Everything else in the inbox is rare and is never dropped: a lost `Lost` or `Send` would leave somebody waiting.
 
 The messages (`SessionLoop.Msg`): `Opened`, `Frame` and `Lost` from a connection, each naming the `MqttLink` it comes
-from; `Refresh`, `Await` and `Document` from callers, each with the future that the caller waits for;
+from; `Send`, `Await` and `Document` from callers, each with the future that the caller waits for;
 `Tick`; and `Wake`, which only makes the loop look at the flag that `close` has set. Everything about time carries the
 moment at which it was posted, so the order of the inbox is the order of time: a reply that arrived before its deadline
 is found before the tick that is past it.
