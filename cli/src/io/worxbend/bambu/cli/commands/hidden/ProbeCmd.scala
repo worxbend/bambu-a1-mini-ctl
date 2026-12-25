@@ -6,7 +6,12 @@ import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.error.Channel
+import io.worxbend.bambu.core.error.TrustProblem
+import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.model.Serial
+import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.protocol.ftps.DataChannel
 import io.worxbend.bambu.protocol.ftps.FtpsEntry
 import io.worxbend.bambu.protocol.ftps.FtpsFileStore
@@ -96,26 +101,33 @@ object ProbeCmd extends PlainCommand:
     val received = LinkedBlockingQueue[(String, Array[Byte])]()
     val lost     = CountDownLatch(1)
 
-    def client(serial: String, accessCode: String): PahoMqtt =
-      PahoMqtt(Host, port, tlsFor(serial), SimBroker.Username, accessCode)
+    def client(serial: String, accessCode: String, serverName: Option[String] = None): PahoMqtt =
+      PahoMqtt(Host, port, tlsFor(serial), SimBroker.Username, Secret.of(accessCode), serverName)
 
-    def refused(step: String, mqtt: PahoMqtt, because: String): Unit = Using.resource(mqtt): session =>
-      session.connect("probe-refused", 10.seconds, Timeout) match
-        case Left(error) if causes(error).exists(_.contains(because)) => passed(ctx, step)
-        case Left(error)                                              => throw ProbeFailed(s"$step: refused for another reason", Some(error))
-        case Right(_)                                                 => throw ProbeFailed(s"$step: the connection was accepted")
+    def refused(step: String, mqtt: PahoMqtt)(isExpected: BambuError => Boolean): Unit = Using.resource(mqtt):
+      session =>
+        session.connect("probe-refused", 10.seconds, Timeout) match
+          case Left(error) if isExpected(error) => passed(ctx, step)
+          case Left(error)                      => throw ProbeFailed(s"$step: refused for another reason", Some(thrown(error)))
+          case Right(_)                         => throw ProbeFailed(s"$step: the connection was accepted")
 
-    refused("another printer's certificate is refused", client("03SIM9999999999", AccessCode), "another device")
-    refused("a wrong access code is refused", client(SimTls.Serial, "99999999"), "Not authorized")
+    refused("another printer's certificate is refused", client("03SIM9999999999", AccessCode)):
+      case error: BambuError.TrustRejected => error.problem == TrustProblem.OtherDevice
+      case _                               => false
+    refused("a wrong access code is refused", client(SimTls.Serial, "99999999"))(
+      _ == BambuError.AuthRejected(Channel.Mqtt),
+    )
+    Using.resource(client(SimTls.Serial, AccessCode, Some(SimTls.Serial))): session =>
+      step(ctx, "CONNECT with the serial number as server name")(told(session.connect("probe", 10.seconds, Timeout)))
 
     Using.resource(client(SimTls.Serial, AccessCode)): session =>
       session.onMessage((topic, payload) => received.put((topic, payload)))
       session.onConnectionLost(_ => lost.countDown())
-      step(ctx, "TLS handshake and CONNECT")(session.connect("probe", 1.second, Timeout))
-      step(ctx, "SUBSCRIBE")(session.subscribe(report, 0))
+      step(ctx, "TLS handshake and CONNECT")(told(session.connect("probe", 1.second, Timeout)))
+      step(ctx, "SUBSCRIBE")(told(session.subscribe(report, 0)))
       Seq(0, 1).foreach: qos =>
         val payload = Array.tabulate(PayloadBytes)(index => (index * 31 + qos).toByte)
-        step(ctx, s"PUBLISH $PayloadBytes bytes with QoS $qos")(session.publish(request, payload, qos))
+        step(ctx, s"PUBLISH $PayloadBytes bytes with QoS $qos")(told(session.publish(request, payload, qos)))
         Option(received.poll(Timeout.toSeconds, TimeUnit.SECONDS)) match
           case Some((topic, echoed)) if topic == report && echoed.sameElements(payload) =>
             passed(ctx, "the answer arrived unchanged")
@@ -188,6 +200,10 @@ object ProbeCmd extends PlainCommand:
       passed(ctx, name)
       value
     case Left(error)  => throw ProbeFailed(name, Some(error))
+
+  private def told[A](result: Result[A]): Either[Throwable, A] = result.left.map(thrown)
+
+  private def thrown(error: BambuError): Throwable = IllegalStateException(error.toString)
 
   private def passed(ctx: AppContext, name: String): Unit = ctx.out.println(s"ok   $name")
 

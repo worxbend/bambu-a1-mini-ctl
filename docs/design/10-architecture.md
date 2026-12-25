@@ -2424,10 +2424,12 @@ with a one-key `Cooldown`; `status` prints a warning line.
 
 | Source | Mapped to |
 |---|---|
-| Paho `MqttException` reason 4 / 5 | `AuthRejected(Mqtt)` |
-| Paho reason 32103 (cannot connect), `ConnectException`, `NoRouteToHostException` | `Unreachable(Mqtt, host:8883, …)` |
+| Paho `MqttException` reason 4 / 5, or 128 (the topic is refused, and it holds the serial number) | `AuthRejected(Mqtt)` |
+| Paho reason 3 (server unavailable) | `Busy(Mqtt, …)` |
+| `ConnectException`, `NoRouteToHostException`, `UnknownHostException` | `Unreachable(Mqtt, host:8883, …)` |
 | Paho 32000 (timeout), `SocketTimeoutException` | `Timeout` |
-| Paho 32109 (connection lost) | `ConnectionLost(Mqtt, …)` |
+| Paho 32109 (connection lost), 32104, 32102, 32111 (no connection), any other `IOException` | `ConnectionLost(Mqtt, …)` |
+| any `SSLException` on 8883 that is not about trust | `Unreachable(Mqtt, host:8883, "TLS: …")` |
 | `SSLHandshakeException` caused by our trust manager | the error in its `TrustFailure`: `TrustRejected(detail, presentedSpkiSha256, problem, certificate)` |
 | `SSLException: Unsupported or unrecognized SSL message` on 990 | re-read one cleartext line → `Busy(Ftps, "421 …")` (research 04 §1.1) |
 | FTP 530 | `AuthRejected(Ftps)` |
@@ -2492,11 +2494,10 @@ makes FTPS session resumption possible). `PinStore` is a trait of `protocol`, wh
   - **Default (`quirks.sni = "host"`)**: no SNI manipulation. MQTT uses `ctx.getSocketFactory` as is; the camera
     socket sets no server name. `profiles.<name>.host` must be an IPv4 literal or an RFC 1123 hostname (`HostConv`
     rejects IPv6 with "the printer is IPv4 only").
-  - **Fallback (`quirks.sni = "serial"`)**, implemented only if the hardware session shows it is needed:
-    `protocol.tls.SniOverrideSocket`, a delegating `SSLSocket` returned by the MQTT socket factory whose
-    `setSSLParameters(p)` re-imposes `serverNames = [SNIHostName(serial)]` and `protocols = ["TLSv1.2"]` before
-    delegating; the camera socket sets the same parameters directly. If a delegating socket proves fragile in the
-    native image, switch that profile to `MiniMqtt` (ADR-06), which owns its socket.
+  - **`quirks.sni = "serial"`**: `protocol.tls.SniOverrideSocket`, a delegating `SSLSocket` that the MQTT socket factory
+    returns; its `setSSLParameters(p)` re-imposes `serverNames = [SNIHostName(serial)]` before delegating, so what Paho
+    applies later does not count. The camera socket will set the same parameter directly. `__probe mqtt` connects this
+    way in the native image, too. No printer is known to need it.
   - Test (ROADMAP M0-08, then M6): `SimBroker` records the SNI and protocol of every handshake; a loopback spec
     asserts what each `quirks.sni` mode actually put on the wire.
 - FTPS keeps the default (Commons Net creates its own sockets; the session cache key must stay `host:990`).
@@ -2520,6 +2521,8 @@ makes FTPS session resumption possible). `PinStore` is a trait of `protocol`, wh
   sockets and the camera socket (needed for resumption without EMS), never JVM-wide. Paho's own hostname check is
   off (`setHttpsHostnameVerificationEnabled(false)`).
 - Never `SSLContext.setDefault`. Never a JVM-wide TLS property.
+- `PahoMqtt.close()` closes the socket itself, through the socket factory it gave to Paho: Paho goes on with a connection
+  attempt after the timeout, and refuses to be closed while it does.
 - `bbl-ca.pem` is copied from `OpenBambuAPI/examples/ca_cert.pem` (the same five as Bambu Studio's own
   `resources/cert/printer.cer`) plus the per-model `*.cert` files of ha-bambulab; `SOURCE.txt` records repository, commit
   and SHA-256 fingerprints (research 04 §6.1), and a test compares them. Updating it is a normal PR.
@@ -2711,7 +2714,8 @@ Rules:
   so stray stdout lands in the ring. All of it is restored after `run()` returns; on `Left(RunnerError)` the CLI
   prints the message and "see log: <path>".
 - `protocol.mqtt.JulBridge`: `LogManager.getLogManager.reset()` once, then a single `Handler` on the
-  `org.eclipse.paho` logger forwarding to `Log` at `Debug`. Paho therefore never prints.
+  `org.eclipse.paho` logger forwarding to `Log`: what Paho calls information or worse at `Debug`, the rest at `Trace`,
+  because Paho has several lines for every message. Paho therefore never prints.
 - `Redactor` runs inside `Log` before any sink: replaces the access code (exact string match for every known
   `Secret`), and with `logging.redact-identifiers = true` (default) the serial (`030***********`), the host, `sn`
   fields and packed IPs inside logged payloads. The same `Redactor` drives `mqtt dump` / `--record` (on by default
