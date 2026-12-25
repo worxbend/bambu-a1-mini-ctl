@@ -1,8 +1,10 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.cli.commands.HelpCmd
+import io.worxbend.bambu.cli.commands.LightCmd
 import io.worxbend.bambu.cli.commands.PauseCmd
 import io.worxbend.bambu.cli.commands.ResumeCmd
+import io.worxbend.bambu.cli.commands.SpeedCmd
 import io.worxbend.bambu.cli.commands.StatusCmd
 import io.worxbend.bambu.cli.commands.StopCmd
 import io.worxbend.bambu.cli.commands.TuiCmd
@@ -54,6 +56,8 @@ object Cli:
     PauseCmd,
     ResumeCmd,
     StopCmd,
+    SpeedCmd,
+    LightCmd,
     VersionCmd,
     HelpCmd,
     ProbeCmd,

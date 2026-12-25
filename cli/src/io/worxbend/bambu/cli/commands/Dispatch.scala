@@ -51,10 +51,8 @@ private[cli] object Dispatch:
       plan: PrinterState => Result[Action],
   ): Result[Rendered] =
     val options = ctx.globals.confirm
-    if !options.offline then
-      ctx.withPrinter(SessionMode.OneShot, temperatures)(opened => new Dispatch(ctx, opened, waiting).run(plan))
-    else if options.dryRun then offline(ctx, temperatures.getOrElse(TemperaturePath.Auto), plan)
-    else Left(BambuError.WrongUsage("--offline needs --dry-run", Some("without a connection nothing can be sent")))
+    if options.offline && options.dryRun then offline(ctx, temperatures.getOrElse(TemperaturePath.Auto), plan)
+    else ctx.withPrinter(SessionMode.OneShot, temperatures)(opened => new Dispatch(ctx, opened, waiting).run(plan))
 
   private def offline(ctx: AppContext, path: TemperaturePath, plan: PrinterState => Result[Action]): Result[Rendered] =
     // where the ids of a session start, too

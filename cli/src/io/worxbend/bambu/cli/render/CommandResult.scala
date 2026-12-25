@@ -54,7 +54,8 @@ final private[cli] class CommandResult(ctx: AppContext, action: Action, target: 
     // the job may be gone once it was stopped
     val job      = after.job.orElse(before.job)
     val doubt    = Option.when(shown.reached.contains(false)):
-      if answered.isDefined then s"${action.name} acknowledged, state still $state after ${seconds(took)}"
+      if answered.isDefined && action.aboutJob then
+        s"${action.name} acknowledged, state still $state after ${seconds(took)}"
       else s"${action.name} sent, not confirmed"
     val notes    = doubt.map(Note.Warning(_)).toVector ++ (if doubt.isEmpty then action.notes(after) else Vector.empty)
     Rendered.Document(

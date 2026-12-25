@@ -1,0 +1,24 @@
+Usage: bambu light [OPTIONS] [ACTION]
+
+Toolhead light on, off, flash
+
+Without an action it shows whether the light is on.
+
+Arguments:
+  ACTION   show, on, off, toggle or flash (until it is told otherwise)
+
+Options:
+  -h, --help                         Show this help.
+      --no-wait                      Do not wait for the printer to confirm.
+      --ack-timeout <DURATION>       How long to wait for the reply (5s).
+      --observe-timeout <DURATION>   How long to wait until the status shows the effect.
+
+Examples:
+  bambu light          whether it is on
+  bambu light on       switch it on
+  bambu light toggle   for a key binding
+
+Safety: never asks · works without Developer Mode · any state
+Exit codes: 0 ok · 4 no connection to the printer · 6 refused
+
+Global options such as --json and --demo: 'bambu help options'

@@ -93,6 +93,14 @@ object Output:
     val spans = Vector(Span(symbol, style), Span(s" ${ctx.printable(text)}", ctx.theme.text))
     draw(ctx.copy(width = spans.map(_.width).sum), Element.line(spans*))
 
+  /** `Speed    sport (124 %)`: one value that the printer has reported, or a mark that it has not. */
+  def reading(ctx: AppContext, label: String, value: Option[String]): String =
+    val shown = value.fold(Span(ctx.glyphs.unknown, ctx.theme.muted))(text => Span(ctx.printable(text), ctx.theme.text))
+    draw(ctx, Element.line(Span(label.padTo(LabelWidth, ' '), ctx.theme.muted), shown))
+
+  /** As in `bambu status`. */
+  private val LabelWidth = 9
+
   /** `view` as wide and as colourful as the output allows, without a line break at the end. */
   def draw(ctx: AppContext, view: View): String = Console.render(view, ctx.width, ctx.colors, ctx.theme.glyphora)
 

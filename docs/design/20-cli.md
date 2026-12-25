@@ -91,7 +91,7 @@ headings below are help headings only.
 | `-y, --yes` | flag | off | — (never from env or config) | Answer yes to confirmations. Does not bypass guards. |
 | `--no-input` | flag | auto-on when stdin is not a tty or `CI` is set | `BAMBU_NO_INPUT=1` | Never prompt; a needed confirmation becomes exit 7. |
 | `-n, --dry-run` | flag | off | | Resolve everything, run local checks, print what would be sent (topic + JSON, FTP verbs), send nothing. Connects read-only unless `--offline`. |
-| `--offline` | flag | off | | With `--dry-run`: do not connect at all (skips the guard, says so). On a command that changes something and without `--dry-run` it is exit 2. |
+| `--offline` | flag | off | | With `--dry-run`: do not connect at all (skips the guard, says so). A command that has to connect, such as `status` or one without `--dry-run`, refuses with exit 2. |
 | `--force` | flag | off | — (never from env or config) | Maps to `GuardOverrides.force`. Lifts exactly two refusals: a 3MF sliced for another model (`WrongPrinterModel`) and a stale state (`StaleState` from freshness). It **never** lifts a `gcode_state` precondition (no motion, homing or new job while a job is active or paused), `NotHomed`, a limit or the Developer Mode check, and it turns the confirmation into a typed one (word `force`). |
 | `--while-paused` | flag | off | — | Maps to `GuardOverrides.allowWhilePrinting`: permits `filament load/unload`, `extrude`/`retract` and thermal raw G-code while the job is `PAUSE`d (still asks). No effect while `RUNNING`/`PREPARE`. |
 | `--timeout <DURATION>` | `DurationConverter` (`800ms`, `8s`, `2m`, `1h30m`) | none | `BAMBU_TIMEOUT` | Overall deadline for the whole invocation → exit 124. It does not replace the three phase timeouts (connect 5 s, first report 8 s, command reply 5 s; config keys `connection.*`, 10-arch §14.5). |
@@ -1195,7 +1195,7 @@ JSON: `CommandResult` (§3.2) with `command` = `pause|resume|stop` and `job` `{n
 ```
 bambu speed [silent|standard|sport|ludicrous|1|2|3|4]
 ```
-No argument: show. **Maps to:** `print.print_speed` with `param` as a **string** `"1".."4"`; state `spd_lvl`,
+No argument: show (`Speed    standard (100 %)`). **Maps to:** `print.print_speed` with `param` as a **string** `"1".."4"`; state `spd_lvl`,
 `spd_mag` [R3 §4.5, §6.2]. **Guards:** dev-mode, `job-active` (only meaningful during a job; otherwise exit 6).
 **Tier:** safe. **Exit:** W.
 ```
@@ -1203,7 +1203,8 @@ $ bambu speed sport
 ✔ speed sport (124 %) · was standard
 ```
 *The percentage is the reported `spd_mag`, never a hardcoded table [R3 §4.5].*
-JSON show: `{"kind":"Speed","level":2,"name":"standard","magnitudePercent":100,"settable":true}`; set: `CommandResult`.
+JSON show: `{"kind":"Speed","level":2,"name":"standard","magnitudePercent":100,"settable":true}`; `settable` is the verdict of the
+guard for another speed now. Set: `CommandResult`.
 
 #### 8.4.5 `bambu skip`
 
@@ -1293,14 +1294,15 @@ JSON show: `{"kind":"Fans","part":{"percent":100,"raw":15,"settable":true},"heat
 #### 8.5.3 `bambu light`
 
 ```
-bambu light [show | on | off | toggle | flash] [--node chamber_light]
-            [--on-ms 500] [--off-ms 500] [--loops 3] [--interval-ms 1000]        (flash only)
+bambu light [show | on | off | toggle | flash]
 ```
 **Maps to:** `system.ledctrl` with `led_node`, `led_mode` (`on|off|flashing`) and the four timing fields
-`led_on_time`, `led_off_time`, `loop_times`, `interval_time`, which are always sent [R3 §6.7]. State:
+`led_on_time`, `led_off_time`, `loop_times`, `interval_time`, which are always sent [R3 §6.7], with fixed values: `--node` and
+options for the timing of `flash` are backlog, `Command.SetLight` carries neither. State:
 `lights_report[].mode`. The only node on the A1 family is `chamber_light` (the toolhead LED) [R3 §4.9].
 **Guards:** none. This is the one control command that works with Developer Mode off [R3 §7.2], so it does
-**not** fail with exit 9. **Tier:** safe. **Exit:** R + 6.
+**not** fail with exit 9. **Tier:** safe. **Exit:** R + 6. `toggle` needs to know how the light is: when the printer has not said, it is a usage error
+(exit 2) that asks for `on` or `off`.
 ```
 $ bambu light toggle
 ✔ light on (was off)

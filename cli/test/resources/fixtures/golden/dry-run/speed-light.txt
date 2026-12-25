@@ -1,0 +1,35 @@
+$ bambu speed sport --demo=benchy --dry-run
+dry run · nothing sent
+  guard  dev-mode ✔  fresh ✔  job-active ✔ (RUNNING)
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40002","command":"print_speed","param":"3"}}
+
+$ bambu speed sport --demo=benchy --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 0
+  {"print":{"sequence_id":"40000","command":"print_speed","param":"3"}}
+
+$ bambu light off --demo=idle --dry-run
+dry run · nothing sent
+  guard  fresh ✔
+  would publish  device/03SIM0000000000/request  qos 0
+  {"system":{"sequence_id":"40002","command":"ledctrl","led_node":"chamber_light","led_mode":"off","led_on_time":500,"led_off_time":500,"loop_times":0,"interval_time":0}}
+
+$ bambu light off --demo=idle --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 0
+  {"system":{"sequence_id":"40000","command":"ledctrl","led_node":"chamber_light","led_mode":"off","led_on_time":500,"led_off_time":500,"loop_times":0,"interval_time":0}}
+
+$ bambu light flash --demo=idle --dry-run
+dry run · nothing sent
+  guard  fresh ✔
+  would publish  device/03SIM0000000000/request  qos 0
+  {"system":{"sequence_id":"40002","command":"ledctrl","led_node":"chamber_light","led_mode":"flashing","led_on_time":500,"led_off_time":500,"loop_times":0,"interval_time":0}}
+
+$ bambu light flash --demo=idle --dry-run --offline
+dry run · nothing sent
+  guard  not checked (--offline)
+  would publish  device/03SIM0000000000/request  qos 0
+  {"system":{"sequence_id":"40000","command":"ledctrl","led_node":"chamber_light","led_mode":"flashing","led_on_time":500,"led_off_time":500,"loop_times":0,"interval_time":0}}

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu light -o json",
+  "description": "`null` is a light that the printer has not reported. New keys may join in later versions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "items"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "Lights"
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "node",
+          "mode"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "node": {
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "on",
+              "off",
+              "flashing",
+              null
+            ]
+          }
+        }
+      }
+    }
+  }
+}

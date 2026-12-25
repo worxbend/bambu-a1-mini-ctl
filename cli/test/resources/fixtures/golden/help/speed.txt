@@ -1,0 +1,25 @@
+Usage: bambu speed [OPTIONS] [LEVEL]
+
+Silent, standard, sport, ludicrous
+
+Without a level it shows the current one.
+
+Arguments:
+  LEVEL   silent, standard, sport, ludicrous or 1..4
+
+Options:
+  -h, --help                         Show this help.
+      --no-wait                      Do not wait for the printer to confirm.
+      --ack-timeout <DURATION>       How long to wait for the reply (5s).
+      --observe-timeout <DURATION>   How long to wait until the status shows the effect.
+
+Examples:
+  bambu speed          the current speed
+  bambu speed silent   slow and quiet
+  bambu speed 3        the same as sport
+
+Safety: never asks · needs Developer Mode · state PREPARE, SLICING, RUNNING or PAUSE
+Exit codes: 0 ok · 4 no connection to the printer · 6 refused, such as in the wrong state
+  9 Developer Mode off
+
+Global options such as --json and --demo: 'bambu help options'

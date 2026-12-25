@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu speed -o json",
+  "description": "`null` is a value that the printer has not reported. `settable` says whether it would take another speed now. New keys may join in later versions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "kind",
+    "level",
+    "name",
+    "magnitudePercent",
+    "settable"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "kind": {
+      "const": "Speed"
+    },
+    "level": {
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        null
+      ]
+    },
+    "name": {
+      "enum": [
+        "silent",
+        "standard",
+        "sport",
+        "ludicrous",
+        null
+      ]
+    },
+    "magnitudePercent": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "settable": {
+      "type": "boolean"
+    }
+  }
+}

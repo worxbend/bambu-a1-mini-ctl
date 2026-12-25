@@ -8,6 +8,10 @@ MONITOR
 PRINT
   pause        Pause the running job            resume       Continue a paused job
   stop         Cancel the job (irreversible)
+  speed        Silent, standard, sport, ludicrous
+
+HARDWARE
+  light        Toolhead light on, off, flash
 
 TOOL
   version      Version and build details        help         Help for a command or topic

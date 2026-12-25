@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.core.command.TemperaturePath
+import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.SessionMode
@@ -95,15 +96,22 @@ final case class AppContext(
   /** Hands over a session that is connected and knows the state of the printer, and closes it afterwards. */
   def withPrinter[A](mode: SessionMode, temperatures: Option[TemperaturePath] = None)(
       use: OpenSession => Result[A],
-  ): Result[A] = sessions
-    .open(globals, mode, clock, temperatures)
-    .flatMap: opened =>
-      resources.using(opened): opened =>
-        opened.session
-          .awaitOnline(opened.onlineWithin)
-          .flatMap: _ =>
-            opened.whenOnline()
-            use(opened)
+  ): Result[A] =
+    if globals.confirm.offline then
+      Left(
+        BambuError
+          .WrongUsage("this needs the printer", Some("--offline is for --dry-run of a command that sends something")),
+      )
+    else
+      sessions
+        .open(globals, mode, clock, temperatures)
+        .flatMap: opened =>
+          resources.using(opened): opened =>
+            opened.session
+              .awaitOnline(opened.onlineWithin)
+              .flatMap: _ =>
+                opened.whenOnline()
+                use(opened)
 
 object AppContext:
 
