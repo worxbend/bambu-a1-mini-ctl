@@ -1,26 +1,11 @@
 package io.worxbend.bambu.tui.keys
 
-import io.worxbend.bambu.core.command.RemotePath
-import io.worxbend.bambu.core.session.ConfirmRequest
-import io.worxbend.bambu.core.session.ConfirmStyle
-import io.worxbend.bambu.tui.PrintSheets
 import io.worxbend.bambu.tui.keys.Keymap
-import io.worxbend.bambu.tui.state.Answer
-import io.worxbend.bambu.tui.state.HeaterId
-import io.worxbend.bambu.tui.state.LocalView
-import io.worxbend.bambu.tui.state.LogKind
-import io.worxbend.bambu.tui.state.LogOrigin
-import io.worxbend.bambu.tui.state.LogRow
 import io.worxbend.bambu.tui.state.Msg
-import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.tui.core.KeyEvent
 import io.worxbend.tui.dsl.*
-import io.worxbend.tui.widgets.ScrollViewState
-import io.worxbend.tui.widgets.TextInputState
 
-import java.nio.file.Path
-import java.time.Instant
 import java.util.concurrent.atomic.AtomicReference
 
 import org.scalatest.funsuite.AnyFunSuite
@@ -65,25 +50,8 @@ final class KeymapSpec extends AnyFunSuite:
       assert(sent.get == Vector.fill(2)(Msg.Navigate(screen)))
 
 object KeymapSpec:
-  import org.scalatest.Assertions.fail
-
-  /** With their own keys. */
   private val overlays: Vector[(String, Vector[KeyBinding])] =
-    val styles    =
-      Vector(ConfirmStyle.YesNo, ConfirmStyle.TypedWord("stop"), ConfirmStyle.Checklist(Vector("the plate is empty")))
-    val questions = styles.map: style =>
-      Overlay.Question(ConfirmRequest("", "", style), Answer(style), () => fail("nobody agreed"))
-    (questions ++ Vector(
-      Overlay.ConnectionLost,
-      Overlay.Help(ScrollViewState()),
-      Overlay.ReadEntry(LogRow(Instant.EPOCH, LogKind.Info, LogOrigin.Printer, ""), ScrollViewState()),
-      Overlay.Find(TextInputState()),
-      Overlay.Heat(HeaterId.Bed, Signal(None), Signal(true), Signal(None)),
-      Overlay.Presets(Vector.empty, Signal(0)),
-      Overlay.Print(Signal(PrintSheets.empty)),
-      Overlay.PickFile(Signal(LocalView(Path.of("/"))), RemotePath.Root),
-    ))
-      .map(over => over.toString -> Keymap.overlay(over, _ => ()))
+    Overlays.all.map(over => over.toString -> Keymap.overlay(over, _ => ()))
 
   private def meaning(bindings: Vector[KeyBinding], spec: String): Option[String] =
     bindings.find(bound => specs(Vector(bound)).contains(spec)).map(_.description)

@@ -86,6 +86,9 @@ object CommandDef:
     case Seq(word, more*) => commands.find(_.name == word).flatMap(command => find(command.subcommands, more))
     case _                => None
 
+  /** Every command that help shows, with its full name without `bambu`: `temp`, `temp set`. */
+  def all(commands: Seq[CommandDef]): Vector[(String, CommandDef)] = those(commands)(_ => true)
+
   /** Every command below `commands` that sends something, with its full name without `bambu`: `temp set`. */
   def sending(commands: Seq[CommandDef]): Vector[(String, CommandDef)] = those(commands)(_.core.nonEmpty)
 

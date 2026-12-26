@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.core.Golden
 import io.worxbend.bambu.core.error.ErrorKind
 import io.worxbend.tui.terminal.ColorDepth
@@ -18,30 +19,12 @@ final class HelpSpec extends AnyFunSuite:
     assert(result.exit == 0 && result.err.isEmpty)
     HelpGolden.check(s"help/$name.txt", result.out.replace(BuildInfo.version, "<VERSION>"))
 
-  test("the help of the tool, of a command and of the global options"):
+  test("the help of the tool, of every command and of the global options"):
     check("root", bambu)("--help")
     check("root-72", Shell(width = 72))("--help")
-    check("help", bambu)("help", "--help")
-    check("setup", bambu)("setup", "--help")
-    check("doctor", bambu)("doctor", "--help")
-    Seq("mqtt", "sim", "version").foreach(command => check(command, bambu)(command, "--help"))
-    Seq("dump", "pushall").foreach(command => check(s"mqtt-$command", bambu)("mqtt", command, "--help"))
-    check("sim-serve", bambu)("sim", "serve", "--help")
-    check("tui", bambu)("tui", "--help")
-    check("status", bambu)("status", "--help")
-    Seq("pause", "resume", "stop", "speed", "light", "temp", "print", "inspect", "config", "completion").foreach(
-      command => check(command, bambu)(command, "--help"),
-    )
-    Seq("set", "off").foreach(command => check(s"temp-$command", bambu)("temp", command, "--help"))
-    check("files", bambu)("files", "--help")
-    Seq("ls", "upload", "download", "rm").foreach(command =>
-      check(s"files-$command", bambu)("files", command, "--help"),
-    )
-    check("profile", bambu)("profile", "--help")
-    Seq("add", "list", "use", "show", "remove", "set-code", "trust").foreach(command =>
-      check(s"profile-$command", bambu)("profile", command, "--help"),
-    )
-    Seq("path", "view", "validate").foreach(command => check(s"config-$command", bambu)("config", command, "--help"))
+    CommandDef
+      .all(bambu.commands)
+      .foreach((path, _) => check(path.replace(' ', '-'), bambu)((path.split(' ').toVector :+ "--help")*))
     Seq("safety", "exit-codes", "setup").foreach(topic => check(s"topic-$topic", bambu)("help", topic))
     check("options", bambu)("help", "options")
     check("topics", bambu)("help", "topics")
