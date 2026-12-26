@@ -69,7 +69,7 @@ print("\n".join(telling[:10]), file=sys.stderr, end="\n" if telling else "")
 sys.exit(bool(telling))
 EOF
 
-# the same sources give the same archive
+# the same sources give the same archive, if `out/` was empty: what was compiled in steps differs in some classes
 tar --create --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
   --mode='u=rwX,go=rX' --directory="${work}" "${name}" | gzip -n -9 >"${work}/${name}.tar.gz"
 # those of another version would be uploaded with it

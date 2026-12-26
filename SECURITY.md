@@ -34,7 +34,9 @@ There is no release yet, so fixes go to the `main` branch. Later, only the lates
 | Your computer | Files and messages from the printer are treated as untrusted: their size is limited, and names cannot send control characters to the terminal. |
 
 A way around any of these is a vulnerability; please report it. The rules are written down in
-[docs/design/10-architecture.md](docs/design/10-architecture.md), sections 8 and 10.
+[docs/design/10-architecture.md](docs/design/10-architecture.md), sections 8 and 10. The
+[threat model](docs/design/40-threat-model.md) lists who could attack, which test holds each promise, and the known
+limits.
 
 ## What it cannot protect
 

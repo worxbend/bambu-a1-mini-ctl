@@ -45,6 +45,7 @@ by number (`[R1]`..`[R5]`, or "research 03 §4.13").
 | [`design/10-architecture.md`](design/10-architecture.md) | Modules and boundaries, ADRs, the **compiled** domain model and contracts (§5), report pipeline, session, safety rules (§8), error model and exit codes, TLS/FTPS/camera/discovery services, event bus, simulator (§13), configuration (§14), testing, packaging and CI, ready-to-paste build files (§17) | the reference for every type, rule, key and file name |
 | [`design/20-cli.md`](design/20-cli.md) | The command contract: global options, output formats, prompts, exit-code examples, every command with flags, wire mapping and mock output, picocli implementation notes, completion, CLI tests | implementing or changing any command |
 | [`design/30-tui.md`](design/30-tui.md) | The TUI: visual identity, 11 screens with mockups at 120x36 and 80x24, states, 30 animations, keymap, state/update structure, testing recipe, v0.1 subset | implementing any screen |
+| [`design/40-threat-model.md`](design/40-threat-model.md) | Who could harm the user, which promise stops them and which test holds it, and what is not covered | anything that touches trust, secrets, files, input from outside, CI or packaging |
 | [`design/commands.tsv`](design/commands.tsv) | Machine form of the command catalog: path, core command, tier, readiness, Developer Mode need, wire form, scope | tests and `bambu __tiers` compare against it |
 | [`research/01-glyphora.md`](research/01-glyphora.md) | Glyphora 0.20.0 API survey: app model, signals, layout, widgets, effects, images, testing kit, gaps | writing TUI or print-mode code |
 | [`research/02-reference-projects.md`](research/02-reference-projects.md) | The owner's other Scala/Mill/Glyphora/picocli projects: build layout, native-image setup, conventions, lessons | build, CI, packaging, house style |
@@ -65,7 +66,7 @@ One owner per topic (full table in `design/00-contracts.md` §1):
 - order of work and scope → `ROADMAP.md`
 - protocol facts → `research/03`, `research/04`
 
-The three design documents each end with a **"Review resolutions"** section listing what the adversarial review of
+The design documents 10, 20 and 30 each end with a **"Review resolutions"** section listing what the adversarial review of
 2026-12-25 changed in them.
 
 ## Conventions used across the documents
