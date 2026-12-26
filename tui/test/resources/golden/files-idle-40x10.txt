@@ -7,4 +7,4 @@
 │                                      │
 │                                      │
 ╰──────────────────────────────────────╯
- enter open, print  u upload  q quit
+ enter open, print  ? help  q quit

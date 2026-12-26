@@ -15,7 +15,7 @@ enum Overlay:
   case Question(request: ConfirmRequest, answer: Answer, agreed: () => Unit)
 
   /** What the keys do, and what they have sent. */
-  case Help
+  case Help(scroll: ScrollViewState)
 
   /**
    * A new target for a heater.

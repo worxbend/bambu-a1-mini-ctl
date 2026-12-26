@@ -141,7 +141,7 @@ object Keymap:
   /** What works while `overlay` is open. */
   def overlay(overlay: Overlay, send: Msg => Unit): Vector[KeyBinding] = overlay match
     case Overlay.ConnectionLost          => ConnectionLost.keys(send)
-    case Overlay.Help                    => Help.keys(send)
+    case Overlay.Help(_)                 => Help.keys(send)
     case Overlay.Heat(_, _, _, _)        => HeatEntry.keys(send)
     case Overlay.Presets(_, _)           => Presets.keys(send)
     case Overlay.PickFile(_, _)          => UploadPicker.keys(send)

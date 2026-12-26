@@ -21,4 +21,4 @@
 │                                                                              │
 │ plate 1 · 1h 52m · 12.60 g · A1 mini ✔                  newest first  s sort │
 ╰──────────────────────────────────────────────────────────────────────────────╯
- enter open, print  u upload  d download  D delete  i look inside  q quit
+ enter open, print  u upload  d download  D delete  ? help  q quit        dev ✔

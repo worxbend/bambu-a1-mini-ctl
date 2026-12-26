@@ -7,4 +7,4 @@
 │     12:00     12:05        now       │
 ╰──────────────────────────────────────╯
  nozzle 220.1 → 220       bed 59.9 → 60
- n nozzle  b bed  P preset  q quit
+ n nozzle  b bed  ? help  q quit  dev ✔

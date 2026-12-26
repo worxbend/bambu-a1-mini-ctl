@@ -75,7 +75,7 @@ object KeymapSpec:
       Overlay.Question(ConfirmRequest("", "", style), Answer(style), () => fail("nobody agreed"))
     (questions ++ Vector(
       Overlay.ConnectionLost,
-      Overlay.Help,
+      Overlay.Help(ScrollViewState()),
       Overlay.ReadEntry(LogRow(Instant.EPOCH, LogKind.Info, LogOrigin.Printer, ""), ScrollViewState()),
       Overlay.Find(TextInputState()),
       Overlay.Heat(HeaterId.Bed, Signal(None), Signal(true), Signal(None)),

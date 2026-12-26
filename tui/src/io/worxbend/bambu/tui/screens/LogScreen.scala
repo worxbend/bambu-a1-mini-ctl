@@ -15,6 +15,7 @@ import io.worxbend.bambu.tui.widgets.Paint.*
 import io.worxbend.bambu.tui.widgets.Sentence
 import io.worxbend.bambu.tui.widgets.Spans
 import io.worxbend.bambu.uikit.BambuTheme
+import io.worxbend.tui.core.Size
 import io.worxbend.tui.core.Span
 import io.worxbend.tui.core.Style
 import io.worxbend.tui.dsl.*
@@ -30,14 +31,18 @@ object LogScreen:
 
   def stamp(row: LogRow, zone: ZoneId): String = Stamp.format(row.at.atZone(zone))
 
-  def view(ui: UiState, zone: ZoneId, layout: LayoutClass)(using BambuTheme)(using ReactiveScope, Theme): Element =
+  /** @param room what is left between the bars of the shell */
+  def view(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(using
+      BambuTheme,
+  )(using ReactiveScope, Theme): Element =
     val panels = Panels(ui, zone, layout)
     import panels.*
     layout match
-      case LayoutClass.Wide => row(list.fill, column(problems, beside.fill).length(42))
-      case LayoutClass.Tiny => list
+      case LayoutClass.Wide       => row(list.fill, column(problems, beside.fill).length(42))
       // the longest message of a printer takes five lines there
-      case _                => column(list.fill, below.length(7))
+      case LayoutClass.Compact    => column(list.fill, below.length(7))
+      case _ if room.height >= 18 => column(list.fill, below.length(7))
+      case _                      => list
 
   final private class Panels(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: BambuTheme)(using
       ReactiveScope,
@@ -104,7 +109,9 @@ object LogScreen:
     // ---- one entry
 
     private def facts(row: LogRow): Spans =
-      dotted(Vector(muted(stamp(row, zone))), Vector(muted(row.origin.label)), row.code.map(muted).toVector)
+      // the list has the time, too
+      if layout == LayoutClass.Tiny then Vector(muted(row.code.getOrElse(row.origin.label)))
+      else dotted(Vector(muted(stamp(row, zone))), Vector(muted(row.origin.label)), row.code.map(muted).toVector)
 
     /** Under the list: as much of the chosen entry as there is room for. */
     def below: Element = chosen match

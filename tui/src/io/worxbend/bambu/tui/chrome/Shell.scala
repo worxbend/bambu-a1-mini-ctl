@@ -35,10 +35,10 @@ object Shell:
             case ScreenId.Job       => JobScreen.view(ui, zone, layout, room)
             case ScreenId.Files     => FilesScreen.view(ui, zone, layout)
             case ScreenId.Temps     => TempsScreen.view(ui, zone, layout, presets)
-            case ScreenId.Log       => LogScreen.view(ui, zone, layout)
+            case ScreenId.Log       => LogScreen.view(ui, zone, layout, room)
             case ScreenId.Dashboard => DashboardScreen.view(ui, zone, layout, room)
           val content = if ui.outage.get.isEmpty then screen else layers(screen, widget(Veil()))
-          val rows    = (TopBar.view(ui, profile, zone, layout) +: alert.toVector) ++
+          val rows    = (TopBar.view(ui, profile, zone, size.width) +: alert.toVector) ++
             Vector(content.fill, KeyBar.view(ui, keys))
           column(rows*)
     }.background(Style.of(palette.text, palette.bgBase))

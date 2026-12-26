@@ -1,10 +1,10 @@
  ╭─ Help ─────────────────────────────╮
-╭│ enter     open,…  up down line up… │╮
-││ u         upload  p       pause    ││
-││ d         downl…  X       stop     ││
-││ D         delete  v V     speed…   ││
-││ i         look…   L       light    ││
-││ s         sort    ctrl+r  refresh  ││
-││ x         stop…   M       motion   ││
-╰│ backspace direc…  ?       help     │╯
+╭│ enter      open, print           █ │╮
+││ u          upload                █ ││
+││ d          download              │ ││
+││ D          delete                │ ││
+││ i          look inside           │ ││
+││ s          sort                  │ ││
+││ x          stop transfer         │ ││
+╰│ up down scroll   esc close         │╯
  ╰────────────────────────────────────╯

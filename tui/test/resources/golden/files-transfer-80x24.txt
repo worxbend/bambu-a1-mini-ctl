@@ -21,4 +21,4 @@
 │ ↓ video_2025-1…18-04-11.mp4  ▕███▍      ▏  33 %  4s left  150.0 kB/s  x stop │
 │ ○ benchy.gcode.3mf   waits                                                   │
 ╰──────────────────────────────────────────────────────────────────────────────╯
- enter open, print  u upload  d download  D delete  i look inside  q quit
+ enter open, print  u upload  d download  D delete  ? help  q quit        dev ✔

@@ -21,4 +21,4 @@
 │ rate —                               ││ rate —                               │
 │ min 26.2   max 220.3              2h ││ min 55.5   max 60.3               2h │
 ╰──────────────────────────────────────╯╰──────────────────────────────────────╯
- n nozzle  b bed  P preset  c cool  p pause  X stop  v speed  L light  q quit
+ n nozzle  b bed  P preset  c cool  p pause  X stop  v speed  ? help  q quit

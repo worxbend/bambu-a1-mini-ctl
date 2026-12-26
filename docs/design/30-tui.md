@@ -359,7 +359,8 @@ Shared chrome (all screens):
 | Alert strip | highest-severity active HMS, or banner: monitor-only (Developer Mode off), stale, SD abnormal, update available | `print.hms[]` decoded to `HMS_xxxx_xxxx_xxxx_xxxx`, severity `code >> 16` [R03 4.6]; `fun` bit 29 / `flag3 & 0x10` [R03 4.13]; `home_flag` bits 8-9 [R03 4.12] | CUSTOM `chrome/AlertStrip.scala`; text via bundled `hms_en.json` |
 | Key bar | active bindings of the top screen merged over app bindings; right: model, firmware (`get_version` module `ota` `sw_ver` [R03 5]), dev-mode mark | `activeBindings` | `statusBar(activeBindings)` [G `Chrome.scala`], right part CUSTOM |
 
-Help (`?`, golden `help-*`) lies over any screen: every key that works there, and below
+Help (`?`, golden `help-*`) lies over any screen (below 60 columns with one column of keys; what is longer than the
+screen scrolls): every key that works there, and below
 "Sent from here" the last five entries of the command log, newest first, each with its time, how the printer took it and
 the CLI line that does the same. The panel of the Control screen will show the same log with the MQTT details.
 
@@ -2484,6 +2485,7 @@ tui/src/io/worxbend/bambu/tui/
     modals/StopConfirm.scala  Preflight.scala (the state behind it: state/PrintSheet.scala)  SlotEditor.scala  TempEntry.scala  UploadPicker.scala  LogReader.scala
     modals/ConnectionLost.scala  TrustPrompt.scala  OutputPane.scala  CalibrateWizard.scala
   keys/Keymap.scala              every binding, global and per screen, in one file
+  keys/Scrolling.scala           the keys of an overlay that is longer than the screen
   demo/DemoControls.scala        F5-F8 bindings and the demo badge (the simulator is the `sim` module; the TUI sees
                                  only the PrinterConnector it was given and a `SimControl` handle in LaunchOptions)
 tui/test/src/io/worxbend/bambu/tui/   (section 6.9)
@@ -2532,15 +2534,20 @@ Custom components and what Glyphora already gives:
 
 Glyphora's width bands: `XSmall` < 60, `Small` 60-79, `Medium` 80-119, `Large` >= 120 [G `Responsive.scala:14-41`]. We
 add height and derive one `LayoutClass` in `responsive { size => … }`. `Standard` is backlog: v0.1 draws such a terminal
-like `Compact`, whose panels grow.
+like `Compact`, whose panels grow. `ResizeSweepSpec` drags every screen and every overlay through the sizes between 200x60
+and 30x8: nothing throws, every panel has its whole frame and title, and the way out is always on the screen.
 
 | LayoutClass | Condition | Behaviour |
 |---|---|---|
 | `Wide` | width >= 120 and height >= 36 | the 120x36 mockups; extra width goes to the hero, charts and tables (`.fill`), extra height to lists and logs |
 | `Standard` | width >= 100 and height >= 30 | two columns, no dashboard camera thumbnail (its column is given to Motion + Events), top bar keeps tab names |
-| `Compact` | width >= 80 and height >= 23 (80x24 below the status line of tmux) | the 80x24 mockups: top bar shows only the active tab's name, one-row gauges; the alert strip and the missing 24th row cost an empty row of the job panel and the row with the colour codes, AMS as a table, previews behind `tab` |
-| `Tiny` | width >= 40 and height >= 10 | essentials: state word, percent bar, layer, time left, nozzle/bed numbers, top alert, as many keys as fit, and the events from 12 rows on; other screens show a single list each |
+| `Compact` | width >= 80 and height >= 23 (80x24 below the status line of tmux) | the 80x24 mockups: top bar shows only the active tab's name, one-row gauges; the alert strip and the missing 24th row cost an empty row of the job panel and the row with the colour codes, AMS as a table, previews behind `tab`. From 34 rows on, the events of the dashboard get the full width and most of the added height |
+| `Tiny` | width >= 40 and height >= 10 | essentials: state word, percent bar, layer, time left, nozzle/bed numbers, top alert, as many keys as fit, and the events from 12 rows on; other screens show a single list each. What more height brings: the stages of the job, then its layers; below the log, the chosen entry |
 | `TooSmall` | below 40x10 | centred text "terminal too small (40x10 needed); q quits". No other key does anything, and an open question gets none at all: nobody can answer what cannot be seen. It waits until there is room; the text says so, and that `ctrl+c` quits |
+
+The top bar goes by width alone: the numbers of the screens and the name of the open one from 60 columns, all names from
+100, the signal in dBm from 120. The key bar drops whole hints from the right, but `? help` and `q quit` last. Text that
+does not fit is cut with an ellipsis, in every line of every panel (`Paint.fitted`).
 
 Rules: never scale glyph art, swap it (5-row digits -> 3-row -> plain text); panels have minimum sizes and drop in a
 fixed priority order (camera thumbnail, events, motion, AMS detail, sparklines); scrollable sections get explicit

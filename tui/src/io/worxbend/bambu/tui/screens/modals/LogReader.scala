@@ -1,5 +1,6 @@
 package io.worxbend.bambu.tui.screens.modals
 
+import io.worxbend.bambu.tui.keys.Scrolling
 import io.worxbend.bambu.tui.screens.LogScreen
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
@@ -17,20 +18,7 @@ object LogReader:
   private val Width = 100
 
   def keys(send: Msg => Unit): Vector[KeyBinding] =
-    def quiet(key: String, what: String)(step: Int) =
-      binding(key, what)(send(Msg.Nudge(step))).copy(showInHints = false)
-    Vector(
-      binding(Seq("esc", "enter"), "close")(send(Msg.Dismiss)),
-      quiet("up", "a line up")(-1),
-      quiet("down", "a line down")(1),
-      quiet("pageup", "a page up")(-10),
-      quiet("pagedown", "a page down")(10),
-      quiet("home", "to the beginning")(-Far),
-      quiet("end", "to the end")(Far),
-    )
-
-  /** More lines than any entry has. */
-  private val Far = 1_000_000
+    binding(Seq("esc", "enter"), "close")(send(Msg.Dismiss)) +: Scrolling.keys(send)
 
   def view(open: Overlay.ReadEntry, zone: ZoneId)(using theme: BambuTheme)(using Theme): Element =
     import open.row

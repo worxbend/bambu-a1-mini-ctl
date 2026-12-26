@@ -1,4 +1,4 @@
- ◆ demo                                 │ ▂▄▆█ ● LIVE 13:10
+ ◆ demo │  1 Dash  2  3  5  8           │ ▂▄▆█ ● LIVE 13:10
  ✘ AMS lite filament has run out. Please…       8 full text
 ╭─ Job ───────────────────────────────────────── ◐ PAUSED ─╮
 │ benchy                                              43 % │
@@ -21,4 +21,4 @@
 │                                                          │
 │                                                          │
 ╰──────────────────────────────────────────────────────────╯
- p resume  X stop  v speed  L light  ^R refresh  q quit
+ p resume  X stop  v speed  L light  ? help  q quit   dev ✔

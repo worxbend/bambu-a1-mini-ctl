@@ -7,4 +7,4 @@
 │   12:30 ✔ bambu speed sport        ┃ │
 │   12:30 ● layer 52 / 225           │ │
 ╰──────────────────────────────────────╯
- enter read  f filter  / find  q quit
+ enter read  f filter  ? help  q quit

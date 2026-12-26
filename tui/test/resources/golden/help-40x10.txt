@@ -1,10 +1,10 @@
  ╭─ Help ─────────────────────────────╮
-╭│ p      resume     ?         help   │╮
-││ X      stop       q         quit   ││
-││ v V    speed up…  esc       back   ││
-││ L      light      , .       scree… ││
-╰│ ctrl+r refresh    1 2 3 5 8 open … │╯
- │ M      motion     g         then … │
- │ Sent from here, as in a shell      │
- │ 12:30 ✔ bambu speed sport          │
+╭│ p          resume                █ │╮
+││ X          stop                  █ ││
+││ v V        speed up, down        █ ││
+││ L          light                 │ ││
+╰│ ctrl+r     refresh               │ │╯
+ │ M          motion                │ │
+ │ ?          help                  │ │
+ │ up down scroll   esc close         │
  ╰────────────────────────────────────╯

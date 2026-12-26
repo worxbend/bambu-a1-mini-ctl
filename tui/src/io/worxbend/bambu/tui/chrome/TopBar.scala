@@ -4,7 +4,6 @@ import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.tui.motion.MotionKind
-import io.worxbend.bambu.tui.state.LayoutClass
 import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.bambu.tui.state.Staleness
 import io.worxbend.bambu.tui.state.UiState
@@ -25,7 +24,12 @@ import java.time.ZoneId
 object TopBar:
   private val NameWidth = 16
 
-  def view(ui: UiState, profile: String, zone: ZoneId, layout: LayoutClass)(using
+  /** From which width on there are the numbers of the screens, their names, and the signal in dBm. */
+  private val Numbers = 60
+  private val Names   = 100
+  private val Signal  = 120
+
+  def view(ui: UiState, profile: String, zone: ZoneId, width: Int)(using
       theme: BambuTheme,
   )(using ReactiveScope): Element =
     val state = ui.printer.get
@@ -33,9 +37,9 @@ object TopBar:
       Span(s" ${theme.glyphs.appMark} ", theme.strong(theme.accent)),
       strong(Fmt.ellipsis(profile, NameWidth, theme.glyphs.ellipsis)),
     )
-    val tabs  = if layout == LayoutClass.Tiny then Vector.empty else edge +: this.tabs(ui.screen.get, layout)
+    val tabs  = if width < Numbers then Vector.empty else edge +: this.tabs(ui.screen.get, isNamed = width >= Names)
     val dbm   = state.network.wifiSignalDbm.filter(_ => state.isOnline)
-    val wifi  = Bits.wifi(dbm) ++ dbm.filter(_ => layout == LayoutClass.Wide).map(dbm => muted(s" $dbm"))
+    val wifi  = Bits.wifi(dbm) ++ dbm.filter(_ => width >= Signal).map(dbm => muted(s" $dbm"))
     val time  = strong(Fmt.clock(ui.minute.get.atZone(zone), ui.minute.get.atZone(zone)))
     Paint.split(
       name ++ tabs,
@@ -48,10 +52,9 @@ object TopBar:
 
   private def edge(using theme: BambuTheme): Span = faint(s" ${theme.glyphs.rule} ")
 
-  private def tabs(open: ScreenId, layout: LayoutClass)(using theme: BambuTheme): Spans =
+  private def tabs(open: ScreenId, isNamed: Boolean)(using theme: BambuTheme): Spans =
     ScreenId.values.toVector.flatMap: screen =>
-      val label =
-        if layout == LayoutClass.Wide || screen == open then s"${screen.key} ${screen.title}" else s"${screen.key}"
+      val label = if isNamed || screen == open then s"${screen.key} ${screen.title}" else s"${screen.key}"
       if screen == open then Vector(Bits.chip(s" $label "))
       else Vector(Span(s" $label ", theme.muted))
 

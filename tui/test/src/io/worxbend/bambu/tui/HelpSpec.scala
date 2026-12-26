@@ -13,7 +13,8 @@ final class HelpSpec extends AnyFunSuite:
   Seq(Size(120, 36), Size(80, 24), Size(40, 10)).foreach: size =>
     test(s"? tells every key and what was sent at ${size.width}x${size.height}"):
       TuiRig.using(Scenarios.benchy, size): rig =>
-        rig.pilot.press("?").settle()
+        // it may be longer than the screen is high
+        rig.pilot.press("?").settle().press("end").settle()
         assert(rig.pilot.screenText.contains("nothing yet"))
         rig.pilot.press("esc").settle()
         Seq("p", "v").foreach: key =>
@@ -21,8 +22,10 @@ final class HelpSpec extends AnyFunSuite:
           rig.run(4)
         rig.pilot.press("?").settle()
         rig.pilot.assertGolden(s"help-${size.width}x${size.height}")
+        rig.pilot.press("end").settle()
+        assert(rig.pilot.screenText.contains("bambu pause"))
         rig.pilot.press("p", "X", "?").settle()
-        assert(!rig.pilot.screenText.contains("Sent from here"), "? closes it, and the other keys do nothing")
+        assert(!rig.pilot.screenText.contains("─ Help"), "? closes it, and the other keys do nothing")
 
   Seq(Size(120, 36), Size(40, 10)).foreach: size =>
     test(s"? on the Files screen, which has the most keys, at ${size.width}x${size.height}"):

@@ -33,6 +33,7 @@ import io.worxbend.bambu.uikit.TemperaturePreset
 import io.worxbend.tui.core.Easing
 import io.worxbend.tui.dsl.Notifications
 import io.worxbend.tui.dsl.Signal
+import io.worxbend.tui.widgets.ScrollViewState
 
 import java.nio.file.Path
 import java.time.Instant
@@ -152,7 +153,7 @@ final class Update(
     case Msg.Reconsider(action, refreshed) =>
       finished(action)
       judge(action, Some(refreshed))
-    case Msg.Help                          => open(Overlay.Help)
+    case Msg.Help                          => open(Overlay.Help(ScrollViewState()))
     case Msg.CycleMotion                   => cycleMotion()
     case Msg.Watched(is)                   => ui.motion.focused.set(is)
     case Msg.SplashBegins                  => ui.title.to(1, TitleTime, Easing.Linear)
@@ -401,6 +402,7 @@ final class Update(
     case Some(Overlay.PickFile(local, _))               => local.update(_.moved(step))
     case Some(Overlay.Print(_))                         => prints.edit(_.moved(step))
     case Some(Overlay.ReadEntry(_, scroll))             => scroll.scrollBy(step)
+    case Some(Overlay.Help(scroll))                     => scroll.scrollBy(step)
     case _                                              => ()
 
   private def erased(): Unit = ui.overlay.peek match

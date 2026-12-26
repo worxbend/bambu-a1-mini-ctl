@@ -7,4 +7,4 @@
  nozzle 220.2 → 220       bed 60.0 → 60
 
 
- p pause  X stop  v speed  q quit
+ p pause  X stop  ? help  q quit  dev ✔

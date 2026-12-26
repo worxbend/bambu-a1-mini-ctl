@@ -6,5 +6,5 @@
 ││   2 ██ PLA     ‹ slot 2 ██ PLA › ✔ ││
 ││ ⚠ choose a spool for filament 1    ││
 ││ (PLA)                              ││
-╰│ ← → change   enter start   esc no  │╯
+╰│ ← → change   enter start   esc no… │╯
  ╰────────────────────────────────────╯

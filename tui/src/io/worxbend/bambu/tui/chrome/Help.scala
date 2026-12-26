@@ -1,17 +1,18 @@
 package io.worxbend.bambu.tui.chrome
 
+import io.worxbend.bambu.tui.keys.Scrolling
 import io.worxbend.bambu.tui.state.CommandLogEntry
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Reply
 import io.worxbend.bambu.tui.state.UiState
 import io.worxbend.bambu.tui.widgets.Card
-import io.worxbend.bambu.tui.widgets.Paint
 import io.worxbend.bambu.tui.widgets.Paint.*
 import io.worxbend.bambu.tui.widgets.Spans
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Fmt
 import io.worxbend.tui.core.Span
 import io.worxbend.tui.dsl.*
+import io.worxbend.tui.widgets.ScrollViewState
 
 import java.time.ZoneId
 
@@ -23,49 +24,50 @@ object Help:
   /** Between the two columns of keys. */
   private val Gap = 1
 
-  /** The frame, the line over the commands and the one above it. */
-  private val Around = 4
+  /** Below this width, two columns would leave no room for what the keys mean. */
+  private val TwoColumns = 60
 
-  def keys(send: Msg => Unit): Vector[KeyBinding] = Vector(binding(Seq("esc", "?"), "close")(send(Msg.Dismiss)))
+  def keys(send: Msg => Unit): Vector[KeyBinding] =
+    binding(Seq("esc", "?"), "close")(send(Msg.Dismiss)) +: Scrolling.keys(send)
 
   /** @param below the keys of the screen */
-  def view(ui: UiState, zone: ZoneId, below: Vector[(String, String)])(using
+  def view(ui: UiState, zone: ZoneId, below: Vector[(String, String)], scroll: ScrollViewState)(using
       theme: BambuTheme,
   )(using ReactiveScope, Theme): Element =
     val commands = ui.commands.get.entries
     responsive { size =>
       val width = Width.min(size.width - 2)
-      val cell  = (width - 4 - Gap) / 2
-      // the longest key and a space, and where there is room a little more
-      val shown = below.take((size.height - 2) * 2)
-      val half  = (shown.size + 1) / 2
-      val left  = shown.take(half)
-      val right = shown.drop(half).map(Some(_)).padTo(half, None)
-
-      def keys(column: Vector[(String, String)]): Int =
-        column.map(_._1.length).maxOption.getOrElse(0) + (if width < Width then 1 else 2)
-      val (one, two)                                  = (keys(left), keys(right.flatten))
-      val table                                       = left
-        .zip(right)
-        .map: (key, other) =>
-          row(start(meaning(key, one, cell)).fill, start(other.fold(Vector.empty)(meaning(_, two, cell))).fill)
-            .gap(Gap)
-            .length(1)
-      val room                                        = (size.height - table.size - Around).max(1).min(MostLines)
-      val sent                                        =
-        if commands.isEmpty then Vector(start(Vector(faint("nothing yet"))))
-        else commands.reverseIterator.take(room).map(entry => start(told(entry, zone))).toVector
-      val title                                       = start(Vector(strong("Sent from here"), muted(", as in a shell")))
-      val gap                                         = if size.height - 2 > table.size + 1 + sent.size then Vector(blank) else Vector.empty
-      // the keys go first: on the smallest screen there may be no room for more
-      val rows                                        = (table ++ gap ++ (title +: sent)).take((size.height - 2).max(1))
-      centered(width, rows.size + 2)(Card("Help", frame = Card.Frame.Raised)(rows*))
+      val table = if size.width < TwoColumns then single(below) else double(below, width)
+      val sent  = start(Vector(strong("Sent from here"), muted(", as in a shell"))) +:
+        (if commands.isEmpty then Vector(start(Vector(faint("nothing yet"))))
+         else commands.reverseIterator.take(MostLines).map(entry => start(told(entry, zone))).toVector)
+      val rows  = (table :+ blank) ++ sent
+      val room  = (size.height - 2).max(1)
+      if rows.size <= room then centered(width, rows.size + 2)(Card("Help", frame = Card.Frame.Raised)(rows*))
+      else
+        val shown = scrollView(column(rows*), rows.size, scroll).fill
+        centered(width, size.height)(
+          Card("Help", frame = Card.Frame.Raised)(shown, hints("up down" -> "scroll", "esc" -> "close")),
+        )
     }
 
-  private def meaning(key: (String, String), keys: Int, width: Int)(using theme: BambuTheme): Spans = Vector(
-    Span(key._1.padTo(keys, ' '), theme.strong(theme.accent)),
-    muted(Paint.wrapped(key._2, width - keys, 1).mkString),
-  )
+  private def single(keys: Vector[(String, String)])(using BambuTheme): Vector[Element] =
+    val longest = keys.map(_._1.length).maxOption.getOrElse(0) + 2
+    keys.map(key => start(meaning(key, longest)))
+
+  private def double(keys: Vector[(String, String)], width: Int)(using BambuTheme): Vector[Element] =
+    def longest(column: Vector[(String, String)]): Int =
+      column.map(_._1.length).maxOption.getOrElse(0) + (if width < Width then 1 else 2)
+    val half                                           = (keys.size + 1) / 2
+    val (left, right)                                  = keys.splitAt(half)
+    val (one, two)                                     = (longest(left), longest(right))
+    left
+      .zipAll(right.map(Some(_)), "" -> "", None)
+      .map: (key, other) =>
+        row(start(meaning(key, one)).fill, start(other.fold(Vector.empty)(meaning(_, two))).fill).gap(Gap).length(1)
+
+  private def meaning(key: (String, String), keys: Int)(using theme: BambuTheme): Spans =
+    Vector(Span(key._1.padTo(keys, ' '), theme.strong(theme.accent)), muted(key._2))
 
   private def told(entry: CommandLogEntry, zone: ZoneId)(using theme: BambuTheme): Spans =
     import theme.glyphs

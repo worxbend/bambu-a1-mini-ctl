@@ -29,9 +29,9 @@ object Paint:
     .getOrElse(Vector.empty)
 
   /** One line with `left` at its start and `right` at its end. Where there is no room for both, `right` stays whole. */
-  def split(left: Spans, right: Spans): Element = widget(Split(left, right)).length(1)
+  def split(left: Spans, right: Spans)(using BambuTheme): Element = widget(Split(left, right)).length(1)
 
-  def start(spans: Spans): Element = Element.line(spans*).length(1)
+  def start(spans: Spans)(using BambuTheme): Element = split(spans, Vector.empty)
 
   def middle(spans: Spans): Element = Element.line(spans*).centered.length(1)
 
@@ -66,6 +66,23 @@ object Paint:
     val piece = CharWidth.substringByWidth(rest, width.max(0))
     Option.when(piece.nonEmpty)(piece -> rest.drop(piece.length))
 
+  /** What does not fit into `width` cells is cut off and marked. */
+  def fitted(spans: Spans, width: Int)(using theme: BambuTheme): Spans =
+    val mark = theme.glyphs.ellipsis
+    if spans.cells <= width then spans
+    else
+      val (_, kept) = spans.foldLeft((width - CharWidth.of(mark), Vector.empty[Span])):
+        case ((room, done), span) if room > 0 =>
+          val text = CharWidth.substringByWidth(span.content, room)
+          (if text.length < span.content.length then 0 else room - span.width, done :+ Span(text, span.style))
+        case ((_, done), _)                   => (0, done)
+      // no space before the mark
+      val last      = kept.lastIndexWhere(_.content.exists(_ != ' '))
+      if last < 0 then Vector.empty
+      else
+        val end = kept(last)
+        kept.take(last) :+ Span(end.content.stripTrailing + mark, end.style)
+
   /** Draws `spans` into at most `width` cells and returns where it ended. */
   def put(buffer: Buffer, x: Int, y: Int, spans: Spans, width: Int): Int = spans.foldLeft(x): (at, span) =>
     val room = x + width - at
@@ -91,11 +108,11 @@ object Paint:
   def ramp(ramp: ColorRamp)(using theme: BambuTheme): Double => Style = theme.on(ramp, _)
 
 /** See [[Paint.split]]. */
-final case class Split(left: Spans, right: Spans) extends Widget:
+final case class Split(left: Spans, right: Spans)(using BambuTheme) extends Widget:
   def render(area: Rect, buffer: Buffer): Unit = if !area.isEmpty then
     val taken = right.cells.min(area.width)
     val room  = if taken == 0 then area.width else area.width - taken - 1
-    val _     = Paint.put(buffer, area.x, area.y, left, room.max(0))
+    val _     = Paint.put(buffer, area.x, area.y, Paint.fitted(left, room), room.max(0))
     val _     = Paint.put(buffer, area.right - taken, area.y, right, taken)
 
 /** Takes the colours out of what is below: it is no longer how things are. */

@@ -8,7 +8,7 @@
 ┃                        stopped at layer 2 / 225 (0 %)                        ┃
 ┃    The nozzle is covered with filament, or the build plate is installed…     ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
-╭─ Stages ───────────────────────────────────────╮╭─ Spe only while it prints ─╮
+╭─ Stages ───────────────────────────────────────╮╭─ Speed ───── not printing ─╮
 │                                                ││  1  Silent    ───          │
 │                                                ││  2  Standard  ━━━━━━       │
 │                                                ││  3  Sport     ─────────    │

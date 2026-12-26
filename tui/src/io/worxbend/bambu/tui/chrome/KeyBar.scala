@@ -19,8 +19,10 @@ object KeyBar:
     val state = ui.printer.get
     val off   = ui.refused.get
     val hints = keys.hints.toVector.map: (key, meaning) =>
-      if Wish.Shown.exists((shown, wish) => shown == key && off(wish)) then Vector(faint(s" $key $meaning "))
-      else Vector(Span(s" $key", theme.strong(theme.accent)), muted(s" $meaning "))
+      val isOff = Wish.Shown.exists((shown, wish) => shown == key && off(wish))
+      key ->
+        (if isOff then Vector(faint(s" $key $meaning "))
+         else Vector(Span(s" $key", theme.strong(theme.accent)), muted(s" $meaning ")))
     val mode  = state.control match
       case ControlAuth.Open              => Vector(muted("dev "), Span(theme.glyphs.ok, theme.ok))
       case ControlAuth.SignatureRequired => Vector(Span(s"${theme.glyphs.warning} read-only", theme.warning))
@@ -37,8 +39,11 @@ object KeyBar:
       Split(shown, if right.isEmpty then right else right :+ plain(" ")).render(area, buffer)
     .length(1)
 
-  /** Whole hints only. The last one, how to leave, is the last to go. */
+  /** Whole hints only. The last one, how to leave, is the last to go; before it, how to learn about all the others. */
   @tailrec
-  private def fitting(hints: Vector[Spans], width: Int): Spans =
-    if hints.flatten.cells <= width || hints.sizeIs < 2 then hints.flatten
-    else fitting(hints.dropRight(2) :+ hints.last, width)
+  private def fitting(hints: Vector[(String, Spans)], width: Int): Spans =
+    val drawn = hints.flatMap(_._2)
+    if drawn.cells <= width || hints.sizeIs < 2 then drawn
+    else
+      val least = hints.lastIndexWhere(_._1 != "?", hints.size - 2)
+      fitting(hints.patch(if least > 0 then least else hints.size - 2, Nil, 1), width)

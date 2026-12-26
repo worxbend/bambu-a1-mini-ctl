@@ -8,7 +8,7 @@
 │                nothing is printing · nozzle 26 °C · bed 26 °C                │
 │                      start a job with bambu print FILE                       │
 ╰──────────────────────────────────────────────────────────────────────────────╯
-╭─ Stages ───────────────────────────────────────╮╭─ Spe only while it prints ─╮
+╭─ Stages ───────────────────────────────────────╮╭─ Speed ───── not printing ─╮
 │                                                ││  1  Silent    ───          │
 │                                                ││  2  Standard  ━━━━━━       │
 │                                                ││  3  Sport     ─────────    │

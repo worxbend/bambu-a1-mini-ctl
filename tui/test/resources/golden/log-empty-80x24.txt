@@ -21,4 +21,4 @@
 │                                                                              │
 │                                                                              │
 ╰──────────────────────────────────────────────────────────────────────────────╯
- enter read  f filter  / find  e export  p pause  X stop  v speed  q quit
+ enter read  f filter  / find  e export  p pause  X stop  ? help  q quit

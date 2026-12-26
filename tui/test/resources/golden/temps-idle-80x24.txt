@@ -21,4 +21,4 @@
 │ rate 0.0 °C/s                        ││ rate 0.0 °C/s                        │
 │ min 26.2   max 26.2              10m ││ min 25.5   max 25.5              10m │
 ╰──────────────────────────────────────╯╰──────────────────────────────────────╯
- n nozzle  b bed  P preset  c cool  p pause  X stop  v speed  L light  q quit
+ n nozzle  b bed  P preset  c cool  p pause  X stop  v speed  ? help  q quit

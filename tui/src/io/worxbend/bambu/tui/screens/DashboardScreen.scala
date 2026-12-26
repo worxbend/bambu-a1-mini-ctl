@@ -43,17 +43,25 @@ object DashboardScreen:
     val panels = Panels(ui, zone, layout)
     import panels.*
     layout match
-      case LayoutClass.Wide =>
+      case LayoutClass.Wide                  =>
         // what a taller terminal adds, the job and the temperatures share
         val top = 13 + (room.height - 33).max(0) / 2
         row(
           column(hero(room.width - Side, top).length(top), row(nozzle.fill, bed.fill).fill, filament.length(10)).fill,
           column(motion.length(top), events.fill).length(Side),
         )
-      case LayoutClass.Tiny =>
+      case LayoutClass.Tiny                  =>
         val rest = if room.height >= 5 + 1 + 4 then events else spacer
         column(hero(room.width, 5).length(5), HeaterCard.both(ui).length(1), rest.fill)
-      case _                =>
+      // what a tall terminal adds is of more use to the events than to the small charts of the heaters
+      case _ if room.height >= 9 + 9 + 7 + 7 =>
+        column(
+          hero(room.width, 9).length(9),
+          row(nozzle.fill, bed.fill).length(9 + (room.height - 32) / 3),
+          row(filament.length(47), motion.fill).length(7),
+          events.fill,
+        )
+      case _                                 =>
         // an alert and a smaller terminal each take a row: first an empty one of the job, then the codes of the colours
         val top    = if room.height >= 22 then 9 else 8
         val bottom = if room.height >= 21 then 7 else 6

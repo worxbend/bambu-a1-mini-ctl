@@ -33,4 +33,4 @@
 │ ○ benchy.gcode.3mf   waits                                                                                           │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
- enter open, print  u upload  d download  D delete  i look inside  s sort  p pause  X stop  v speed  L light  q quit
+ enter open, print  u upload  d download  D delete  i look inside  s sort  p pause  X stop  v speed  ? help  q quit

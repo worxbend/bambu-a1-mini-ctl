@@ -174,8 +174,8 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
           case question: Overlay.Question => Confirm.view(question, dispatch)
           case entry: Overlay.Heat        => HeatEntry.view(ui, entry)
           case open: Overlay.Presets      => Presets.view(open)
-          case Overlay.Help               =>
-            Help.view(ui, settings.zone, Keymap.explained(ui.screen.get, ui.hero.get == HeroMode.Paused))
+          case Overlay.Help(scroll)       =>
+            Help.view(ui, settings.zone, Keymap.explained(ui.screen.get, ui.hero.get == HeroMode.Paused), scroll)
           case pick: Overlay.PickFile     => UploadPicker.view(ui, pick, settings.zone)
           case sheet: Overlay.Print       => Preflight.view(ui, sheet, settings.zone)
           case entry: Overlay.ReadEntry   => LogReader.view(entry, settings.zone)

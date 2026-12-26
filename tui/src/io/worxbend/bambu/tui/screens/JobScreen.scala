@@ -34,7 +34,13 @@ object JobScreen:
           column(hero(room.width - Side, 16).length(16), layers.fill).fill,
           column(speed.length(8), stages.fill, options.length(optionCount.max(1) + 2)).length(Side),
         )
-      case LayoutClass.Tiny => column(hero(room.width, 5).length(5), now.length(1), spacer)
+      case LayoutClass.Tiny =>
+        val rest  = room.height - 5 - 1
+        val below =
+          if rest >= 4 + 5 then Vector(stages.fill, layers.length(5))
+          else if rest >= 4 then Vector(stages.fill)
+          else Vector(spacer)
+        column((Vector(hero(room.width, 5).length(5), now.length(1)) ++ below)*)
       case _                =>
         val top = if room.height >= 22 then 9 else 8
         column(
@@ -101,7 +107,8 @@ object JobScreen:
       val isOff = ui.refused.get(Wish.ChangeSpeed(1))
       val keys  =
         if !isOff then hint("v", "up") ++ hint("  V", "down")
-        else Vector(faint(if state.gcodeState.isBusy then "read only" else "only while it prints"))
+        else if state.gcodeState.isBusy then Vector(faint("read only"))
+        else Vector(faint(if isWide then "only while it prints" else "not printing"))
       val dial  = widget(SpeedDial(state.speed, isOff)).length(4)
       val told  = state.speed.magnitudePercent.fold(Vector.empty)(percent => Vector(muted(s"$percent % of normal")))
       if isWide then Card("Speed", keys)(dial, blank, start(told)) else Card("Speed", keys)(dial)
