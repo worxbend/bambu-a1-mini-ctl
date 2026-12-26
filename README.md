@@ -1,17 +1,60 @@
 # bambu-a1-mini-ctl
 
-`bambu` controls a Bambu Lab A1 mini over the local network, without the cloud: a command line tool for people and
-scripts, and a live dashboard in the terminal. It is written in Scala 3 with picocli and
-[Glyphora](https://github.com/worxbend/glyphora).
+[![Checks](https://github.com/worxbend/bambu-a1-mini-ctl/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/worxbend/bambu-a1-mini-ctl/actions/workflows/checks.yml)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-![The dashboard during a print](docs/assets/dashboard.svg)
+`bambu` watches and controls a Bambu Lab A1 mini from the terminal, over your own network and without the cloud: a
+command line tool for people and scripts, and a live dashboard.
 
-All pictures here show the simulated printer that is part of the tool.
+![A whole print on the dashboard, from heating to the end, within half a minute](docs/assets/whole-job.svg)
 
-## Status
+> [!WARNING]
+> **It has never been connected to a real printer.** It is tested only with the simulated printer that is part of it,
+> which all pictures here show. There is no release yet. [More about the state](#state)
 
-**This tool has never been connected to a real printer.** It is built from research into the protocol and tested only
-against its own simulator. There is **no release yet**: you build it from source.
+**Try it without a printer.** You need Linux, `git`, `curl` and Java 25:
+
+```
+git clone https://github.com/worxbend/bambu-a1-mini-ctl
+cd bambu-a1-mini-ctl
+./mill desktop.writeAssembly            # fetches the build tool and builds dist/bambu.jar
+java -jar dist/bambu.jar tui --demo     # ? shows the keys, q quits
+```
+
+`--demo` stands for a simulated printer: nothing is sent over the network, and nothing is saved.
+
+## What it does
+
+- **Shows** the job, layers, temperatures, fans, filaments and messages: live with `bambu tui`, once with `bambu status`.
+- **Controls** pause, resume, stop, speed, temperatures and the light.
+- **Prints**: looks into a sliced 3MF file, checks it against the printer, uploads it and starts it.
+- **Keeps files**: lists, uploads, downloads and deletes on the SD card.
+- **Works in scripts**: JSON output, single values, exit codes that say what went wrong, no questions without a terminal.
+- **Is careful**: it asks before anything that cannot be undone, and refuses what does not fit the state of the printer.
+
+Not yet: camera, moving the axes, loading filament, finding printers in the network. Other models are not supported.
+
+```
+$ bambu status --demo
+● RUNNING  benchy                 demo · A1 mini · fw 01.08.01.00 · ▂▄▆█ -52 dBm
+
+  ━━━━━━━━━━━━━━━╸───────────────────────────────────────────────────────   22 %
+  layer 50/225 · 1h 28m left · done ≈ 19:19 · printing · speed standard (100 %)
+
+  Nozzle   220.0 / 220 °C                 Bed      60.3 / 60 °C
+  Fans     part 100 % · heatbreak 100 %   Light    off
+
+$ bambu status --demo --field job.percent
+22
+$ bambu stop --demo --yes --dry-run
+dry run · nothing sent
+  guard  dev-mode ✔  fresh ✔  job-active ✔ (RUNNING)
+  would ask  Stop "benchy" at 22 % (layer 50/225)?
+```
+
+More pictures: [the dashboard](docs/guide/dashboard.md). All commands: `bambu help`.
+
+## State
 
 | | Simulated printer | Real A1 mini |
 |---|---|---|
@@ -21,147 +64,79 @@ against its own simulator. There is **no release yet**: you build it from source
 | Starting a print | tested on every push | not tried |
 | Encrypted connections (MQTT and FTPS over TLS) | tested on every push, against test servers on the same computer | not tried |
 
-What the simulator gets wrong, the tool gets wrong too. The first sessions with a printer follow the checklists in
-[docs/ROADMAP.md](docs/ROADMAP.md) ("Hardware gates"), first only reading, then control, then a supervised print. Which
-firmware versions work will be written here after that; today no version is known to work. If you connect it to your
-printer before then, you are the first to try: begin with `bambu doctor`, which only reads, and stay beside the printer
-for everything else.
+What the simulator gets wrong, the tool gets wrong too. The protocol is not documented by its maker; what is known about
+it was [collected from public sources](docs/research/03-protocol-mqtt.md). The next step is a first session with a real
+printer that only reads, then control, then a supervised print.
 
-| System | State |
-|---|---|
-| Linux on x86-64, jar and native binary | built and tested on every push |
-| Linux on ARM64 | nothing has been built or run there yet |
-| macOS, Windows | not tested; no binaries are planned for the first release |
+It is built and tested on Linux with x86-64. ARM64, macOS and Windows are untested.
 
-This is an independent project. It is not made or approved by Bambu Lab.
-
-## Install from source
-
-You need Linux, `git`, `curl`, `python3` and Java 25 as `java`; if `JAVA_HOME` is set, it must name Java 25, too. The
-build tool comes with the first call of `./mill`.
+## Install
 
 ```
-git clone https://github.com/worxbend/bambu-a1-mini-ctl
-cd bambu-a1-mini-ctl
 scripts/package.sh --jvm
 scripts/install.sh --from dist/bambu-a1-mini-ctl_*_jvm.tar.gz
 ```
 
-`package.sh` tries the tool out with the simulated printer, over connections within your computer, before it packs it.
-`install.sh` works without sudo: the files go to `~/.local/lib/bambu-a1-mini-ctl`, with links in `~/.local/bin` and
-where bash and zsh look for completions. It does not replace files that it has not made. `scripts/install.sh --uninstall`
-takes everything back, but leaves your settings alone.
+This needs `python3`, too, but no sudo. [Installing](docs/guide/install.md) has the details, the native binary that needs
+no Java, the settings, and how to remove everything.
 
-A native binary starts at once and needs no Java. To build one you also need a C compiler, `objdump` and the headers of
-zlib, and some minutes; it is packed with `scripts/package.sh --target linux-amd64` and installed in the same way.
+## With your printer
 
-To try it without installing anything: `./mill desktop.writeAssembly`, then `java -jar dist/bambu.jar tui --demo`.
-
-## Quick start without a printer
-
-`--demo` stands for a simulated printer. Nothing is sent over the network, your saved printers are not used, and nothing
-is saved.
+You would be among the first to try. Please read [Using it with your printer](docs/guide/printer.md) before.
 
 ```
-bambu tui --demo                      # the dashboard beside a print; ? shows the keys, q quits
-bambu tui --demo=runout               # the filament has run out
-bambu tui --demo=monitor-only         # a printer with Developer Mode off
-bambu status --demo                   # once, as text
-bambu status --demo --json            # for scripts; --field job.percent prints one value
-bambu stop --demo                     # asks for the word "stop"
-bambu stop --demo --yes --dry-run     # shows what would be sent
-```
-
-`bambu sim serve` runs the simulated printer as a server on this computer, for tests with real connections.
-
-## With a printer
-
-Read "Status" above first. Then:
-
-```
-bambu setup           # asks for address, serial number and access code, and saves them; changes nothing on the printer
-bambu doctor          # checks the connection and says what the printer allows
-bambu status
+bambu setup           # asks for address, serial number and access code; changes nothing on the printer
+bambu doctor          # checks the connection and says what the printer allows; only reads
 bambu tui
 ```
 
-The access code goes to the keyring of your desktop, or to a file that only you can read if you choose that. It is never
-taken from the command line, and never shown or logged.
+For anything beyond watching and the light the printer must be in **Developer Mode**. That has a price: it needs LAN Only
+Mode, so the phone app no longer works, and whoever is in your network and knows the access code controls the printer.
+[What it costs and how to turn it on](docs/guide/printer.md#developer-mode-and-what-it-costs)
 
-### Developer Mode, and what it costs
+## Safety
 
-Since firmware 01.05.00.00 the A1 mini takes most commands only from programs that Bambu Lab has approved, unless
-**Developer Mode** is on, and that exists only while **LAN Only Mode** is on. Without it the tool can watch the printer
-and should be able to switch its light. It needs Developer Mode for pause, resume, stop, speed, temperatures and for
-starting a print. Whether files can be read and written without it is not known.
-
-What LAN Only Mode costs while it is on:
-
-- Bambu Handy, the phone app, does not work, not even at home.
-- You cannot watch or print from outside your network.
-- Prints no longer appear in your history in the cloud.
-- The printer finds no firmware updates; they go on the SD card by hand.
-
-Bambu Studio and OrcaSlicer still work in your network, with the access code.
-
-What Developer Mode costs on top of that:
-
-- **Whoever is in your network and knows the access code controls the printer**: they can heat it, move it, start and
-  stop prints. Do not turn it on in a network that you share with people you do not trust.
-- Bambu Lab gives no help with problems that come from programs such as this one.
-
-To turn it on, at the printer (the names may differ a little with the firmware, and some printers are said not to offer
-it):
-
-1. Settings > WLAN: turn LAN Only Mode on.
-2. Turn the printer off and on again, not while it prints.
-3. Settings > WLAN: turn Developer Mode on.
-4. Read the access code there again, because LAN Only Mode has changed it. If the printer is already set up, store the
-   new code with `bambu profile set-code`.
-
-`bambu doctor` says whether it worked. Both can be turned off again at the printer. `bambu help setup` says all this in
-the terminal.
-
-## What it asks, and what it refuses
-
-- `pause` never asks, because it is what you need when something goes wrong. `stop` wants the word `stop`. `print` shows
-  what it has found out about the file and asks whether the plate is empty, which no sensor can tell.
-- Scripts agree in advance with `--yes`. Without a terminal and without `--yes`, such a command sends nothing and ends
-  with exit code 7.
-- Above 300 °C at the nozzle or 80 °C at the bed it refuses, as it refuses commands that do not fit what the printer is
-  doing. No option changes that.
+- `stop` wants a typed word, `print` asks whether the plate is empty. `pause` never asks.
+- More than 300 °C at the nozzle or 80 °C at the bed is refused, whatever the options.
+- Without a terminal and without `--yes`, a command that has to ask sends nothing.
 - `--dry-run` shows the checks and the message, and sends nothing.
+- The access code is kept in the keyring of the desktop or in a private file, and never shown or logged.
 
-`bambu help safety` lists the rules for every command, `bambu help exit-codes` what the exit codes mean.
+None of this replaces a look at the printer. Never let it print or heat unattended because of this tool.
+`bambu help safety` lists the rules for every command.
 
-These rules cannot replace a look at the printer. Never let it print or heat unattended because of this tool.
+## How it works
 
-## The dashboard
+```mermaid
+flowchart LR
+    cli["Command line<br/>bambu status, print, ..."] --> guard
+    tui["Dashboard<br/>bambu tui"] --> guard
+    subgraph core["core"]
+        guard{"Safety checks"} -->|approved| session["Session"]
+    end
+    session -->|"commands, state (MQTT over TLS)"| printer["A1 mini"]
+    session -->|"files (FTPS)"| printer
+    session -.->|"--demo"| sim["Simulated printer<br/>in the same program"]
+    session -->|"state, events"| view["What you see"]
+```
 
-| | |
-|---|---|
-| ![Job](docs/assets/job.svg) Job: stages, layers, speed | ![Temperatures](docs/assets/temps.svg) Temperatures: history, targets, presets |
-| ![Files](docs/assets/files.svg) Files on the SD card | ![Print](docs/assets/preflight.svg) Before a print starts |
-| ![Log](docs/assets/log.svg) Log: what the printer and the tool said | ![Paused](docs/assets/dashboard-paused.svg) A print that waits for filament |
-| ![Stop](docs/assets/confirm-stop.svg) The question before a stop | ![Small](docs/assets/dashboard-compact.svg) In a terminal of 80x24 |
+The command line and the dashboard are two faces of one core. Neither can send a command itself: the core checks it
+against the state of the printer, says what has to be asked, and only then lets it through. Everything runs on your
+computer, and it connects to nothing but the printer.
 
-It fits into 40x10 and looks best from 120x36 on, in a terminal with 24-bit colours. With `--ascii` it does without
-Unicode symbols, with `--motion=off` without animations. The same pictures as text are in [docs/assets](docs/assets).
+It is written in Scala 3, with [picocli](https://picocli.info) for the command line and
+[Glyphora](https://github.com/worxbend/glyphora) for the dashboard. The
+[architecture](docs/design/10-architecture.md) describes the rest.
 
-If arrow keys sometimes act like `esc` while the computer is busy, for example slicing, set `GLYPHORA_ESCAPE_DELAY=200`
-(milliseconds; 50 by default).
+## Help and taking part
 
-Not in the first version: camera, moving the axes, loading filament, finding printers in the network.
+- **A question or a problem:** [open an issue](https://github.com/worxbend/bambu-a1-mini-ctl/issues/new/choose). Never
+  post your access code, serial number or the printer's address; `bambu doctor --redact` leaves them out.
+- **Tried it with a real printer?** [Tell what worked](https://github.com/worxbend/bambu-a1-mini-ctl/issues/new?template=printer.yml),
+  also if everything did.
+- **Want to change something?** [CONTRIBUTING.md](CONTRIBUTING.md). No printer is needed for it.
+- **Security:** [SECURITY.md](SECURITY.md) · **Conduct:** [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) ·
+  **All documents:** [docs/README.md](docs/README.md)
 
-## Settings
-
-None are needed. [config.example.conf](config.example.conf) explains all of them, `bambu config path` says where the file
-belongs, and `bambu config validate` checks it.
-
-## Development
-
-`./mill __.compile` and `./mill __.test` need no Java of your own. No test talks to a printer or leaves the computer.
-[docs/README.md](docs/README.md) indexes the documents, [docs/ROADMAP.md](docs/ROADMAP.md) has the plan and
-[docs/OPEN-QUESTIONS.md](docs/OPEN-QUESTIONS.md) what only a real printer can answer. Security problems:
-[SECURITY.md](SECURITY.md). Licence: [MIT](LICENSE); what the releases contain of others is listed in
-[THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES/README.md).
+This is an independent project, not made or approved by Bambu Lab. Its licence is [MIT](LICENSE); what the packages
+contain of others is listed in [THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES/README.md).

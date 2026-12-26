@@ -1,0 +1,58 @@
+name: Bug
+description: Something does not work as it should.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not post your access code, serial number or the printer's address.** Whoever has the access code and is in
+        your network controls the printer. Look through logs and pictures before you send them, and write
+        `<ACCESS_CODE>`, `<SERIAL>` and `<PRINTER_IP>` instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can one see it?
+      description: The commands, one per line. Best are commands with `--demo`, if it also happens with the simulated printer.
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: printer
+    attributes:
+      label: Which printer?
+      options:
+        - The simulated one (--demo or bambu sim serve)
+        - A real A1 mini
+        - Another model
+        - None is involved
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of `bambu version`
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and terminal
+      placeholder: Ubuntu 24.04, kitty
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `bambu doctor --redact`
+      description: Only for a real printer. It changes nothing there. Read the output before you post it.
+      render: text
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before you send it
+      options:
+        - label: There is no access code, serial number or address of my printer in this report.
+          required: true

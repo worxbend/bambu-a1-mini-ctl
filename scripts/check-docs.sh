@@ -13,7 +13,7 @@ report() { # report <description> <hits>
   fi
 }
 
-docs=(README.md CLAUDE.md docs/**/*.md)
+docs=(README.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md CLAUDE.md .github/*.md docs/**/*.md)
 
 # Rule 1: retired names, above the review log and outside the glossary that lists them.
 retired='PrinterSnapshot|CtlError|CliContext|CliDeps|UiBridge|CorePort|CameraDecoder|assess\(|DoublePress|ConnState'
@@ -71,6 +71,27 @@ report 'access code (write <ACCESS_CODE>)' \
 if ! contract="$(python3 scripts/extract-contract.py 2>&1)"; then
   report 'section 5 of 10-architecture.md differs from core/src (change both in one commit)' "${contract}"
 fi
+
+# Rule 6: a link to a file of the repository leads somewhere, and one to a heading finds it.
+report 'link that leads nowhere' "$(python3 - "${docs[@]}" 2>&1 <<'PYTHON' || echo 'the check itself failed'
+import os, re, sys
+
+def anchors(path):
+    text = re.sub(r"(?ms)^```.*?^```", "", open(path, encoding="utf-8").read())
+    heads = re.findall(r"(?m)^#+ (.*)", text)
+    return {re.sub(r"[^\w\- ]", "", head.strip().lower()).replace(" ", "-") for head in heads}
+
+for doc in sys.argv[1:]:
+    text = re.sub(r"(?ms)^```.*?^```|`[^`\n]*`", "", open(doc, encoding="utf-8").read())
+    for link in re.findall(r"\]\(([^)\s]+)\)", text):
+        if re.match(r"[a-z]+:", link):
+            continue
+        path, _, anchor = link.partition("#")
+        target = os.path.normpath(os.path.join(os.path.dirname(doc), path)) if path else doc
+        if not os.path.exists(target) or (anchor and target.endswith(".md") and anchor not in anchors(target)):
+            print(f"{doc}: {link}")
+PYTHON
+)"
 
 if [[ "${fail}" -eq 0 ]]; then
   echo "docs ok (${#docs[@]} documents, ${#scenarios[@]} scenarios, ${#paths[@]} command paths)"

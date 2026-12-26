@@ -570,8 +570,8 @@ bambu-a1-mini-ctl/
 │   package.sh  check-licences.py  test-install.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  pty_run.py  capture-snapshots.sh  check-snapshots.sh
 │   sim-tls.sh  sim-camera.sh  spike-native.sh  gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt (pyte==0.8.2)
 ├── docs/
-│   research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
-└── .github/
+│   guide/ (for users)  research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
+└── .github/                         issue forms, pull request template
     └── workflows/checks.yml  workflows/release.yml  workflows/nightly.yml       section 16.5, 17.4-17.5
 ```
 

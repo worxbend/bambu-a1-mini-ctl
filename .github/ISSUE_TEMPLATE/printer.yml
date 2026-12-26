@@ -1,0 +1,70 @@
+name: Report from a real printer
+description: What works or does not work with your A1 mini and its firmware. Good news helps, too.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The tool has been tested only with a simulated printer, so every report from a real one is valuable. Please do
+        not try anything only for this report that you would not do anyway, and stay beside the printer.
+
+        **Do not post your access code, serial number or the printer's address.** `--redact` hides them, but read the
+        output before you post it.
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware of the printer
+      description: On its screen under Settings, or in `bambu status`.
+      placeholder: 01.xx.xx.xx
+    validations:
+      required: true
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model
+      options:
+        - A1 mini
+        - Another one
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode of the printer
+      options:
+        - LAN Only Mode and Developer Mode are on
+        - Only LAN Only Mode is on
+        - Neither is on
+        - I do not know
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Output of `bambu version`
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `bambu doctor --redact`
+      description: It only reads.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you try, and what happened?
+      placeholder: |
+        bambu status: right
+        bambu light on: works
+        bambu pause: the tool says ..., the printer did ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: clean
+    attributes:
+      label: Before you send it
+      options:
+        - label: There is no access code, serial number or address of my printer in this report.
+          required: true

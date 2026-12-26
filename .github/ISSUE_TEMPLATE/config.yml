@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/worxbend/bambu-a1-mini-ctl/blob/main/SECURITY.md
+    about: Please do not write the details in a public issue. This page says how to report it.
+  - name: Problem with the printer itself, Bambu Studio or Bambu Handy
+    url: https://bambulab.com/en/support
+    about: This project is independent of Bambu Lab and cannot help with these.
