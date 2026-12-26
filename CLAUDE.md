@@ -1,8 +1,9 @@
 # bambu-a1-mini-ctl — agent guide
 
 Local-network (no cloud) control for a Bambu Lab A1 mini: a rich picocli CLI and an animated Glyphora TUI in one
-binary, `bambu`. Status: M0 and M1 are done; `git log --oneline` shows the last finished
-task id, `docs/ROADMAP.md` what comes next.
+binary, `bambu`. Status: M0 to M6 and M8 are done in software, without M6-11 (`discover`); no printer has been
+contacted yet. Gate G1 is the owner's next step; M7, M6-12, M8-09, M9-09 and the v0.1.0 tag wait for gates.
+`git log --oneline` shows the last finished task id, `docs/ROADMAP.md` what comes next.
 
 ## Hard rules
 
@@ -53,7 +54,7 @@ scripts/check-boundaries.sh && scripts/check-docs.sh
 ./mill app.run --version                            # M0-05
 ./mill app.run status --demo=idle -o json           # M3-12
 ./mill app.run tui --demo                           # M4-10; scenarios: benchy idle monitor-only runout first-layer-fail flaky-wifi
-./mill desktop.writeAssembly && scripts/smoke-cli.sh --jar dist/bambu.jar
+./mill desktop.writeAssembly && scripts/smoke-cli.sh --jar dist/bambu.jar --loopback
 ./mill show native.nativeImage                      # native binary (slow; CI job native-smoke)
 # assert the tool's own exit codes in tests or scripts/smoke-cli.sh, not through ./mill app.run
 ```
