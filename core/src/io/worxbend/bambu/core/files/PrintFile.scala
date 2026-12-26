@@ -3,6 +3,7 @@ package io.worxbend.bambu.core.files
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.files.CardFiles.Moved
+import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.Progress
 import io.worxbend.bambu.core.port.RemoteEntry
 import io.worxbend.bambu.core.port.Result
@@ -11,6 +12,7 @@ import io.worxbend.bambu.core.session.FileOperation
 import io.worxbend.bambu.core.session.FileVerdict
 import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.PrinterSession
+import io.worxbend.bambu.core.threemf.FilamentMapping
 import io.worxbend.bambu.core.threemf.PlateInfo
 
 import java.util.concurrent.atomic.AtomicBoolean
@@ -100,6 +102,14 @@ object PrintFile:
 
     /** Nothing, but that it is there. */
     case Unseen
+
+  /** What the user should know before the print starts, in words. */
+  def warnings(plate: PlateInfo, filaments: Option[FilamentMapping], state: PrinterState): Vector[String] =
+    val single = plate.filaments.size > 1 && filaments.exists(!_.useAms)
+    Option.when(single)(s"all ${plate.filaments.size} filaments come from the external spool").toVector ++
+      plate.warnings.distinct.map(text => s"slicer: $text") ++
+      state.printError.map(error => s"the printer reports ${error.text.getOrElse(error.id)}") ++
+      state.activeErrors.map(error => s"the printer reports ${error.text.getOrElse(error.id)}")
 
   /** What nobody can be sure of when the print starts, in words. The preflight of every UI has to say it. */
   def unchecked(look: Look, plate: PlateInfo): Vector[String] =

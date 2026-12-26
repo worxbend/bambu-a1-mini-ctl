@@ -140,7 +140,7 @@ object cli extends BambuModule:
 object tui extends BambuModule:
   def moduleDeps = Seq(core, uikit)
   object test extends BambuTests:
-    def moduleDeps = super.moduleDeps ++ Seq(sim, uikit.test)
+    def moduleDeps = super.moduleDeps ++ Seq(sim, uikit.test, core.test)
     def mvnDeps    = super.mvnDeps() ++ Seq(Deps.glyphoraTest)
 
     /** Tests tagged `slow` measure real time: `slow` and `testOnly` run them, the default run does not. */

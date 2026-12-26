@@ -41,6 +41,15 @@ enum Msg:
   case Nudge(step: Int)
   case Erase
 
+  /** Another choice for the chosen line of the open overlay: the next one, or with -1 the one before. */
+  case Choose(step: Int)
+
+  /** Ticks the chosen line, or takes the tick away. */
+  case Toggle
+
+  /** The file that is chosen in the open overlay is to be printed, too. */
+  case PrintPicked
+
   /** A shorter or a longer part of the history. */
   case ChangeWindow(step: Int)
 

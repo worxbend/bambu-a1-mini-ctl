@@ -33,4 +33,4 @@
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
- enter open  u upload  d download  D delete  i look inside  s sort  p pause  X stop  v speed  L light  q quit     dev ✔
+ enter open, print  u upload  d download  D delete  i look inside  s sort  p pause  X stop  v speed  L light  q quit

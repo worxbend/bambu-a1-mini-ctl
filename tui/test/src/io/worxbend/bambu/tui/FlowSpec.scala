@@ -9,6 +9,7 @@ import io.worxbend.bambu.core.model.SpeedLevel
 import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.Step
+import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.core.Size
 
 import scala.annotation.tailrec
@@ -133,7 +134,7 @@ final class FlowSpec extends AnyFunSuite:
 
 object FlowSpec:
 
-  final private class Rig(val tui: TuiRig, events: Subscription):
+  final private[tui] class Rig(val tui: TuiRig, events: Subscription):
 
     /** The next command that goes to the printer. */
     def sent(): Command =
@@ -169,11 +170,14 @@ object FlowSpec:
         assert(seconds > 0, "it keeps talking")
         silence(seconds - 1)
 
-  private def withRig(scenario: Scenario, size: Size = Size(120, 36))(body: Rig => Unit): Unit =
-    TuiRig.using(scenario, size): tui =>
-      // reports carry on, but the first one has settled what the screen shows
-      tui.run(3)
-      Using.resource(tui.session.events.subscribe()): events =>
-        val rig = Rig(tui, events)
-        val _   = rig.unexpected()
-        body(rig)
+  private[tui] def withRig(
+      scenario: Scenario,
+      size: Size = Size(120, 36),
+      change: TuiDeps => TuiDeps = identity,
+  )(body: Rig => Unit): Unit = TuiRig.using(scenario, size, change = change): tui =>
+    // reports carry on, but the first one has settled what the screen shows
+    tui.run(3)
+    Using.resource(tui.session.events.subscribe()): events =>
+      val rig = Rig(tui, events)
+      val _   = rig.unexpected()
+      body(rig)

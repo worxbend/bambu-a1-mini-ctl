@@ -168,7 +168,10 @@ object FilesScreen:
       else if FileGuard.isInUse(entry.path, state) then
         sentence("It is being printed, so it stays as it is.", theme.accent)
       else if suffix(entry) == "3MF" then
-        start(key("i", "looks inside")) +: sentence(s"${Fmt.bytes(entry.size)} to fetch", theme.muted)
+        Vector(start(key("enter", "prints it")), start(key("i", "looks inside"))) ++ sentence(
+          s"${Fmt.bytes(entry.size)} to fetch",
+          theme.muted,
+        )
       else Vector(start(key("d", "downloads it")))
 
     private def within(entry: RemoteEntry, sliced: Sliced): Vector[Element] =

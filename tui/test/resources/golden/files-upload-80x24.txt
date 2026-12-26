@@ -13,7 +13,7 @@
 │ │   old/                                                                   │ │
 │ │                                                                          │ │
 │ │ ⚠ replaces the one on the card                                           │ │
-│ │ enter upload   backspace up   esc cancel                                 │ │
+│ │ enter upload   P upload and print   backspace up   esc cancel            │ │
 │ ╰──────────────────────────────────────────────────────────────────────────╯ │
 │                                                                              │
 │                                                                              │
@@ -21,4 +21,4 @@
 │                                                                              │
 │ 4.2 kB in files                                         newest first  s sort │
 ╰──────────────────────────────────────────────────────────────────────────────╯
- enter upload  esc cancel                      A1 mini · fw 01.08.01.00 · dev ✔
+ enter upload  P upload and print  esc cancel  A1 mini · fw 01.08.01.00 · dev ✔

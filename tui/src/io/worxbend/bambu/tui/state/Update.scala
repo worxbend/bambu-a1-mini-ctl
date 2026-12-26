@@ -85,18 +85,26 @@ final class Update(
     def close(): Unit                                          = Update.this.close()
     def ask(request: ConfirmRequest, agreed: () => Unit): Unit =
       open(Overlay.Question(request, Answer(request.style), agreed))
+    def show(screen: ScreenId): Unit                           = Update.this.show(screen)
+    def preflight(file: Printable): Unit                       = prints.open(file)
+    def fresh(done: Result[Unit] => Unit): Unit                =
+      effects.attempt(session.freshReport(settings.firstReportTimeout))(done)
     def record(line: String, reply: Reply): Unit               = ui.commands.update(_.add(CommandLogEntry(clock.now(), line, reply)))
+
+  private val limits = settings.limits.getOrElse(Limits.default(session.target.model))
 
   private val files = FileDesk(
     ui,
     session,
     clock,
-    settings.limits.getOrElse(Limits.default(session.target.model)),
+    limits,
     effects,
     toasts,
     home,
     front,
   )
+
+  private val prints = PrintDesk(ui, session, clock, limits, toasts, files, front)
 
   def apply(msg: Msg): Unit =
     act(msg)
@@ -123,6 +131,9 @@ final class Update(
     case Msg.Digit(digit)                  => typed(digit)
     case Msg.Nudge(step)                   => nudged(step)
     case Msg.Erase                         => erased()
+    case Msg.Choose(step)                  => prints.edit(_.shifted(step))
+    case Msg.Toggle                        => prints.edit(_.toggled)
+    case Msg.PrintPicked                   => printPicked()
     case Msg.ChangeWindow(step)            => changeWindow(step)
     case Msg.Reconsider(action, refreshed) =>
       finished(action)
@@ -134,7 +145,7 @@ final class Update(
     case Msg.SplashSkipped                 => ui.title.jump(1)
     case Msg.Quit                          => quit()
     case Msg.Accept                        => accept()
-    case Msg.Dismiss                       => close()
+    case Msg.Dismiss                       => if !prints.dismissed() then close()
     case Msg.Ticked(index)                 => tick(index)
     case Msg.SendReturned(action, result)  =>
       finished(action)
@@ -172,6 +183,7 @@ final class Update(
     ui.hero.set(Derive.heroMode(state, ui.dismissed.peek))
     ui.refused.set(Wish.Shown.map(_._2).filter(isRefused(_, state)).toSet)
     judgeAge(state)
+    prints.refreshed(state)
     if state.freshness.complete && waiting.compareAndSet(true, false) then whenOnline()
 
   private def moveOn(before: PrinterState, now: PrinterState): Unit =
@@ -315,6 +327,7 @@ final class Update(
       close()
       agreed()
     case Some(Overlay.PickFile(local, to))                         => files.picked(local, to)
+    case Some(Overlay.Print(_))                                    => prints.start()
     case Some(Overlay.Heat(heater, value, _, problem))             => value.peek.foreach: celsius =>
         val action = heater.to(celsius)
         refusal(action, session.state) match
@@ -325,6 +338,10 @@ final class Update(
             intend(Vector(action))
     case Some(Overlay.Presets(presets, chosen))                    => preheat(presets, chosen.peek)
     case _                                                         => ()
+
+  private def printPicked(): Unit = ui.overlay.peek match
+    case Some(Overlay.PickFile(local, to)) => files.pickedToPrint(local, to)
+    case _                                 => ()
 
   // ---- temperatures
 
@@ -361,6 +378,7 @@ final class Update(
     case Some(Overlay.Presets(presets, chosen))         =>
       if presets.nonEmpty then chosen.update(before => math.floorMod(before + step, presets.size))
     case Some(Overlay.PickFile(local, _))               => local.update(_.moved(step))
+    case Some(Overlay.Print(_))                         => prints.edit(_.moved(step))
     case _                                              => ()
 
   private def erased(): Unit = ui.overlay.peek match
@@ -458,7 +476,7 @@ object Update:
       !error.isRoutine && (error.severity == HmsSeverity.Fatal || error.severity == HmsSeverity.Serious)
 
   /** `None` when nothing was sent. */
-  private def reply(result: Result[CommandOutcome]): Option[Reply] = result match
+  private[state] def reply(result: Result[CommandOutcome]): Option[Reply] = result match
     case Right(CommandOutcome.DryRun(_))                                  => None
     case Right(CommandOutcome.Unconfirmed(_))                             => Some(Reply.Unconfirmed)
     case Right(_)                                                         => Some(Reply.Done)

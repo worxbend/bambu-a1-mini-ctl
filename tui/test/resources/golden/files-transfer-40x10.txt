@@ -7,4 +7,4 @@
 │                                      │
 ╰──────────────────────────────────────╯
 ↓ video_…11.mp4  ▕█████          ▏  33 %
- enter open  u upload  q quit     dev ✔
+ enter open, print  u upload  q quit

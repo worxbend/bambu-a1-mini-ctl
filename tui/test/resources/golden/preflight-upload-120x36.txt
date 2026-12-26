@@ -1,0 +1,36 @@
+ ◆ demo │  1 Dash  2 Job  3 Temps  5 Files  8 Log                                               │ ▂▄▆█ -52 ● IDLE 12:00
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+╭─ Places ───────────╮╭─ / (SD card) ────────────────────────────────────────── 4 items ─╮╭─ Preview ──────────── 3MF ─╮
+│ ▸ /              4 ││     Name                          Size  Modified                 ││ benchy.gcode.3mf           │
+│     cache          ││ ▸ ▣ benchy.gcode.3mf            3.3 kB  Dec 30 12:00             ││                            │
+│     timelapse      ││   ▣ bracket.3mf                  932 B  Dec 27 12:00             ││ Size      3.3 kB           │
+│                    ││   › cache/                           —  Oct 03 12:00             ││ Modified  Dec 30 12:00     │
+│                    ││   › timelapse/                       —  Oct 03 12:00             ││                            │
+│   ╭─ Print ──────────────────────────────────────────────────────────────────────────────────────────────────────╮   │
+│   │ part.gcode.3mf                  Plate                        ‹ 3  (2 of 2) ›                                 │   │
+│   │ → /part.gcode.3mf, 1.3 kB       Filament 1  ██ PLA  6.00 g   ‹ slot 1 ██ PLA 100 % ›                       ✔ │   │
+│   │                                 Filament 2  ██ PETG  3.10 g  ‹ slot 2 ██ PETG 100 % ›                      ✔ │   │
+│   │ Time     42m                                                                                                 │   │
+│   │ Weight   9.10 g                 [x] bed levelling                                                            │   │
+│   │ Layers   80                     [ ] flow calibration                                                         │   │
+│   │ Nozzle   0.4 mm ✔               [ ] vibration calibration                                                    │   │
+│   │ For      A1 mini ✔              [ ] timelapse                                                                │   │
+│   │                                 Bed type                     ‹ auto ›                                        │   │
+│   │                                                                                                              │   │
+│   │                                 Not checked: the G-code: the file has no checksum for it                     │   │
+│   │                                                                                                              │   │
+│   │                                 [x] The build plate is empty                                                 │   │
+│   │                                 [x] The filament sources were guessed: filament 1 from slot 1 (PLA),         │   │
+│   │                                     filament 2 from slot 2 (PETG)                                            │   │
+│   │                                                                                                              │   │
+│   │ ↑ part.gcode.3mf  ▕                                                                   ▏   0 %  0 B of 1.3 kB │   │
+│   │ esc stop, print nothing                                                                                      │   │
+│   ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────╯   │
+│ SD card ✔ ready    ││ 4.2 kB in files                             newest first  s sort ││                            │
+╰────────────────────╯╰──────────────────────────────────────────────────────────────────╯╰────────────────────────────╯
+╭─ Transfers ───────────────────────────────────────────────────────────────────────────── 1 under way, one at a time ─╮
+│ ↑ part.gcode.3mf  ▕                                                                   ▏   0 %  0 B of 1.3 kB  x stop │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ enter start  esc cancel                                                               A1 mini · fw 01.08.01.00 · dev ✔

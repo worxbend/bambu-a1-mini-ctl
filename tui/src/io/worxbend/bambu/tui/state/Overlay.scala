@@ -34,6 +34,9 @@ enum Overlay:
   /** A file of this computer is to go to the card, into `to`. */
   case PickFile(local: Signal[LocalView], to: RemotePath)
 
+  /** What is about to be printed. */
+  case Print(sheet: Signal[PrintSheet])
+
   /** There is no connection, for longer than a moment. */
   case ConnectionLost
 

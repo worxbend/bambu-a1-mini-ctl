@@ -1,7 +1,9 @@
 package io.worxbend.bambu.tui.state
 
+import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent.TransferProgress
 import io.worxbend.bambu.core.event.TransferKind
 import io.worxbend.bambu.core.files.CardFiles
@@ -15,8 +17,10 @@ import io.worxbend.bambu.core.session.ConfirmStyle
 import io.worxbend.bambu.core.session.FileGuard
 import io.worxbend.bambu.core.session.FileOperation
 import io.worxbend.bambu.core.session.FileVerdict
+import io.worxbend.bambu.core.session.GuardOverrides
 import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.PrinterSession
+import io.worxbend.bambu.core.session.Verdict
 import io.worxbend.bambu.core.threemf.ThreeMf
 import io.worxbend.bambu.tui.state.Words.clean
 import io.worxbend.tui.core.Easing
@@ -43,6 +47,13 @@ private[state] trait Front:
   def ask(request: ConfirmRequest, agreed: () => Unit): Unit
   def open(overlay: Overlay): Unit
   def close(): Unit
+  def show(screen: ScreenId): Unit
+
+  /** Asks the printer for a complete report. */
+  def fresh(done: Result[Unit] => Unit): Unit
+
+  /** Somebody wants to print it. */
+  def preflight(file: Printable): Unit
 
   /** What was sent, as the command line that does the same. */
   def record(line: String, reply: Reply): Unit
@@ -78,8 +89,8 @@ final private[state] class FileDesk(
     case FileWish.Up         => if ui.files.peek.at != RemotePath.Root then ui.files.update(_.up)
     case FileWish.NextSort   => ui.files.update: files =>
         files.copy(sort = FileSort.values((files.sort.ordinal + 1) % FileSort.values.length))
-    case FileWish.Open       => chosen(entry => if entry.directory then enter(entry.path) else look(entry))
-    case FileWish.Look       => file("looked into")(look)
+    case FileWish.Open       => chosen(entry => if entry.directory then enter(entry.path) else print(entry))
+    case FileWish.Look       => file("looked into")(look(_)(_ => ()))
     case FileWish.Download   => file("downloaded")(download)
     case FileWish.Delete     => file("deleted")(delete)
     case FileWish.PickUpload => pick()
@@ -99,6 +110,9 @@ final private[state] class FileDesk(
   private def enter(directory: RemotePath): Unit =
     ui.files.update(_.copy(at = directory))
     load(directory)
+
+  /** What is on the card may have changed there. */
+  def changed(directory: RemotePath): Unit = load(directory)
 
   private def load(directory: RemotePath): Unit = if !ui.files.peek.loading(directory) then
     ui.files.update(files => files.copy(loading = files.loading + directory))
@@ -128,18 +142,20 @@ final private[state] class FileDesk(
    *   what comes after it
    * @param settled
    *   the same, but also when the user has stopped it
+   * @param card
+   *   can be stopped before the transfer has its turn, too
    */
-  private def transfer[A](
+  def transfer[A](
       kind: TransferKind,
       path: RemotePath,
       local: Option[String],
       size: Long,
       settled: () => Unit = () => (),
+      card: OpenCard = OpenCard(session, clock),
   )(
       work: OpenCard => Result[A],
   )(ended: Result[A] => Unit): Unit =
-    val id   = ids.incrementAndGet()
-    val card = OpenCard(session, clock)
+    val id = ids.incrementAndGet()
     ui.transfers.update(all => (all :+ Transfer(id, kind, path, local, size)).takeRight(Remembered))
     if current.get.isDefined then toasts.info(s"${clean(path.name)} waits for its turn")
 
@@ -162,6 +178,9 @@ final private[state] class FileDesk(
       if card.isStopped && result.isLeft then toasts.info(s"stopped: ${clean(path.name)}") else ended(result)
       settled()
 
+  /** `work` when there is no other connection for files. */
+  def errand[A](work: => Result[A])(done: Result[A] => Unit): Unit = lane.run(isUrgent = true)(work)(done)
+
   private def download(entry: RemoteEntry): Unit =
     val name                                  = entry.path.name
     def fetch(card: OpenCard): Result[String] =
@@ -174,12 +193,69 @@ final private[state] class FileDesk(
       case Left(error)  => toasts.error(Words.failure(error, s"download ${clean(name)}"))
 
   /** Fetches the whole file: nothing says whether the printer can send a part of one. The copy does not stay. */
-  private def look(entry: RemoteEntry): Unit =
+  private def look(entry: RemoteEntry)(seen: FileLook => Unit): Unit =
     if !isArchive(entry.path.name) then toasts.info(s"${clean(entry.path.name)} is not a 3MF file")
     else
       transfer(TransferKind.Download, entry.path, None, entry.size)(_(inside(entry.path))):
-        case Right(look) => ui.files.update(_.looked(look))
+        case Right(look) =>
+          ui.files.update(_.looked(look))
+          seen(look)
         case Left(error) => toasts.error(Words.failure(error, s"look into ${clean(entry.path.name)}"))
+
+  // ---- prints
+
+  private def print(entry: RemoteEntry): Unit = startable(entry.path, entry.path.name):
+    ui.files.peek.look(entry).fold(look(entry)(offer))(offer)
+
+  /** There is no point in fetching, uploading or choosing anything for a print that would be refused. */
+  private def startable(path: RemotePath, file: String)(next: => Unit): Unit =
+    val name = clean(file)
+    if !isArchive(name) then toasts.info(s"$name cannot be printed from here; only sliced 3MF files can")
+    else
+      session.guard.evaluate(Command.StartGcodeFile(path), session.state, GuardOverrides()) match
+        // a newer report can still come
+        case Verdict.Refused(GuardViolation.StaleState(_)) => next
+        case Verdict.Refused(violation)                    => toasts.warn(Words.refusal(violation, s"print $name"))
+        case _                                             => next
+
+  private def offer(look: FileLook): Unit = look.inside match
+    case Left(_)       => toasts.warn(s"cannot print ${clean(look.entry.path.name)}: it ${look.problem.getOrElse("")}")
+    case Right(sliced) => offer(Printable(sliced, look.entry.path, local = None, onCard = Some(look.entry)))
+
+  /** Fetching takes a while, and whoever has gone on meanwhile must not be interrupted. */
+  private def offer(file: Printable): Unit =
+    if ui.overlay.peek.isEmpty && ui.screen.peek == ScreenId.Files then front.preflight(file)
+    else toasts.info(s"${clean(file.remote.name)} can be printed; choose it again on the Files screen")
+
+  /** Like [[picked]], but the file is to be printed once it is there. */
+  def pickedToPrint(view: Signal[LocalView], to: RemotePath): Unit = view.peek.chosen.foreach: entry =>
+    if entry.directory then picked(view, to)
+    else if !isArchive(entry.name) then toasts.info("only sliced 3MF files can be printed")
+    else
+      front.close()
+      folder.set(view.peek.at)
+      val path = view.peek.at.resolve(entry.name)
+      startable(to, entry.name):
+        effects.attempt(printable(path, to)):
+          case Right(file) =>
+            val there = ui.files.peek.listings.getOrElse(to, Vector.empty)
+            offer(file.copy(onCard = there.find(_.path.value.equalsIgnoreCase(file.remote.value))))
+          case Left(error) => toasts.error(Words.failure(error, s"print ${clean(entry.name)}"))
+
+  /** Looks into a file of this computer. Blocking. */
+  private def printable(path: Path, to: RemotePath): Result[Printable] =
+    for
+      local  <- LocalFile.open(path, shown(path))
+      sliced <- sliced(path, local.name)
+      _      <- local.unchanged
+      name   <- RemoteName.of(local.name)
+      remote <- RemotePath
+                  .parse(s"${to.value}/$name")
+                  .left
+                  .map(why => BambuError.FileFailure(local.shown, why, None))
+    yield Printable(sliced, remote, Some(local), onCard = None)
+
+  // ---- uploads
 
   private def pick(): Unit =
     val view = Signal(LocalView(folder.get))
@@ -266,8 +342,13 @@ final private[state] class FileDesk(
   // ---- the end of a transfer before its time
 
   private def stop(): Unit = current.get match
-    case Some((_, card)) => stop(card)(_.foreach(path => toasts.warn(remains(path))))
+    case Some((_, card)) => stop(card): Unit
     case None            => toasts.info("nothing is being transferred")
+
+  /** @return whether it is under way; if not, nothing of it will be */
+  def stop(card: OpenCard): Boolean =
+    stop(card)(_.foreach(path => toasts.warn(remains(path))))
+    current.get.exists((_, open) => open eq card)
 
   /** @param done gets the file of which a part may have stayed on the card */
   private def stop(card: OpenCard)(done: Option[RemotePath] => Unit): Unit =

@@ -19,9 +19,12 @@ import java.time.ZoneId
  *
  * @param fraction
  *   of it that is shown as done, while it runs
+ * @param withKey
+ *   whether it says how to stop it
  */
-final case class TransferRow(transfer: Transfer, fraction: Double, zone: ZoneId)(using theme: BambuTheme)
-    extends Widget:
+final case class TransferRow(transfer: Transfer, fraction: Double, zone: ZoneId, withKey: Boolean = true)(using
+    theme: BambuTheme,
+) extends Widget:
   import theme.glyphs
 
   def render(area: Rect, buffer: Buffer): Unit = if !area.isEmpty then
@@ -64,7 +67,7 @@ final case class TransferRow(transfer: Transfer, fraction: Double, zone: ZoneId)
       Vector(muted(s"${Fmt.bytes(bytes)} of ${Fmt.bytes(transfer.size)}")),
       transfer.left.map(left => muted(s"${Fmt.exact(left)} left")).toVector,
       transfer.rate.map(rate => muted(s"${Fmt.bytes(rate.toLong)}/s")).toVector,
-      Vector(Span("x", theme.strong(theme.accent)), muted(" stop")),
+      if withKey then Vector(Span("x", theme.strong(theme.accent)), muted(" stop")) else Vector.empty,
     ).filter(_.nonEmpty)
     val symbol  = Span(if transfer.kind == TransferKind.Upload then glyphs.up else glyphs.down, theme.accent)
     val share   = plain(f"$percent%3d %%")

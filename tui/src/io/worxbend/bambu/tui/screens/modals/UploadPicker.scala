@@ -1,6 +1,7 @@
 package io.worxbend.bambu.tui.screens.modals
 
 import io.worxbend.bambu.core.command.RemotePath
+import io.worxbend.bambu.core.files.RemoteName
 import io.worxbend.bambu.tui.state.LocalEntry
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
@@ -35,6 +36,7 @@ object UploadPicker:
       quiet("pagedown", "a page down")(Msg.Nudge(10)),
       quiet("backspace", "directory above")(Msg.Erase),
       binding("enter", "upload")(send(Msg.Accept)),
+      binding("P", "upload and print")(send(Msg.PrintPicked)),
       binding("esc", "cancel")(send(Msg.Dismiss)),
     )
 
@@ -69,11 +71,14 @@ object UploadPicker:
             Vector(Span(s"${glyphs.warning} replaces the one on the card", theme.warning))
           else Vector(muted(s"${glyphs.arrow} $place"))
       val action = if local.chosen.exists(_.directory) then "open" else "upload"
+      val print  = Option.when(local.chosen.exists(one => !one.directory && RemoteName.isPrintable(one.name)))(
+        "P" -> (if inner < 40 then "print" else "upload and print"),
+      )
       val gap    = if size.height > rows.size + 8 then Vector(blank) else Vector.empty
       val all    = (path +: gap) ++ rows ++ gap ++ Vector(
         start(target.getOrElse(Vector.empty)),
-        if inner < 40 then hints("enter" -> action, "esc"       -> "cancel")
-        else hints("enter"               -> action, "backspace" -> "up", "esc" -> "cancel"),
+        if inner < 40 then hints((("enter" -> action) +: print.toVector :+ ("esc" -> "back"))*)
+        else hints((("enter" -> action) +: print.toVector :+ ("backspace" -> "up") :+ ("esc" -> "cancel"))*),
       )
       val state  = if entries.size > room then Vector(muted(s"${local.index + 1} of ${entries.size}")) else Vector.empty
       centered(width, all.size + 2)(Card("Upload a file", state, Card.Frame.Raised)(all*))

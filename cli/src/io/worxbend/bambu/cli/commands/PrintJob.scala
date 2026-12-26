@@ -428,12 +428,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   private def unchecked(plan: Plan): Vector[String] = PrintFile.unchecked(plan.work.look, plan.plate)
 
   private def warnings(plan: Plan, state: PrinterState): Vector[String] =
-    val single = plan.plate.filaments.size > 1 && !plan.mapping.useAms
-    plan.chosen.notes ++
-      Option.when(single)(s"all ${plan.plate.filaments.size} filaments come from the external spool") ++
-      plan.plate.warnings.distinct.map(text => s"slicer: $text") ++
-      state.printError.map(error => s"the printer reports ${error.text.getOrElse(error.id)}") ++
-      state.activeErrors.map(error => s"the printer reports ${error.text.getOrElse(error.id)}")
+    plan.chosen.notes ++ PrintFile.warnings(plan.plate, Some(plan.mapping), state)
 
   private def action(plan: Plan, stages: Action.Stages): Action = Action(
     name = "print",

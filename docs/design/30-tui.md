@@ -954,7 +954,7 @@ file to upload is picked:
 │                                                                                                                      │
 │                                                                                                                      │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
- enter open  u upload  d download  D delete  i look inside  s sort  p pause  X stop  v speed  L light  q quit     dev ✔
+ enter open, print  u upload  d download  D delete  i look inside  s sort  p pause  X stop  v speed  L light  q quit
 ```
 
 ```text
@@ -966,7 +966,7 @@ file to upload is picked:
  │   old/                                                                   │
  │                                                                          │
  │ ⚠ replaces the one on the card                                           │
- │ enter upload   backspace up   esc cancel                                 │
+ │ enter upload   P upload and print   backspace up   esc cancel            │
  ╰──────────────────────────────────────────────────────────────────────────╯
 ```
 
@@ -1015,6 +1015,81 @@ when the terminal is at least 80x24):
 ┃    [ Enter  Start print ]   [ Esc  Cancel ]           y copy as CLI command  ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ```
+
+**As built for v0.1** (golden frames `tui/test/resources/golden/preflight-*.txt`), at 120x36, where the picture and the
+facts stand beside the choices, and at 80x24:
+
+```text
+╭─ Print ──────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀  ▸ Filament 1  ██ PLA  4.20 g   ‹ choose a spool ›                              │
+│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    Filament 2  ██ PLA  4.20 g   ‹ slot 2 ██ PLA 64 % ›                        ✔ │
+│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    Filament 3  ██ PLA  4.20 g   ‹ choose a spool ›                              │
+│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                                                                 │
+│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    [x] bed levelling                                                            │
+│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    [ ] flow calibration                                                         │
+│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    [ ] vibration calibration                                                    │
+│ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    [ ] timelapse                                                                │
+│                                 Bed type                     ‹ auto ›                                        │
+│                                                                                                              │
+│ benchy.gcode.3mf                Not checked: the content at the start: only its size and date are compared   │
+│ on the card                     again                                                                        │
+│                                                                                                              │
+│ Time     1h 52m                 [ ] The build plate is empty                                                 │
+│ Weight   12.60 g                                                                                             │
+│ Layers   225                                                                                                 │
+│ Nozzle   0.4 mm ✔                                                                                            │
+│ For      A1 mini ✔                                                                                           │
+│                                                                                                              │
+│ ⚠ choose a spool for filament 1 (PLA)                                                                        │
+│ ↑ ↓ line   ← → change   esc cancel                                                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+```
+
+```text
+╭─ Print ────────────────────────────────────────────────────────────────────╮
+│ benchy.gcode.3mf                                                           │
+│ on the card                                                                │
+│ 1h 52m · 12.60 g · 225 layers · 0.4 mm ✔ · A1 mini ✔                       │
+│   Filament 1  ██ PLA  4.20 g   ‹ slot 1 ██ PLA 82 % ›                    ✔ │
+│   Filament 2  ██ PLA  4.20 g   ‹ slot 2 ██ PLA 64 % ›                    ✔ │
+│   Filament 3  ██ PLA  4.20 g   ‹ slot 1 ██ PLA 82 % ›     another colour ✔ │
+│   [x] bed levelling                                                        │
+│   [ ] flow calibration                                                     │
+│   [ ] vibration calibration                                                │
+│   [ ] timelapse                                                            │
+│   Bed type                     ‹ auto ›                                    │
+│   Not checked: the content at the start: only its size and date are        │
+│   compared again                                                           │
+│   [x] The build plate is empty                                             │
+│ ▸ [x] The filament sources were guessed: filament 1 from slot 1 (PLA),     │
+│       filament 2 from slot 2 (PLA), filament 3 from slot 1 (PLA)           │
+│                                                                            │
+│ ✔ ready: enter starts the print                                            │
+│ ↑ ↓ line   space tick   enter start   esc cancel                           │
+╰────────────────────────────────────────────────────────────────────────────╯
+```
+
+What differs from the full design, and why:
+
+- The rules are those of `bambu print`, out of `core` (`PrintFile`, `FilamentMapping`, the guard): what a slot holds must
+  suit, the file and the spools are looked at again before every attempt to start, and what changes meanwhile unticks
+  everything and says why. Overrides such as `--force` exist only on the command line.
+- One line per thing, and all of them are worked the same way: `up` `down` to the line, `left` `right` for another
+  choice, `space` for a box, `enter` to start. While something is missing, `enter` goes to it and starts nothing. Lines
+  scroll where there is not enough room; how it stands and the keys always stay.
+- No list of checks that have passed: what fits has its `✔` where it is told, and what stops the print is said in one
+  sentence at the bottom. "Not checked" is what nobody can be sure of.
+- The boxes are "The build plate is empty", always, and the points that `core` returns for this print. Another question
+  needs another tick, so a tick never answers something that was not read.
+- No switch "use AMS": it follows from the places that were chosen. No estimate whether the filament lasts (backlog); the
+  percentage left is shown.
+- `P` in the upload picker prepares the print of a file of this computer. It is uploaded after the start was confirmed,
+  and `esc` ends the upload and starts nothing.
+- A printer that is busy, or without a card, is told before a file is fetched. After the start the dashboard opens at
+  once and shows how the printer prepares. If nobody can tell whether the start has arrived, the sheet closes, too, so
+  that it does not invite to a second one.
+- The keys `y` and the thick frame are left out: `?` shows the command line that does the same, and nothing here is
+  dangerous before the last key.
 
 | Element | Source / command | Notes |
 |---|---|---|
@@ -2344,7 +2419,7 @@ tui/src/io/worxbend/bambu/tui/
     DashboardScreen.scala  JobScreen.scala  TempsScreen.scala  FilamentScreen.scala  FilesScreen.scala
     CameraScreen.scala  ControlScreen.scala  EventsScreen.scala  MqttScreen.scala  SettingsScreen.scala  PickerScreen.scala
     hero/SkeletonHero.scala  IdleHero.scala  RunningHero.scala  PausedHero.scala  FinishedHero.scala  FailedHero.scala
-    modals/StopConfirm.scala  Preflight.scala  SlotEditor.scala  TempEntry.scala  UploadPicker.scala
+    modals/StopConfirm.scala  Preflight.scala (the state behind it: state/PrintSheet.scala)  SlotEditor.scala  TempEntry.scala  UploadPicker.scala
     modals/ConnectionLost.scala  TrustPrompt.scala  OutputPane.scala  CalibrateWizard.scala
   keys/Keymap.scala              every binding, global and per screen, in one file
   demo/DemoControls.scala        F5-F8 bindings and the demo badge (the simulator is the `sim` module; the TUI sees

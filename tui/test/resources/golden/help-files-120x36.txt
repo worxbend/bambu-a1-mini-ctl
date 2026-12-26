@@ -6,10 +6,10 @@
 │     timelapse      ││   ▣ bracket.3mf                  932 B  Dec 27 12:00             ││ Size      3.3 kB           │
 │                    ││   › cache/                           —  Oct 03 12:00             ││ Modified  Dec 30 12:00     │
 │                    ││   › timelapse/                       —  Oct 03 12:00             ││                            │
+│                    ││                                                                  ││ enter prints it            │
 │                    ││                                                                  ││ i looks inside             │
-│                    ││                                                                  ││ 3.3 kB to fetch            │
-│                    ││ ╭─ Help ───────────────────────────────────────────────────────────────╮                       │
-│                    ││ │ enter      open                    v V      speed up, down           │                       │
+│                    ││ ╭─ Help ───────────────────────────────────────────────────────────────╮kB to fetch            │
+│                    ││ │ enter      open, print             v V      speed up, down           │                       │
 │                    ││ │ u          upload                  L        light                    │                       │
 │                    ││ │ d          download                ctrl+r   refresh                  │                       │
 │                    ││ │ D          delete                  M        motion                   │                       │

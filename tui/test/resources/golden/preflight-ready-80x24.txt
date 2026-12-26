@@ -1,0 +1,24 @@
+ ◆ demo │  1  2  3  5 Files  8                              │ ▂▄▆█ ● IDLE 12:00
+╭─ / (SD card) ────────────────────────────────────────────────────── 4 items ─╮
+│╭─ Print ────────────────────────────────────────────────────────────────────╮│
+││ benchy.gcode.3mf                                                           ││
+││ on the card                                                                ││
+││ 1h 52m · 12.60 g · 225 layers · 0.4 mm ✔ · A1 mini ✔                       ││
+││   Filament 1  ██ PLA  4.20 g   ‹ slot 1 ██ PLA 82 % ›                    ✔ ││
+││   Filament 2  ██ PLA  4.20 g   ‹ slot 2 ██ PLA 64 % ›                    ✔ ││
+││   Filament 3  ██ PLA  4.20 g   ‹ slot 1 ██ PLA 82 % ›     another colour ✔ ││
+││   [x] bed levelling                                                        ││
+││   [ ] flow calibration                                                     ││
+││   [ ] vibration calibration                                                ││
+││   [ ] timelapse                                                            ││
+││   Bed type                     ‹ auto ›                                    ││
+││   Not checked: the content at the start: only its size and date are        ││
+││   compared again                                                           ││
+││   [x] The build plate is empty                                             ││
+││ ▸ [x] The filament sources were guessed: filament 1 from slot 1 (PLA),     ││
+││       filament 2 from slot 2 (PLA), filament 3 from slot 1 (PLA)           ││
+││                                                                            ││
+││ ✔ ready: enter starts the print                                            ││
+││ ↑ ↓ line   space tick   enter start   esc cancel                           ││
+╰╰────────────────────────────────────────────────────────────────────────────╯╯
+ enter start  esc cancel                       A1 mini · fw 01.08.01.00 · dev ✔

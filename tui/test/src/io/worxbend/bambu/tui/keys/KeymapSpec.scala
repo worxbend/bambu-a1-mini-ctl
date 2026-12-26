@@ -3,6 +3,7 @@ package io.worxbend.bambu.tui.keys
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
+import io.worxbend.bambu.tui.PrintSheets
 import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.state.Answer
 import io.worxbend.bambu.tui.state.HeaterId
@@ -71,6 +72,7 @@ object KeymapSpec:
       Overlay.Help,
       Overlay.Heat(HeaterId.Bed, Signal(None), Signal(true), Signal(None)),
       Overlay.Presets(Vector.empty, Signal(0)),
+      Overlay.Print(Signal(PrintSheets.empty)),
       Overlay.PickFile(Signal(LocalView(Path.of("/"))), RemotePath.Root),
     ))
       .map(over => over.toString -> Keymap.overlay(over, _ => ()))

@@ -1,0 +1,10 @@
+ ╭─ Print ─────────────────── 1 of 9 ─╮
+╭│ benchy.gcode.3mf                   │╮
+││ on the card                        ││
+││ 1h 52m · 12.60 g · A1 mini ✔       ││
+││ ▸ 1 ██ PLA     ‹ choose a spool ›  ││
+││   2 ██ PLA     ‹ slot 2 ██ PLA › ✔ ││
+││ ⚠ choose a spool for filament 1    ││
+││ (PLA)                              ││
+╰│ ← → change   enter start   esc no  │╯
+ ╰────────────────────────────────────╯

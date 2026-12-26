@@ -126,6 +126,19 @@ def resized(start):
         run.type("q").left(0)
 
 
+def printed(start):
+    """The file is unzipped and its picture decoded, which a native image could fail at."""
+    right = "\x1b[C"
+    with start("tui", "--demo=idle", "--no-splash", "--screen=files") as run:
+        run.shows("benchy.gcode.3mf", "bracket.3mf")
+        run.type("\r").shows("choose a spool for filament 1", "The build plate is empty")
+        run.type(right).shows("choose a spool for filament 3").type("\r" + right).shows("things to make sure of")
+        # enter leads to what is still to be ticked
+        run.type("\r").shows("space ticks").type(" ").shows("one more thing").type("\r").shows("space ticks")
+        run.type(" ").shows("ready: enter starts the print").type("\r").shows("PREPARING", "benchy")
+        run.type("?").shows("bambu print sd:/benchy.gcode.3mf --ams-map").type("?").type("q").left(0)
+
+
 def terminated(start):
     with start("tui", "--demo=idle") as run:
         run.shows("IDLE").process.send_signal(signal.SIGTERM)
@@ -137,6 +150,7 @@ CHECKS = {
     "q while it prints says that the print goes on": quit_while_printing,
     "monitor-only at 80x24, Ctrl+C leaves": monitor,
     "a terminal that changes its size": resized,
+    "enter prints a file of the card": printed,
     "SIGTERM leaves the terminal as it was": terminated,
 }
 

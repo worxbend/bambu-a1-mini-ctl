@@ -1,0 +1,24 @@
+ * demo |  1  2  3  5 Files  8                              | .oO@ * IDLE 12:00
+++- Print --------------------------------------------------------------------++
+|| benchy.gcode.3mf                                                           ||
+|| on the card                                                                ||
+|| 1h 52m | 12.60 g | 225 layers | 0.4 mm ok | A1 mini ok                     ||
+||                                                                            ||
+|| > Filament 1  #FF6A13 PLA  4.20 g < slot 2 #1F79E5 PETG 100 % >       FAIL ||
+||   Filament 2  #0A2989 PLA  4.20 g < choose a spool >                       ||
+||   Filament 3  #FFFFFF PLA  4.20 g < choose a spool >                       ||
+||                                                                            ||
+||   [x] bed levelling                                                        ||
+||   [ ] flow calibration                                                     ||
+||   [ ] vibration calibration                                                ||
+||   [ ] timelapse                                                            ||
+||   Bed type                     < auto >                                    ||
+||                                                                            ||
+||   Not checked: the content at the start: only its size and date are        ||
+||   compared again                                                           ||
+||                                                                            ||
+||   [ ] The build plate is empty                                             ||
+||                                                                            ||
+|| ! choose a spool for filament 2 (PLA)                                      ||
++| up down line   < > change   esc cancel                                     |+
+ +----------------------------------------------------------------------------+

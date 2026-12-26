@@ -5,6 +5,7 @@ import io.worxbend.bambu.tui.chrome.HeatEntry
 import io.worxbend.bambu.tui.chrome.Help
 import io.worxbend.bambu.tui.chrome.Presets
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
+import io.worxbend.bambu.tui.screens.modals.Preflight
 import io.worxbend.bambu.tui.screens.modals.UploadPicker
 import io.worxbend.bambu.tui.state.FileWish
 import io.worxbend.bambu.tui.state.HeaterId
@@ -70,7 +71,7 @@ object Keymap:
   private def files(send: Msg => Unit): Vector[KeyBinding] =
     def key(spec: String, what: String)(wish: FileWish) = binding(spec, what)(send(Msg.Files(wish)))
     Vector(
-      key("enter", "open")(FileWish.Open),
+      key("enter", "open, print")(FileWish.Open).copy(label = "enter"),
       key("u", "upload")(FileWish.PickUpload),
       key("d", "download")(FileWish.Download),
       key("D", "delete")(FileWish.Delete),
@@ -122,6 +123,7 @@ object Keymap:
     case Overlay.Heat(_, _, _, _)        => HeatEntry.keys(send)
     case Overlay.Presets(_, _)           => Presets.keys(send)
     case Overlay.PickFile(_, _)          => UploadPicker.keys(send)
+    case Overlay.Print(_)                => Preflight.keys(send)
     case Overlay.Question(request, _, _) => Confirm.keys(request.style, send)
 
   /**

@@ -14,6 +14,7 @@ import io.worxbend.bambu.tui.chrome.Splash
 import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
+import io.worxbend.bambu.tui.screens.modals.Preflight
 import io.worxbend.bambu.tui.screens.modals.UploadPicker
 import io.worxbend.bambu.tui.state.Effects
 import io.worxbend.bambu.tui.state.HeroMode
@@ -154,6 +155,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
         case Overlay.Help               =>
           Help.view(ui, settings.zone, Keymap.explained(ui.screen.get, ui.hero.get == HeroMode.Paused))
         case pick: Overlay.PickFile     => UploadPicker.view(ui, pick, settings.zone)
+        case sheet: Overlay.Print       => Preflight.view(ui, sheet, settings.zone)
         case Overlay.ConnectionLost     => ConnectionLost.view(ui, target.profile)
 
   private def dispatch(msg: Msg): Unit = running.get.foreach(_.update(msg))

@@ -5,6 +5,6 @@
 ││ ▸ bracket.3mf              48.0 kB ││
 ││   old/                             ││
 ││ ⚠ replaces the one on the card     ││
-││ enter upload   esc cancel          ││
+││ enter upload   P print   esc back  ││
 ╰╰────────────────────────────────────╯╯
  enter upload  esc cancel         dev ✔

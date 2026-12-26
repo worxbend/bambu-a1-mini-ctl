@@ -1,8 +1,11 @@
 package io.worxbend.bambu.tui.state
 
 import io.worxbend.bambu.core.AppInfo
+import io.worxbend.bambu.core.command.BedType
+import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.model.LightMode
+import io.worxbend.bambu.core.model.TrayRef
 
 import java.util.Locale
 
@@ -22,6 +25,9 @@ object CliEcho:
   def line(action: Action): String       = typed(arguments(action))
   def line(command: FileCommand): String = typed(arguments(command))
 
+  /** What was started, with the places of the filaments as the user has seen them. */
+  def line(file: Printable, project: ProjectFile): String = typed(arguments(file, project))
+
   private def typed(arguments: Vector[String]): String = (AppInfo.Binary +: arguments.map(quoted)).mkString(" ")
 
   /** For a shell, which would take a name with a space for two. */
@@ -36,6 +42,30 @@ object CliEcho:
     case FileCommand.Download(from, as)              =>
       Vector("files", "download", from.value) ++ as.toVector.flatMap(name => Vector("--to", unlikeAnOption(name)))
     case FileCommand.Delete(path)                    => Vector("files", "rm", path.value, "-y")
+
+  def arguments(file: Printable, project: ProjectFile): Vector[String] =
+    val source   = file.local.fold(Vector(s"sd:${file.remote.value}")): local =>
+      val to = file.remote.parent
+      unlikeAnOption(local.shown) +: (if to == RemotePath.Root then Vector.empty else Vector("--remote-dir", to.value))
+    val sources  = project.filaments.sources
+    val spools   =
+      if !project.filaments.useAms then Vector("--no-ams")
+      else Vector("--ams-map", sources.map(source => s"${source.filament.id}=${slot(source.from)}").mkString(","))
+    val switches = Vector(
+      "--no-bed-leveling" -> !project.bedLeveling,
+      "--flow-cali"       -> project.flowCalibration,
+      "--vibration-cali"  -> project.vibrationCalibration,
+      "--timelapse"       -> project.timelapse,
+    ).collect { case (option, true) => option }
+    val plate    = if file.sliced.file.plates.sizeIs > 1 then Vector("--plate", project.plate.toString) else Vector.empty
+    val bed      = if project.bedType == BedType.Auto then Vector.empty else Vector("--bed-type", project.bedType.wire)
+    // whoever starts a print in the TUI has ticked everything there
+    ("print" +: source) ++ plate ++ spools ++ bed ++ switches :+ "-y"
+
+  private def slot(tray: TrayRef): String = tray match
+    case TrayRef.Slot(0, slot)             => (slot + 1).toString
+    case TrayRef.Slot(unit, slot)          => s"${('A' + unit).toChar}${slot + 1}"
+    case TrayRef.External | TrayRef.NoTray => "ext"
 
   private def unlikeAnOption(file: String): String = if file.startsWith("-") then s"./$file" else file
 

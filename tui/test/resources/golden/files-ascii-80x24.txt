@@ -21,4 +21,4 @@
 |                                                                              |
 | 4.2 kB in files                                         newest first  s sort |
 +------------------------------------------------------------------------------+
- enter open  u upload  d download  D delete  i look inside  s sort  q quit
+ enter open, print  u upload  d download  D delete  i look inside  q quit

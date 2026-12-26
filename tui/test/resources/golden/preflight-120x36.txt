@@ -1,0 +1,36 @@
+ ◆ demo │  1 Dash  2 Job  3 Temps  5 Files  8 Log                                               │ ▂▄▆█ -52 ● IDLE 12:00
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+╭─ Places ───────────╮╭─ / (SD card) ────────────────────────────────────────── 4 items ─╮╭─ Preview ──────── plate 1 ─╮
+│ ▸ /              4 ││     Name                          Size  Modified                 ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│     cache          ││ ▸ ▣ benchy.gcode.3mf            3.3 kB  Dec 30 12:00  1h 52m     ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│     timelapse      ││   ▣ bracket.3mf                  932 B  Dec 27 12:00             ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│                    ││   › cache/                           —  Oct 03 12:00             ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│   ╭─ Print ──────────────────────────────────────────────────────────────────────────────────────────────────────╮▀▀ │
+│   │ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀  ▸ Filament 1  ██ PLA  4.20 g   ‹ choose a spool ›                              │▀▀ │
+│   │ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    Filament 2  ██ PLA  4.20 g   ‹ slot 2 ██ PLA 64 % ›                        ✔ │▀▀ │
+│   │ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    Filament 3  ██ PLA  4.20 g   ‹ choose a spool ›                              │   │
+│   │ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀                                                                                 │   │
+│   │ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    [x] bed levelling                                                            │   │
+│   │ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    [ ] flow calibration                                                         │   │
+│   │ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    [ ] vibration calibration                                                    │   │
+│   │ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀    [ ] timelapse                                                                │   │
+│   │                                 Bed type                     ‹ auto ›                                        │   │
+│   │                                                                                                              │   │
+│   │ benchy.gcode.3mf                Not checked: the content at the start: only its size and date are compared   │   │
+│   │ on the card                     again                                                                        │ g │
+│   │                                                                                                              │ g │
+│   │ Time     1h 52m                 [ ] The build plate is empty                                                 │ g │
+│   │ Weight   12.60 g                                                                                             │   │
+│   │ Layers   225                                                                                                 │   │
+│   │ Nozzle   0.4 mm ✔                                                                                            │   │
+│   │ For      A1 mini ✔                                                                                           │   │
+│   │                                                                                                              │   │
+│   │ ⚠ choose a spool for filament 1 (PLA)                                                                        │   │
+│ SD│ ↑ ↓ line   ← → change   esc cancel                                                                           │   │
+╰───╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────╯───╯
+╭─ Transfers ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ u uploads a file     d downloads the chosen file into the directory of this terminal                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ enter start  esc cancel                                                               A1 mini · fw 01.08.01.00 · dev ✔

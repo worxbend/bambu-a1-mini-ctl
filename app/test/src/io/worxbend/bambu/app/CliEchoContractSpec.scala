@@ -1,13 +1,23 @@
 package io.worxbend.bambu.app
 
+import io.worxbend.bambu.core.command.BedType
+import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.command.RemotePath
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.model.LightMode
 import io.worxbend.bambu.core.model.SpeedLevel
+import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.core.threemf.FilamentMapping
+import io.worxbend.bambu.core.threemf.FilamentSource
+import io.worxbend.bambu.core.threemf.FilamentUse
+import io.worxbend.bambu.core.threemf.ThreeMf
 import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.tui.state.Action
 import io.worxbend.bambu.tui.state.CliEcho
 import io.worxbend.bambu.tui.state.FileCommand
+import io.worxbend.bambu.tui.state.Printable
+import io.worxbend.bambu.tui.state.Sliced
 
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets.UTF_8
@@ -45,13 +55,62 @@ final class CliEchoContractSpec extends AnyFunSuite:
     val command = FileCommand.Delete(RemotePath.parse("/it's $HOME.3mf").fold(fail(_), identity))
     assert(CliEcho.line(command) == """bambu files rm '/it'\''s $HOME.3mf' -y""")
 
-  private def sends(arguments: Vector[String], scenario: String, message: String): Unit =
+  test("a print that was started is what the command line starts"):
+    val folder = Files.createTempDirectory("bambu")
+    val local  = folder.resolve("it's.gcode.3mf")
+    try
+      val (exit, _, err) = run(Vector("files", "download", "/benchy.gcode.3mf", "--to", local.toString, "--demo=idle"))
+      assert(exit == 0, err)
+      val filaments      = Vector(TrayRef.Slot(0, 0), TrayRef.Slot(0, 2), TrayRef.External).zipWithIndex
+        .map((from, index) =>
+          FilamentSource(FilamentUse(index + 1, None, Some("PLA"), None, None, None), from, tray = None),
+        )
+      val sliced         = ThreeMf.open(local).fold(error => fail(error.message), Sliced(_, Map.empty))
+      val file           = LocalFile.open(local, local.toString).fold(error => fail(error.message), identity)
+      val card           = RemotePath.parse("/benchy.gcode.3mf").fold(fail(_), identity)
+      val cache          = RemotePath.parse("/cache/it's.gcode.3mf").fold(fail(_), identity)
+      val project        = ProjectFile(
+        path = card,
+        plate = 1,
+        subtaskName = "benchy",
+        filaments = FilamentMapping(filaments, isGuessed = true),
+        bedType = BedType.Textured,
+        bedLeveling = false,
+        flowCalibration = true,
+        vibrationCalibration = true,
+        timelapse = true,
+        skipObjects = Vector.empty,
+        slicedFor = Some("N1"),
+        slicedForNozzles = Vector(0.4),
+      )
+      val fromCard       = CliEcho.arguments(Printable(sliced, card, None, None), project)
+      sends(fromCard, Scenarios.idle.name, "Metadata/plate_1.gcode")
+      sends(fromCard, Scenarios.idle.name, """"ams_mapping":[0,2,254]""")
+      Vector("bed_leveling" -> false, "flow_cali" -> true, "vibration_cali" -> true, "timelapse" -> true).foreach:
+        (name, value) => sends(fromCard, Scenarios.idle.name, s""""$name":$value""")
+      sends(fromCard, Scenarios.idle.name, """"bed_type":"textured_plate"""")
+      val external       = project.copy(
+        bedType = BedType.Auto,
+        filaments = FilamentMapping(filaments.map(_.copy(from = TrayRef.External)), isGuessed = false),
+      )
+      val fromHere       = CliEcho.arguments(Printable(sliced, cache, Some(file), None), external)
+      sends(fromHere, Scenarios.idle.name, "/cache/it's.gcode.3mf")
+      sends(fromHere, Scenarios.idle.name, """"use_ams":false""")
+    finally
+      Files.deleteIfExists(local)
+      Files.delete(folder)
+
+  private def run(arguments: Vector[String]): (Int, String, String) =
     val out  = ByteArrayOutputStream()
     val err  = ByteArrayOutputStream()
     val ctx  = Wiring.context(out, err, env = Map("HOME" -> "/nonexistent"), Platform(jpeg = None))
-    val exit = Wiring.run(arguments ++ Vector(s"--demo=$scenario", "--dry-run"), ctx)
-    assert(exit == 0, err.toString(UTF_8))
-    assert(out.toString(UTF_8).contains(message), out.toString(UTF_8)): Unit
+    val exit = Wiring.run(arguments, ctx)
+    (exit, out.toString(UTF_8), err.toString(UTF_8))
+
+  private def sends(arguments: Vector[String], scenario: String, message: String): Unit =
+    val (exit, out, err) = run(arguments ++ Vector(s"--demo=$scenario", "--dry-run"))
+    assert(exit == 0, err)
+    assert(out.contains(message), out): Unit
 
   test("no action is left out"):
     assert(Actions.map(_._1.productPrefix).toSet == names[Action])

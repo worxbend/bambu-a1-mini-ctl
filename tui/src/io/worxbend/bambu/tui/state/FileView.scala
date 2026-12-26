@@ -20,7 +20,7 @@ enum FileWish:
   /** So many rows down, or up; not further than to the last one. */
   case Move(rows: Int)
 
-  /** Opens the directory, or looks into the file. */
+  /** Opens the directory, or prepares the print of the file. */
   case Open
 
   /** To the directory above. */

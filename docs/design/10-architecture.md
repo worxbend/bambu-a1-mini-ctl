@@ -2486,7 +2486,7 @@ Lines are joined with `\n` and a trailing `\n`; total payload capped at 4096 byt
 - What both UIs do with files is in `core.files`: `CardFiles` moves whole files (a download gets its name when it is
   complete, an upload is compared by size), `LocalFile` notices when a file has changed since it was shown,
   `RemoteName` makes a name that the card and the printer can cope with, and `PrintFile` is the way of a file from the
-  preflight to the start. `CardFiles.stop` ends a transfer from another thread and lets no other begin: the
+  preflight to the start, with what a user has to be told before it. `CardFiles.stop` ends a transfer from another thread and lets no other begin: the
   source or the target of the bytes fails. After an upload the store then connects again and deletes what has arrived,
   and a part that could not be deleted in time is named (Ctrl+C and `--timeout` in the CLI, 4 s; `x` and quitting in the
   TUI). The rules for the spools are in the guard (8.1 steps 4 and 6).
@@ -3664,7 +3664,7 @@ object cli extends BambuModule:
 object tui extends BambuModule:
   def moduleDeps = Seq(core, uikit)
   object test extends BambuTests:
-    def moduleDeps = super.moduleDeps ++ Seq(sim, uikit.test)
+    def moduleDeps = super.moduleDeps ++ Seq(sim, uikit.test, core.test)
     def mvnDeps    = super.mvnDeps() ++ Seq(Deps.glyphoraTest)
 
 /** Wiring and the AWT-free entry point (`Main`). This is what the native image links. */
