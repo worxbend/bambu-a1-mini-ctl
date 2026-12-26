@@ -216,7 +216,7 @@ final class DoctorSpec extends AnyFunSuite, TempHome:
       val dry     = doctor(printer)("--ftp", "--write-test", "--dry-run")
       assert(dry.exit == 0 && dry.out.contains("--dry-run stores nothing") && stored.isEmpty, dry)
       val done    = doctor(printer)("--ftp", "--write-test", "--yes")
-      assert(done.exit == 0 && stored == Vector("DELE", "STOR", "SIZE", "DELE"), done)
+      assert(done.exit == 0 && stored == Vector("DELE", "SIZE", "STOR", "SIZE", "DELE"), done)
       golden("write-test", printer, done)
 
   test("--write-test does not run next to a job"):

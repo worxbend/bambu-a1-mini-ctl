@@ -4,6 +4,10 @@ import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.error.TrustProblem
+import io.worxbend.bambu.core.log.Log
+import io.worxbend.bambu.core.log.LogLevel
+import io.worxbend.bambu.core.log.LogRecord
+import io.worxbend.bambu.core.log.LogSink
 import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.port.Progress
@@ -28,6 +32,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.*
@@ -179,6 +184,33 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
       )
       assert(store.list(path("/")).isRight, "with a new connection")
 
+  test("a file that cannot be replaced is not mistaken for the new one, even if it has the same size"):
+    withStore(Server(fault = StoreFault.Locked)): store =>
+      assert(upload(store, bytes(10), "/a.3mf") == Right(()))
+      val result = upload(store, bytes(10).reverse, "/a.3mf")
+      assert(result.left.exists(refusedWith(550)), result)
+      assert(read(store, "/a.3mf").exists(_.sameElements(bytes(10))))
+
+  test("nothing is left of an upload that the server gives up"):
+    withStore(Server(fault = StoreFault.CardFull)): store =>
+      val result = upload(store, bytes(10_000), "/a.3mf")
+      assert(result == Left(BambuError.FileFailure("/a.3mf", "Insufficient storage space.", Some(452))))
+      assert(store.size(path("/a.3mf")) == Right(None))
+
+  test("nothing is left of an upload that breaks off"):
+    val server = Server()
+    // the first half, and then nothing any more
+    val broken = new InputStream:
+      private val left                                                    = AtomicInteger(100_000)
+      def read(): Int                                                     = fail("byte by byte")
+      override def read(into: Array[Byte], offset: Int, length: Int): Int =
+        if left.addAndGet(-length) < 0 then throw IOException("disk on fire")
+        length
+    withStore(server): store =>
+      assert(store.upload(broken, 200_000, path("/a.3mf"), Quiet).isLeft)
+      server.eventually("the upload has ended")(server.log.exists(_.startsWith("ftps: < 226")))
+      assert(store.size(path("/a.3mf")) == Right(None), server.log)
+
   // ---- session reuse
 
   test("without installReuse a server that requires it refuses, and an empty listing is not mistaken for success"):
@@ -252,6 +284,20 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
       server.printer.close()
       assert(store.list(path("/")).isLeft)
       assert(server.connections == 2, "it has tried again")
+
+  test("nothing begins once the store is closed, not even when an operation has begun before"):
+    val server = Server()
+    withStore(server, FtpsOptions(checkAfter = Duration.Zero)): store =>
+      assert(store.list(path("/")).isRight)
+      val seen = server.commands.size
+      // the connection is tried before it is relied on, and closed at that moment
+      val sink = new LogSink:
+        val level: LogLevel                = LogLevel.Trace
+        def write(record: LogRecord): Unit =
+          if record.message == "-> PWD" then Thread.ofPlatform().start(() => store.close()).join()
+      Using.resource(Log.attach(sink)): _ =>
+        assert(store.list(path("/")) == Left(BambuError.ConnectionLost(Channel.Ftps, "closed")))
+      assert(server.connections == 1 && server.commands.drop(seen).forall(_ == "PWD"), server.log)
 
   test("close ends a transfer that is running, and there is nothing after that"):
     withStore(Server()): store =>

@@ -2625,8 +2625,9 @@ If PKIX rejects it, trust on first use, with the fingerprint shown, still yields
 - Operations: `list` (LIST, every line through `ListParser`, which covers the two forms of research 04 §1.2 and hands back
   the lines it cannot read; Commons Net's parser is not used, because it does not tell a date without a time from
   midnight; year-less timestamps resolved to the latest year not more than 31 days ahead), `size` (SIZE),
-  `download` (SIZE first for the total, `CopyStreamListener` → `Progress`), `upload` (DELE ignoring 550, STOR,
-  accept 226 or 426, then SIZE must equal the local length), `delete`, `makeDirectory`.
+  `download` (SIZE first for the total, `CopyStreamListener` → `Progress`), `upload` (DELE; after a 550 SIZE must
+  find nothing either, else the old file would pass for the new one; STOR, accept 226 or 426, then SIZE must equal the
+  local length; what has arrived of a failed upload is deleted, unless the store was closed or the printer is gone), `delete`, `makeDirectory`.
 - Progress is reported to the caller's `Progress` callback and mirrored as `TransferProgress` events on the
   session's hub, throttled to 10 per second, so the TUI and `--watch` see transfers started by anyone.
 - Timeouts: connect 5 s, control 15 s, data 30 s (`ftps.data-timeout`). Every operation is bounded.

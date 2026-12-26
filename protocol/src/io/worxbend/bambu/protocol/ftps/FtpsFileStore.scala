@@ -97,26 +97,39 @@ final class FtpsFileStore(
 
   /**
    * What is on the card afterwards has the size of what was sent, or this is a failure. Some printers say that an upload
-   * has failed when it has not, so the size is what counts (docs/research/04 section 1.3).
+   * has failed when it has not, so the size is what counts (docs/research/04 section 1.3). For the same reason a file
+   * that cannot be deleted ends it: the old one may have the same size. What has arrived of a failed upload is removed,
+   * unless the store was closed or the printer is out of reach.
    */
   def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] =
-    val source = Source(from)
-    operate("the upload", options.dataTimeout): ftp =>
-      if !ftp.deleteFile(to.value) && ftp.getReplyCode != FTPReply.FILE_UNAVAILABLE then Left(refusal(ftp, to))
-      else if watched(ftp, Some(length), progress)(ftp.storeFile(to.value, source)) ||
-        ftp.getReplyCode == FTPReply.TRANSFER_ABORTED
-      then
-        sizeOf(ftp, to).flatMap:
-          case Some(`length`) => Right(())
-          case other          =>
-            val _      = ftp.deleteFile(to.value)
-            val stored = other.fold("nothing")(size => s"$size bytes")
-            Left(BambuError.FileFailure(to.value, s"$stored on the card instead of $length bytes", None))
-      else Left(refusal(ftp, to))
-    .left
-      .map: error =>
-        source.failure.fold(error): why =>
-          BambuError.FileFailure(to.value, s"what is to be sent cannot be read (${NetErrors.reason(why)})", None)
+    val source               = Source(from)
+    val hasBegun             = AtomicBoolean(false)
+    val noting: Progress     = (bytes, total) =>
+      hasBegun.set(true)
+      progress(bytes, total)
+    val result: Result[Unit] = operate("the upload", options.dataTimeout): ftp =>
+      cleared(ftp, to).flatMap: _ =>
+        val isStored = watched(ftp, Some(length), noting)(ftp.storeFile(to.value, source))
+        if !isStored && ftp.getReplyCode != FTPReply.TRANSFER_ABORTED then Left(refusal(ftp, to))
+        else
+          sizeOf(ftp, to).flatMap:
+            case Some(`length`) => Right(())
+            case other          =>
+              val stored = other.fold("nothing")(size => s"$size bytes")
+              Left(BambuError.FileFailure(to.value, s"$stored on the card instead of $length bytes", None))
+    if result.isLeft && hasBegun.get then
+      val _ = operate("removing the rest of an upload", options.controlTimeout)(ftp => Right(ftp.deleteFile(to.value)))
+    result.left.map: error =>
+      source.failure.fold(error): why =>
+        BambuError.FileFailure(to.value, s"what is to be sent cannot be read (${NetErrors.reason(why)})", None)
+
+  /** Makes sure that no file has this name. A server says `550` both when there is none and when it must stay. */
+  private def cleared(ftp: PrinterFtpsClient, path: RemotePath): Result[Unit] =
+    if ftp.deleteFile(path.value) then Right(())
+    else
+      val refused = Left(refusal(ftp, path))
+      if ftp.getReplyCode != FTPReply.FILE_UNAVAILABLE then refused
+      else sizeOf(ftp, path).flatMap(size => if size.isDefined then refused else Right(()))
 
   def delete(path: RemotePath): Result[Unit] = operate("deleting a file", options.controlTimeout): ftp =>
     if ftp.deleteFile(path.value) then Right(()) else Left(refusal(ftp, path))
@@ -160,7 +173,8 @@ final class FtpsFileStore(
               Left(failure)
     finally
       usedAt.set(System.nanoTime())
-      leaveWhenIdle()
+      // `close` leaves the connection to the operation that it could not wait for
+      if closed.get then hangUp() else leaveWhenIdle()
       turn.unlock()
 
   private def failed(ftp: PrinterFtpsClient, error: Throwable, operation: String, patience: FiniteDuration) =
@@ -219,15 +233,19 @@ final class FtpsFileStore(
   private def isThere(ftp: PrinterFtpsClient): Boolean = Try(ftp.printWorkingDirectory()).isSuccess
 
   private def connect(): Result[PrinterFtpsClient] =
-    val ftp = PrinterFtpsClient(tls)
+    val ftp          = PrinterFtpsClient(tls)
     connection.set(Some(ftp))
+    // from here on `close` finds the client, but as long as that has no socket there is nothing to cut
+    def goOn(): Unit = if closed.get then throw IOException("closed")
     try
       ftp.addProtocolCommandListener(Trace)
       ftp.setConnectTimeout(options.connectTimeout.toMillis.toInt)
       ftp.setDefaultTimeout(options.controlTimeout.toMillis.toInt)
       ftp.setDataTimeout(options.dataTimeout.toJava)
       options.noopKeepalive.foreach(every => ftp.setControlKeepAliveTimeout(every.toJava))
+      goOn()
       ftp.connect(host, port)
+      goOn()
       if !ftp.login(username, accessCode.reveal) then
         val reply = replyText(ftp)
         val code  = ftp.getReplyCode
@@ -289,7 +307,7 @@ final class FtpsFileStore(
 
   private def leaveWhenIdle(): Unit =
     val since = usedAt.get
-    if connection.get.isDefined && !closed.get then
+    if connection.get.isDefined then
       val _ = Thread
         .ofVirtual()
         .name("bambu-ftps-idle")
