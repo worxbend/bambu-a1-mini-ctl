@@ -104,6 +104,16 @@ final class UpdateSpec extends AnyFunSuite:
       assert(rig.ui.minute.peek == before.plusSeconds(60))
     }
 
+  test("what is done stays done when the nozzle heats up after the levelling"):
+    withRig(Scenarios.default, 0.seconds): rig =>
+      val steps = (1 to 90).map: _ =>
+        rig.pass(10.seconds)
+        rig.report()
+        rig.ui.step.peek
+      val order =
+        steps.foldLeft(Vector.empty[JobStep])((all, step) => if all.lastOption.contains(step) then all else all :+ step)
+      assert(order == Vector(JobStep.Heat, JobStep.Level, JobStep.Print))
+
   test("esc takes note of a job that has ended, until the next one"):
     withRig(Scenarios.firstLayerFail, after = 20.minutes) { rig =>
       rig.report()

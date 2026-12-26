@@ -99,7 +99,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size, inD
     ).fill,
     blank,
     widget(HeroBar(ui.done.now, barColor)).length(1),
-    split(Bits.steps(Derive.step(mode, state.stage), mode), received(job)),
+    split(Bits.steps(ui.step.get, mode), received(job)),
   )
 
   private def detailed(job: Job): Element =
@@ -129,7 +129,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size, inD
       ).fill,
       blank,
       widget(HeroBar(ui.done.now, barColor)).length(1),
-      split(Bits.steps(Derive.step(mode, state.stage), mode), received(job)),
+      split(Bits.steps(ui.step.get, mode), received(job)),
     )
 
   private def skipped(job: Job): Spans = job.skippedObjects.size match
@@ -163,7 +163,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size, inD
           ).fill,
         ).length(3),
       )
-      val steps = split(Bits.steps(Derive.step(mode, state.stage), mode), received(job))
+      val steps = split(Bits.steps(ui.step.get, mode), received(job))
       Card("Job", stateWord)(((if room.height > 6 then head :+ blank else head) :+ steps)*)
 
   private def heading(job: Job, right: Spans): Element = split(Vector(name(job, room.width - right.cells - 2)), right)

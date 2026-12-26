@@ -93,11 +93,16 @@ object Derive:
   /** The part of the job that is done, 0 without one. */
   def fraction(state: PrinterState): Double = state.job.flatMap(_.percent).getOrElse(0) / 100.0
 
-  /** The step that the job is in. */
-  def step(mode: HeroMode, stage: Option[Stage]): JobStep = mode match
+  /**
+   * The step that the job is in.
+   *
+   * @param before
+   *   the one it was in before. After the levelling the nozzle heats up for the print, and what is done stays done.
+   */
+  def step(mode: HeroMode, stage: Option[Stage], before: Option[JobStep]): JobStep = mode match
     case HeroMode.Finished                                    => JobStep.Cool
     case HeroMode.Running | HeroMode.Paused | HeroMode.Failed => JobStep.Print
     case _                                                    => stage.map(_.kind) match
         case Some(StageKind.Calibrating) => JobStep.Level
         case Some(StageKind.Cooling)     => JobStep.Cool
-        case _                           => JobStep.Heat
+        case _                           => before.filter(_ == JobStep.Level).getOrElse(JobStep.Heat)

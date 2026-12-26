@@ -207,13 +207,17 @@ final class Update(
     ui.progress.update(_.next(before, state, at))
     moveOn(before, state)
     ui.hero.set(Derive.heroMode(state, ui.dismissed.peek))
+    ui.step.set(Derive.step(ui.hero.peek, state.stage, Option.when(isSameJob(before, state))(ui.step.peek)))
     ui.refused.set(Wish.Shown.map(_._2).filter(commands.isRefused(_, state)).toSet)
     judgeAge(state)
     prints.refreshed(state)
     if state.freshness.complete && waiting.compareAndSet(true, false) then whenOnline()
 
+  private def isSameJob(before: PrinterState, now: PrinterState): Boolean =
+    now.job.map(_.observedSince) == before.job.map(_.observedSince)
+
   private def moveOn(before: PrinterState, now: PrinterState): Unit =
-    if now.job.map(_.observedSince) != before.job.map(_.observedSince) then ui.done.jump(0)
+    if !isSameJob(before, now) then ui.done.jump(0)
     ui.done.to(Derive.fraction(now), 640.millis, Easing.CubicOut)
     follow(ui.nozzle, before.temperatures.nozzle, now.temperatures.nozzle)
     follow(ui.bed, before.temperatures.bed, now.temperatures.bed)

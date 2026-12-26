@@ -29,6 +29,7 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
   val printer: Signal[PrinterState] = Signal(nothingKnown)
 
   val hero: Signal[HeroMode] = Signal(HeroMode.Skeleton)
+  val step: Signal[JobStep]  = Signal(JobStep.Heat)
 
   /** When the job began whose end the user has taken note of. */
   val dismissed: Signal[Option[Instant]] = Signal(None)

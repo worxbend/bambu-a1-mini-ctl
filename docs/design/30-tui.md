@@ -458,7 +458,7 @@ connection fit the smallest screen: the text gives way to the line that says how
 | Left / Done at | `mc_remaining_time` (minutes); finish = now + remaining, recomputed each minute | "≈" prefix; drift shown on the Job screen |
 | Elapsed | now − `gcode_start_time` (unix seconds, string) | if absent: since the UI observed `* -> RUNNING` |
 | Stage | `stg_cur` mapped through the 80-code table, gated on `gcode_state` (the A1 mock reports `stg_cur 0` while IDLE) [R03 4.2] | unknown code: `stage <n>` |
-| Stage breadcrumbs (`heat / level / print / cool`) | derived buckets of `stg_cur` (2, 7, 54 = heat; 1, 47, 48 = level; 0 = print; 50 = cool) | |
+| Stage breadcrumbs (`heat / level / print / cool`) | derived buckets of `stg_cur` (2, 7, 54 = heat; 1, 47, 48 = level; 0 = print; 50 = cool); once a job has levelled, heating up again stays in `level` (`Derive.step`) | |
 | Build view | `layer_num / total_layer_num`; optional plate thumbnail (`Metadata/plate_N.png` from the cached 3MF or `/data/Metadata` on the SD [R04 1.3 #5, UNVERIFIED on A1 mini]) | CUSTOM `BuildView`, A06 |
 | Speed in title | `spd_lvl` name + `spd_mag` % (show the reported number, never a hard-coded table [R03 4.5]) | |
 | Nozzle / Bed value, target, gauge with target marker | `nozzle_temper`, `nozzle_target_temper`, `bed_temper`, `bed_target_temper`; prefer `device.*` when present [R03 4.3] | gauge range 0..300 and 0..80 (A1 mini limits [R03 8.2]) |

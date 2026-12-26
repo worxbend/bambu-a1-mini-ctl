@@ -6,7 +6,7 @@
 │ █ █ ▄▀    ·································································· │
 │ ▀▀▀ ▀ ▀   ● heating hotend                                         elapsed — │
 │                                                                              │
-│ ▶ heat   ○ level   ○ print   ○ cool                      file received 100 % │
+│ ✔ heat   ▶ level   ○ print   ○ cool                      file received 100 % │
 ╰──────────────────────────────────────────────────────────────────────────────╯
 ╭─ Nozzle ──── ↑ heating ─╮╭─ Bed ─────── ● holding ─╮╭─ Motion ───────────────╮
 │ 32.2 °C        → 220 °C ││ 59.9 °C         → 60 °C ││  1  2  3  4   Standard │
