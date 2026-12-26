@@ -40,13 +40,13 @@ body:
   - type: input
     id: version
     attributes:
-      label: Output of `bambu version`
+      label: "Output of: bambu version"
     validations:
       required: true
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `bambu doctor --redact`
+      label: "Output of: bambu doctor --redact"
       description: It only reads.
       render: text
     validations:

@@ -85,8 +85,8 @@ no Java, the settings, and how to remove everything.
 You would be among the first to try. Please read [Using it with your printer](docs/guide/printer.md) before.
 
 ```
-bambu setup           # asks for address, serial number and access code; changes nothing on the printer
-bambu doctor          # checks the connection and says what the printer allows; only reads
+bambu setup      # asks for address, serial number and access code
+bambu doctor     # only reads: checks the connection and says what the printer allows
 bambu tui
 ```
 
@@ -108,16 +108,14 @@ None of this replaces a look at the printer. Never let it print or heat unattend
 ## How it works
 
 ```mermaid
-flowchart LR
-    cli["Command line<br/>bambu status, print, ..."] --> guard
-    tui["Dashboard<br/>bambu tui"] --> guard
+flowchart TB
+    cli["Command line: bambu status, print, ..."] --> guard
+    tui["Dashboard: bambu tui"] --> guard
     subgraph core["core"]
         guard{"Safety checks"} -->|approved| session["Session"]
     end
-    session -->|"commands, state (MQTT over TLS)"| printer["A1 mini"]
-    session -->|"files (FTPS)"| printer
-    session -.->|"--demo"| sim["Simulated printer<br/>in the same program"]
-    session -->|"state, events"| view["What you see"]
+    session <-->|"MQTT and FTPS over TLS"| printer["A1 mini"]
+    session <-->|"--demo"| sim["Simulated printer, in the same program"]
 ```
 
 The command line and the dashboard are two faces of one core. Neither can send a command itself: the core checks it
