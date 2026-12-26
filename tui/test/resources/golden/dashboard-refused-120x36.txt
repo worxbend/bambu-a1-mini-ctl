@@ -33,4 +33,4 @@
 │                                                                                ││                                    │
 │                                                                                ││                                    │
 ╰────────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────╯
- p pause  X stop  v speed  L light  ^R refresh  q quit                                                          A1 mini
+ p pause  X stop  v speed  L light  ^R refresh  ? help  q quit                                                  A1 mini

@@ -4,11 +4,15 @@ import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent
+import io.worxbend.bambu.core.event.PrinterEvent.HmsRaised
 import io.worxbend.bambu.core.event.PrinterEvent.JobEnded
 import io.worxbend.bambu.core.event.PrinterEvent.JobStarted
 import io.worxbend.bambu.core.event.PrinterEvent.LinkChanged
 import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
 import io.worxbend.bambu.core.log.Log
+import io.worxbend.bambu.core.model.HmsError
+import io.worxbend.bambu.core.model.HmsSeverity
+import io.worxbend.bambu.core.model.JobPhase
 import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.Clock
@@ -26,6 +30,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 import scala.annotation.tailrec
 import scala.concurrent.duration.Duration
+import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.DurationLong
 import scala.concurrent.duration.FiniteDuration
 import scala.util.Using
@@ -34,6 +39,8 @@ import scala.util.control.NonFatal
 /**
  * The only code that changes [[UiState]], and the only code that talks to the session. Render thread only.
  *
+ * @param leave
+ *   ends the TUI after so long
  * @param whenOnline
  *   called once, with the first complete state
  */
@@ -45,12 +52,17 @@ final class Update(
     effects: Effects,
     toasts: Notifications,
     layer: Layer,
+    leave: FiniteDuration => Unit,
     whenOnline: () => Unit = () => (),
 ):
 
+  import Update.Farewell
   import Update.freshReport
+  import Update.isUrgent
 
   private val waiting = AtomicBoolean(true)
+
+  private val leaving = AtomicBoolean(false)
 
   /** What the printer has not answered yet. Pressing the key again meanwhile sends nothing more. */
   private val inFlight = AtomicReference(Set.empty[Action])
@@ -68,6 +80,8 @@ final class Update(
     case Msg.Reconsider(action, refreshed) =>
       finished(action)
       judge(action, Some(refreshed))
+    case Msg.Help                          => open(Overlay.Help)
+    case Msg.Quit                          => quit()
     case Msg.Accept                        => accept()
     case Msg.Dismiss                       => close()
     case Msg.Ticked(index)                 => tick(index)
@@ -83,10 +97,20 @@ final class Update(
     case news                         =>
       news match
         case JobStarted(_, _)       => ui.endedAt.set(None)
-        case JobEnded(at, _, _)     => ui.endedAt.set(Some(at))
+        case JobEnded(at, _, phase) =>
+          ui.endedAt.set(Some(at))
+          if isKnown then
+            // a job that somebody has stopped ends as a failed one
+            if phase == JobPhase.Finished then toasts.success("the print is finished")
+            else toasts.warn("the print has ended early")
+        case HmsRaised(_, error)    =>
+          if isKnown && error.isUrgent then toasts.error(error.text.getOrElse(s"HMS_${error.id}"))
         case LinkChanged(at, _, to) => link(at, to)
         case _                      => ()
       EventLog.entry(news).foreach(entry => ui.events.update(_.add(entry)))
+
+  /** What the first reports say is how things are, and no news. */
+  private def isKnown: Boolean = !waiting.get
 
   private def show(state: PrinterState): Unit =
     ui.printer.set(state)
@@ -166,7 +190,13 @@ final class Update(
     started(action)
     effects.offload(safely(session.send(approved)))(Msg.SendReturned(action, _))(apply)
 
-  private def returned(action: Action, result: Result[CommandOutcome]): Unit = result match
+  private def returned(action: Action, result: Result[CommandOutcome]): Unit =
+    Update
+      .reply(result)
+      .foreach(reply => ui.commands.update(_.add(CommandLogEntry(clock.now(), CliEcho.line(action), reply))))
+    tell(action, result)
+
+  private def tell(action: Action, result: Result[CommandOutcome]): Unit = result match
     // nothing was published: what the user has agreed to is no longer how things are
     case Left(BambuError.Denied(GuardViolation.StaleState(_), _)) => judge(action, refreshed = None)
     case Left(error)                                              => toasts.error(Words.failure(error, action.name))
@@ -190,6 +220,8 @@ final class Update(
   private def open(overlay: Overlay): Unit =
     val isFirst = ui.overlay.peek.isEmpty
     ui.overlay.set(Some(overlay))
+    // they are drawn over everything and would hide a part of it
+    toasts.dismissToasts()
     if isFirst then layer.show()
 
   private def close(): Unit = if ui.overlay.peek.nonEmpty then
@@ -206,6 +238,16 @@ final class Update(
     case Some(Overlay.Question(_, _, _, answer)) =>
       answer.ticked.update(ticked => if ticked(index) then ticked - index else ticked + index)
     case _                                       => ()
+
+  // ---- the way out
+
+  /** The print does not need the TUI, and whoever closes it should know that. */
+  private def quit(): Unit =
+    val state = ui.printer.peek
+    if leaving.getAndSet(true) || !state.isOnline || !state.gcodeState.isBusy then leave(Duration.Zero)
+    else
+      toasts.info("the print goes on without the dashboard")
+      leave(Farewell)
 
   // ---- screens
 
@@ -227,6 +269,22 @@ final class Update(
         case _                                   => ()
 
 object Update:
+
+  /** Long enough to read a few words. */
+  private val Farewell = 600.millis
+
+  extension (error: HmsError)
+    private def isUrgent: Boolean =
+      !error.isRoutine && (error.severity == HmsSeverity.Fatal || error.severity == HmsSeverity.Serious)
+
+  /** `None` when nothing was sent. */
+  private def reply(result: Result[CommandOutcome]): Option[Reply] = result match
+    case Right(CommandOutcome.DryRun(_))                                  => None
+    case Right(CommandOutcome.Unconfirmed(_))                             => Some(Reply.Unconfirmed)
+    case Right(_)                                                         => Some(Reply.Done)
+    case Left(BambuError.CommandRejected(_, _, _))                        => Some(Reply.Refused)
+    case Left(BambuError.ConnectionLost(_, _) | BambuError.Timeout(_, _)) => Some(Reply.Unconfirmed)
+    case Left(_)                                                          => None
 
   extension (session: PrinterSession)
 

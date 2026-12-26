@@ -35,6 +35,8 @@ final class UiState(nothingKnown: PrinterState, now: Instant):
 
   val events: Signal[EventLog] = Signal(EventLog.Empty)
 
+  val commands: Signal[CommandLog] = Signal(CommandLog.Empty)
+
   /** Set while there is no connection. */
   val outage: Signal[Option[Outage]] = Signal(None)
 

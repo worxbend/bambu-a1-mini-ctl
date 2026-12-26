@@ -359,6 +359,10 @@ Shared chrome (all screens):
 | Alert strip | highest-severity active HMS, or banner: monitor-only (Developer Mode off), stale, SD abnormal, update available | `print.hms[]` decoded to `HMS_xxxx_xxxx_xxxx_xxxx`, severity `code >> 16` [R03 4.6]; `fun` bit 29 / `flag3 & 0x10` [R03 4.13]; `home_flag` bits 8-9 [R03 4.12] | CUSTOM `chrome/AlertStrip.scala`; text via bundled `hms_en.json` |
 | Key bar | active bindings of the top screen merged over app bindings; right: model, firmware (`get_version` module `ota` `sw_ver` [R03 5]), dev-mode mark | `activeBindings` | `statusBar(activeBindings)` [G `Chrome.scala`], right part CUSTOM |
 
+Help (`?`, golden `help-*`) lies over any screen: every key that works there (only screens that are built), and below
+"Sent from here" the last five entries of the command log, newest first, each with its time, how the printer took it and
+the CLI line that does the same. The panel of the Control screen will show the same log with the MQTT details.
+
 ### 3.1 Dashboard (`1`, `g d`)
 
 Purpose: the one screen left open all day. Hero print progress, time, stage, temperatures with history, motion, AMS,
@@ -1951,15 +1955,16 @@ final class UiState(nothingKnown: PrinterState, now: Instant):
   val staleness: Signal[Staleness]        = Signal(Staleness.Fresh)         // Fresh | Aging(age) | Stale(age), in steps
   val temps: Signal[TempHistory]          = Signal(TempHistory.Empty)       // 7200 samples, 1 Hz
   val events: Signal[EventLog]            = Signal(EventLog.Empty)          // <= 2000
+  val commands: Signal[CommandLog]        = Signal(CommandLog.Empty)        // <= 200 of (at, line, reply): what was sent, as CLI lines; Reply = Done | Refused | Unconfirmed
   val outage: Signal[Option[Outage]]      = Signal(None)                    // since, lasting, retryIn, cause; only while there is no connection
   val refused: Signal[Set[Wish]]          = Signal(Set.empty)               // keys that core would refuse now; faint on the key bar
-  val overlay: Signal[Option[Overlay]]    = Signal(None)                    // at most one at a time: Question(action, request, confirm, answer), ConnectionLost
+  val overlay: Signal[Option[Overlay]]    = Signal(None)                    // at most one at a time: Question(action, request, confirm, answer), Help, ConnectionLost
   val minute: Signal[Instant]             = Signal(UiState.minuteOf(now))   // changes once a minute
 ```
 
 These are the signals of the dashboard. The others come with what shows them: eased copies `shownPercent`, `shownNozzle`,
-`shownBed` (M9), `progress: ProgressHistory` (Job), `raw: RawRing` (MQTT, <= 2000), `commands: Vector[CommandLogEntry]`
-(<= 200, M4-09), `camera: CameraView`, `files: FilesView`, `discovery: Vector[Announcement]`, `jogInFlight` (section 3.7,
+`shownBed` (M9), `progress: ProgressHistory` (Job), `raw: RawRing` (MQTT, <= 2000),
+`camera: CameraView`, `files: FilesView`, `discovery: Vector[Announcement]`, `jogInFlight` (section 3.7,
 rule 4), `prefs: UiPrefs` (saved with `deps.prefs.save`, debounced, on `deps.io`), and the widget states (`ListState`,
 `DataTableState[String]`, `TextInputState`, `LogState`, …), one per widget. The layout class is no signal: `responsive`
 gives it to the view.
@@ -1984,6 +1989,7 @@ enum Msg:
   case Navigate(to: ScreenId); case NavigateBy(step: Int) // `,` and `.` go round the screens that are built
   case Back                                               // Back also puts the report of an ended job away
   case Refresh; case Refreshed(result: Result[Unit])      // a complete report, asked for by the user
+  case Help; case Quit                                    // `?`, `q`
   case Intent(wish: Wish)                                 // a key: PauseOrResume, Stop, ToggleLight, ChangeSpeed(step)
   case Reconsider(action: Action, refreshed: Result[Unit]) // the state was too old to judge by; a new report was asked for
   case Accept; case Dismiss                               // yes to the open question / close whatever lies over the screen
@@ -2013,8 +2019,8 @@ enum Action:                                              // each maps to one co
 | Msg | Effect |
 |---|---|
 | `Printer(StateUpdated(_, s, changed, full))` | `printer.set(s)`; tween `shownPercent/Nozzle/Bed` (A04, A08); recompute `hero`; heartbeat burst (A17) |
-| `Printer(JobEnded(_, job, JobPhase.Finished))` | freeze `JobSummary`, `heroMode = Finished`, run A21, toast, `notifyDesktop`, taskbar state; `JobPhase.Failed` -> A22 |
-| `Printer(HmsRaised(_, e))` / `HmsCleared` | append log entries, A15 on new severity <= 3, toast for severity <= 2 |
+| `Printer(JobEnded(_, job, phase))` | `endedAt`, a toast ("finished", or "ended early": a job that was stopped ends as `Failed` too). Later: `JobSummary`, A21 / A22, `notifyDesktop`, taskbar state. No toast for what the first complete report already says |
+| `Printer(HmsRaised(_, e))` / `HmsCleared` | append log entries; toast for severity <= 2, again not for the first report; A15 on new severity <= 3 (later) |
 | `Printer(LinkChanged(at, _, to))` | `Reconnecting` or `Failed` begins an `Outage`, which `Tick` counts: at once the strip says "offline since", the screen loses its colours and the controls are refused; after 3 s the overlay `ConnectionLost` opens, in the place of an open question. `esc` puts it away until the next loss. `Online` ends all of it, with a toast after a long one (A18 later) |
 | `Printer(ControlAuthChanged(_, _, to))` | event log entry; the banner comes from `Alert.of(state, …)` and `refused`, which every new state brings up to date |
 | `Printer(CommandFinished(_, cmd, result))` | an event log entry when it failed; the toast comes with `SendReturned`. A30; a `Jog` clears `jogInFlight` |
@@ -2024,7 +2030,8 @@ enum Action:                                              // each maps to one co
 | `Intent(wish)` | `wish.in(printer)` gives the action. The same action again before the printer has answered sends nothing. Then `session.guard.evaluate(a.toCommand, session.state, GuardOverrides())` (pure, on this thread): `Allowed(approved)` -> `sendOff(a, approved)`; `NeedsConfirmation(request, confirm)` -> `overlay` = the question, drawn by `Confirm.scala` in the `request.style`; `Refused(StaleState)` -> `session.refresh()` and the wait for its report on `deps.io`, then `Reconsider` judges once more; any other `Refused(violation)` -> toast with `Words.refusal` + A30 lock flash. A `Jog` intent while `jogInFlight` is dropped |
 | `Accept` | if the answer is complete (word typed, every box ticked): close the question, `sendOff(a, confirm())`; otherwise nothing |
 | `sendOff(a, approved)` | `deps.io.execute(() => { val r = session.send(approved); queue.post(dispatch(SendReturned(a, r))) })`: `send` blocks until the outcome, so it never runs here. The TUI cannot build an `Approved`, so there is no path around the guard |
-| `SendReturned(a, result)` | `Left(Denied(StaleState))`: nothing was published and what was agreed to is no longer so -> judge again, which asks again; any other `Left` -> toast `Words.failure`; `Right(Unconfirmed)` -> toast "sent, but the printer has not confirmed it"; any other `Right` -> toast `a.done` |
+| `SendReturned(a, result)` | `Left(Denied(StaleState))`: nothing was published and what was agreed to is no longer so -> judge again, which asks again; any other `Left` -> toast `Words.failure`; `Right(Unconfirmed)` -> toast "sent, but the printer has not confirmed it"; any other `Right` -> toast `a.done`. What went out is added to `commands` |
+| `Quit` | without a connection or a job, or the second time: `quit()` at once; otherwise the toast "the print goes on without the dashboard" and `quit()` after 600 ms on `deps.ticker` |
 | `Navigate(to)` | `screen.set(to)`, A02; start/stop screen-scoped resources (camera stream, discovery listener, file listing) through that screen's `TaskScope` |
 | `Focus(f)` | `motion.focused.set(f)` |
 
@@ -2102,6 +2109,7 @@ tui/src/io/worxbend/bambu/tui/
     UiState.scala  Msg.scala  Update.scala  Effects.scala  CameraSlot.scala  ScreenId.scala
     Derive.scala                 snapshot -> HeroMode, Staleness, HeaterPhase, JobStep
     TempHistory.scala  EventLog.scala  ProgressHistory.scala  RawRing.scala   bounded immutable rings
+    CommandLog.scala             what was sent and how the printer took it
     CliEcho.scala                Action -> equivalent `bambu …` line (contract-tested against the picocli tree in `app`)
   theme/                         palette, ramps, glyphs and styles are uikit.{Palette,Glyphs,BambuTheme}
     ThemeFile.scala  Borders.scala

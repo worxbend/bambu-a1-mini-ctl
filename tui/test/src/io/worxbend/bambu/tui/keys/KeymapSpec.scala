@@ -18,7 +18,7 @@ import org.scalatest.funsuite.AnyFunSuite
 final class KeymapSpec extends AnyFunSuite:
   import KeymapSpec.*
 
-  private val global = Keymap.global(_ => (), () => ())
+  private val global = Keymap.global(_ => ())
 
   test("every screen builds: no key starts another and none is bound twice"):
     ScreenId.values.foreach: screen =>
@@ -48,7 +48,7 @@ final class KeymapSpec extends AnyFunSuite:
   test("a digit and its letter after g open the same screen"):
     ScreenId.values.foreach: screen =>
       val sent = AtomicReference(Vector.empty[Msg])
-      val keys = KeyBindings(Keymap.global(msg => sent.updateAndGet(_ :+ msg): Unit, () => ())*)
+      val keys = KeyBindings(Keymap.global(msg => sent.updateAndGet(_ :+ msg): Unit)*)
       press(keys, screen.key.toString)
       press(keys, s"g ${screen.letter}")
       assert(sent.get == Vector.fill(2)(Msg.Navigate(screen)))
@@ -62,7 +62,8 @@ object KeymapSpec:
       Vector(ConfirmStyle.YesNo, ConfirmStyle.TypedWord("stop"), ConfirmStyle.Checklist(Vector("the plate is empty")))
     val questions = styles.map: style =>
       Overlay.Question(Action.Stop, ConfirmRequest("", "", style), () => fail("nobody agreed"), Answer(style))
-    (questions :+ Overlay.ConnectionLost).map(over => over.toString -> Keymap.overlay(over, _ => (), () => ()))
+    (questions ++ Vector(Overlay.ConnectionLost, Overlay.Help))
+      .map(over => over.toString -> Keymap.overlay(over, _ => ()))
 
   private def meaning(bindings: Vector[KeyBinding], spec: String): Option[String] =
     bindings.find(bound => specs(Vector(bound)).contains(spec)).map(_.description)

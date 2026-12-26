@@ -19,9 +19,9 @@ object ConnectionLost:
   private val Width = 66
   private val Inner = Width - 4
 
-  def keys(send: Msg => Unit, quit: () => Unit): Vector[KeyBinding] = Vector(
+  def keys(send: Msg => Unit): Vector[KeyBinding] = Vector(
     binding("esc", "show the last state")(send(Msg.Dismiss)),
-    binding("q", "quit")(quit()),
+    binding("q", "quit")(send(Msg.Quit)),
   )
 
   def view(ui: UiState, profile: String)(using theme: BambuTheme)(using ReactiveScope, Theme): Element =

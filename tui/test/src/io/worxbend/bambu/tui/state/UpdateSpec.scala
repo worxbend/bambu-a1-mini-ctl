@@ -1,11 +1,18 @@
 package io.worxbend.bambu.tui.state
 
+import io.worxbend.bambu.core.command.CommandOutcome
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.error.Channel
+import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent
 import io.worxbend.bambu.core.event.PrinterEvent.*
 import io.worxbend.bambu.core.event.Section
+import io.worxbend.bambu.core.model.HmsError
 import io.worxbend.bambu.core.model.JobPhase
 import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
+import io.worxbend.bambu.core.model.SpeedLevel
+import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.core.session.SessionMode
@@ -101,6 +108,46 @@ final class UpdateSpec extends AnyFunSuite:
       assert(rig.ui.hero.peek == HeroMode.Failed)
     }
 
+  test("what was true from the beginning is no news, what comes later is told"):
+    withRig(Scenarios.firstLayerFail, after = 20.minutes) { rig =>
+      val at      = rig.clock.now()
+      val job     = rig.session.state.job.get
+      val serious = HmsRaised(at, HmsError(0x03000100L, (2L << 16) | 7, Some("the nozzle is clogged")))
+      val news    = Vector(JobEnded(at, job, JobPhase.Failed), JobEnded(at, job, JobPhase.Finished), serious)
+      rig.tell(news*)
+      assert(rig.toasts.get.isEmpty)
+      rig.report()
+      rig.tell(news :+ HmsRaised(at, HmsError(0x03000100L, (3L << 16) | 7, Some("a common one")))*)
+      assert(
+        rig.toasts.get == Vector(
+          NoticeLevel.Warning -> "the print has ended early",
+          NoticeLevel.Success -> "the print is finished",
+          NoticeLevel.Error   -> "the nozzle is clogged",
+        ),
+      )
+    }
+
+  test("the command log has what was sent and how the printer took it, and nothing else"):
+    withRig(Scenarios.benchy) { rig =>
+      def returned(action: Action, result: Result[CommandOutcome]): Unit = rig.update(Msg.SendReturned(action, result))
+      returned(Action.Pause, Right(CommandOutcome.Confirmed(None)))
+      returned(Action.SetSpeed(SpeedLevel.Sport), Right(CommandOutcome.Unconfirmed(8.seconds)))
+      returned(Action.Stop, Left(BambuError.CommandRejected("stop", "busy", None)))
+      returned(Action.Resume, Left(BambuError.ConnectionLost(Channel.Mqtt, "gone")))
+      returned(Action.Resume, Left(BambuError.Denied(GuardViolation.NotOnline, "resume")))
+      val told                                                           = rig.ui.commands.peek.entries.map(entry => entry.line -> entry.reply)
+      assert(
+        told == Vector(
+          "bambu pause"       -> Reply.Done,
+          "bambu speed sport" -> Reply.Unconfirmed,
+          "bambu stop -y"     -> Reply.Refused,
+          "bambu resume"      -> Reply.Unconfirmed,
+        ),
+      )
+      (1 to 300).foreach(_ => returned(Action.Pause, Right(CommandOutcome.Confirmed(None))))
+      assert(rig.ui.commands.peek.entries.size == CommandLog.Capacity)
+    }
+
   test("esc during a job changes nothing"):
     withRig(Scenarios.benchy) { rig =>
       rig.report()
@@ -145,6 +192,7 @@ object UpdateSpec:
   final private class Rig(val session: PrinterSession, val clock: SimClock):
     val ui: UiState                                            = UiState(PrinterState.empty(session.state.identity), clock.now())
     val starts: AtomicInteger                                  = AtomicInteger(0)
+    val left: AtomicReference[Vector[FiniteDuration]]          = AtomicReference(Vector.empty)
     val toasts: AtomicReference[Vector[(NoticeLevel, String)]] = AtomicReference(Vector.empty)
 
     private val notifications = new Notifications:
@@ -165,6 +213,7 @@ object UpdateSpec:
       Effects(_.run(), _()),
       notifications,
       layer,
+      wait => left.updateAndGet(_ :+ wait): Unit,
       () => starts.incrementAndGet(): Unit,
     )
 

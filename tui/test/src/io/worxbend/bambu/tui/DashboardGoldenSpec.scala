@@ -52,6 +52,7 @@ final class DashboardGoldenSpec extends AnyFunSuite:
     test(s"$name at ${size.width}x${size.height}"):
       TuiRig.using(scenario, size, after, deps => deps.copy(settings = deps.settings.copy(glyphs = glyphs))) { rig =>
         rig.run(run, step = 10.seconds)
+        rig.clearToasts()
         val file = s"dashboard-$name-${size.width}x${size.height}"
         compare(rig.pilot, file, styled = name == "benchy" && (size == Wide || size == Compact))
       }

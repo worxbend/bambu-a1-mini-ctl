@@ -6,6 +6,7 @@ import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.tui.chrome.Confirm
+import io.worxbend.bambu.tui.chrome.Help
 import io.worxbend.bambu.tui.chrome.Shell
 import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
@@ -25,7 +26,9 @@ import io.worxbend.tui.terminal.ColorDepth
 
 import java.util.concurrent.atomic.AtomicReference
 
+import scala.concurrent.duration.Duration
 import scala.concurrent.duration.DurationInt
+import scala.concurrent.duration.FiniteDuration
 
 /** The full-screen application. One instance is one run: its state lives on the instance and is never reset. */
 final class BambuTui(val deps: TuiDeps) extends TuiApp:
@@ -38,6 +41,9 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
   private val look     = BambuTheme.screen(settings.colors, ascii = settings.glyphs == GlyphTier.Ascii)
   private val ui       = UiState(nothingKnown(target), deps.clock.now())
   private val running  = AtomicReference(Option.empty[Running])
+
+  /** Ends the TUI when it runs out. */
+  private val farewell = AtomicReference(Option.empty[AutoCloseable])
 
   /** `None` before the start. */
   private[tui] def session: Option[PrinterSession] = running.get.map(_.session)
@@ -58,22 +64,26 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
 
   /** Of the open screen; its keys come first, and none of them is a global one. */
   override def bindings: KeyBindings = KeyBindings(
-    (Keymap.screen(ui.screen.peek) ++ Keymap.global(dispatch, () => quit(), ui.hero.peek == HeroMode.Paused))*,
+    (Keymap.screen(ui.screen.peek) ++ Keymap.global(dispatch, ui.hero.peek == HeroMode.Paused))*,
   )
 
   override def onStart(): Unit =
-    val queue   = RenderQueue.capture(deps.ticker)
-    val session = SessionLoop.start(deps.connector, target, settings.session, deps.clock)
-    val effects = Effects(deps.io, work => queue.post(work()))
-    val online  = () => deps.launch.demo.foreach(_.whenOnline())
-    val update  = Update(ui, session, deps.clock, settings.session, effects, services, over, online)
-    val bridge  = RenderBridge(session.events.subscribe(), queue, _.foreach(event => update(Msg.Printer(event))))
-    val sampler = deps.ticker.every(1.second)(() => queue.post(update(Msg.Tick)))
+    val queue                              = RenderQueue.capture(deps.ticker)
+    val session                            = SessionLoop.start(deps.connector, target, settings.session, deps.clock)
+    val effects                            = Effects(deps.io, work => queue.post(work()))
+    val online                             = () => deps.launch.demo.foreach(_.whenOnline())
+    def leave(after: FiniteDuration): Unit =
+      if after <= Duration.Zero then quit()
+      else farewell.set(Some(deps.ticker.after(after)(() => queue.post(quit()))))
+    val update                             = Update(ui, session, deps.clock, settings.session, effects, services, over, leave, online)
+    val bridge                             = RenderBridge(session.events.subscribe(), queue, _.foreach(event => update(Msg.Printer(event))))
+    val sampler                            = deps.ticker.every(1.second)(() => queue.post(update(Msg.Tick)))
     running.set(Some(Running(session, update, bridge, sampler)))
     deps.launch.screen.flatMap(ScreenId.named).foreach(screen => update(Msg.Navigate(screen)))
     bridge.start()
 
   override def onStop(): Unit = running.get.foreach: running =>
+    farewell.get.foreach(_.close())
     running.sampler.close()
     running.bridge.close()
     running.session.close()
@@ -89,14 +99,15 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     def show(): Unit = pushScreen(this)
     def hide(): Unit = popScreen()
 
-    override def bindings: KeyBindings = ui.overlay.peek.fold(KeyBindings.empty)(open =>
-      KeyBindings(Keymap.alone(Keymap.overlay(open, dispatch, () => quit()))*),
-    )
+    override def bindings: KeyBindings =
+      ui.overlay.peek.fold(KeyBindings.empty)(open => KeyBindings(Keymap.alone(Keymap.overlay(open, dispatch))*))
 
     def view(using ReactiveScope, Theme): Element =
       given BambuTheme = look
       ui.overlay.get.fold(spacer):
         case question: Overlay.Question => Confirm.view(question, dispatch)
+        case Overlay.Help               =>
+          Help.view(ui, settings.zone, Keymap.explained(ui.screen.get, ui.hero.get == HeroMode.Paused))
         case Overlay.ConnectionLost     => ConnectionLost.view(ui, target.profile)
 
   private def dispatch(msg: Msg): Unit = running.get.foreach(_.update(msg))

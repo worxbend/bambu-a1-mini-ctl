@@ -35,6 +35,10 @@ final class TuiRig private (val pilot: Pilot, app: BambuTui, val simulator: SimC
       pilot.readOnRenderThread(())
     showsLatest()
 
+  /** Toasts live in real time, so a picture of the screen must not have any. An overlay sends them away. */
+  def clearToasts(): Unit =
+    val _ = pilot.press("?", "esc").settle()
+
   /** What the session knows has reached the screen. */
   def showsLatest(): Unit =
     // a message that changes nothing makes the state younger, but is no event

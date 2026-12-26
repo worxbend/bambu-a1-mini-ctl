@@ -25,6 +25,12 @@ enum Msg:
 
   case Intent(wish: Wish)
 
+  /** What the keys do. */
+  case Help
+
+  /** The user wants to leave. */
+  case Quit
+
   /** `action` could not be judged by what was known. The printer has been asked for a complete report meanwhile. */
   case Reconsider(action: Action, refreshed: Result[Unit])
 

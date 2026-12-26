@@ -1,6 +1,7 @@
 package io.worxbend.bambu.tui.keys
 
 import io.worxbend.bambu.tui.chrome.Confirm
+import io.worxbend.bambu.tui.chrome.Help
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
@@ -24,29 +25,38 @@ object Keymap:
   private val Starts: Vector[String] = Reserved.map(_.takeWhile(_ != ' ')).distinct
 
   /** @param isPaused what `p` would do now is on the key bar */
-  def global(send: Msg => Unit, quit: () => Unit, isPaused: Boolean = false): Vector[KeyBinding] =
-    val screens = ScreenId.values.toVector.map: screen =>
-      binding(Seq(screen.key.toString, s"g ${screen.letter}"), screen.title)(send(Msg.Navigate(screen))).hidden
-    Vector(
-      binding("p", if isPaused then "resume" else "pause")(send(Msg.Intent(Wish.PauseOrResume))),
-      binding("X", "stop")(send(Msg.Intent(Wish.Stop))),
-      binding("v", "speed")(send(Msg.Intent(Wish.ChangeSpeed(1)))),
-      binding("V", "speed down")(send(Msg.Intent(Wish.ChangeSpeed(-1)))).hidden,
-      binding("L", "light")(send(Msg.Intent(Wish.ToggleLight))),
-      binding("ctrl+r", "refresh")(send(Msg.Refresh)).copy(label = "^R"),
-      binding("q", "quit")(quit()),
-      binding("esc", "back")(send(Msg.Back)).hidden,
-      binding(",", "previous screen")(send(Msg.NavigateBy(-1))).hidden,
-      binding(".", "next screen")(send(Msg.NavigateBy(1))).hidden,
-    ) ++ screens
+  def global(send: Msg => Unit, isPaused: Boolean = false): Vector[KeyBinding] =
+    actions(send, isPaused) ++ screens(send, ScreenId.values.toVector)
+
+  /** All that works on `open` and leads somewhere, for reading only. */
+  def explained(open: ScreenId, isPaused: Boolean): Vector[KeyBinding] =
+    screen(open) ++ actions(_ => (), isPaused) ++ screens(_ => (), ScreenId.values.toVector.filter(_.isBuilt))
+
+  private def screens(send: Msg => Unit, which: Vector[ScreenId]): Vector[KeyBinding] = which.map: screen =>
+    binding(Seq(screen.key.toString, s"g ${screen.letter}"), screen.title)(send(Msg.Navigate(screen))).hidden
+
+  private def actions(send: Msg => Unit, isPaused: Boolean): Vector[KeyBinding] = Vector(
+    binding("p", if isPaused then "resume" else "pause")(send(Msg.Intent(Wish.PauseOrResume))),
+    binding("X", "stop")(send(Msg.Intent(Wish.Stop))),
+    binding("v", "speed")(send(Msg.Intent(Wish.ChangeSpeed(1)))),
+    binding("V", "speed down")(send(Msg.Intent(Wish.ChangeSpeed(-1)))).hidden,
+    binding("L", "light")(send(Msg.Intent(Wish.ToggleLight))),
+    binding("ctrl+r", "refresh")(send(Msg.Refresh)).copy(label = "^R"),
+    binding("?", "help")(send(Msg.Help)),
+    binding("q", "quit")(send(Msg.Quit)),
+    binding("esc", "back")(send(Msg.Back)).hidden,
+    binding(",", "previous screen")(send(Msg.NavigateBy(-1))).hidden,
+    binding(".", "next screen")(send(Msg.NavigateBy(1))).hidden,
+  )
 
   /** What `screen` adds to the global keys. */
   def screen(screen: ScreenId): Vector[KeyBinding] = screen match
     case ScreenId.Dashboard | ScreenId.Job | ScreenId.Temps | ScreenId.Files | ScreenId.Log => Vector.empty
 
   /** What works while `overlay` is open. */
-  def overlay(overlay: Overlay, send: Msg => Unit, quit: () => Unit): Vector[KeyBinding] = overlay match
-    case Overlay.ConnectionLost             => ConnectionLost.keys(send, quit)
+  def overlay(overlay: Overlay, send: Msg => Unit): Vector[KeyBinding] = overlay match
+    case Overlay.ConnectionLost             => ConnectionLost.keys(send)
+    case Overlay.Help                       => Help.keys(send)
     case Overlay.Question(_, request, _, _) => Confirm.keys(request.style, send)
 
   /**
