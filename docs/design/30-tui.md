@@ -537,7 +537,7 @@ Purpose: everything about the running job, and the job-level controls.
  ? help  p pause/resume  X stop  v speed  K skip  esc back                      
 ```
 
-Stop confirmation (core returns `ConfirmStyle.TypedWord("stop")`; `Dismissal.Escape`; focus starts in the input,
+Stop confirmation (a sketch: title, consequence and word are those of core's `ConfirmRequest`, as in the CLI; core returns `ConfirmStyle.TypedWord("stop")`; `Dismissal.Escape`; focus starts in the input,
 `enter` is inert until the text equals the word core supplied):
 
 ```text
@@ -1949,12 +1949,13 @@ final class UiState(nothingKnown: PrinterState, now: Instant):
   val staleness: Signal[Staleness]        = Signal(Staleness.Fresh)         // Fresh | Aging(age) | Stale(age), in steps
   val temps: Signal[TempHistory]          = Signal(TempHistory.Empty)       // 7200 samples, 1 Hz
   val events: Signal[EventLog]            = Signal(EventLog.Empty)          // <= 2000
+  val overlay: Signal[Option[Overlay]]    = Signal(None)                    // at most one at a time; Question(action, request, confirm, answer)
   val minute: Signal[Instant]             = Signal(UiState.minuteOf(now))   // changes once a minute
 ```
 
 These are the signals of the dashboard. The others come with what shows them: eased copies `shownPercent`, `shownNozzle`,
 `shownBed` (M9), `progress: ProgressHistory` (Job), `raw: RawRing` (MQTT, <= 2000), `commands: Vector[CommandLogEntry]`
-(<= 200, M4-07), `camera: CameraView`, `files: FilesView`, `discovery: Vector[Announcement]`, `jogInFlight` (section 3.7,
+(<= 200, M4-09), `camera: CameraView`, `files: FilesView`, `discovery: Vector[Announcement]`, `jogInFlight` (section 3.7,
 rule 4), `prefs: UiPrefs` (saved with `deps.prefs.save`, debounced, on `deps.io`), and the widget states (`ListState`,
 `DataTableState[String]`, `TextInputState`, `LogState`, …), one per widget. The layout class is no signal: `responsive`
 gives it to the view.
@@ -1978,17 +1979,23 @@ enum Msg:
   case Navigate(to: ScreenId); case NavigateBy(step: Int) // `,` and `.` go round the screens that are built
   case Back                                               // Back also puts the report of an ended job away
   case Refresh; case Refreshed(result: Result[Unit])      // a complete report, asked for by the user
-  case Intent(action: Action)                             // user asked for something
-  case Confirmed(action: Action, confirm: () => Approved) // a confirm modal said yes; `confirm` came from core's Verdict
+  case Intent(wish: Wish)                                 // a key: PauseOrResume, Stop, ToggleLight, ChangeSpeed(step)
+  case Reconsider(action: Action, refreshed: Result[Unit]) // the state was too old to judge by; a new report was asked for
+  case Accept; case Dismiss                               // yes to the open question / close whatever lies over the screen
+  case Ticked(index: Int)                                 // a box of the open checklist
   case SendReturned(action: Action, result: Either[BambuError, CommandOutcome])
   case PrefsChanged(change: UiPrefs => UiPrefs)
   case Resized(size: Size); case Focus(focused: Boolean)
   case SwitchProfile(name: String); case Demo(control: DemoControl)
   case InternalError(error: Throwable)
 
-enum Action:                                              // each maps to one core Command (Action.toCommand); no tier, no text
-  case Pause, Resume, Stop, CoolDown, ToggleLight, RequestFullPush, HomeAll, MotorsOff      // ClearError: backlog, needs a core Command
-  case SetSpeed(level: SpeedLevel); case SetNozzle(c: Int); case SetBed(c: Int); case SetPartFan(percent: Int)
+enum Wish:                                                // what a key asks for; `in(state)` makes the Action of it
+  case PauseOrResume, Stop, ToggleLight; case ChangeSpeed(step: Int)
+
+enum Action:                                              // each maps to one core Command (Action.toCommand); no tier. The first line is M4
+  case Pause, Resume, Stop; case SetSpeed(level: SpeedLevel); case SetLight(mode: LightMode)
+  case CoolDown, HomeAll, MotorsOff                       // ClearError: backlog, needs a core Command
+  case SetNozzle(c: Int); case SetBed(c: Int); case SetPartFan(percent: Int)
   case Jog(axis: Axis, mm: Double); case Extrude(mm: Double)
   case LoadSlot(slot: SlotRef); case Unload; case AmsControl(op: AmsOp); case EditSlot(slot: SlotRef, spec: FilamentSpec); case RereadRfid(slot: SlotRef)
   case SkipObjects(ids: Seq[Int]); case SetPrintOption(key: PrintOption, on: Boolean); case SetTimelapse(on: Boolean); case SetRecording(on: Boolean)
@@ -2005,14 +2012,14 @@ enum Action:                                              // each maps to one co
 | `Printer(HmsRaised(_, e))` / `HmsCleared` | append log entries, A15 on new severity <= 3, toast for severity <= 2 |
 | `Printer(LinkChanged(_, _, to))` | `link.set(to)`; away from `Online` for > 3 s -> A18 + push `ConnectionLost` modal; `Online` again -> pop it, toast "reconnected", discard eased values |
 | `Printer(ControlAuthChanged(_, _, to))` | monitor-only banner on `SignatureRequired`; controls re-evaluate through `verdicts` |
-| `Printer(CommandFinished(_, cmd, result))` | command log entry, toast (ack ms, or `session.describe(error)`; `Denied(DeveloperModeOff)` -> Developer Mode help), A30; a `Jog` clears `jogInFlight` |
+| `Printer(CommandFinished(_, cmd, result))` | an event log entry when it failed; the toast comes with `SendReturned`. A30; a `Jog` clears `jogInFlight` |
 | `Printer(Lagged(_, n))` | one Log entry "UI fell behind, n events dropped"; state is still current |
 | `Raw(frame)` | append to `raw` unless capture is paused |
 | `Tick` | push a temperature sample (or a gap without a connection); update `staleness`, `minute` from the clock and from `session.state`, whose age counts messages that changed nothing |
-| `Intent(a)` | `session.guard.evaluate(a.toCommand, session.state, GuardOverrides())` (pure, on this thread): `Allowed(approved)` -> `sendOff(a, approved)`; `NeedsConfirmation(request, confirm)` -> push the modal for `request.style` (`Confirm.scala`), which dispatches `Confirmed(a, confirm)` on accept; `Refused(violation)` -> toast with the violation text + A30 lock flash. A `Jog` intent while `jogInFlight` is dropped |
-| `Confirmed(a, confirm)` | `sendOff(a, confirm())` |
+| `Intent(wish)` | `wish.in(printer)` gives the action. The same action again before the printer has answered sends nothing. Then `session.guard.evaluate(a.toCommand, session.state, GuardOverrides())` (pure, on this thread): `Allowed(approved)` -> `sendOff(a, approved)`; `NeedsConfirmation(request, confirm)` -> `overlay` = the question, drawn by `Confirm.scala` in the `request.style`; `Refused(StaleState)` -> `session.refresh()` and the wait for its report on `deps.io`, then `Reconsider` judges once more; any other `Refused(violation)` -> toast with `Words.refusal` + A30 lock flash. A `Jog` intent while `jogInFlight` is dropped |
+| `Accept` | if the answer is complete (word typed, every box ticked): close the question, `sendOff(a, confirm())`; otherwise nothing |
 | `sendOff(a, approved)` | `deps.io.execute(() => { val r = session.send(approved); queue.post(dispatch(SendReturned(a, r))) })`: `send` blocks until the outcome, so it never runs here. The TUI cannot build an `Approved`, so there is no path around the guard |
-| `SendReturned(a, Left(error))` | toast `session.describe(error)`; `Right(Unconfirmed)` -> "sent, not confirmed" in the command log |
+| `SendReturned(a, result)` | `Left(Denied(StaleState))`: nothing was published and what was agreed to is no longer so -> judge again, which asks again; any other `Left` -> toast `Words.failure`; `Right(Unconfirmed)` -> toast "sent, but the printer has not confirmed it"; any other `Right` -> toast `a.done` |
 | `Navigate(to)` | `screen.set(to)`, A02; start/stop screen-scoped resources (camera stream, discovery listener, file listing) through that screen's `TaskScope` |
 | `Focus(f)` | `motion.focused.set(f)` |
 

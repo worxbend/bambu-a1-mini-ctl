@@ -20,7 +20,9 @@ import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
 
 /** The whole TUI beside a simulated printer, on time that only the test moves. */
-final class TuiRig private (val pilot: Pilot, app: BambuTui, val clock: SimClock, val ticker: ManualTicker):
+final class TuiRig private (val pilot: Pilot, app: BambuTui, val simulator: SimConnector, val ticker: ManualTicker):
+
+  def clock: SimClock = simulator.clock
 
   def session: PrinterSession = app.session.get
 
@@ -47,12 +49,13 @@ object TuiRig:
       size: Size = Size(120, 36),
       after: Option[FiniteDuration] = None,
       change: TuiDeps => TuiDeps = identity,
-  )(body: TuiRig => A): A = start(scenario, size, after.getOrElse(scenario.cue), change): (pilot, app, clock, ticker) =>
-    pilot.settle()
-    val rig = TuiRig(pilot, app, clock, ticker)
-    SimTime.connect(rig.session, clock)
-    rig.showsLatest()
-    body(rig)
+  )(body: TuiRig => A): A =
+    start(scenario, size, after.getOrElse(scenario.cue), change): (pilot, app, simulator, ticker) =>
+      pilot.settle()
+      val rig = TuiRig(pilot, app, simulator, ticker)
+      SimTime.connect(rig.session, rig.clock)
+      rig.showsLatest()
+      body(rig)
 
   /** Simulated time stands still, so no report arrives. */
   def unconnected[A](scenario: Scenario)(body: Pilot => A): A =
@@ -67,12 +70,12 @@ object TuiRig:
     start(Scenarios.idle, Size(120, 36), Duration.Zero, refusing)((pilot, _, _, _) => body(pilot))
 
   private def start[A](scenario: Scenario, size: Size, after: FiniteDuration, change: TuiDeps => TuiDeps)(
-      body: (Pilot, BambuTui, SimClock, ManualTicker) => A,
+      body: (Pilot, BambuTui, SimConnector, ManualTicker) => A,
   ): A =
     val clock     = SimClock()
     val ticker    = ManualTicker()
     val simulator = SimConnector(scenario, clock)
     clock.advance(after)
     val app       = BambuTui(change(TestDeps(simulator, clock, ticker)))
-    try Pilot.using(size)(app.runWith(_))(body(_, app, clock, ticker))
+    try Pilot.using(size)(app.runWith(_))(body(_, app, simulator, ticker))
     finally simulator.close()

@@ -5,10 +5,14 @@ import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionLoop
+import io.worxbend.bambu.tui.chrome.Confirm
 import io.worxbend.bambu.tui.chrome.Shell
 import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.state.Effects
+import io.worxbend.bambu.tui.state.HeroMode
+import io.worxbend.bambu.tui.state.Layer
 import io.worxbend.bambu.tui.state.Msg
+import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.bambu.tui.state.UiState
 import io.worxbend.bambu.tui.state.Update
@@ -52,15 +56,16 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
   override def theme: Theme = look.glyphora
 
   /** Of the open screen; its keys come first, and none of them is a global one. */
-  override def bindings: KeyBindings =
-    KeyBindings((Keymap.screen(ui.screen.peek) ++ Keymap.global(dispatch, () => quit()))*)
+  override def bindings: KeyBindings = KeyBindings(
+    (Keymap.screen(ui.screen.peek) ++ Keymap.global(dispatch, () => quit(), ui.hero.peek == HeroMode.Paused))*,
+  )
 
   override def onStart(): Unit =
     val queue   = RenderQueue.capture(deps.ticker)
     val session = SessionLoop.start(deps.connector, target, settings.session, deps.clock)
     val effects = Effects(deps.io, work => queue.post(work()))
     val online  = () => deps.launch.demo.foreach(_.whenOnline())
-    val update  = Update(ui, session, deps.clock, settings.session.quietAfter, effects, services, online)
+    val update  = Update(ui, session, deps.clock, settings.session, effects, services, over, online)
     val bridge  = RenderBridge(session.events.subscribe(), queue, _.foreach(event => update(Msg.Printer(event))))
     val sampler = deps.ticker.every(1.second)(() => queue.post(update(Msg.Tick)))
     running.set(Some(Running(session, update, bridge, sampler)))
@@ -74,9 +79,22 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
 
   def view(using ReactiveScope, Theme): Element =
     given BambuTheme = look
-    // the keys depend on it, and `bindings` cannot subscribe
-    val _            = ui.screen.get
+    // the keys depend on these, and `bindings` cannot subscribe
+    val _            = (ui.screen.get, ui.hero.get, ui.overlay.get)
     Shell.view(ui, target.profile, settings.zone, activeBindings)
+
+  /** Whatever [[UiState.overlay]] holds. Glyphora keeps the focus in it and shows it over the screen. */
+  private object over extends Screen, Layer:
+    def show(): Unit = pushScreen(this)
+    def hide(): Unit = popScreen()
+
+    override def bindings: KeyBindings =
+      ui.overlay.peek.fold(KeyBindings.empty)(open => KeyBindings(Keymap.alone(Keymap.overlay(open, dispatch))*))
+
+    def view(using ReactiveScope, Theme): Element =
+      given BambuTheme = look
+      ui.overlay.get.fold(spacer):
+        case question: Overlay.Question => Confirm.view(question, dispatch)
 
   private def dispatch(msg: Msg): Unit = running.get.foreach(_.update(msg))
 

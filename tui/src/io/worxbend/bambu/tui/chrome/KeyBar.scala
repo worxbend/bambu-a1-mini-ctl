@@ -10,11 +10,13 @@ import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.tui.core.Span
 import io.worxbend.tui.dsl.*
 
+import scala.annotation.tailrec
+
 /** What the keys do here; at the right, what kind of printer this is. The printer gives way to the keys. */
 object KeyBar:
   def view(ui: UiState, keys: KeyBindings)(using theme: BambuTheme)(using ReactiveScope): Element =
     val state = ui.printer.get
-    val hints = keys.hints.toVector.flatMap: (key, meaning) =>
+    val hints = keys.hints.toVector.map: (key, meaning) =>
       Vector(Span(s" $key", theme.strong(theme.accent)), muted(s" $meaning "))
     val mode  = state.control match
       case ControlAuth.Open              => Vector(muted("dev "), Span(theme.glyphs.ok, theme.ok))
@@ -26,7 +28,14 @@ object KeyBar:
       mode,
     )
     widget: (area, buffer) =>
-      val room  = area.width - hints.cells - 2
+      val shown = fitting(hints, area.width)
+      val room  = area.width - shown.cells - 2
       val right = facts.indices.map(first => dotted(facts.drop(first)*)).find(_.cells <= room).getOrElse(Vector.empty)
-      Split(hints, if right.isEmpty then right else right :+ plain(" ")).render(area, buffer)
+      Split(shown, if right.isEmpty then right else right :+ plain(" ")).render(area, buffer)
     .length(1)
+
+  /** Whole hints only. The last one, how to leave, is the last to go. */
+  @tailrec
+  private def fitting(hints: Vector[Spans], width: Int): Spans =
+    if hints.flatten.cells <= width || hints.sizeIs < 2 then hints.flatten
+    else fitting(hints.dropRight(2) :+ hints.last, width)

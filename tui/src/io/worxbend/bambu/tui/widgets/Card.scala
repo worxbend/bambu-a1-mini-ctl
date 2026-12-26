@@ -16,13 +16,17 @@ object Card:
   enum Frame:
     case Normal, Done, Failed
 
+    /** Over the screen; `Danger` is about something that cannot be undone. */
+    case Raised, Danger
+
   def apply(title: String, state: Spans = Vector.empty, frame: Frame = Frame.Normal)(content: Element*)(using
       theme: BambuTheme,
   )(using Theme): Element =
     val border = frame match
-      case Frame.Normal => Style.fg(theme.palette.border)
-      case Frame.Done   => theme.ok
-      case Frame.Failed => theme.error
+      case Frame.Normal                => Style.fg(theme.palette.border)
+      case Frame.Done                  => theme.ok
+      case Frame.Failed | Frame.Danger => theme.error
+      case Frame.Raised                => Style.fg(theme.palette.borderFocus)
     val dash   = Span(if theme.glyphs == Glyphs.Ascii then "-" else dashOf(frame), border)
     val name   = Vector(dash, Span(s" $title ", theme.strong(theme.text)))
     val right  = if state.isEmpty then state else (Span(" ", border) +: state) ++ Vector(Span(" ", border), dash)
@@ -31,12 +35,12 @@ object Card:
       .frameStyle(border.withBg(theme.palette.bgBase))
       .titles(BlockTitle.top(Line(name)), BlockTitle.top(Line(right), Alignment.Right))
     val drawn  = frame match
-      case Frame.Normal => box.rounded
-      case Frame.Done   => box.doubleBorder
-      case Frame.Failed => box.thick
+      case Frame.Normal | Frame.Raised => box.rounded
+      case Frame.Done                  => box.doubleBorder
+      case Frame.Failed | Frame.Danger => box.thick
     drawn.background(Style.bg(theme.palette.bgSurface))
 
   private def dashOf(frame: Frame): String = frame match
-    case Frame.Normal => "─"
-    case Frame.Done   => "═"
-    case Frame.Failed => "━"
+    case Frame.Normal | Frame.Raised => "─"
+    case Frame.Done                  => "═"
+    case Frame.Failed | Frame.Danger => "━"

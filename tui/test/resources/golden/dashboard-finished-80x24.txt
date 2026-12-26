@@ -21,4 +21,4 @@
 │ 82 %     64 %     100 %    100 %            ││                               │
 │ #FF6A13  #0A2989  #FFFFFF  #2F2F2F          ││                               │
 ╰─────────────────────────────────────────────╯╰───────────────────────────────╯
- ^R refresh  q quit                            A1 mini · fw 01.08.01.00 · dev ✔
+ p pause  X stop  v speed  L light  ^R refresh  q quit   fw 01.08.01.00 · dev ✔

@@ -1,0 +1,23 @@
+
+
+
+
+
+
+ ╭─ Confirm ──────────────────────────────────────────────────────────────────╮
+ │ Print "benchy", plate 1?                                                   │
+ │ The build plate must be empty.                                             │
+ │                                                                            │
+ │ [x] The filament sources were guessed: filament 1 from A1 (PLA), filament  │
+ │     2 from the external spool                                              │
+ │ [ ] Bed levelling is off: the plate has not moved since the last levelling │
+ │                                                                            │
+ │ tick every box to go on                                                    │
+ │                                                                            │
+ │ space tick   tab next   esc cancel                                         │
+ ╰────────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+

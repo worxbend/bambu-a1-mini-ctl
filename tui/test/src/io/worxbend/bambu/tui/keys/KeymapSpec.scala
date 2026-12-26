@@ -1,7 +1,12 @@
 package io.worxbend.bambu.tui.keys
 
+import io.worxbend.bambu.core.session.ConfirmRequest
+import io.worxbend.bambu.core.session.ConfirmStyle
 import io.worxbend.bambu.tui.keys.Keymap
+import io.worxbend.bambu.tui.state.Action
+import io.worxbend.bambu.tui.state.Answer
 import io.worxbend.bambu.tui.state.Msg
+import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.tui.core.KeyEvent
 import io.worxbend.tui.dsl.*
@@ -31,13 +36,14 @@ final class KeymapSpec extends AnyFunSuite:
   test("an overlay of any screen keeps every global key from the screen below"):
     ScreenId.values.foreach: screen =>
       overlays.foreach: (name, own) =>
-        val pressed = AtomicReference(Vector.empty[String])
-        val below   = (Keymap.screen(screen) ++ global).map(_.copy(action = () => add(pressed, "below")))
-        val over    = Keymap.overlay(own.map(key => key.copy(action = () => add(pressed, key.description)))*)
+        val pressed  = AtomicReference(Vector.empty[String])
+        val below    = (Keymap.screen(screen) ++ global).map(_.copy(action = () => add(pressed, "below")))
+        val over     = Keymap.alone(own.map(key => key.copy(action = () => add(pressed, key.description))))
         assert(twice(over).isEmpty, name)
-        val merged  = KeyBindings(over*) ++ KeyBindings(below*)
+        val merged   = KeyBindings(over*) ++ KeyBindings(below*)
         Keymap.Reserved.foreach(key => press(merged, key))
-        assert(pressed.get.sorted == own.map(_.description).sorted, s"$name over $screen")
+        val expected = Keymap.Reserved.filter(key => specs(own).contains(key)).flatMap(key => meaning(own, key))
+        assert(pressed.get == expected, s"$name over $screen")
 
   test("a digit and its letter after g open the same screen"):
     ScreenId.values.foreach: screen =>
@@ -48,8 +54,18 @@ final class KeymapSpec extends AnyFunSuite:
       assert(sent.get == Vector.fill(2)(Msg.Navigate(screen)))
 
 object KeymapSpec:
+  import org.scalatest.Assertions.fail
 
-  private val overlays: Vector[(String, Vector[KeyBinding])] = Vector("esc only" -> Vector(binding("esc", "close")(())))
+  /** With their own keys. */
+  private val overlays: Vector[(String, Vector[KeyBinding])] =
+    Vector(ConfirmStyle.YesNo, ConfirmStyle.TypedWord("stop"), ConfirmStyle.Checklist(Vector("the plate is empty")))
+      .map: style =>
+        val question =
+          Overlay.Question(Action.Stop, ConfirmRequest("", "", style), () => fail("nobody agreed"), Answer(style))
+        style.toString -> Keymap.overlay(question, _ => ())
+
+  private def meaning(bindings: Vector[KeyBinding], spec: String): Option[String] =
+    bindings.find(bound => specs(Vector(bound)).contains(spec)).map(_.description)
 
   private def add(to: AtomicReference[Vector[String]], what: String): Unit = to.updateAndGet(_ :+ what): Unit
 

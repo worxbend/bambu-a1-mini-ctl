@@ -1,5 +1,6 @@
 package io.worxbend.bambu.tui.state
 
+import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.event.PrinterEvent
 import io.worxbend.bambu.core.port.Result
 
@@ -21,6 +22,21 @@ enum Msg:
   /** The user asks for a complete report. */
   case Refresh
   case Refreshed(result: Result[Unit])
+
+  case Intent(wish: Wish)
+
+  /** `action` could not be judged by what was known. The printer has been asked for a complete report meanwhile. */
+  case Reconsider(action: Action, refreshed: Result[Unit])
+
+  /** Yes to the open question, if the answer below it is complete. */
+  case Accept
+
+  /** Closes what lies over the screen. To a question that means no. */
+  case Dismiss
+
+  /** Ticks an entry of the open checklist, or takes the tick away. */
+  case Ticked(index: Int)
+  case SendReturned(action: Action, result: Result[CommandOutcome])
 
   /** Something in the TUI itself went wrong. */
   case InternalError(error: Throwable)

@@ -153,8 +153,20 @@ object UpdateSpec:
       def dismissToasts(): Unit                                                       = ()
       def desktop(title: String, body: String): Unit                                  = ()
 
-    val update: Update =
-      Update(ui, session, clock, 1.minute, Effects(_.run(), _()), notifications, () => starts.incrementAndGet(): Unit)
+    private val layer = new Layer:
+      def show(): Unit = ()
+      def hide(): Unit = ()
+
+    val update: Update = Update(
+      ui,
+      session,
+      clock,
+      SessionSettings(SessionMode.LongLived),
+      Effects(_.run(), _()),
+      notifications,
+      layer,
+      () => starts.incrementAndGet(): Unit,
+    )
 
     def tell(events: PrinterEvent*): Unit = events.foreach(event => update(Msg.Printer(event)))
 

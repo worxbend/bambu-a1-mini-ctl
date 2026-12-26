@@ -1,7 +1,10 @@
 package io.worxbend.bambu.tui.keys
 
+import io.worxbend.bambu.tui.chrome.Confirm
 import io.worxbend.bambu.tui.state.Msg
+import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
+import io.worxbend.bambu.tui.state.Wish
 import io.worxbend.tui.dsl.*
 
 /** Every key of the TUI (30-tui section 6.8). Only keys that do something are bound. */
@@ -19,10 +22,16 @@ object Keymap:
   /** The first key of each: enough to shut out all of them. */
   private val Starts: Vector[String] = Reserved.map(_.takeWhile(_ != ' ')).distinct
 
-  def global(send: Msg => Unit, quit: () => Unit): Vector[KeyBinding] =
+  /** @param isPaused what `p` would do now is on the key bar */
+  def global(send: Msg => Unit, quit: () => Unit, isPaused: Boolean = false): Vector[KeyBinding] =
     val screens = ScreenId.values.toVector.map: screen =>
       binding(Seq(screen.key.toString, s"g ${screen.letter}"), screen.title)(send(Msg.Navigate(screen))).hidden
     Vector(
+      binding("p", if isPaused then "resume" else "pause")(send(Msg.Intent(Wish.PauseOrResume))),
+      binding("X", "stop")(send(Msg.Intent(Wish.Stop))),
+      binding("v", "speed")(send(Msg.Intent(Wish.ChangeSpeed(1)))),
+      binding("V", "speed down")(send(Msg.Intent(Wish.ChangeSpeed(-1)))).hidden,
+      binding("L", "light")(send(Msg.Intent(Wish.ToggleLight))),
       binding("ctrl+r", "refresh")(send(Msg.Refresh)).copy(label = "^R"),
       binding("q", "quit")(quit()),
       binding("esc", "back")(send(Msg.Back)).hidden,
@@ -34,13 +43,17 @@ object Keymap:
   def screen(screen: ScreenId): Vector[KeyBinding] = screen match
     case ScreenId.Dashboard | ScreenId.Job | ScreenId.Temps | ScreenId.Files | ScreenId.Log => Vector.empty
 
+  /** What works while `overlay` is open. */
+  def overlay(overlay: Overlay, send: Msg => Unit): Vector[KeyBinding] = overlay match
+    case Overlay.Question(_, request, _, _) => Confirm.keys(request.style, send)
+
   /**
-   * The keys while something lies over the screen: `own`, and none of the global ones. They would act on what the user
-   * is not looking at.
+   * `own` and none of the global keys: while something lies over the screen they would act on what the user is not
+   * looking at.
    */
-  def overlay(own: KeyBinding*): Vector[KeyBinding] =
+  def alone(own: Vector[KeyBinding]): Vector[KeyBinding] =
     val taken = own.flatMap(_.triggers.map(_.keys.head)).toSet
-    own.toVector ++ Starts
+    own ++ Starts
       .map(key => binding(key, s"no $key")(()).hidden)
       .filterNot(_.triggers.exists(trigger => taken(trigger.keys.head)))
 

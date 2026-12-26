@@ -58,10 +58,15 @@ object EventLog:
       case FilamentActivity(_, activity, _)                                                                      => filament(activity).map(LogKind.Filament -> _)
       case ControlAuthChanged(_, _, to)                                                                          =>
         Option.when(to == ControlAuth.SignatureRequired)(LogKind.Warning -> "Developer Mode is off: read-only")
-      case CommandFinished(_, _, Left(error))                                                                    => Some(LogKind.Error -> error.message)
+      case CommandFinished(_, command, Left(error))                                                              =>
+        Some(LogKind.Error -> Words.failure(error, spoken(command.productPrefix)))
       case Lagged(_, dropped)                                                                                    => Some(LogKind.Warning -> s"$dropped events were missed")
       case _: (StateUpdated | GcodeStateChanged | CommandSent | CommandFinished | TransferProgress | PrinterLog) => None
     told.map((kind, text) => LogEntry(event.at, kind, text))
+
+  /** `SetSpeed` is "set speed". */
+  private def spoken(name: String): String =
+    name.replaceAll("(?<=[a-z])(?=[A-Z])", " ").toLowerCase(java.util.Locale.ROOT)
 
   private def link(from: LinkState, to: LinkState): Option[(LogKind, String)] = (from, to) match
     case (before, LinkState.Online) if before != LinkState.Online                    => Some(LogKind.Info -> "connected")

@@ -35,6 +35,8 @@ final class UiState(nothingKnown: PrinterState, now: Instant):
 
   val events: Signal[EventLog] = Signal(EventLog.Empty)
 
+  val overlay: Signal[Option[Overlay]] = Signal(None)
+
   /** The time without its seconds: with them the screen would never be still. */
   val minute: Signal[Instant] = Signal(UiState.minuteOf(now))
 
