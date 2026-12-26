@@ -504,7 +504,7 @@ bambu-a1-mini-ctl/
 │   │   ├── session/     PrinterSession.scala SessionLoop.scala MqttLink.scala SessionChannels.scala
 │   │   │                SessionTimer.scala LinkMachine.scala Backoff.scala
 │   │   │                Sequencer.scala PendingAcks.scala CommandGoal.scala DefaultCommandGuard.scala FileGuard.scala Limits.scala
-│   │   │                Io.scala HeaterWatch.scala JogGate.scala
+│   │   │                Io.scala HeaterWatch.scala JogGate.scala FreshReport.scala
 │   │   │                ConfirmText.scala RawJsonShape.scala
 │   │   ├── threemf/     ThreeMf.scala SliceInfo.scala PlateInfo.scala
 │   │   ├── files/       LocalFile.scala RemoteName.scala CardFiles.scala PrintFile.scala   section 8.5

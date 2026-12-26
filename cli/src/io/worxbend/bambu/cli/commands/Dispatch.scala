@@ -19,7 +19,6 @@ import io.worxbend.bambu.core.command.WirePayload
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent.CommandSent
-import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
 import io.worxbend.bambu.core.event.Subscription
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.Result
@@ -28,13 +27,13 @@ import io.worxbend.bambu.core.session.AckWait
 import io.worxbend.bambu.core.session.Approved
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
+import io.worxbend.bambu.core.session.FreshReport
 import io.worxbend.bambu.core.session.GuardOverrides
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.session.Verdict
 
 import java.util.concurrent.atomic.AtomicInteger
 
-import scala.annotation.tailrec
 import scala.concurrent.duration.DurationLong
 import scala.util.Using
 
@@ -124,14 +123,9 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
       case stale: GuardViolation.StaleState => if isRefreshed() then verdict(refused) else refused(stale)
       case violation                        => refused(violation)
 
-  /** Asks for a full report and waits for it. The subscription comes first: the report may be there at once. */
-  private def isRefreshed(): Boolean = Using.resource(session.events.subscribe()): events =>
-    @tailrec def isHeard(until: Long): Boolean = events.take((until - System.nanoTime()).max(0).nanos) match
-      case Some(update: StateUpdated) => update.state.freshness.complete || isHeard(until)
-      case Some(_)                    => isHeard(until)
-      case None                       => false
-    val _                                      = events.drain(Int.MaxValue)
-    session.refresh().isRight && isHeard(System.nanoTime() + opened.onlineWithin.toNanos)
+  /** Any sign of life will do when everything is known already. */
+  private def isRefreshed(): Boolean =
+    FreshReport.await(session, opened.onlineWithin)(_.state.freshness.complete).isRight
 
   private def approve(action: Action, command: Command): Result[Approved] = judge(command).flatMap: judged =>
     judged.question

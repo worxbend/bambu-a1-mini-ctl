@@ -21,6 +21,7 @@ import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.Approved
 import io.worxbend.bambu.core.session.ConfirmRequest
+import io.worxbend.bambu.core.session.FreshReport
 import io.worxbend.bambu.core.session.GuardOverrides
 import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.PrinterSession
@@ -42,12 +43,10 @@ import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-import scala.annotation.tailrec
 import scala.concurrent.duration.Duration
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.DurationLong
 import scala.concurrent.duration.FiniteDuration
-import scala.util.Using
 
 /**
  * The only code that changes [[UiState]], and the only code that talks to the session. Render thread only.
@@ -116,7 +115,7 @@ final class Update(
     def preflight(file: Printable): Unit                                     = prints.open(file)
     // one report will do for all who want one, and the printer may not be asked often
     def fresh(done: Result[Unit] => Unit): Unit                              = if awaiting.getAndUpdate(_ :+ done).isEmpty then
-      effects.attempt(session.freshReport(settings.firstReportTimeout)): result =>
+      effects.attempt(FreshReport.await(session, settings.firstReportTimeout)(_.full)): result =>
         awaiting.getAndSet(Vector.empty).foreach(_(result))
     def record(line: String, reply: Reply): Unit                             = ui.commands.update(_.add(CommandLogEntry(clock.now(), line, reply)))
 
@@ -549,20 +548,3 @@ object Update:
     case Left(BambuError.CommandRejected(_, _, _))                        => Some(Reply.Refused)
     case Left(BambuError.ConnectionLost(_, _) | BambuError.Timeout(_, _)) => Some(Reply.Unconfirmed)
     case Left(_)                                                          => None
-
-  extension (session: PrinterSession)
-
-    /** Blocking. Asks the printer for a complete report and waits for it. */
-    private def freshReport(patience: FiniteDuration): Result[Unit] =
-      // the subscription comes first: the report may be there at once
-      Using.resource(session.events.subscribe()): events =>
-        val until = System.nanoTime() + patience.toNanos
-
-        @tailrec
-        def await(): Result[Unit] = events.take((until - System.nanoTime()).max(0).nanos) match
-          case Some(StateUpdated(_, _, _, true)) => Right(())
-          case Some(_)                           => await()
-          case None                              => Left(BambuError.Timeout("the complete report", patience))
-
-        val _ = events.drain(Int.MaxValue)
-        session.refresh().flatMap(_ => await())
