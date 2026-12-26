@@ -58,6 +58,22 @@ unknown_commands() {
 }
 report 'command in 30-tui.md that is not a path in commands.tsv' "$(unknown_commands)"
 
+# The same for what users read, where only the commands that are built count. `bambu profile` alone lists the printers.
+mapfile -t built < <(awk -F '\t' '$7 ~ /^v0/ { print $1 }' docs/design/commands.tsv | sed -E 's/ (--|\().*//' |
+  awk '{ n = split($NF, last, "|"); $NF = ""; for (i = 1; i <= n; i++) print $0 last[i] }' | sort -u)
+unbuilt_commands() {
+  local hit words path
+  grep -noHP '(^|`|\$ ?\(?)\Kbambu [a-z_][a-z_-]*( [a-z][a-z-]*(?![a-z.=/-]))*' README.md docs/guide/*.md site/home.html |
+    while read -r hit; do
+      words="${hit#*:*:bambu } "
+      for path in "${built[@]}"; do
+        [[ "${words}" == "${path} "* || "${words}" == "${path%% *} " ]] && continue 2
+      done
+      echo "${hit}"
+    done
+}
+report 'command in the guide that is not built (docs/design/commands.tsv)' "$(unbuilt_commands)"
+
 # Rule 4: nothing that identifies a real printer. Allowed: the simulator's serial and access code, and `030XXXXXXXXXXXX`.
 data=("${docs[@]}" docs/**/*.tsv */test/resources/**/*.{json,jsonl,txt,tsv,md,conf})
 report 'private address (write <PRINTER_IP>)' \

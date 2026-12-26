@@ -59,14 +59,7 @@ the terminal.
 
 ## What it asks, and what it refuses
 
-- `pause` never asks, because it is what you need when something goes wrong. `stop` wants the word `stop`. `print` shows
-  what it has found out about the file and asks whether the plate is empty, which no sensor can tell.
-- Scripts agree in advance with `--yes`. Without a terminal and without `--yes`, a command that has to ask sends nothing
-  and ends with exit code 7.
-- Above 300 °C at the nozzle or 80 °C at the bed it refuses, as it refuses commands that do not fit what the printer is
-  doing. No option changes that.
-- `--dry-run` shows the checks and the message, and sends nothing.
-
-`bambu help safety` lists the rules for every command, `bambu help exit-codes` what the exit codes mean.
+`stop` wants the word `stop`, `print` asks whether the plate is empty, and `pause` never asks. Above 300 °C at the nozzle
+or 80 °C at the bed it refuses, whatever the options. [Safety](safety.md) has all the rules.
 
 These rules cannot replace a look at the printer. Never let it print or heat unattended because of this tool.

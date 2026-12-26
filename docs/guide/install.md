@@ -8,24 +8,15 @@ There is no release to download yet, so you build the tool from its source. That
 | Linux on ARM64, for example a Raspberry Pi | nothing has been built or run there yet |
 | macOS, Windows | not tested; no binaries are planned for the first release |
 
-## Only try it
+To only try it, nothing has to be installed: [Quick start](quick-start.md).
 
-Needs `git`, `curl` and Java 25 as `java`. Nothing is installed.
+## Install it, with Java
+
+Needs `git`, `curl`, `python3` and Java 25 as `java`. If `JAVA_HOME` is set, it must name Java 25, too.
 
 ```
 git clone https://github.com/worxbend/bambu-a1-mini-ctl
 cd bambu-a1-mini-ctl
-./mill desktop.writeAssembly
-java -jar dist/bambu.jar tui --demo
-```
-
-The first call of `./mill` fetches the build tool and the libraries.
-
-## Install it, with Java
-
-Needs `python3` as well. If `JAVA_HOME` is set, it must name Java 25, too.
-
-```
 scripts/package.sh --jvm
 scripts/install.sh --from dist/bambu-a1-mini-ctl_*_jvm.tar.gz
 ```
@@ -37,7 +28,7 @@ bash and zsh look for completions. It does not replace files that it has not mad
 ## Install it as a native binary
 
 It starts at once and needs no Java. To build it you also need a C compiler, `objdump` and the headers of zlib, and some
-minutes.
+minutes. In the directory of the project:
 
 ```
 scripts/package.sh --target linux-amd64
@@ -46,8 +37,7 @@ scripts/install.sh --from dist/bambu-a1-mini-ctl_*_linux-amd64.tar.gz
 
 ## Settings
 
-None are needed. [config.example.conf](../../config.example.conf) explains all of them, `bambu config path` says where
-the file belongs, and `bambu config validate` checks it.
+None are needed. [Settings](configuration.md) says what there is and where the file belongs.
 
 ## Remove it
 

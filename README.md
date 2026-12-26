@@ -6,6 +6,10 @@
 `bambu` watches and controls a Bambu Lab A1 mini from the terminal, over your own network and without the cloud: a
 command line tool for people and scripts, and a live dashboard.
 
+[Website](https://worxbend.github.io/bambu-a1-mini-ctl/) ·
+[Quick start](docs/guide/quick-start.md) · [Commands](docs/guide/commands.md) ·
+[All screens](docs/guide/dashboard.md) · [Troubleshooting](docs/guide/troubleshooting.md)
+
 ![A whole print on the dashboard, from heating to the end, within half a minute](docs/assets/whole-job.svg)
 
 > [!WARNING]
@@ -52,7 +56,8 @@ dry run · nothing sent
   would ask  Stop "benchy" at 22 % (layer 50/225)?
 ```
 
-More pictures: [the dashboard](docs/guide/dashboard.md). All commands: `bambu help`.
+More pictures: [the dashboard](docs/guide/dashboard.md). More about the [commands](docs/guide/commands.md) and the
+[settings](docs/guide/configuration.md).
 
 ## State
 
@@ -103,7 +108,7 @@ Mode, so the phone app no longer works, and whoever is in your network and knows
 - The access code is kept in the keyring of the desktop or in a private file, and never shown or logged.
 
 None of this replaces a look at the printer. Never let it print or heat unattended because of this tool.
-`bambu help safety` lists the rules for every command.
+[All rules](docs/guide/safety.md)
 
 ## How it works
 
@@ -122,9 +127,9 @@ The command line and the dashboard are two faces of one core. Neither can send a
 against the state of the printer, says what has to be asked, and only then lets it through. Everything runs on your
 computer, and it connects to nothing but the printer.
 
-It is written in Scala 3, with [picocli](https://picocli.info) for the command line and
-[Glyphora](https://github.com/worxbend/glyphora) for the dashboard. The
-[architecture](docs/design/10-architecture.md) describes the rest.
+[How it works](docs/guide/architecture.md) says more, and the [architecture document](docs/design/10-architecture.md)
+describes every detail. It is written in Scala 3, with [picocli](https://picocli.info) for the command line and
+[Glyphora](https://github.com/worxbend/glyphora) for the dashboard.
 
 ## Help and taking part
 
