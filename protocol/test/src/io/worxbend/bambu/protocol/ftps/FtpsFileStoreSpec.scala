@@ -4,6 +4,8 @@ import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.error.TrustProblem
+import io.worxbend.bambu.core.files.CardFiles
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.log.LogLevel
 import io.worxbend.bambu.core.log.LogRecord
@@ -25,13 +27,18 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.lang.Thread.State.TERMINATED
+import java.lang.Thread.State.TIMED_WAITING
+import java.lang.Thread.State.WAITING
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.nio.charset.StandardCharsets.UTF_8
+import java.nio.file.Files
 import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -212,6 +219,59 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
       assert(store.size(path("/a.3mf")) == Right(None), server.log)
 
   // ---- session reuse
+
+  test("an upload that is stopped leaves nothing on the card, and the stop says so"):
+    for old <- Vector(None, Some(bytes(10))) do
+      withStore(Server()): store =>
+        old.foreach(content => assert(upload(store, content, "/a.3mf") == Right(())))
+        val card    = CardFiles(store, SimClock())
+        val left    = AtomicReference(Option.empty[Option[RemotePath]])
+        val started = CountDownLatch(1)
+        val stopper = Thread
+          .ofVirtual()
+          .start: () =>
+            started.await()
+            left.set(Some(card.stopUpload(20.seconds)))
+        val local   = Files.write(Files.createTempFile("bambu", ".3mf"), bytes(30_000_000))
+        val result  = LocalFile
+          .open(local, "a.3mf")
+          .flatMap: file =>
+            card.upload(file, path("/a.3mf"), keep = false, (_, _) => started.countDown())
+        stopper.join()
+        Files.delete(local)
+        assert(result.left.exists(_.message.contains("was stopped")), result)
+        assert(left.get.contains(None) && store.size(path("/a.3mf")) == Right(None))
+
+  test("a stop names what it could not take away, and does not wait for ever"):
+    val server     = Server()
+    val second     = 1.second
+    val store      = server.store(FtpsOptions(second, second, second))
+    val card       = CardFiles(store, SimClock())
+    val left       = AtomicReference(Option.empty[RemotePath])
+    val stopper    = Thread.ofVirtual().unstarted(() => left.set(card.stopUpload(5.seconds)))
+    val hasStopped = AtomicBoolean(false)
+
+    /** The printer goes away in the middle of it, and then somebody stops the upload. */
+    def vanish(): Unit = if hasStopped.compareAndSet(false, true) then
+      server.close()
+      stopper.start()
+      while !Set(WAITING, TIMED_WAITING, TERMINATED)(stopper.getState) do Thread.`yield`()
+    val local          = Files.write(Files.createTempFile("bambu", ".3mf"), bytes(30_000_000))
+    val result         =
+      LocalFile.open(local, "a.3mf").flatMap(card.upload(_, path("/a.3mf"), keep = false, (_, _) => vanish()))
+    stopper.join()
+    Files.delete(local)
+    store.close()
+    assert(result.isLeft && left.get.contains(path("/a.3mf")))
+
+  test("nothing is stopped when nothing is under way, and an upload that is complete stays"):
+    withStore(Server()): store =>
+      val card  = CardFiles(store, SimClock())
+      assert(card.stopUpload(1.second).isEmpty)
+      val local = Files.write(Files.createTempFile("bambu", ".3mf"), bytes(1000))
+      assert(LocalFile.open(local, "a.3mf").flatMap(card.upload(_, path("/a.3mf"), keep = false)).isRight)
+      Files.delete(local)
+      assert(card.stopUpload(1.second).isEmpty && store.size(path("/a.3mf")) == Right(Some(1000L)))
 
   test("without installReuse a server that requires it refuses, and an empty listing is not mistaken for success"):
     val server = Server()

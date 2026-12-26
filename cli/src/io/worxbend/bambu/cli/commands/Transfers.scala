@@ -1,7 +1,9 @@
 package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.AppContext
+import io.worxbend.bambu.cli.Note
 import io.worxbend.bambu.cli.Output
+import io.worxbend.bambu.cli.render.FilesView
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
@@ -41,7 +43,7 @@ final private[cli] class Transfers(ctx: AppContext, clock: Clock, files: FileSto
     shown(TransferKind.Download, from.name)(card.receive(from, to, verify, name, _))
 
   def upload(from: LocalFile, to: RemotePath, keep: Boolean): Result[Moved] =
-    shown(TransferKind.Upload, from.name)(card.upload(from, to, keep, _))
+    shown(TransferKind.Upload, from.name)(progress => Transfers.tidy(ctx, card)(_.upload(from, to, keep, progress)))
 
   def isSame(path: RemotePath, local: LocalFile): Result[Boolean] =
     shown(TransferKind.Download, path.name)(card.isSame(path, local, _))
@@ -62,6 +64,21 @@ private[cli] object Transfers:
     val display = Display(ctx, clock, kind, name)
     try move(display.show)
     finally display.clear()
+
+  /** Less than the time that `--timeout` leaves a command to put things in order. */
+  private val TidyWithin = 4.seconds
+
+  /** Ctrl+C and `--timeout` stop an upload of `use` and have its remains removed, or name the file. */
+  def tidy[A](ctx: AppContext, card: CardFiles)(use: CardFiles => A): A =
+    val stop: AutoCloseable = () =>
+      card
+        .stopUpload(TidyWithin)
+        .foreach: path =>
+          val view = FilesView(ctx)
+          if ctx.globals.output.isForPeople then
+            Output.print(ctx, Note.Warning(s"a part of ${view.name(path)} may have stayed on the SD card"))
+            Output.print(ctx, Note.Hint(s"remove it: bambu files rm ${view.name(path)}"))
+    ctx.resources.using(stop)(_ => use(card))
 
   /** One line on the terminal that is written over and over. */
   final private class Display(ctx: AppContext, clock: Clock, kind: TransferKind, name: String):

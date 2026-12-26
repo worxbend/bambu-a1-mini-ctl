@@ -1,13 +1,32 @@
 package io.worxbend.bambu.cli.commands
 
+import io.worxbend.bambu.cli.AppContext
+import io.worxbend.bambu.cli.Cli
 import io.worxbend.bambu.cli.FakeTty
 import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.KeptPrinter
+import io.worxbend.bambu.cli.OpenSession
+import io.worxbend.bambu.cli.SessionProvider
+import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.TempHome
+import io.worxbend.bambu.core.command.RemotePath
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.error.Channel
+import io.worxbend.bambu.core.port.FileStore
+import io.worxbend.bambu.core.port.Progress
+import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.PrinterSession
+import io.worxbend.bambu.core.threemf.TinyThreeMf
 
+import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 import scala.util.Using
 
@@ -125,6 +144,65 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
       val result = bambu("upload", "x.3mf", "benchy.gcode.3mf", "--while-printing", "-y")
       assert(result.exit == 6 && result.err.contains("/benchy.gcode.3mf belongs to the running job"), result)
       assert(bambu.printer.names("/") == seeded, "nor is the other one sent")
+
+  /**
+   * The same printer, and somebody who presses Ctrl+C when half of a file has arrived.
+   *
+   * @param isReachable
+   *   whether the printer is there after that
+   */
+  final private class Interrupted(printer: KeptPrinter, isReachable: Boolean) extends SessionProvider:
+    export printer.{connect, target}
+
+    private val hook = AtomicReference(Option.empty[Thread])
+
+    /** The process ends only when everything that Ctrl+C has set off is done. */
+    def run(argv: String*): Shell.Result =
+      val shell = Shell(home = home, sessions = this)
+      val out   = StringWriter()
+      val err   = StringWriter()
+      val exit  = Cli.run(shell.context(PrintWriter(out, true), PrintWriter(err, true)), shell.commands, argv.toVector)
+      hook.get.foreach(_.join())
+      Shell.Result(exit, out.toString, err.toString)
+
+    override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = printer
+      .open(ctx, wish)
+      .map: opened =>
+        val session = new PrinterSession:
+          export opened.session.{files as _, *}
+          def files: Result[FileStore] = opened.session.files.map(Half(_, () => ctx.resources.closeAll()))
+        OpenSession(session, opened.clock, opened.limits, opened.onlineWithin)
+
+    final private class Half(real: FileStore, interrupt: () => Unit) extends FileStore:
+      export real.{close, download, list, makeDirectory}
+
+      private val isLost                               = AtomicBoolean(false)
+      private def reachable[A](result: => Result[A])   =
+        if isLost.get then Left(BambuError.ConnectionLost(Channel.Ftps, "nobody there")) else result
+      def size(path: RemotePath): Result[Option[Long]] = reachable(real.size(path))
+      def delete(path: RemotePath): Result[Unit]       = reachable(real.delete(path))
+
+      def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] =
+        val half = from.readNBytes(length.toInt / 2)
+        real
+          .upload(ByteArrayInputStream(half), half.length, to, (_, _) => ())
+          .map: _ =>
+            isLost.set(!isReachable)
+            val pressing = Thread.ofVirtual().start(() => interrupt())
+            hook.set(Some(pressing))
+            while pressing.isAlive do progress(half.length, Some(length))
+
+  test("Ctrl+C during an upload leaves nothing on the card, or says what may be there"):
+    val file = "cube.gcode.3mf"
+    val _    = Files.write(home.resolve(file), Files.readAllBytes(TinyThreeMf.simple(file)))
+    for argv <- Seq(Seq("files", "upload", file), Seq("print", file, "--no-ams", "-y")) do
+      at("idle"): bambu =>
+        val clean = Interrupted(bambu.printer, isReachable = true).run(argv*)
+        assert(clean.exit == 130 && !clean.err.contains("SD card") && bambu.printer.names("/") == seeded, clean)
+        val left  = Interrupted(bambu.printer, isReachable = false).run(argv*)
+        assert(left.exit == 130 && bambu.printer.names("/") == seeded + file, left)
+        assert(left.err.contains(s"⚠ a part of /$file may have stayed on the SD card"), left)
+        assert(left.err.contains(s"› remove it: bambu files rm /$file"), left)
 
   test("--dry-run says what would be asked and sent"):
     local("part.3mf")

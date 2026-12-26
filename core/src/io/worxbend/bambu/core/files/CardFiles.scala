@@ -8,6 +8,7 @@ import io.worxbend.bambu.core.port.Progress
 import io.worxbend.bambu.core.port.RemoteEntry
 import io.worxbend.bambu.core.port.Result
 
+import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -17,6 +18,8 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.util.Arrays
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -35,6 +38,8 @@ final class CardFiles(files: FileStore, clock: Clock):
   import CardFiles.*
 
   export files.{delete, list, size}
+
+  private val running = AtomicReference(Option.empty[Upload])
 
   /**
    * `to` gets its name only when the file is complete.
@@ -98,7 +103,7 @@ final class CardFiles(files: FileStore, clock: Clock):
   def upload(from: LocalFile, to: RemotePath, keep: Boolean, progress: Progress = Unwatched): Result[Moved] = timed:
     for
       _    <- if keep then absent(to) else Right(())
-      _    <- read(from)(files.upload(_, from.size, to, progress))
+      _    <- stoppable(to)(upload => read(from)(sent(upload, _, from.size, progress)))
       size <- files.size(to)
       _    <-
         if size.contains(from.size) then Right(())
@@ -106,6 +111,18 @@ final class CardFiles(files: FileStore, clock: Clock):
           val stored = size.fold("nothing")(size => s"$size bytes")
           Left(BambuError.FileFailure(to.value, s"$stored on the card instead of ${from.size} bytes", None))
     yield from.size -> true
+
+  /**
+   * Ends the upload that runs, from another thread, and has what arrived of it removed. That takes a new connection to
+   * the printer, so it waits for `patience` at most.
+   *
+   * @return
+   *   the file of which a part may have stayed on the card
+   */
+  def stopUpload(patience: FiniteDuration): Option[RemotePath] = running.get.flatMap: upload =>
+    upload.isStopped.set(true)
+    val isClean = Try(upload.isClean.get(patience.toMillis, TimeUnit.MILLISECONDS)).getOrElse(false)
+    Option.unless(isClean)(upload.to)
 
   /** What the card has under this name, with the date that the listing gives, if it gives one. */
   def find(path: RemotePath): Result[Option[RemoteEntry]] = files
@@ -136,6 +153,51 @@ final class CardFiles(files: FileStore, clock: Clock):
     .filterOrElse(_.isEmpty, BambuError.FileFailure(path.value, "exists already, and --keep-existing is given", None))
     .map(_ => ())
 
+  private def stoppable(to: RemotePath)(send: Upload => Result[Unit]): Result[Unit] =
+    val upload = Upload(to)
+    running.set(Some(upload))
+    try
+      val result = send(upload)
+      if result.isLeft && upload.isStopped.get then
+        val _ = upload.isClean.complete(!upload.hasBegun.get || isRemoved(to))
+        Left(Stopped(to))
+      else result
+    finally
+      running.set(None)
+      // whatever else has happened, nobody has to wait for it, and the store has cleaned up as well as it could
+      val _ = upload.isClean.complete(true)
+
+  private def sent(upload: Upload, from: InputStream, length: Long, progress: Progress): Result[Unit] =
+    def goOn(): Unit = if upload.isStopped.get then throw StoppedException()
+    val source       = new FilterInputStream(from):
+      override def read(): Int                                             =
+        begin()
+        super.read()
+      override def read(bytes: Array[Byte], offset: Int, length: Int): Int =
+        begin()
+        super.read(bytes, offset, length)
+      private def begin(): Unit                                            =
+        upload.hasBegun.set(true)
+        goOn()
+    if upload.isStopped.get then Left(Stopped(upload.to))
+    else
+      try
+        files.upload(
+          source,
+          length,
+          upload.to,
+          (bytes, total) =>
+            progress(bytes, total)
+            goOn(),
+        )
+      catch case _: StoppedException => Left(Stopped(upload.to))
+
+  /** Most of the time the store has done it already. */
+  private def isRemoved(path: RemotePath): Boolean = files.size(path) match
+    case Right(Some(_)) => files.delete(path).isRight
+    case Right(None)    => true
+    case Left(_)        => false
+
   private def read[A](from: LocalFile)(use: InputStream => Result[A]): Result[A] =
     try Using.resource(Files.newInputStream(from.path))(use)
     catch
@@ -155,6 +217,17 @@ object CardFiles:
   final case class Moved(bytes: Long, took: FiniteDuration, verified: Boolean)
 
   private val Unwatched: Progress = (_, _) => ()
+
+  final private class Upload(val to: RemotePath):
+    val isStopped: AtomicBoolean = AtomicBoolean(false)
+    val hasBegun: AtomicBoolean  = AtomicBoolean(false)
+
+    /** Completed when nothing more is done about it. */
+    val isClean: CompletableFuture[Boolean] = CompletableFuture()
+
+  final private class StoppedException extends IOException("stopped")
+
+  private def Stopped(path: RemotePath) = BambuError.FileFailure(path.value, "the upload was stopped", None)
 
   /** Where `to` leads, if a file may be put there. */
   private def replaceable(to: Path, overwrite: Boolean): Result[Path] =

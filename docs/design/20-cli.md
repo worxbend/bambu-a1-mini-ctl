@@ -1880,7 +1880,8 @@ printer are used and kept only for its own profile, not for `--host` with `--ser
 another printer than the profile does. The simulated clock is moved to the moment the scenario is
 about before the session starts and runs at normal speed until it is online; `--demo-speed` holds from then on, because
 the time limits of connecting run on the same clock. Whatever a command has open is in `ctx.resources`; Ctrl+C and
-`--timeout` close it, which ends the calls that wait for the printer.
+`--timeout` close it, which ends the calls that wait for the printer. An upload is stopped first and what has arrived of
+it is deleted, for at most 4 s; what could not be deleted is named: `⚠ a part of /part.3mf may have stayed on the SD card`.
 
 `Tier` and the guard metadata of a command are not declared a second time in
 `cli`: `CommandDef.core: Vector[Command]` names the core command(s) it sends and tier/readiness are read from

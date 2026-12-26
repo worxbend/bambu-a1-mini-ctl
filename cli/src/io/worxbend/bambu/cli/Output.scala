@@ -54,9 +54,12 @@ object Output:
   private[cli] def run(ctx: AppContext, command: String, action: => Result[Rendered]): Int =
     val result = ctx.globals.timeout.fold(action)(within(ctx, command, _)(action))
     result.flatMap(write(ctx, _)) match
-      case Right(exit)                                                      => exit
-      case Left(error) if ctx.resources.isInterrupted && !isDeadline(error) => ErrorKind.Interrupted.exitCode
-      case Left(error)                                                      => Errors.print(ctx, error)
+      case Right(exit) => exit
+      case Left(error) => failed(ctx, error)
+
+  private def failed(ctx: AppContext, error: BambuError): Int =
+    if ctx.resources.isInterrupted && !isDeadline(error) then ErrorKind.Interrupted.exitCode
+    else Errors.print(ctx, error)
 
   private def isDeadline(error: BambuError): Boolean = error.kind == ErrorKind.Deadline
 
@@ -87,7 +90,7 @@ object Output:
         ctx.out.print(text)
         ctx.out.flush()
         if options.isForPeople then notes.foreach(print(ctx, _))
-        failure.fold(exit)(Errors.print(ctx, _))
+        failure.fold(exit)(failed(ctx, _))
 
   /** On standard error, whatever the format is: for what cannot wait for the end of the command. */
   def print(ctx: AppContext, note: Note): Unit = note match

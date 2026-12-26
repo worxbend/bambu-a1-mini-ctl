@@ -337,7 +337,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   private def printFile(opened: OpenSession, work: Work, existing: Option[RemoteEntry]): PrintFile =
     val card = new CardAccess:
       def apply[A](use: CardFiles => Result[A]): Result[A] =
-        Transfers.using(ctx, opened.session.files)(files => use(CardFiles(files, opened.clock)))
+        Transfers.using(ctx, opened.session.files)(files => Transfers.tidy(ctx, CardFiles(files, opened.clock))(use))
     PrintFile(opened.session, opened.limits, card)(work.remote, toUpload(work), existing, request.keepExisting)
 
   private def upload(opened: OpenSession, work: Work, file: PrintFile, whilePrinting: Boolean): Result[Option[Moved]] =

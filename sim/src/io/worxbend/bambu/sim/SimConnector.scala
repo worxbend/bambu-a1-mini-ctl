@@ -188,7 +188,9 @@ final class SimConnector(
                      progress(until, Some(content.length))
       yield content.length
 
+    /** What had this name is gone from the beginning, as on the printer. */
     def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] = operate:
+      val _ = card.delete(to)
       for
         content <-
           Try(from.readAllBytes()).toEither.left.map(error => BambuError.FileFailure(to.value, error.toString, None))
