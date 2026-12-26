@@ -84,7 +84,7 @@ jobs:
           scripts/smoke-cli.sh --jar dist/bambu.jar --loopback
           python3 scripts/pty-contract.py --jar dist/bambu.jar
           python3 -m venv "${RUNNER_TEMP}/python"
-          "${RUNNER_TEMP}/python/bin/pip" install --quiet -r scripts/requirements.txt
+          "${RUNNER_TEMP}/python/bin/pip" install --quiet --require-hashes -r scripts/requirements.txt
           "${RUNNER_TEMP}/python/bin/python" scripts/smoke-pty.py --jar dist/bambu.jar
 
       # The tarballs of a release, so that a change which breaks them shows here and not on the day of the release.
@@ -140,7 +140,7 @@ jobs:
           scripts/smoke-cli.sh --bin "${BIN}" --loopback
           python3 scripts/pty-contract.py --bin "${BIN}"
           python3 -m venv "${RUNNER_TEMP}/python"
-          "${RUNNER_TEMP}/python/bin/pip" install --quiet -r scripts/requirements.txt
+          "${RUNNER_TEMP}/python/bin/pip" install --quiet --require-hashes -r scripts/requirements.txt
           "${RUNNER_TEMP}/python/bin/python" scripts/smoke-pty.py --bin "${BIN}"
 
       - name: Package and install
@@ -165,4 +165,14 @@ jobs:
         with:
           persist-credentials: false
       - name: actionlint
-        uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7  # v2.2.0
+        env:
+          VERSION: 1.7.12
+          SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+        run: |
+          cd "${RUNNER_TEMP}"
+          curl --proto '=https' -fsSL --retry 3 -o actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${VERSION}/actionlint_${VERSION}_linux_amd64.tar.gz"
+          echo "${SHA256}  actionlint.tar.gz" | sha256sum --check --strict
+          tar -xzf actionlint.tar.gz actionlint
+          cd "${GITHUB_WORKSPACE}"
+          "${RUNNER_TEMP}/actionlint" -color
