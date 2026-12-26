@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.event.PrinterEvent
 import io.worxbend.bambu.core.event.Subscription
 import io.worxbend.bambu.core.model.LinkState
@@ -72,8 +73,17 @@ final class StateFeedSpec extends AnyFunSuite:
     val change = PrinterEvent.LinkChanged(Fixtures.Start, LinkState.Syncing, LinkState.Online)
     assert(read(1.second)(0.seconds -> change, 1.second -> update(10), 4.seconds -> change) == Vector(1.second -> 10))
 
-  test("what was pending when the session ended is shown, the end itself without delay"):
+  test("what was pending when the session ended is shown without delay, its end is not"):
     assert(read(1.minute)(0.seconds -> update(0), 1.second -> update(10)) == Vector(0.seconds -> 0, 1.second -> 10))
-    val closed =
-      read(1.minute)(0.seconds -> update(0), 1.second -> update(10, LinkState.Closed), 2.seconds -> update(20))
-    assert(closed.take(2) == Vector(0.seconds -> 0, 1.second -> 10))
+    val closed = 2.seconds -> update(20, LinkState.Closed)
+    assert(read(1.minute)(0.seconds -> update(0), closed) == Vector(0.seconds -> 0))
+    assert(
+      read(1.minute)(0.seconds -> update(0), 1.second -> update(10), closed).take(2) == Vector(
+        0.seconds -> 0,
+        2.seconds -> 10,
+      ),
+    )
+
+  test("a connection that cannot be kept is the last state, and it comes at once"):
+    val failed = update(10, LinkState.Failed(BambuError.ProfileNotFound("", Vector.empty)))
+    assert(read(1.minute)(0.seconds -> update(0), 1.second -> failed) == Vector(0.seconds -> 0, 1.second -> 10))

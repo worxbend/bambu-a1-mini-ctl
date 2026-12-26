@@ -8,9 +8,9 @@ error: invalid configuration in config.conf:3: unknown key 'prnter'
 
 exit 3
 error: no printer configured
-› run 'bambu setup' to find and add your printer
+› run 'bambu setup' to add your printer
 › or pass --host, --serial and an access code source
-{"schemaVersion":1,"kind":"Error","code":"no_profile","exit":3,"message":"no printer configured","hint":"run 'bambu setup' to find and add your printer; or pass --host, --serial and an access code source","details":{}}
+{"schemaVersion":1,"kind":"Error","code":"no_profile","exit":3,"message":"no printer configured","hint":"run 'bambu setup' to add your printer; or pass --host, --serial and an access code source","details":{}}
 
 exit 3
 error: no printer selected

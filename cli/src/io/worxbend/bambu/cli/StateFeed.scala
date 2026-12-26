@@ -15,7 +15,7 @@ import scala.concurrent.duration.FiniteDuration
 
 /**
  * The states of a printer for somebody who watches: only the newest one, at most one per `interval`, and none while
- * nothing changes. For one reader.
+ * nothing changes. That the tool itself hangs up in the end is not among them. For one reader.
  *
  * @param clock
  *   the time of the reader
@@ -38,7 +38,8 @@ final class StateFeed(events: Subscription, clock: Clock, interval: FiniteDurati
     else
       val asked = clock.nanoTime()
       events.take(left) match
-        case Some(PrinterEvent.StateUpdated(_, state, _, _)) => settle(Some(state))
+        case Some(PrinterEvent.StateUpdated(_, state, _, _)) =>
+          if state.link == LinkState.Closed then newest else settle(Some(state))
         case Some(_)                                         => settle(newest)
         // a subscription that has ended does not wait
         case None if clock.nanoTime() - asked < left.toNanos => newest
@@ -52,5 +53,5 @@ object StateFeed:
   private val Patience = 1.minute
 
   private def isLast(state: PrinterState): Boolean = state.link match
-    case LinkState.Failed(_) | LinkState.Closed => true
-    case _                                      => false
+    case LinkState.Failed(_) => true
+    case _                   => false

@@ -117,7 +117,7 @@ object Errors:
       case ProfileNotFound("", Vector())          => report(
           "no_profile",
           "no printer configured",
-          "run 'bambu setup' to find and add your printer",
+          "run 'bambu setup' to add your printer",
           "or pass --host, --serial and an access code source",
         )()
       case ProfileNotFound(name, known)           => plain("no_profile")("name" -> name, "known" -> ujson.Arr.from(known))

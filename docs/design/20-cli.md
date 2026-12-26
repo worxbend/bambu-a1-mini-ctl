@@ -393,7 +393,7 @@ Catalogue (`code` is the JSON error code; texts are normative for golden tests):
 
 | code | exit | Message and hints |
 |---|---|---|
-| `no_profile` | 3 | `error: no printer configured` / `› run 'bambu setup' to find and add your printer` / `› or pass --host, --serial and an access code source` |
+| `no_profile` | 3 | `error: no printer configured` / `› run 'bambu setup' to add your printer` / `› or pass --host, --serial and an access code source` |
 | `config_invalid` | 3 | `error: invalid configuration in <file:line>: <reason>`; an ambiguous profile name is one of the reasons |
 | `no_access_code` | 3 | `error: access code not available from <source>: <reason>` / `› <the way to store it>` |
 | `insecure_permissions` | 3 | `error: credentials.conf is readable by others (mode 0644)` / `› chmod 600 <path>` |
@@ -804,7 +804,7 @@ bambu status [--watch[=INTERVAL]] [-o human|wide|line|waybar|template|plain|json
 ```
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `--watch[=INTERVAL]` | duration, optional | off; `1s` when given bare | Stay connected and re-render on change, at most once per interval. tty: inline live view; otherwise one line / NDJSON object per change (§3.3). The interval is real time, also with `--demo-speed`. |
+| `--watch[=INTERVAL]` | duration, optional | off; `1s` when given bare | Stay connected and re-render on change, at most once per interval. tty: inline live view; otherwise one line / NDJSON object per change (§3.3). The interval is real time, also with `--demo-speed`. That the tool itself hangs up in the end (`--timeout`, Ctrl+C) is not shown as a state. |
 | `--section` (later) | list | `job,temps,filament,errors` (`wide`: all) | Panels to show in `human`. |
 | `--template` (backlog) | text | — | `{path}` placeholders from the JSON model, plus helpers `{job.remaining}` (`27m`), `{job.eta}` (`15:42`), `{state.icon}`, `{bar:10}`. |
 | `--cached[=MAX_AGE]` | duration | off; `30s` bare | **Backlog (10-arch §10.7).** Do not connect: read the snapshot cache (`$XDG_CACHE_HOME/bambu-a1-mini-ctl/snapshot-<profile>.json`, 0600, redacted, written atomically by any connected long-running command: `tui`, `status --watch`, `events`, `wait`). Older than `MAX_AGE` → state `stale`, exit 4. For shell prompts: target < 10 ms native [R5 §B4 #21]. |

@@ -73,5 +73,10 @@ final class StatusWatchSpec extends AnyFunSuite:
       result.out
     assert(ended.find(_.nonEmpty).contains("RUNNING\n"))
 
+  test("the time limit is no lost connection"):
+    val ended = LazyList("2s", "20s", "60s").map: limit =>
+      Shell()("status", "--watch=1ms", "--demo", "--field", "connection.state", s"--timeout=$limit").out
+    assert(ended.find(_.nonEmpty).contains("connected\n"))
+
   test("the interval must be a duration"):
     assert(Shell()("status", "--watch=soon", "--demo").exit == ExitCodes.Usage)
