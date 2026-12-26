@@ -2468,6 +2468,8 @@ tui/src/io/worxbend/bambu/tui/
     TempHistory.scala  EventLog.scala  ProgressHistory.scala  RawRing.scala   bounded immutable rings
     CommandLog.scala             what was sent and how the printer took it
     LogView.scala  LogDesk.scala the three logs as one list; the part of Update that is about it
+    Front.scala  Lane.scala      what Update lends to its parts; one errand after the other
+    FileDesk.scala  LocalFiles.scala   the part of Update that is about files; those of this computer
     CommandDesk.scala            the part of Update that sends commands
     PrefsDesk.scala              the part of Update that remembers what the user has changed
     CliEcho.scala                Action -> equivalent `bambu …` line (contract-tested against the picocli tree in `app`)

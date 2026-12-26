@@ -28,37 +28,12 @@ import io.worxbend.tui.dsl.Notifications
 import io.worxbend.tui.dsl.Signal
 import io.worxbend.tui.widgets.ImageLoader
 
-import java.io.IOException
-import java.nio.file.Files
 import java.nio.file.Path
-import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.DurationLong
-import scala.jdk.StreamConverters.*
-import scala.util.Try
-import scala.util.Using
-
-/** What [[Update]] lends to those who do a part of its work. Render thread only. */
-private[state] trait Front:
-
-  /** @param what the user wants to do, for the case that another question is open */
-  def ask(what: String, request: ConfirmRequest, agreed: () => Unit): Unit
-  def open(overlay: Overlay): Unit
-  def close(): Unit
-  def show(screen: ScreenId): Unit
-
-  /** Asks the printer for a complete report. */
-  def fresh(done: Result[Unit] => Unit): Unit
-
-  /** Somebody wants to print it. */
-  def preflight(file: Printable): Unit
-
-  /** What was sent, as the command line that does the same. */
-  def record(line: String, reply: Reply): Unit
 
 /**
  * The part of [[Update]] that is about files. The printer is said to bear few connections, so there is one for files at
@@ -190,7 +165,7 @@ final private[state] class FileDesk(
   private def download(entry: RemoteEntry): Unit =
     val name                                  = entry.path.name
     def fetch(card: OpenCard): Result[String] =
-      val target = free(home, name)
+      val target = LocalFiles.free(home, name)
       card(_.download(entry.path, target, overwrite = false, verify = true)).map(_ => target.getFileName.toString)
     transfer(TransferKind.Download, entry.path, Some(shown(home)), entry.size)(fetch):
       case Right(saved) =>
@@ -271,7 +246,7 @@ final private[state] class FileDesk(
   /** Fills `view` with what is in its directory. */
   private def read(view: Signal[LocalView]): Unit =
     val directory = view.peek.at
-    effects.attempt(listed(directory)): result =>
+    effects.attempt(LocalFiles.listed(directory)): result =>
       // somebody may have gone on meanwhile
       if view.peek.at == directory then
         view.update: view =>
@@ -418,61 +393,3 @@ private object FileDesk:
       Sliced(sliced.copy(name = name), pictures.toMap)
 
   private val MostPictures = 12
-
-  /** Nothing on this computer is replaced: `clip.mp4`, `clip (2).mp4`. */
-  private[state] def free(directory: Path, name: String): Path =
-    val dot         = Some(name.lastIndexOf('.')).filter(_ > 0).getOrElse(name.length)
-    val (stem, end) = name.splitAt(if RemoteName.isPrintable(name) then RemoteName.stem(name).length else dot)
-    Iterator
-      .single(name)
-      .concat(Iterator.from(2).map(number => s"$stem ($number)$end"))
-      .map(directory.resolve)
-      .find(!Files.exists(_))
-      .getOrElse(directory.resolve(name))
-
-  /** The newest files first, then the directories. What cannot go to a printer is left out. */
-  private def listed(directory: Path): Result[Vector[LocalEntry]] =
-    try
-      val all            = Using.resource(Files.list(directory)): paths =>
-        paths
-          .toScala(Vector)
-          .flatMap: path =>
-            val name = path.getFileName.toString
-            Try(
-              LocalEntry(name, Files.isDirectory(path), Files.size(path), Files.getLastModifiedTime(path).toInstant),
-            ).toOption
-      val (inner, files) = all.filterNot(_.name.startsWith(".")).partition(_.directory)
-      Right(
-        files
-          .filter(file => FileGuard.isPrintable(file.name))
-          .sortBy(file => (-file.modified.toEpochMilli, file.name)) ++
-          inner.sortBy(_.name.toLowerCase(Locale.ROOT)),
-      )
-    catch case error: IOException => Left(LocalFile.unreadable(directory.toString, error))
-
-  /** One errand after the other. */
-  final private class Lane(effects: Effects):
-    private val waiting = AtomicReference(Vector.empty[() => Unit])
-    private val busy    = AtomicBoolean(false)
-
-    /**
-     * @param isUrgent
-     *   goes before those that wait
-     * @param begin
-     *   when its turn has come
-     */
-    def run[A](isUrgent: Boolean = false, begin: () => Unit = () => ())(work: => Result[A])(
-        done: Result[A] => Unit,
-    ): Unit =
-      val errand = () =>
-        begin()
-        effects.attempt(work): result =>
-          try done(result)
-          finally next()
-      if busy.getAndSet(true) then
-        val _ = waiting.updateAndGet(others => if isUrgent then errand +: others else others :+ errand)
-      else errand()
-
-    private def next(): Unit = waiting.getAndUpdate(_.drop(1)).headOption match
-      case Some(errand) => errand()
-      case None         => busy.set(false)

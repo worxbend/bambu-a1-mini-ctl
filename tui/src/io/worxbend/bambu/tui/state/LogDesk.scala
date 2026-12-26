@@ -81,7 +81,7 @@ final private[state] class LogDesk(
       val name = s"bambu-log-${Stamp.format(clock.now().atZone(zone))}.jsonl"
 
       def write(): Result[String] =
-        val file = FileDesk.free(home, name)
+        val file = LocalFiles.free(home, name)
         LogExport.write(file, shown.map(exported)).map(_ => file.getFileName.toString)
 
       effects.attempt(write()):
