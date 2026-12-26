@@ -1,0 +1,10 @@
+ ┏━ Confirm ━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+╭┃ Stop                               ┃╮
+│┃ "bracket_left_v12_final_0.2mm_PLA_ ┃│
+│┃ A1mini_1h52m_with_brim_and_suppor… ┃│
+│┃ This cannot be resumed.            ┃│
+╰┃                                    ┃╯
+ ┃ Type stop to confirm:              ┃
+ ┃                                    ┃
+ ┃ enter confirm   esc cancel         ┃
+ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

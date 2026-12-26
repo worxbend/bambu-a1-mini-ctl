@@ -21,6 +21,7 @@ import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Fmt
 import io.worxbend.tui.core.Buffer
 import io.worxbend.tui.core.Rect
+import io.worxbend.tui.core.Size
 import io.worxbend.tui.core.Span
 import io.worxbend.tui.core.Style
 import io.worxbend.tui.core.Widget
@@ -40,7 +41,11 @@ object DashboardScreen:
 
   private val Span10 = 10.minutes
 
-  def view(ui: UiState, zone: ZoneId, layout: LayoutClass, height: Int)(using
+  /** The width of the right column. */
+  private val Side = 38
+
+  /** @param room what is left between the bars of the shell */
+  def view(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(using
       BambuTheme,
   )(using ReactiveScope, Theme): Element =
     val panels = Panels(ui, zone, layout)
@@ -48,16 +53,22 @@ object DashboardScreen:
     layout match
       case LayoutClass.Wide =>
         // what a taller terminal adds, the job and the temperatures share
-        val top = 13 + (height - 36).max(0) / 2
+        val top = 13 + (room.height - 33).max(0) / 2
         row(
-          column(hero.length(top), row(nozzle.fill, bed.fill).fill, filament.length(10)).fill,
-          column(motion.length(top), events.fill).length(38),
+          column(hero(room.width - Side, top).length(top), row(nozzle.fill, bed.fill).fill, filament.length(10)).fill,
+          column(motion.length(top), events.fill).length(Side),
         )
-      case LayoutClass.Tiny => column(hero.length(5), temperatures.length(1), spacer)
-      case _                => column(
-          hero.length(9),
+      case LayoutClass.Tiny =>
+        val rest = if room.height >= 5 + 1 + 4 then events else spacer
+        column(hero(room.width, 5).length(5), temperatures.length(1), rest.fill)
+      case _                =>
+        // an alert and a smaller terminal each take a row: first an empty one of the job, then the codes of the colours
+        val top    = if room.height >= 22 then 9 else 8
+        val bottom = if room.height >= 21 then 7 else 6
+        column(
+          hero(room.width, top).length(top),
           row(nozzle.fill, bed.fill, motion.length(26)).fill,
-          row(filament.length(47), events.fill).length(7),
+          row(filament.length(47), events.fill).length(bottom),
         )
 
   final private class Panels(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: BambuTheme)(using
@@ -70,7 +81,7 @@ object DashboardScreen:
     private val isWide  = layout == LayoutClass.Wide
     private val unknown = faint(glyphs.unknown)
 
-    def hero: Element = Hero(ui, zone, layout).view
+    def hero(width: Int, height: Int): Element = Hero(ui, zone, layout, Size(width - 4, height - 2)).view
 
     // ---- heaters
 
@@ -231,15 +242,19 @@ final case class EventRows(log: EventLog, zone: ZoneId)(using theme: BambuTheme)
   def render(area: Rect, buffer: Buffer): Unit =
     if log.entries.isEmpty && area.height > 0 then
       val _ = Paint.put(buffer, area.x, area.y, Vector(faint("nothing has happened yet")), area.width)
-    // a sentence may be long, but it must not push the others out
-    val lines = if area.height > EventRows.Roomy then 3 else 1
     log.entries.reverseIterator
       .take(area.height)
       .zipWithIndex
-      .flatMap((entry, index) => rows(entry, isNewest = index == 0, area.width, lines))
+      .flatMap((entry, index) => rows(entry, isNewest = index == 0, area.width, lines(entry, area.height)))
       .take(area.height)
       .zipWithIndex
       .foreach((line, row) => Paint.put(buffer, area.x, area.y + row, line, area.width))
+
+  /** A sentence must not push the others out, but where there is room, what went wrong can be read to the end. */
+  private def lines(entry: LogEntry, height: Int): Int = entry.kind match
+    case _ if height <= EventRows.Roomy  => 1
+    case LogKind.Error | LogKind.Warning => 12
+    case _                               => 3
 
   private def rows(entry: LogEntry, isNewest: Boolean, width: Int, lines: Int): Vector[Spans] =
     val at              = entry.at.atZone(zone)

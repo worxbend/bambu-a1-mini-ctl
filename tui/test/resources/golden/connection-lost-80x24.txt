@@ -1,11 +1,11 @@
  ◆ demo │  1 Dash  2  3  5  8                         │ ▂▄▆█ ◐ CONNECTING 12:30
  ◌ offline since 12:30:40                                     controls disabled
+╭─ Job ───────────────────────────────────────────────────────── ◌ LAST KNOWN ─╮
 │ benchy                                      plate 1 · local · Standard 100 % │
 │                                                                              │
 │ ▀▀█ ▀▀█ ▀ █   Layer 52 / 225                      1h 27m left · done ≈ 13:57 │
-│ █▀▀ █▀▀ ▄▀    █████████████▋················································ │
-│ ▀▀▀ ▀╔═ Connection ═══════════════════════════════════════════════════╗d 25m │
-│      ║                       ◌ CONNECTION LOST                        ║      │
+│ █▀▀ █╔═ Connection ═══════════════════════════════════════════════════╗····· │
+│ ▀▀▀ ▀║                       ◌ CONNECTION LOST                        ║d 25m │
 │ ✔ hea║                                                                ║      │
 ╰──────║                         demo · A1 mini                         ║──────╯
 ╭─ Nozz║                      no connection for 3s                      ║──────╮

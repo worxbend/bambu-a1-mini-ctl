@@ -17,7 +17,6 @@ import io.worxbend.tui.dsl.*
 /** Why the dashboard below stands still, and what happens about it. */
 object ConnectionLost:
   private val Width = 66
-  private val Inner = Width - 4
 
   def keys(send: Msg => Unit): Vector[KeyBinding] = Vector(
     binding("esc", "show the last state")(send(Msg.Dismiss)),
@@ -25,25 +24,37 @@ object ConnectionLost:
   )
 
   def view(ui: UiState, profile: String)(using theme: BambuTheme)(using ReactiveScope, Theme): Element =
-    import theme.glyphs
-    val state                                                         = ui.printer.get
-    val outage                                                        = ui.outage.get
-    def sentence(text: String, most: Int, style: Style): Seq[Element] =
-      Paint.wrapped(text, Inner, most).map(line => middle(Vector(Span(line, style))))
-    val printer                                                       = middle(
-      dotted(Vector(strong(profile)), Vector(muted(state.identity.model.label.stripPrefix("Bambu Lab ")))),
-    )
-    val age                                                           = middle(outage.toVector.map(outage => muted(s"no connection for ${Fmt.exact(outage.lasting)}")))
-    val cause                                                         = outage.toSeq.flatMap(outage => sentence(outage.cause, 2, theme.text))
-    val rows                                                          = state.link match
-      case LinkState.Failed(error) =>
-        Seq(title(glyphs.failed, "NO CONNECTION", theme.error), blank, printer, age, blank) ++ cause ++ Seq(blank) ++
-          error.hint.map(_.capitalize).toSeq.flatMap(sentence(_, 3, theme.muted)) ++ Seq(blank) ++
-          sentence("It is not tried again by itself: put it right and start the dashboard again.", 2, theme.muted)
-      case link                    => Seq(title(glyphs.offline, "CONNECTION LOST", theme.warning), blank, printer, age, blank) ++ cause ++
-          Seq(blank, middle(Vector(Span(Words.attempt(link, outage), theme.accent))), blank) ++
-          sentence(CommonCauses, 2, theme.muted)
-    centered(Width, rows.size + 2)(Card("Connection", frame = Card.Frame.Lost)(rows*))
+    val state  = ui.printer.get
+    val outage = ui.outage.get
+    responsive { size =>
+      val width                                                            = Width.min(size.width - 2)
+      def sentence(text: String, most: Int, style: Style): Vector[Element] =
+        Paint.wrapped(text, width - 4, most).map(line => middle(Vector(Span(line, style))))
+      val printer                                                          = middle(
+        dotted(Vector(strong(profile)), Vector(muted(state.identity.model.label.stripPrefix("Bambu Lab ")))),
+      )
+      val lasting                                                          = outage.map(outage => middle(Vector(muted(s"no connection for ${Fmt.exact(outage.lasting)}"))))
+      val cause                                                            = outage.toVector.flatMap(outage => sentence(outage.cause, 2, theme.text))
+      // from the most to the least important
+      val blocks                                                           = state.link match
+        case LinkState.Failed(error) => Vector(
+            Vector(title(theme.glyphs.failed, "NO CONNECTION", theme.error)),
+            printer +: lasting.toVector,
+            cause,
+            error.hint.map(_.capitalize).toVector.flatMap(sentence(_, 3, theme.muted)) ++
+              sentence("It is not tried again by itself: put it right and start the dashboard again.", 2, theme.muted),
+          )
+        case link                    => Vector(
+            Vector(title(theme.glyphs.offline, "CONNECTION LOST", theme.warning)),
+            printer +: lasting.toVector,
+            cause,
+            Vector(middle(Vector(Span(Words.attempt(link, outage), theme.accent)))),
+            sentence(CommonCauses, 2, theme.muted),
+          )
+      val apart                                                            = blocks.filter(_.nonEmpty).reduce((above, below) => (above :+ blank) ++ below)
+      val rows                                                             = if apart.size <= size.height - 2 then apart else blocks.flatten.take(size.height - 2)
+      centered(width, rows.size + 2)(Card("Connection", frame = Card.Frame.Lost)(rows*))
+    }
 
   private val CommonCauses =
     "Often the printer is off or asleep, the Wi-Fi is weak, or too many programs are connected to the printer."

@@ -10,6 +10,7 @@ object LayoutClass:
   def of(size: Size): LayoutClass =
     def fits(width: Int, height: Int): Boolean = size.width >= width && size.height >= height
     if fits(120, 36) then Wide
-    else if fits(80, 24) then Compact
+    // with the status line of a terminal multiplexer an 80x24 window has one row less
+    else if fits(80, 23) then Compact
     else if fits(40, 10) then Tiny
     else TooSmall

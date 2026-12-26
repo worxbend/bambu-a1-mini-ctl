@@ -1,0 +1,24 @@
+ ◆ demo                                 │ ▂▄▆█ ● LIVE 13:10
+ ✘ AMS lite filament has run out. Please insert a new…
+╭─ Job ───────────────────────────────────────── ◐ PAUSED ─╮
+│ benchy                                              43 % │
+│ ████████████████████████▏······························· │
+│ Layer 97 / 225                                1h 4m left │
+╰──────────────────────────────────────────────────────────╯
+ nozzle 219.9 → 220                           bed 60.2 → 60
+╭─ Events ─────────────────────────────────────────────────╮
+│ 13:00 ✘ AMS lite filament has run out. Please insert a   │
+│         new filament into the same AMS slot.             │
+│ 13:00 ● connected                                        │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+│                                                          │
+╰──────────────────────────────────────────────────────────╯
+ p resume  X stop  v speed  L light  ^R refresh  q quit

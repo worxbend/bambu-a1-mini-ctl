@@ -10,7 +10,7 @@ import org.scalatest.funsuite.AnyFunSuite
 /** The help over the screen, and the way out. */
 final class HelpSpec extends AnyFunSuite:
 
-  Seq(Size(120, 36), Size(80, 24)).foreach: size =>
+  Seq(Size(120, 36), Size(80, 24), Size(40, 10)).foreach: size =>
     test(s"? tells every key and what was sent at ${size.width}x${size.height}"):
       TuiRig.using(Scenarios.benchy, size): rig =>
         rig.pilot.press("?").settle()

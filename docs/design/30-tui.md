@@ -349,7 +349,7 @@ Overlay mockups:
 
 Each screen lists: purpose, mockups (120x36 then 80x24), the data source of every element, and the Glyphora building
 blocks. Row budget at 120x36: 1 top bar + 1 alert strip + 33 content + 1 key bar. At 80x24: 1 top bar + 22 content +
-1 key bar; the alert strip overlays the first content row only while an alert is active.
+1 key bar; while an alert is active, the alert strip takes one row, and the job panel gives up an empty one for it.
 
 Shared chrome (all screens):
 
@@ -440,7 +440,10 @@ free): at `Wide` the left part holds Job (13 rows), Nozzle and Bed side by side,
 terminal adds, the job with its build view and the temperatures share. The tabs of screens that do not exist yet are
 faint. The layer bar is left out: with the percent, the hero bar, the layer count and the build view it said the same a
 fifth time. The sparkline has the scale of the gauge above it, a bright crest and a darker body. A sentence such as the
-text of an error wraps, in the job panel and in the events.
+text of an error wraps, in the job panel and in the events; the events show it to the end. A name that is too long
+loses its middle. A state without a job that is not idle, such as `INIT`, is shown by its own name and never as READY.
+Without Developer Mode the idle panel does not suggest `bambu print`. A question, the help and the word about a lost
+connection fit the smallest screen: the text gives way to the line that says how to answer.
 
 | Element | Source field(s) | Notes |
 |---|---|---|
@@ -2033,7 +2036,7 @@ enum Action:                                              // each maps to one co
 | `Printer(Lagged(_, n))` | one Log entry "UI fell behind, n events dropped"; state is still current |
 | `Raw(frame)` | append to `raw` unless capture is paused |
 | `Tick` | push a temperature sample (or a gap without a connection); update `staleness`, `minute` from the clock and from `session.state`, whose age counts messages that changed nothing |
-| `Intent(wish)` | `wish.in(printer)` gives the action. The same action again before the printer has answered sends nothing. Then `session.guard.evaluate(a.toCommand, session.state, GuardOverrides())` (pure, on this thread): `Allowed(approved)` -> `sendOff(a, approved)`; `NeedsConfirmation(request, confirm)` -> `overlay` = the question, drawn by `Confirm.scala` in the `request.style`; `Refused(StaleState)` -> `session.refresh()` and the wait for its report on `deps.io`, then `Reconsider` judges once more; any other `Refused(violation)` -> toast with `Words.refusal` + A30 lock flash. A `Jog` intent while `jogInFlight` is dropped |
+| `Intent(wish)` | `wish.in(printer)` gives the action. The same action again before the printer has answered sends nothing. Then `session.guard.evaluate(a.toCommand, session.state, GuardOverrides())` (pure, on this thread): `Allowed(approved)` -> `sendOff(a, approved)`; `NeedsConfirmation(request, confirm)` -> `overlay` = the question, drawn by `Confirm.scala` in the `request.style` (while another question is open: a toast, because the new one would take the keys meant for the old one); `Refused(StaleState)` -> a toast that says so, `session.refresh()` and the wait for its report on `deps.io`, then `Reconsider` judges once more; any other `Refused(violation)` -> toast with `Words.refusal` + A30 lock flash. A `Jog` intent while `jogInFlight` is dropped |
 | `Accept` | if the answer is complete (word typed, every box ticked): close the question, `sendOff(a, confirm())`; otherwise nothing |
 | `sendOff(a, approved)` | `deps.io.execute(() => { val r = session.send(approved); queue.post(dispatch(SendReturned(a, r))) })`: `send` blocks until the outcome, so it never runs here. The TUI cannot build an `Approved`, so there is no path around the guard |
 | `SendReturned(a, result)` | `Left(Denied(StaleState))`: nothing was published and what was agreed to is no longer so -> judge again, which asks again; any other `Left` -> toast `Words.failure`; `Right(Unconfirmed)` -> toast "sent, but the printer has not confirmed it"; any other `Right` -> toast `a.done`. What went out is added to `commands` |
@@ -2192,8 +2195,8 @@ like `Compact`, whose panels grow.
 |---|---|---|
 | `Wide` | width >= 120 and height >= 36 | the 120x36 mockups; extra width goes to the hero, charts and tables (`.fill`), extra height to lists and logs |
 | `Standard` | width >= 100 and height >= 30 | two columns, no dashboard camera thumbnail (its column is given to Motion + Events), top bar keeps tab names |
-| `Compact` | width >= 80 and height >= 24 | the 80x24 mockups: top bar shows only the active tab's name, alert strip overlays, one-row gauges, AMS as a table, previews behind `tab` |
-| `Tiny` | width >= 40 and height >= 10 | essentials: state word, percent bar, layer, time left, nozzle/bed numbers, top alert, key bar reduced to `? :`; other screens show a single list each |
+| `Compact` | width >= 80 and height >= 23 (80x24 below the status line of tmux) | the 80x24 mockups: top bar shows only the active tab's name, one-row gauges; the alert strip and the missing 24th row cost an empty row of the job panel and the row with the colour codes, AMS as a table, previews behind `tab` |
+| `Tiny` | width >= 40 and height >= 10 | essentials: state word, percent bar, layer, time left, nozzle/bed numbers, top alert, as many keys as fit, and the events from 12 rows on; other screens show a single list each |
 | `TooSmall` | below 40x10 | centred text "terminal too small (40x10 needed)" |
 
 Rules: never scale glyph art, swap it (5-row digits -> 3-row -> plain text); panels have minimum sizes and drop in a

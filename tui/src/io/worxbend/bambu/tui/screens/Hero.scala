@@ -1,5 +1,6 @@
 package io.worxbend.bambu.tui.screens
 
+import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.Job
 import io.worxbend.bambu.core.model.LinkState
@@ -16,6 +17,7 @@ import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Fmt
 import io.worxbend.tui.core.Buffer
 import io.worxbend.tui.core.Rect
+import io.worxbend.tui.core.Size
 import io.worxbend.tui.core.Span
 import io.worxbend.tui.core.Style
 import io.worxbend.tui.core.Widget
@@ -28,8 +30,16 @@ import java.util.Locale
 import scala.concurrent.duration.DurationLong
 import scala.concurrent.duration.FiniteDuration
 
-/** The largest panel of the dashboard: the job, or what there is instead of one. */
-final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: BambuTheme)(using ReactiveScope, Theme):
+/**
+ * The largest panel of the dashboard: the job, or what there is instead of one.
+ *
+ * @param room
+ *   inside its frame
+ */
+final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(using theme: BambuTheme)(using
+    ReactiveScope,
+    Theme,
+):
   import theme.glyphs
 
   private val state   = ui.printer.get
@@ -69,7 +79,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: Ba
     if mode == HeroMode.Paused then _ => theme.warning else theme.on(theme.palette.progress, _)
 
   private def running(job: Job): Element = Card("Job", stateWord)(
-    split(Vector(strong(job.name)), about(job)),
+    heading(job, about(job)),
     blank,
     row(
       percent(job, BlockText.Size.Large),
@@ -92,13 +102,13 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: Ba
     val count = Vector(muted("Layer ")) ++ layers(job)
     if layout == LayoutClass.Tiny then
       Card("Job", stateWord)(
-        split(Vector(strong(job.name)), Vector(percentWord(job))),
+        heading(job, Vector(percentWord(job))),
         widget(HeroBar(fraction(job), barColor)).length(1),
         split(count, time),
       )
     else
-      Card("Job", stateWord)(
-        split(Vector(strong(job.name)), about(job)),
+      val head  = Vector(
+        heading(job, about(job)),
         blank,
         row(
           percent(job, BlockText.Size.Small),
@@ -109,9 +119,14 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: Ba
             split(stage, Vector(muted("elapsed ")) ++ elapsed(job)),
           ).fill,
         ).length(3),
-        blank,
-        split(Bits.steps(Derive.step(mode, state.stage), mode), received(job)),
       )
+      val steps = split(Bits.steps(Derive.step(mode, state.stage), mode), received(job))
+      Card("Job", stateWord)(((if room.height > 6 then head :+ blank else head) :+ steps)*)
+
+  private def heading(job: Job, right: Spans): Element = split(Vector(name(job, room.width - right.cells - 2)), right)
+
+  /** Without its middle if it is too long: both ends tell files apart. */
+  private def name(job: Job, width: Int): Span = strong(Fmt.ellipsis(job.name, width, glyphs.ellipsis))
 
   /** `63 %` as large as there is room and as the symbols allow. */
   private def percent(job: Job, size: BlockText.Size): Element =
@@ -179,10 +194,25 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: Ba
   private def idle: Element =
     val degrees = Vector("nozzle" -> state.temperatures.nozzle, "bed" -> state.temperatures.bed).map: (name, heater) =>
       Vector(muted(s"$name "), heater.current.fold(unknown)(value => plain(s"${math.round(value)} ${glyphs.degree}C")))
-    poster(Frame.Normal, Vector(Span("IDLE", theme.muted)), "READY", theme.on(theme.palette.progress, _))(
-      dotted(Vector(plain("nothing is printing")) +: degrees*),
-      Vector(muted("start a job with "), Span("bambu print FILE", theme.accent)),
-    )()
+    val start   =
+      if state.control == ControlAuth.SignatureRequired then
+        Vector(muted("start a job at the printer or in the slicer"))
+      else Vector(muted("start a job with "), Span("bambu print FILE", theme.accent))
+    state.gcodeState match
+      case GcodeState.Idle | GcodeState.Finish | GcodeState.Failed => poster(
+          Frame.Normal,
+          Vector(Span(if ui.outage.get.isEmpty then "IDLE" else "LAST KNOWN", theme.muted)),
+          "READY",
+          theme.on(theme.palette.progress, _),
+        )(
+          dotted(Vector(plain("nothing is printing")) +: degrees*),
+          start,
+        )()
+      // it is starting, or in a state that nobody knows: that is not to be ready
+      case _                                                       => poster(Frame.Normal, Vector(Span(word, theme.text)), "", _ => theme.text)(
+          Vector(plain("the printer reports no job")),
+          dotted(degrees*),
+        )()
 
   private def ended(job: Job, frame: Frame, word: String, poster: String, symbol: String, style: Style): Element =
     val at      = ui.endedAt.get.map(at => Fmt.clock(at.atZone(zone), now.atZone(zone)))
@@ -202,7 +232,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: Ba
         )
     val reason  = state.printError.filter(_ => frame == Frame.Failed).map(error => error.text.getOrElse(error.id))
     this.poster(frame, Vector(Span(s"$symbol $word", theme.strong(style))), poster, colorOf(frame, style))(
-      Vector(strong(job.name)),
+      Vector(name(job, room.width)),
       summary,
       if frame == Frame.Failed then Vector.empty else bedAdvice,
     )(reason.map(_ -> theme.error))
@@ -213,12 +243,9 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: Ba
   /** A part comes off by itself once the bed is cool. */
   private def bedAdvice: Spans = state.temperatures.bed.current.toVector.flatMap: bed =>
     if bed > Derive.SafeToTouch then
-      Vector(
-        muted(
-          s"bed ${math.round(bed)} ${glyphs.degree}C, wait for ${Derive.SafeToTouch.toInt} ${glyphs.degree}C before removing the part",
-        ),
-      )
-    else Vector(Span(s"${glyphs.ok} ", theme.ok), muted("the bed is cool, the part can be removed"))
+      val wait = s"bed ${math.round(bed)} ${glyphs.degree}C, wait for ${Derive.SafeToTouch.toInt} ${glyphs.degree}C"
+      Vector(muted(if layout == LayoutClass.Tiny then wait else s"$wait before removing the part"))
+    else Vector(Span(s"${glyphs.ok} ", theme.ok), muted("the bed is cool, take the part off"))
 
   private def skeleton: Element = state.link match
     case LinkState.Failed(error) =>
@@ -244,11 +271,17 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: Ba
       if !shown then Vector.empty
       else if BlockText.isDrawable(size, glyphs) then
         val letters = BlockText(word, size, color)
-        Vector(row(spacer, widget(letters).length(letters.width), spacer).length(size.rows), blank)
-      else Vector(middle(Vector(Span(word.mkString(" "), color(1).bold))), blank)
+        Vector(row(spacer, widget(letters).length(letters.width), spacer).length(size.rows))
+      else Vector(middle(Vector(Span(word.mkString(" "), color(1).bold))))
     val edge   = if frame == Frame.Failed && isLarge then Vector(widget(Hazard()).length(1)) else Vector.empty
-    val end    = story.toVector.map((text, style) => widget(Sentence(text, style)).length(if isLarge then 2 else 1))
-    val body   = (edge :+ spacer) ++ banner ++ told.map(middle) ++ end :+ spacer
+    // the story comes before an empty line
+    val tall   = if banner.isEmpty then 0 else if BlockText.isDrawable(size, glyphs) then size.rows else 1
+    val taken  = edge.size + tall + told.size
+    val end    = story.map: (text, style) =>
+      val lines = Paint.wrapped(text, room.width, (room.height - taken).min(3).max(1)).size
+      widget(Sentence(text, style)).length(lines) -> lines
+    val gap    = if banner.nonEmpty && taken + end.fold(0)(_._2) < room.height then Vector(blank) else Vector.empty
+    val body   = (edge :+ spacer) ++ banner ++ gap ++ told.map(middle) ++ end.map(_._1) :+ spacer
     Card("Job", state, frame)(body*)
 
 /** Warning stripes. */

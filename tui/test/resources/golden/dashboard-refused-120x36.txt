@@ -6,8 +6,8 @@
 ┃                                                                                ┃│                                    │
 ┃                                                                                ┃│ Part fan   ○     — ─────────────── │
 ┃                                                                                ┃│ Heatbreak  ○     — ─────────────── │
-┃               TLS certificate not trusted: its issuer is unknown               ┃│                                    │
-┃                                                                                ┃│ Light      —                       │
+┃                                                                                ┃│                                    │
+┃               TLS certificate not trusted: its issuer is unknown               ┃│ Light      —                       │
 ┃                                                                                ┃│ SD card    —                       │
 ┃                                                                                ┃│ Nozzle     —                       │
 ┃                                                                                ┃│ Homed      X — Y — Z —             │

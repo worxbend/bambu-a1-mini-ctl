@@ -1,0 +1,10 @@
+ ╔═ Connection ═══════════════════════╗
+ ║         ◌ CONNECTION LOST          ║
+╭║           demo · A1 mini           ║╮
+│║        no connection for 3s        ║│
+│║  MQTT connection lost: the Wi-Fi   ║│
+│║           link went down           ║│
+╰║       attempt 2 is under way       ║╯
+ ║    Often the printer is off or     ║
+ ║ asleep, the Wi-Fi is weak, or too… ║
+ ╚════════════════════════════════════╝

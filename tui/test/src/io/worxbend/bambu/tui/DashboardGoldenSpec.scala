@@ -3,9 +3,13 @@ package io.worxbend.bambu.tui
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
+import io.worxbend.bambu.sim.SimQuirks
+import io.worxbend.bambu.sim.Step
+import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.GlyphTier
 import io.worxbend.tui.core.BufferExport
 import io.worxbend.tui.core.Size
+import io.worxbend.tui.terminal.ColorDepth
 import io.worxbend.tui.testsupport.Pilot
 
 import java.nio.file.Files
@@ -26,10 +30,30 @@ final class DashboardGoldenSpec extends AnyFunSuite:
   golden("benchy", Scenarios.benchy, sizes = Seq(Wide, Compact, Size(160, 50), Size(40, 10)))
   golden("idle", Scenarios.idle, run = 8)
   golden("preparing", Scenarios.benchy, after = Some(1.minute), run = 9)
-  golden("paused", Scenarios.runout)
+  golden("paused", Scenarios.runout, sizes = Seq(Wide, Compact, Size(80, 23), Size(60, 24)))
   golden("failed", Scenarios.firstLayerFail, after = Some(8.minutes), run = 30)
   golden("finished", Scenarios.benchy, after = Some(115.minutes), run = 40)
   golden("ascii", Scenarios.benchy, glyphs = GlyphTier.Ascii)
+
+  test("a state that nobody knows is not READY"):
+    TuiRig.using(Scenarios.idle, Compact): rig =>
+      rig.simulator.inject(Step.Set("gcode_state", "WARMING"))
+      rig.run(3)
+      rig.clearToasts()
+      compare(rig.pilot, "dashboard-unknown-state-80x24", styled = false)
+
+  test("without Developer Mode nobody is told to use a command that will be refused"):
+    val scenario = Scenarios.idle.copy(quirks = SimQuirks(developerMode = false))
+    TuiRig.using(scenario, Compact): rig =>
+      rig.run(3)
+      assert(rig.pilot.screenText.contains("start a job at the printer"), rig.pilot.screenText)
+      assert(!rig.pilot.screenText.contains("bambu print"))
+
+  test("the background of an alert goes from edge to edge"):
+    TuiRig.using(Scenarios.monitorOnly, Compact): rig =>
+      val raised = BambuTheme.screen(ColorDepth.TrueColor, ascii = false).palette.bgRaised
+      val frame  = rig.pilot.lastFrame
+      assert((0 until 80).forall(x => frame.get(x, 1).style.bg.contains(raised)))
 
   test("connecting at 120x36"):
     TuiRig.unconnected(Scenarios.benchy): pilot =>

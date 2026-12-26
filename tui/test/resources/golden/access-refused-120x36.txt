@@ -9,17 +9,17 @@
 │ ██      ██      ██        Elapsed   25m                   ━━━━━━━━▼━━━━━━━━━   ││                                    │
 │ ██████  ██████  ██  ██    Stage     ● printing            ██████████████████   ││ Light      ○ off                   │
 │                                                          ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  ││ SD card    ✔ ready                 │
-│                          ╔═ Connection ═══════════════════════════════════════════════════╗  0.4 mm                  │
-│ █████████████████▏·······║                        ✘ NO CONNECTION                         ║  X ✔ Y ✔ Z ✔             │
-│ ✔ heat   ✔ level   ▶ prin║                                                                ║                          │
-╰──────────────────────────║                         demo · A1 mini                         ║──────────────────────────╯
-╭─ Nozzle ─────────────────║                      no connection for 3s                      ║──────────────────────────╮
-│ 220.2 °C                 ║                                                                ║he printer rejected the   │
-│                          ║   the printer rejected the access code or the serial number    ║ccess code or the serial  │
-│ ▕████████████████████████║                                                                ║umber                     │
-│ 0                        ║   Re-read the access code on the printer screen (Settings >    ║ffline: MQTT connection   │
-│                          ║           WLAN); it changes when LAN Only is toggled           ║ost: the Wi-Fi link went  │
-│                          ║                                                                ║own                       │
+│                                                                                ││ Nozzle     0.4 mm                  │
+│ █████████████████▏·······╔═ Connection ═══════════════════════════════════════════════════╗  X ✔ Y ✔ Z ✔             │
+│ ✔ heat   ✔ level   ▶ prin║                        ✘ NO CONNECTION                         ║                          │
+╰──────────────────────────║                                                                ║──────────────────────────╯
+╭─ Nozzle ─────────────────║                         demo · A1 mini                         ║──────────────────────────╮
+│ 220.2 °C                 ║                      no connection for 3s                      ║he printer rejected the   │
+│                          ║                                                                ║ccess code or the serial  │
+│ ▕████████████████████████║   the printer rejected the access code or the serial number    ║umber                     │
+│ 0                        ║                                                                ║ffline: MQTT connection   │
+│                          ║   Re-read the access code on the printer screen (Settings >    ║ost: the Wi-Fi link went  │
+│                          ║           WLAN); it changes when LAN Only is toggled           ║own                       │
 │ ·························║  It is not tried again by itself: put it right and start the   ║ayer 52 / 225             │
 │ min 219.8   max 220.2    ║                        dashboard again.                        ║onnected                  │
 ╰──────────────────────────╚════════════════════════════════════════════════════════════════╝                          │

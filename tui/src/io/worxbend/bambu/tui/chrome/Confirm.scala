@@ -47,9 +47,13 @@ object Confirm:
       def lines(text: String, most: Int, style: Style): Seq[Element] =
         if text.isEmpty then Seq.empty
         else Paint.wrapped(text, inner, most).map(line => start(Vector(Span(line, style))))
-      val words                                                      = lines(request.title, 3, theme.strong(theme.text)) ++
-        lines(request.consequence, 6, theme.muted)
-      val rows                                                       = (words :+ blank) ++ controls(question, inner, send)
+      // how to answer must be on the screen, whatever its size
+      val answers                                                    = controls(question, inner, send)
+      val room                                                       = size.height - 2 - answers.size
+      val title                                                      = lines(request.title, 3.min(room - 1).max(1), theme.strong(theme.text))
+      val told                                                       = lines(request.consequence, 6.min(room - title.size), theme.muted)
+      val gap                                                        = if room > title.size + told.size then Seq(blank) else Seq.empty
+      val rows                                                       = title ++ told ++ gap ++ answers
       val frame                                                      = request.style match
         case ConfirmStyle.TypedWord(_) => Card.Frame.Danger
         case _                         => Card.Frame.Raised

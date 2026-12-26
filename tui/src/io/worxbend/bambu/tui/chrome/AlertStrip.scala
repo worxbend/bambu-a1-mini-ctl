@@ -9,7 +9,6 @@ import io.worxbend.bambu.tui.widgets.Split
 import io.worxbend.bambu.tui.widgets.cells
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Fmt
-import io.worxbend.tui.core.Cell
 import io.worxbend.tui.core.CharWidth
 import io.worxbend.tui.core.Span
 import io.worxbend.tui.core.Style
@@ -51,7 +50,6 @@ object AlertStrip:
   /** The facts at the right give way to the text, the last one first. */
   private def strip(style: Style, symbol: String, text: String)(facts: String*)(using theme: BambuTheme): Element =
     widget: (area, buffer) =>
-      buffer.fill(area, Cell(" ", Style.of(theme.palette.text, theme.palette.bgRaised)))
       val start = Vector(Span(s" $symbol ", theme.strong(style)))
       val room  = area.width - start.cells - CharWidth.of(text) - 3
       val right = facts.inits
@@ -61,4 +59,6 @@ object AlertStrip:
       val left  = area.width - start.cells - 1 - (if right.isEmpty then 0 else right.cells + 2)
       val told  = Span(Paint.wrapped(text, left, 1).mkString, theme.strong(style))
       Split(start :+ told, if right.isEmpty then right else right :+ plain(" ")).render(area, buffer)
+      // last, because text brings the background of its own style along
+      buffer.mapStyle(area)(_.withBg(theme.palette.bgRaised))
     .length(1)

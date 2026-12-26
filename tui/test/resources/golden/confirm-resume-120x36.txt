@@ -16,9 +16,9 @@
 ╭─ Nozzle ────────────────── ●│ Resume "benchy"?                                         │s ───────────────────────────╮
 │ 219.9 °C                    │ Still reported: AMS lite filament has run out. Please    │✘ AMS lite filament has run  │
 │                             │ insert a new filament into the same AMS slot             │  out. Please insert a new   │
-│ ▕█████████████████████████┃ │ (1200_8011). The cause of the pause may still be there.  │  filament into the same AM… │
-│ 0                         ↑ │                                                          │● connected                  │
-│                             │ y yes   n no                                             │                             │
+│ ▕█████████████████████████┃ │ (1200_8011). The cause of the pause may still be there.  │  filament into the same AMS │
+│ 0                         ↑ │                                                          │  slot.                      │
+│                             │ y yes   n no                                             │● connected                  │
 │                             ╰──────────────────────────────────────────────────────────╯                             │
 │ ····································█ ││ ····································█ ││                                    │
 │ min 219.9   max 220.2          10 min ││ min 59.9   max 60.0            10 min ││                                    │

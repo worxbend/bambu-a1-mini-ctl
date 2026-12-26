@@ -37,20 +37,29 @@ object Paint:
 
   def blank: Element = spacer(1)
 
-  /** `text` on at most `lines` lines of `width` cells; what does not fit is cut off and marked. */
+  /**
+   * `text` on at most `lines` lines of `width` cells; what does not fit is cut off and marked. Only a word that is
+   * wider than a line is broken.
+   */
   def wrapped(text: String, width: Int, lines: Int)(using theme: BambuTheme): Vector[String] =
     val mark = theme.glyphs.ellipsis
     val all  = text
       .split("\\s+")
       .filter(_.nonEmpty)
+      .flatMap(pieces(_, width))
       .foldLeft(Vector("")): (done, word) =>
         val last = done.last
         if last.isEmpty then done.init :+ word
         else if CharWidth.of(last) + 1 + CharWidth.of(word) <= width then done.init :+ s"$last $word"
         else done :+ word
-    val fits = all.take(lines).map(CharWidth.substringByWidth(_, width.max(0)))
-    if all.sizeIs <= lines && fits == all then all
+    val fits = all.take(lines)
+    if width <= 0 then Vector("").take(lines)
+    else if fits.size == all.size || fits.isEmpty then fits
     else fits.init :+ CharWidth.substringByWidth(fits.last, (width - CharWidth.of(mark)).max(0)) + mark
+
+  private def pieces(word: String, width: Int): Vector[String] = Vector.unfold(word): rest =>
+    val piece = CharWidth.substringByWidth(rest, width.max(0))
+    Option.when(piece.nonEmpty)(piece -> rest.drop(piece.length))
 
   /** Draws `spans` into at most `width` cells and returns where it ended. */
   def put(buffer: Buffer, x: Int, y: Int, spans: Spans, width: Int): Int = spans.foldLeft(x): (at, span) =>

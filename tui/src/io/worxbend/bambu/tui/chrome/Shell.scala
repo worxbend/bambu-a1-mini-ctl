@@ -5,6 +5,7 @@ import io.worxbend.bambu.tui.state.LayoutClass
 import io.worxbend.bambu.tui.state.UiState
 import io.worxbend.bambu.tui.widgets.Veil
 import io.worxbend.bambu.uikit.BambuTheme
+import io.worxbend.tui.core.Size
 import io.worxbend.tui.core.Style
 import io.worxbend.tui.dsl.*
 
@@ -21,15 +22,14 @@ object Shell:
       LayoutClass.of(size) match
         case LayoutClass.TooSmall => text("terminal too small (40x10 needed)").wrapped.centered
         case layout               =>
-          val screen  = DashboardScreen.view(ui, zone, layout, size.height)
+          // where rows are scarce, the screen gives one away only while there is something to tell
+          val alert   = AlertStrip.view(ui, zone).orElse(Option.when(layout == LayoutClass.Wide)(quiet))
+          val room    = Size(size.width, size.height - 2 - alert.size)
+          val screen  = DashboardScreen.view(ui, zone, layout, room)
           val content = if ui.outage.get.isEmpty then screen else layers(screen, widget(Veil()))
-          val top     = TopBar.view(ui, profile, zone, layout)
-          val bottom  = KeyBar.view(ui, keys)
-          val alert   = AlertStrip.view(ui, zone)
-          if layout == LayoutClass.Wide then column(top, alert.getOrElse(quiet), content.fill, bottom)
-          else
-            // there is no row to spare, so an alert covers the first one of the screen
-            layers(column(top, content.fill, bottom), alert.fold(spacer)(positioned(0, 1, size.width, 1)(_)))
+          val rows    = (TopBar.view(ui, profile, zone, layout) +: alert.toVector) ++
+            Vector(content.fill, KeyBar.view(ui, keys))
+          column(rows*)
     }.background(Style.of(palette.text, palette.bgBase))
 
   /** Where the most urgent problem would be told. */

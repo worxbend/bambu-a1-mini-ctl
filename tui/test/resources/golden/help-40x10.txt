@@ -1,0 +1,10 @@
+ ╭─ Help ─────────────────────────────╮
+╭│ p        resume   ?        help    │╮
+││ X        stop     q        quit    ││
+││ v        speed    esc      back    ││
+││ V        speed…   ,        previo… ││
+╰│ L        light    .        next…   │╯
+ │ ctrl+r   refresh  1 or g d Dash    │
+ │ Sent from here, as in a shell      │
+ │ 12:30 ✔ bambu speed sport          │
+ ╰────────────────────────────────────╯

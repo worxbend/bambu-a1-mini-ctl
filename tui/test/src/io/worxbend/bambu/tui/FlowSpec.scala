@@ -81,6 +81,14 @@ final class FlowSpec extends AnyFunSuite:
       pilot.press("p").settle().press("y")
       assert(rig.sent() == Command.Resume)
 
+  test("how to answer is on the smallest screen too, whatever the job is called"):
+    withRig(Scenarios.benchy, Size(40, 10)): rig =>
+      val name = "bracket_left_v12_final_0.2mm_PLA_A1mini_1h52m_with_brim_and_supports.gcode.3mf"
+      rig.tui.simulator.inject(Step.Finish(), Step.Start(Scenarios.BenchyJob.copy(name = name)))
+      rig.until(GcodeState.Prepare)
+      rig.tui.pilot.press("X").settle()
+      rig.tui.pilot.assertGolden("confirm-stop-40x10")
+
   test("a yes to a question about a job that has ended meanwhile is asked again about the new one"):
     withRig(Scenarios.benchy): rig =>
       val pilot = rig.tui.pilot

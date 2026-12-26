@@ -24,7 +24,7 @@ import org.scalatest.funsuite.AnyFunSuite
 final class ConnectionStatesSpec extends AnyFunSuite:
   import ConnectionStatesSpec.*
 
-  Seq(Size(120, 36), Size(80, 24)).foreach: size =>
+  Seq(Size(120, 36), Size(80, 24), Size(40, 10)).foreach: size =>
     val at = s"${size.width}x${size.height}"
 
     test(s"without Developer Mode a banner says that this is a monitor at $at"):
@@ -46,6 +46,12 @@ final class ConnectionStatesSpec extends AnyFunSuite:
           rig.pilot.settle().assertGolden(s"connection-lost-$at")
           if size.width == 80 then rig.pilot.assertGoldenStyled(s"connection-lost-$at")
       finally release.countDown()
+
+  test("while the next connection waits for its first report, the last known state stays"):
+    TuiRig.using(Scenarios.flakyWifi): rig =>
+      rig.lose()
+      rig.until(_ == LinkState.Syncing)
+      assert(rig.pilot.screenText.contains("LAST KNOWN") && rig.pilot.screenText.contains("offline since"))
 
   test("the way back closes the word about the loss, and everything works again"):
     TuiRig.using(Scenarios.flakyWifi): rig =>
