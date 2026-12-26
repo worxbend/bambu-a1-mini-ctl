@@ -568,7 +568,7 @@ bambu-a1-mini-ctl/
 ├── native/                          (no sources)
 ├── scripts/
 │   package.sh  check-licences.py  test-install.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  pty_run.py  capture-snapshots.sh  check-snapshots.sh
-│   sim-tls.sh  sim-camera.sh  spike-native.sh  gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt (pyte==0.8.2)
+│   sim-tls.sh  sim-camera.sh  spike-native.sh  gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt  library-checksums.txt
 ├── docs/
 │   guide/ (for users)  research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
 └── .github/                         issue forms, pull request template
@@ -3430,7 +3430,7 @@ README (house rule, research 02 §8.5).
 | `bambu` native binary | `native` (image of `app`, entry `io.worxbend.bambu.app.Main`) | `./mill show native.nativeImage` | single file, about 40 MB, no JVM needed; camera pane limited (ADR-13) |
 | `bambu.jar` | `desktop` assembly (entry `io.worxbend.bambu.desktop.JvmMain`) | `./mill desktop.writeAssembly` | about 23 MB; needs Java 25; full camera pane |
 | `bambu` launcher for the jar | `scripts/bambu` | — | runs the `bambu.jar` beside it with `java --enable-native-access=ALL-UNNAMED ${BAMBU_JAVA_OPTS:-}` of `JAVA_HOME` or `PATH`; exit 127 if there is none, or one older than 25 |
-| release tarballs | `scripts/package.sh` | `scripts/package.sh --target linux-amd64` or `linux-arm64` (on that machine), `--jvm` | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `THIRD-PARTY-LICENSES/`, `README.md`, `CHANGELOG.md`, `config.example.conf`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (the same with jar + launcher), a `.sha256` for each; `checksums.txt` joins them in the release. It refuses to pack what contains the path of the build directory, and a library that `THIRD-PARTY-LICENSES/README.md` does not list in that version (`scripts/check-licences.py --jvm` or `--native`) |
+| release tarballs | `scripts/package.sh` | `scripts/package.sh --target linux-amd64` or `linux-arm64` (on that machine), `--jvm` | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `THIRD-PARTY-LICENSES/`, `README.md`, `CHANGELOG.md`, `config.example.conf`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (the same with jar + launcher), a `.sha256` for each; `checksums.txt` joins them in the release. It refuses to pack what contains the path of the build directory, and a library that `THIRD-PARTY-LICENSES/README.md` does not list in that version (`scripts/check-licences.py --jvm` or `--native`), or whose SHA-256 is not the one in `scripts/library-checksums.txt` |
 | installer | `scripts/install.sh` | `scripts/test-install.sh` tries it in a temporary `HOME` | `~/.local/lib/bambu-a1-mini-ctl` and links from `~/.local/bin` and the completion directories (`--prefix`); no sudo, SHA-256 always checked, the tarball's `bambu --version` must run before anything is replaced, files that it did not make are never touched, `--uninstall` |
 
 Optional later: a JDK 25 AOT cache for the jar (`java -XX:AOTCacheOutput=bambu.aot -jar bambu.jar --version`, about

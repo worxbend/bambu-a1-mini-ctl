@@ -7,7 +7,8 @@ comment, whose comment signs are gone.
 
 `scripts/check-licences.py` compares the tables with what the build puts into an archive, and `scripts/package.sh` runs
 it first: a library that is new, gone or of another version stops the packaging. After such a change, read the licence
-of the new version, replace the texts and correct the row.
+of the new version, replace the texts and correct the row. The checksum of the new jar, which the script prints, goes
+into `scripts/library-checksums.txt`.
 
 ## Libraries, in both kinds of archive
 

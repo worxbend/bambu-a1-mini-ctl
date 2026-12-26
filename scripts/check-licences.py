@@ -4,12 +4,15 @@
 usage: scripts/check-licences.py --jvm | --native
 
 It fails if a library on the run classpath has no row, if a row names another version or a library that is gone, if a
-text is missing or named nowhere, and if a licence or notice that lies in a jar differs from the copy here. --native
-also compares the texts of GraalVM with those of the distribution that builds the binary (Mill downloads it).
+text is missing or named nowhere, and if a licence or notice that lies in a jar differs from the copy here. It also
+fails if a jar is not the one whose SHA-256 is in scripts/library-checksums.txt: a repository vouches for its files only
+with checksums that come from the same place. --native also compares the texts of GraalVM with those of the distribution
+that builds the binary (Mill downloads it).
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import pathlib
 import re
@@ -20,6 +23,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEXTS = ROOT / "THIRD-PARTY-LICENSES"
 INDEX = TEXTS / "README.md"
+CHECKSUMS = ROOT / "scripts" / "library-checksums.txt"
 GRAALVM = "GraalVM Community Edition"
 # where jars keep the terms of what they contain
 TERMS = re.compile(r"(META-INF/)?((LICEN[CS]E|NOTICE|COPYING)([._-][^/]*)?|about\.html)", re.IGNORECASE)
@@ -61,6 +65,8 @@ def check_files() -> None:
 
 def check_libraries(module: str, index: dict[str, tuple[str, list[pathlib.Path]]]) -> int:
     jars = {}
+    lines = [line.split() for line in CHECKSUMS.read_text().splitlines() if not line.startswith("#")]
+    known = {name: digest for digest, name in lines}
     for path in map(path_of, show(f"{module}.runClasspath")):
         if path.suffix == ".jar":
             # <repository>/maven2/<group>/<artifact>/<version>/<file>
@@ -72,6 +78,8 @@ def check_libraries(module: str, index: dict[str, tuple[str, list[pathlib.Path]]
         sys.exit(f"check-licences.py: there are no jars on the classpath of {module}")
     for name in sorted({name for name in index if ":" in name} - jars.keys()):
         problems.append(f"{name} has a row, but it is not on the classpath of {module}")
+    for name in sorted(known.keys() - {path.name for _, path in jars.values()}):
+        problems.append(f"{name} has a checksum, but it is not on the classpath of {module}")
     for name, (version, path) in sorted(jars.items()):
         if name not in index:
             problems.append(f"{name} {version} has no row")
@@ -82,6 +90,9 @@ def check_libraries(module: str, index: dict[str, tuple[str, list[pathlib.Path]]
         if not texts:
             problems.append(f"the row of {name} names no text")
         copies = [text.read_bytes() for text in texts if text.is_file()]
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest != known.get(path.name):
+            problems.append(f"{digest}  {path.name} is not in {CHECKSUMS.relative_to(ROOT)}")
         with zipfile.ZipFile(path) as jar:
             for entry in filter(TERMS.fullmatch, jar.namelist()):
                 if jar.read(entry) not in copies:
