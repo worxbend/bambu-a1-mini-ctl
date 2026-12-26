@@ -70,7 +70,13 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
       assert(bambu("upload", "a.3mf", "b.3mf", "--to", "/cache").exit == 0)
       assert(bambu.printer.names("/cache") == Set("a.3mf", "b.3mf", "cable_clip.gcode.3mf"))
       val lost = bambu("upload", "a.3mf", "--to", "/nope/")
-      assert(lost == Shell.Result(6, "", "error: /nope/a.3mf: Could not create file. (FTP 550)\n"))
+      assert(
+        lost == Shell.Result(
+          6,
+          "",
+          "error: /nope/a.3mf: Could not create file. (FTP 550)\n› see what is on the card: bambu files ls\n",
+        ),
+      )
 
   test("an existing file is replaced, or kept with --keep-existing"):
     local("bracket.3mf", size = 50)

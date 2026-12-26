@@ -97,7 +97,9 @@ final class Credentials(
     val origin                               = CodeOrigin.Stored(profile.accessCode)
     def miss(source: String, reason: String) = Right(Left(Miss(source, reason)))
     profile.accessCode match
-      case AccessCodeSource.Nowhere       => miss("the profile", "it stores none")
+      case AccessCodeSource.Nowhere       =>
+        if profile.origin == ProfileOrigin.AdHoc then miss("the command line", "it names no source")
+        else miss("the profile", "it stores none")
       case AccessCodeSource.Env(name)     =>
         env.nonEmpty(name).fold(miss(name, "the variable is not set"))(variable(name, _, _ => origin).map(Right(_)))
       case AccessCodeSource.Keyring       => SecretTool(env, timeouts.keyring).lookup(profile.serial) match
@@ -124,8 +126,10 @@ final class Credentials(
       case Some(code) => accept("the prompt", code.reveal).map(c => Some(ResolvedCode(c, CodeOrigin.Prompt)))
 
   private def nothing(profile: Profile, miss: Miss): BambuError =
-    val store = if profile.origin == ProfileOrigin.AdHoc then "" else s"bambu profile set-code ${profile.name}, or "
-    BambuError.SecretUnavailable(miss.source, miss.reason, Some(s"${store}set ${EnvNames.AccessCodeFile}"))
+    val first =
+      if profile.origin == ProfileOrigin.AdHoc then "use --access-code-file FILE"
+      else s"bambu profile set-code ${profile.name}"
+    BambuError.SecretUnavailable(miss.source, miss.reason, Some(s"$first, or set ${EnvNames.AccessCodeFile}"))
 
   private def keyringHint(profile: Profile) =
     s"use --access-code, or: bambu profile set-code ${profile.name} --store file"

@@ -167,8 +167,8 @@ object GlobalOpts:
 
   private def lowerCase(value: Any): String = value.toString.toLowerCase(Locale.ROOT)
 
-  /** The names of commands are allowed as values of options, but what follows a bare `--demo` is a command. */
-  private object BareBeforeCommand extends IParameterPreprocessor:
+  /** What follows a bare `--demo` is a command or a file, unless it is the name of a scenario. */
+  private object BareBeforeWord extends IParameterPreprocessor:
     def preprocess(
         args: java.util.Stack[String],
         command: CommandSpec,
@@ -176,10 +176,13 @@ object GlobalOpts:
         info: java.util.Map[String, Object],
     ): Boolean =
       // it is `=` in `--demo=idle`
-      val isSeparate = info.get("separator") == " "
-      val next       = Option.when(isSeparate && !args.isEmpty)(args.peek).filter(_.nonEmpty)
-      // commands may be abbreviated
-      if next.exists(word => command.subcommands.keySet.asScala.exists(_.startsWith(word))) then
+      val isSeparate                          = info.get("separator") == " "
+      val next                                = Option.when(isSeparate && !args.isEmpty)(args.peek).filter(_.nonEmpty)
+      def isForCommand(word: String): Boolean =
+        // commands may be abbreviated
+        command.subcommands.keySet.asScala.exists(_.startsWith(word)) ||
+          !command.positionalParameters.isEmpty && !Scenarios.all.exists(_.name.equalsIgnoreCase(word))
+      if next.exists(isForCommand) then
         val _ = args.push(Scenarios.default.name)
       false
 
@@ -269,7 +272,7 @@ object GlobalOpts:
             s"Use a simulated printer (default scenario: ${Scenarios.default.name}).",
           )
           .arity("0..1")
-          .preprocessor(BareBeforeCommand)
+          .preprocessor(BareBeforeWord)
           .fallbackValue(Scenarios.default.name),
       _.last.toString,
       text =>

@@ -76,6 +76,31 @@ final class CliSpec extends AnyFunSuite:
   test("a usage error points at the help of the command that was given"):
     assert(execute("outer", "inner", "--nope").err.contains("› try 'bambu outer inner --help'"))
 
+  test("what cannot be understood is named in the words of the user"):
+    val cases = Seq(
+      Seq("brokn")                     -> "'bambu' has no command 'brokn'",
+      Seq("outer", "nope", "x")        -> "'bambu outer' has no command 'nope'",
+      Seq("nine", "x")                 -> "unexpected argument 'x'",
+      Seq("nine", "x", "y")            -> "unexpected arguments 'x', 'y'",
+      Seq("nine", "--nope", "x")       -> "unknown option '--nope'",
+      Seq("nine", "--timeout", "soon") -> "invalid value for option '--timeout': 'soon' is not a duration",
+      Seq("nine", "verbose")           -> "unexpected argument 'verbose'\n› did you mean '--verbose'",
+    )
+    for (argv, message) <- cases do
+      val result = execute(argv*)
+      assert(result.exit == ExitCodes.Usage && result.err.startsWith(s"error: $message"), result)
+
+  test("an access code on the command line is not repeated, but where it goes is"):
+    for argv <- Seq(
+                  Seq("nine", "--access-code", "k7Qz91xw"),
+                  Seq("nine", "--access-code=k7Qz91xw"),
+                  Seq("--access-code", "k7Qz91xw", "nine"),
+                )
+    do
+      val result = execute(argv*)
+      assert(result.exit == ExitCodes.Usage && !result.err.contains("k7Qz91xw"), result)
+      assert(result.err.contains("--access-code-file"), result)
+
   test("every command has --help on stdout with exit 0"):
     Seq(Seq("--help"), Seq("nine", "-h"), Seq("outer", "inner", "--help")).foreach: argv =>
       val result = execute(argv*)

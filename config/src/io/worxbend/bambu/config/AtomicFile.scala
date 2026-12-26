@@ -1,14 +1,12 @@
 package io.worxbend.bambu.config
 
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.port.Result
 
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
-import java.nio.charset.CharacterCodingException
 import java.nio.charset.StandardCharsets.UTF_8
-import java.nio.file.AccessDeniedException
-import java.nio.file.FileSystemException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.NoSuchFileException
@@ -95,11 +93,4 @@ private[config] object AtomicFile:
 
   private[config] def attempt[A](path: Path, what: String)(body: => A): Result[A] =
     try Right(body)
-    catch case NonFatal(e) => Left(BambuError.ConfigInvalid(path.toString, s"$what: ${describe(e)}"))
-
-  /** `FileSystemException.getMessage` starts with the path, which the error names already. */
-  private def describe(e: Throwable): String = e match
-    case _: AccessDeniedException                               => "permission denied"
-    case f: FileSystemException if Option(f.getReason).nonEmpty => f.getReason
-    case _: CharacterCodingException                            => "not UTF-8 text"
-    case other                                                  => other.getClass.getSimpleName
+    catch case NonFatal(e) => Left(BambuError.ConfigInvalid(path.toString, s"$what: ${LocalFile.reason(e)}"))

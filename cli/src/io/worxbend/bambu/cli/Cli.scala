@@ -38,6 +38,9 @@ import io.worxbend.tui.dsl.Console
 import scala.jdk.CollectionConverters.ListHasAsScala
 
 import picocli.CommandLine
+import picocli.CommandLine.MissingParameterException
+import picocli.CommandLine.Model.CommandSpec
+import picocli.CommandLine.Model.OptionSpec
 import picocli.CommandLine.ParameterException
 import picocli.CommandLine.ParseResult
 import picocli.CommandLine.UnmatchedArgumentException
@@ -142,7 +145,7 @@ object Cli:
       // a shell pattern may match a file named `@list`, whose lines would be taken for options that the user has typed
       .setExpandAtFiles(false)
       .setAllowSubcommandsAsOptionParameters(true)
-      .setParameterExceptionHandler((error, _) => usageError(ctx, error))
+      .setParameterExceptionHandler((error, args) => usageError(ctx, error, args.toSeq))
       .setExecutionExceptionHandler((error, _, parsed) => crash(ctx, error, parsed))
     HelpText.install(line, commands, ctx.width, ctx.glyphs.separator, banner(ctx))
     line
@@ -171,14 +174,42 @@ object Cli:
       ExitCodes.Ok
     else Errors.usage(ctx, "no command given", s"try '${AppInfo.Binary} --help'")
 
-  private def usageError(ctx: AppContext, error: ParameterException): Int =
-    val message     = Option(error.getMessage).getOrElse("invalid arguments").linesIterator.nextOption().getOrElse("")
-    val suggestions = error match
-      case unmatched: UnmatchedArgumentException => unmatched.getSuggestions.asScala.take(3).toSeq
-      case _                                     => Nil
-    val didYouMean  = Option.when(suggestions.nonEmpty)(s"did you mean ${suggestions.mkString("'", "' or '", "'")}?")
-    val help        = s"try '${error.getCommandLine.getCommandSpec.qualifiedName()} --help'"
-    Errors.usage(ctx, lowerFirst(message), didYouMean.toSeq :+ help*)
+  private def usageError(ctx: AppContext, error: ParameterException, args: Seq[String]): Int =
+    val command   = error.getCommandLine.getCommandSpec
+    val help      = s"try '${command.qualifiedName()} --help'"
+    val unmatched = error match
+      case error: UnmatchedArgumentException => error.getUnmatched.asScala.toVector
+      case _                                 => Vector.empty
+    // whoever writes the access code there must not find it in a log
+    if args.exists(_.startsWith("--access-code=")) ||
+      unmatched.headOption.exists(word => args.containsSlice(Seq("--access-code", word)))
+    then Errors.usage(ctx, "--access-code takes no value; it asks for the code", "or use --access-code-file FILE", help)
+    else
+      val suggestions = error match
+        case error: UnmatchedArgumentException =>
+          val option = unmatched.headOption.map(word => s"--$word").filter(command.optionsMap.containsKey(_))
+          (option ++ error.getSuggestions.asScala).take(3).toSeq
+        case _                                 => Nil
+      val didYouMean  = Option.when(suggestions.nonEmpty)(s"did you mean ${suggestions.mkString("'", "' or '", "'")}?")
+      Errors.usage(ctx, complaint(command, error, unmatched), didYouMean.toSeq :+ help*)
+
+  /** What picocli says, in words that do not need its manual. */
+  private def complaint(command: CommandSpec, error: ParameterException, unmatched: Vector[String]): String =
+    error match
+      case error: UnmatchedArgumentException if error.isUnknownOption => s"unknown option '${unmatched.head}'"
+      case _: UnmatchedArgumentException if unmatched.nonEmpty        =>
+        if command.subcommands.isEmpty || !command.positionalParameters.isEmpty then
+          s"unexpected argument${if unmatched.size > 1 then "s" else ""} ${unmatched.mkString("'", "', '", "'")}"
+        else s"'${command.qualifiedName()}' has no command '${unmatched.head}'"
+      case error: MissingParameterException if isGroup(error)         =>
+        s"${error.getMissing.asScala.collect { case option: OptionSpec => option.longestName }.mkString(" or ")} is missing"
+      case _                                                          =>
+        val message = Option(error.getMessage).flatMap(_.linesIterator.nextOption()).getOrElse("invalid arguments")
+        lowerFirst(message.stripPrefix("Error: ").replaceFirst("positional parameter at index \\S+ \\((.+?)\\)", "$1"))
+
+  /** One of several options is needed. About a single option or argument picocli says it well. */
+  private def isGroup(error: MissingParameterException): Boolean =
+    error.getMissing.size > 1 && error.getMissing.asScala.forall(_.isOption)
 
   private def crash(ctx: AppContext, error: Throwable, parsed: ParseResult): Int =
     Errors.crash(ctx.copy(globals = GlobalOpts.read(parsed)), error)

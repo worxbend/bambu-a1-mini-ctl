@@ -185,7 +185,11 @@ object Errors:
       case TerminalRequired(_)                    => plain("needs_terminal")()
       case ConfirmationDeclined                   => plain("cancelled")()
       case FileFailure(path, _, replyCode)        =>
-        plain("file")("path" -> path, "ftpCode" -> JsonModel.optional(replyCode)(ujson.Num(_)))
+        val hint    = replyCode.filter(_ == NoSuchFile).map(_ => "see what is on the card: bambu files ls")
+        report("file", error.message, hint.toSeq*)(
+          "path"    -> path,
+          "ftpCode" -> JsonModel.optional(replyCode)(ujson.Num(_)),
+        )
       case NotPrintable(file, _, _)               => plain("not_printable")("file" -> file)
       case ProtocolViolation(channel, _)          => plain("protocol")("channel" -> name(channel))
       case JobEnded(job, outcome)                 => plain("job_failed")("job" -> job, "outcome" -> outcome)
@@ -297,6 +301,9 @@ object Errors:
 
   private[cli] val ChooseAnother = "choose another spool, or insist with --force"
   private[cli] val LookAgain     = "look at the spools and try again"
+
+  /** The reply of an FTP server about a file that is not there, or that it does not give away. */
+  private val NoSuchFile = 550
 
   private val LanScreen = "Settings → WLAN → LAN Only Mode"
 

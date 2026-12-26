@@ -142,6 +142,11 @@ final class GlobalOptsSpec extends AnyFunSuite:
         assert(result.exit == ExitCodes.Usage && result.globals.isEmpty, argv)
         assert(result.err.startsWith(s"error: $names cannot be used together\n"), argv)
 
+  test("a bare --demo does not swallow the file after it"):
+    val file = Shell()("inspect", "--demo", "none.3mf")
+    assert(file.err.startsWith("error: none.3mf: there is no such file"), file)
+    assert(Shell()("light", "--demo", "idle").out.contains("off"))
+
   test("a bare --demo does not swallow the command after it"):
     assert(parsed("--demo", "outer").demo.contains(DemoOpts("benchy", 1)))
     assert(parsed("outer", "--demo", "idle").demo.contains(DemoOpts("idle", 1)))

@@ -5,7 +5,11 @@ import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Result
 
 import java.io.IOException
+import java.nio.charset.CharacterCodingException
+import java.nio.file.AccessDeniedException
+import java.nio.file.FileSystemException
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
 
@@ -29,11 +33,21 @@ object LocalFile:
 
   /** @param shown as the user has written it */
   def unreadable(shown: String, error: IOException): BambuError =
-    BambuError.FileFailure(shown, s"cannot be read (${error.getClass.getSimpleName})", None)
+    BambuError.FileFailure(shown, s"cannot be read (${reason(error)})", None)
 
   /** @param shown as the user has written it */
   def unwritable(shown: String, error: IOException): BambuError =
-    BambuError.FileFailure(shown, s"cannot be written (${error.getClass.getSimpleName})", None)
+    BambuError.FileFailure(shown, s"cannot be written (${reason(error)})", None)
+
+  /** What the system says, without the path, which every message names already. */
+  def reason(error: Throwable): String = error match
+    case _: NoSuchFileException                                         => "no such file or directory"
+    case _: AccessDeniedException                                       => "permission denied"
+    case _: CharacterCodingException                                    => "not UTF-8 text"
+    case error: FileSystemException if Option(error.getReason).nonEmpty => error.getReason
+    // as for a full disk; the messages of its subclasses are often only a path
+    case error if error.getClass == classOf[IOException]                => Option(error.getMessage).getOrElse("input/output error")
+    case other                                                          => other.getClass.getSimpleName
 
   /** A place for a copy that is only to be looked into. What `use` puts there does not stay. */
   def temporary[A](name: String, in: Path = Path.of(System.getProperty("java.io.tmpdir")))(

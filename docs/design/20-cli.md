@@ -100,7 +100,7 @@ headings below are help headings only.
 | `--timeout <DURATION>` | `DurationConverter` (`800ms`, `8s`, `2m`, `1h30m`) | none | `BAMBU_TIMEOUT` | Overall deadline for the whole invocation → exit 124. It does not replace the three phase timeouts (connect 5 s, first report 8 s, command reply 5 s; config keys `connection.*`, 10-arch §14.5). |
 | `--config <PATH>` | path | discovery | `BAMBU_CONFIG` | Use this config file instead of the discovered one. |
 | `--allow-insecure-permissions` | flag | off | | Read a credentials file that is group/world readable (warns every run). |
-| `--demo[=SCENARIO]` | optional value (`arity 0..1`, `fallbackValue = "benchy"`) | off | `BAMBU_DEMO=<scenario>` (`1`/`true` = `benchy`) | Offline simulated printer running one of the scenarios of 10-arch §13.2 (`benchy idle monitor-only runout first-layer-fail flaky-wifi …`). No network, no config or history writes [R2 §8.5]. Write `--demo=NAME` in scripts: a bare `--demo` followed by a positional would take it as the scenario. Unknown name → exit 2 with the list. |
+| `--demo[=SCENARIO]` | optional value (`arity 0..1`, `fallbackValue = "benchy"`) | off | `BAMBU_DEMO=<scenario>` (`1`/`true` = `benchy`) | Offline simulated printer running one of the scenarios of 10-arch §13.2 (`benchy idle monitor-only runout first-layer-fail flaky-wifi …`). No network, no config or history writes [R2 §8.5]. Write `--demo=NAME` in scripts: after a bare `--demo`, a command or an argument with the name of a scenario is taken for the scenario; any other word is not. Unknown name → exit 2 with the list. |
 | `--demo-speed <N>` | int | `1` | | Simulated-time multiplier. |
 | `--replay <FILE.jsonl>` | path | | | Not together with `--demo`. Feed a recorded report stream (from `mqtt dump --record`) instead of connecting. Read commands and `tui` only; mutating commands are refused. |
 | `-h, --help` | | | | Usage for the current command. |
@@ -389,8 +389,9 @@ error: <what failed, one line, lower case, no trailing period>
 › <second hint>
 ```
 
-Stack traces only with `--debug`. Unknown options/commands add picocli's "did you mean" suggestions
-(`UnmatchedArgumentException.printSuggestions`) and `Try 'bambu <cmd> --help'.` instead of the full usage.
+Stack traces only with `--debug`. Unknown options and commands add picocli's "did you mean" suggestions and
+`try 'bambu <cmd> --help'` instead of the full usage. Usage errors use the words of the help and not those of picocli
+(`Cli.usageError`): no "positional parameter at index 0". An access code given as a value is not repeated.
 
 Catalogue (`code` is the JSON error code; texts are normative for golden tests):
 
@@ -414,7 +415,7 @@ Catalogue (`code` is the JSON error code; texts are normative for golden tests):
 | `cold_nozzle` | 6 | `error: nozzle is 31 °C; extruding needs at least 170 °C` / `› bambu temp set --nozzle 220` |
 | `limit` | 6 | `error: bed temperature 100 is above the limit of 80` |
 | `printer_rejected` | 6 | `error: printer rejected 'project_file': <reason>` / `  err_code <n>` |
-| `not_printable` | 6 | `error: model.3mf is not sliced (no Metadata/plate_N.gcode)` / `› export a sliced file from Bambu Studio/Orca: File → Export → Export plate sliced file` [R4 §4.1] |
+| `not_printable` | 6 | `error: model.3mf is not sliced (no Metadata/plate_N.gcode)`, or `… is not a 3MF file` / `› export a sliced file from Bambu Studio/Orca: File → Export → Export plate sliced file` [R4 §4.1] |
 | `model_mismatch` | 6 | `error: file was sliced for N2S (A1), this printer is N1 (A1 mini)` |
 | `nozzle_mismatch` | 6 | `error: file was sliced for a 0.2 mm nozzle, this printer has 0.4 mm`; also when the file or the printer does not say |
 | `no_sd_card` | 6 | `error: no usable SD card` |
@@ -429,7 +430,7 @@ Catalogue (`code` is the JSON error code; texts are normative for golden tests):
 | `blocked` | 6 | `error: 'M500' is blocked: <reason>` |
 | `throttled` | 6 | `error: refresh is rate limited` / `› try again in 12 s` |
 | `file_in_use` | 6 | `error: /cache/benchy.3mf belongs to the running job` / `› wait until the job has ended` |
-| `file` | 6 | `error: /cache/x.3mf: Failed to open file. (FTP 550)`; also a local file that cannot be read |
+| `file` | 6 | `error: /cache/x.3mf: Failed to open file. (FTP 550)` / `› see what is on the card: bambu files ls`; also a local file that cannot be read |
 | `needs_terminal`, `cancelled` | 7 | `error: --access-code needs a terminal`; `error: cancelled` |
 | `job_failed` | 8 | `error: job 'benchy' ended: failed` |
 | `partial` | 12 | `error: 2 succeeded, 2 failed: /a.3mf, /b.3mf` |

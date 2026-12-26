@@ -122,7 +122,8 @@ error: cancelled
 
 exit 6
 error: /cache/x.3mf: Failed to open file. (FTP 550)
-{"schemaVersion":1,"kind":"Error","code":"file","exit":6,"message":"/cache/x.3mf: Failed to open file. (FTP 550)","hint":null,"details":{"path":"/cache/x.3mf","ftpCode":550}}
+› see what is on the card: bambu files ls
+{"schemaVersion":1,"kind":"Error","code":"file","exit":6,"message":"/cache/x.3mf: Failed to open file. (FTP 550)","hint":"see what is on the card: bambu files ls","details":{"path":"/cache/x.3mf","ftpCode":550}}
 
 exit 6
 error: model.3mf is not sliced (no Metadata/plate_N.gcode)

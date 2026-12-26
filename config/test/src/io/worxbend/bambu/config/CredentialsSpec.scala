@@ -94,7 +94,9 @@ final class CredentialsSpec extends AnyFunSuite, TempXdg:
       assert(error.kind == ErrorKind.Config && error.message.contains(expected), source)
       assert(error.hint.exists(_.contains("bambu profile set-code mini")), source)
     val adHoc = profile(AccessCodeSource.Nowhere).copy(origin = ProfileOrigin.AdHoc)
-    assert(failure(resolver().resolve(adHoc)).hint.contains("set BAMBU_ACCESS_CODE_FILE"))
+    val error = failure(resolver().resolve(adHoc))
+    assert(error.message == "access code not available from the command line: it names no source")
+    assert(error.hint.contains("use --access-code-file FILE, or set BAMBU_ACCESS_CODE_FILE"))
 
   test("--access-code without a terminal is the exit code of a missing confirmation"):
     val error = failure(resolver().resolve(profile(AccessCodeSource.Keyring), Some(CodeRequest.Prompt)))

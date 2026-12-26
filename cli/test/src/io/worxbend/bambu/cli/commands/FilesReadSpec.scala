@@ -80,7 +80,13 @@ final class FilesReadSpec extends AnyFunSuite, TempHome:
 
   test("a directory that is not there is exit 6 with the words of the printer"):
     val result = bambu("files", "ls", "/nope", "--demo=idle")
-    assert(result == Shell.Result(6, "", "error: /nope: Failed to open file. (FTP 550)\n"))
+    assert(
+      result == Shell.Result(
+        6,
+        "",
+        "error: /nope: Failed to open file. (FTP 550)\n› see what is on the card: bambu files ls\n",
+      ),
+    )
 
   test("a path that is none is a usage error"):
     Seq("cache", "/../etc", "/a\u001bb").foreach: path =>
@@ -99,7 +105,13 @@ final class FilesReadSpec extends AnyFunSuite, TempHome:
     )
     assert(ThreeMf.open(here.resolve("benchy.gcode.3mf")).exists(_.plates.map(_.index) == Vector(1)))
     assert(listed(here) == Set("benchy.gcode.3mf"))
-    assert(download("/nope.3mf") == Shell.Result(6, "", "error: /nope.3mf: Failed to open file. (FTP 550)\n"))
+    assert(
+      download("/nope.3mf") == Shell.Result(
+        6,
+        "",
+        "error: /nope.3mf: Failed to open file. (FTP 550)\n› see what is on the card: bambu files ls\n",
+      ),
+    )
     assert(listed(here) == Set("benchy.gcode.3mf"), "nothing half done is left behind")
 
   test("a local file is replaced only with --overwrite"):

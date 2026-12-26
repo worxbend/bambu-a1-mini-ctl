@@ -116,9 +116,13 @@ final class ThreeMfSpec extends AnyFunSuite:
         ++ Vector("Metadata/plate_1.gcode.md5", "Metadata/../Metadata/plate_1.gcode", "metadata/plate_1.gcode")
     assert(refusal(file("x.3mf")(near.map(_ -> "G28\n")*)).isInstanceOf[BambuError.NotPrintable])
 
-  test("what is no archive, or not there, is a file error"):
-    val text    = refusal(write("x.3mf", "G28\n".getBytes))
-    assert(text.isInstanceOf[BambuError.FileFailure] && text.message.contains("not a readable 3MF archive"))
+  test("G-code itself cannot be printed, and the hint says what can"):
+    val gcode = refusal(write("x.gcode", "G28\n".getBytes))
+    assert(gcode.message == "x.gcode is not a 3MF file" && gcode.hint.exists(_.contains("Export plate sliced file")))
+
+  test("half an archive, or none at all, is a file error"):
+    val half    = refusal(write("x.3mf", "PK\u0003\u0004".getBytes))
+    assert(half.isInstanceOf[BambuError.FileFailure] && half.message.contains("not a readable 3MF archive"))
     val missing = refusal(Path.of("/nonexistent/x.3mf"))
     assert(missing.message == "/nonexistent/x.3mf: there is no such file")
     assert(refusal(Files.createTempDirectory("bambu-3mf")).isInstanceOf[BambuError.FileFailure])

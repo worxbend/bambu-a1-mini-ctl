@@ -59,7 +59,7 @@ final class SpecBuilderSpec extends AnyFunSuite:
     assert(command("try", "a") == Shell.Result(0, "(a,None)", ""))
     assert(command("attempt", "a", "/b").out == "(a,Some(/b))")
     assert(command("try").err.startsWith("error: missing required parameter"))
-    assert(command("try", "a", "b").err.contains("remote paths start with /"))
+    assert(command("try", "a", "b").err.startsWith("error: invalid value for <TO>: 'b' is not a remote path"))
     assert(command("try", "a", "/b", "c").exit == ExitCodes.Usage)
 
   test("any number of arguments"):
@@ -84,7 +84,7 @@ final class SpecBuilderSpec extends AnyFunSuite:
     assert(either("try", "--bed", "60", "--nozzle", "220").exit == ExitCodes.Usage)
     val any                                            = command(exclusive = false, required = true)
     assert(any("try", "--bed", "60", "--nozzle", "220").out == "(Some(220),Some(60))")
-    assert(any("try").exit == ExitCodes.Usage)
+    assert(any("try").exit == ExitCodes.Usage && any("try").err.startsWith("error: --nozzle or --bed is missing\n"))
     assert(any("try", "--help").out.contains("--nozzle <C>"))
 
   test("a command refuses the output formats it cannot print"):

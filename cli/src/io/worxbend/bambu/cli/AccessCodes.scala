@@ -6,6 +6,7 @@ import io.worxbend.bambu.config.Credentials
 import io.worxbend.bambu.config.Profile
 import io.worxbend.bambu.config.ResolvedCode
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.port.Result
@@ -41,7 +42,7 @@ object AccessCodes:
         val bytes = Iterator.continually(ctx.stdin.read()).takeWhile(b => b != -1 && b != '\n').take(LongestLine)
         val line  = String(bytes.map(_.toByte).toArray, UTF_8)
         Right(Option.when(line.nonEmpty)(line))
-      catch case error: IOException => Left(BambuError.SecretUnavailable("stdin", error.getClass.getSimpleName))
+      catch case error: IOException => Left(BambuError.SecretUnavailable("stdin", LocalFile.reason(error)))
 
     def ask(profile: String): Result[Option[Secret]] =
       ctx.withTty(_.secret(s"Access code of $profile (on the printer: Settings > WLAN): ")) match

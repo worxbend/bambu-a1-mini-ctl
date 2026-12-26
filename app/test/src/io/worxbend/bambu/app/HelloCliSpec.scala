@@ -45,7 +45,7 @@ final class HelloCliSpec extends AnyFunSuite:
   test("an unknown option is exit 2 with nothing on stdout"):
     val result = bambu("--versoin")
     assert(result.exit == 2 && result.out.isEmpty)
-    assert(result.err.startsWith("error: unknown option: '--versoin'"), result.err)
+    assert(result.err.startsWith("error: unknown option '--versoin'"), result.err)
     assert(result.err.contains("--version"))
 
   test("tui without a terminal is exit 2 and draws nothing"):

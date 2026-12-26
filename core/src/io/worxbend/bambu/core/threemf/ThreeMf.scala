@@ -5,9 +5,12 @@ import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.Rgba
 import io.worxbend.bambu.core.port.Result
 
+import java.nio.file.Files
 import java.nio.file.Path
 
 import scala.concurrent.duration.FiniteDuration
+import scala.util.Try
+import scala.util.Using
 
 /** The program that sliced a file, as far as it says so. */
 final case class Slicer(client: Option[String], version: Option[String])
@@ -81,23 +84,30 @@ object ThreeMf:
 
   /** Everything about the plates. A file without one is no use to a printer: `NotPrintable`. */
   def open(path: Path): Result[ThreeMf] =
-    val name = Option(path.getFileName).getOrElse(path).toString
-    Archive
-      .read(path): archive =>
-        for
-          info   <- archive.entry(SliceInfoEntry, ConfigLimit).flatMap(_.fold(Right(SliceInfo.empty))(SliceInfo.parse))
-          found   = archive.names
-                      .filterNot(archive.declaredSize(_).contains(0L))
-                      .collect { case PlateGcode(index) => index.toInt }
-                      .sorted
-          plates <- Results.each(found)(plate(archive, info, _))
-        yield (slicer(info, plates.map(_._2)), plates.map(_._1))
-      .left
-      .map(why => BambuError.FileFailure(path.toString, why, None))
-      .flatMap: (slicer, plates) =>
-        if plates.isEmpty then
-          Left(BambuError.NotPrintable(name, "is not sliced (no Metadata/plate_N.gcode)", Some(SliceFirst)))
-        else Right(ThreeMf(name, slicer, plates))
+    val name                                = Option(path.getFileName).getOrElse(path).toString
+    def unfit(why: String): Result[Nothing] = Left(BambuError.NotPrintable(name, why, Some(SliceFirst)))
+    if isOther(path) then unfit("is not a 3MF file")
+    else
+      Archive
+        .read(path): archive =>
+          for
+            info   <- archive.entry(SliceInfoEntry, ConfigLimit).flatMap(_.fold(Right(SliceInfo.empty))(SliceInfo.parse))
+            found   = archive.names
+                        .filterNot(archive.declaredSize(_).contains(0L))
+                        .collect { case PlateGcode(index) => index.toInt }
+                        .sorted
+            plates <- Results.each(found)(plate(archive, info, _))
+          yield (slicer(info, plates.map(_._2)), plates.map(_._1))
+        .left
+        .map(why => BambuError.FileFailure(path.toString, why, None))
+        .flatMap: (slicer, plates) =>
+          if plates.isEmpty then unfit("is not sliced (no Metadata/plate_N.gcode)")
+          else Right(ThreeMf(name, slicer, plates))
+
+  /** Whether it has content, but not that of an archive: G-code or a picture, say. */
+  private def isOther(path: Path): Boolean = Try(
+    Files.isRegularFile(path) && !Using.resource(Files.newInputStream(path))(_.readNBytes(2)).startsWith("PK".getBytes),
+  ).getOrElse(false)
 
   /** The picture of a plate, a PNG. `None` when the file has none. */
   def thumbnail(path: Path, plate: Int): Result[Option[Array[Byte]]] = Archive
