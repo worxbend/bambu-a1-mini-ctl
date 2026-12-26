@@ -39,6 +39,12 @@ final case class Palette(
   /** Wi-Fi, weak to strong. */
   val signal: ColorRamp = ColorRamp(error, warn, ok)
 
+  /** What is left on a spool, empty to full. */
+  val remain: ColorRamp = ColorRamp(error, warn, textMuted)
+
+  /** For a job that has ended well. */
+  val done: ColorRamp = ColorRamp(accent2, ok)
+
 object Palette:
 
   /** Warm graphite with one hot accent. Below 256 colours the greys would collapse, so each depth has its own column. */
@@ -76,10 +82,19 @@ object Palette:
  *   whether hues reach the terminal; without them a colour swatch says nothing
  * @param plain
  *   whether the output must be free of every escape sequence, bold included, as in a file or a pipe
+ * @param faint
+ *   for what only frames or fills: tracks, rules, what is not there
  * @param glyphora
  *   the same look for Glyphora's own elements
  */
-final case class BambuTheme(palette: Palette, glyphs: Glyphs, colored: Boolean, plain: Boolean, glyphora: Theme):
+final case class BambuTheme(
+    palette: Palette,
+    glyphs: Glyphs,
+    colored: Boolean,
+    plain: Boolean,
+    faint: Style,
+    glyphora: Theme,
+):
   val text: Style    = glyphora.primary
   val muted: Style   = glyphora.muted
   val accent: Style  = glyphora.accent
@@ -89,6 +104,15 @@ final case class BambuTheme(palette: Palette, glyphs: Glyphs, colored: Boolean, 
 
   /** `style` for the few words that matter most. */
   def strong(style: Style): Style = if plain then style else style.bold
+
+  /** In the colour of `ramp` at `fraction`; plain text where there are no colours. */
+  def on(ramp: ColorRamp, fraction: Double): Style =
+    if !colored then text
+    else
+      ramp.stops.head match
+        case Color.Rgb(_, _, _) | Color.Indexed(_) => Style.fg(ramp.at(fraction))
+        // the terminal decides what a named colour looks like, so there is nothing between two of them
+        case _                                     => Style.fg(ramp.stops(math.round(fraction.max(0).min(1) * (ramp.stops.size - 1)).toInt))
 
 object BambuTheme:
 
@@ -107,6 +131,10 @@ object BambuTheme:
       case _                                          => true
     // where there is no hue for it, muted text is dim
     val muted   = if colored then Style.fg(palette.textMuted) else if plain then Style.Default else Style.Default.dim
+    val faint   =
+      if depth == ColorDepth.Ansi16 then Style.fg(palette.textFaint).dim
+      else if colored then Style.fg(palette.textFaint)
+      else muted
     val theme   = Theme.Dark
       .withName("molten")
       .withPrimary(text(palette))
@@ -129,4 +157,4 @@ object BambuTheme:
         ),
       )
       .withGlyphs(if ascii then GlyphSupport.Ascii else GlyphSupport.Full)
-    BambuTheme(palette, if ascii then Glyphs.Ascii else Glyphs.Unicode, colored, plain, theme)
+    BambuTheme(palette, if ascii then Glyphs.Ascii else Glyphs.Unicode, colored, plain, faint, theme)

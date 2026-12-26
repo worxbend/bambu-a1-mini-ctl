@@ -1,8 +1,9 @@
 package io.worxbend.bambu.uikit
 
 /**
- * The symbols of the visual language shared by the CLI and the TUI (20-cli section 3.4). Every symbol of
- * [[Glyphs.Unicode]] is one cell wide.
+ * The symbols of the visual language shared by the CLI and the TUI (20-cli section 3.4), and those that only the TUI
+ * draws with (30-tui section 1.4). Every symbol of [[Glyphs.Unicode]] is one cell wide, and so is every symbol of
+ * [[Glyphs.drawing]] in every set.
  */
 final case class Glyphs(
     ok: String,
@@ -33,7 +34,37 @@ final case class Glyphs(
     barLeft: String,
     /** Signal strength, one symbol per bar, weakest first. */
     signal: Vector[String],
-)
+    appMark: String,
+    /** A job that goes on, or the step it is in. */
+    running: String,
+    nozzle: String,
+    bed: String,
+    /** A turning fan, one symbol per step. */
+    fan: Vector[String],
+    /** Between the areas of a bar of the screen. */
+    rule: String,
+    /** Where something could be and nothing is. */
+    gap: String,
+    hazard: String,
+    /** The part of a bar that is still to come. */
+    track: String,
+    /** What is still to be printed. */
+    ghost: String,
+    /** The two ends of a bar with a scale. */
+    edgeLeft: String,
+    edgeRight: String,
+    /** The target on a scale. */
+    marker: String,
+    /** A cell that is filled from the left, from the least to all of it. */
+    eighths: Vector[String],
+    /** A cell that is filled from below, from the least to all of it. */
+    spark: Vector[String],
+):
+
+  /** What pictures are made of: a picture falls apart unless each of these takes one cell. */
+  def drawing: Vector[String] =
+    Vector(nozzle, bed, gap, hazard, track, ghost, edgeLeft, edgeRight, marker, barDone, barLeft) ++
+      fan ++ signal ++ eighths ++ spark
 
 object Glyphs:
   val Unicode: Glyphs = Glyphs(
@@ -58,6 +89,21 @@ object Glyphs:
     barDone = "━",
     barLeft = "─",
     signal = Vector("▂", "▄", "▆", "█"),
+    appMark = "◆",
+    running = "▶",
+    nozzle = "▼",
+    bed = "▔",
+    fan = Vector("◴", "◷", "◶", "◵"),
+    rule = "│",
+    gap = "╌",
+    hazard = "▚",
+    track = "·",
+    ghost = "░",
+    edgeLeft = "▕",
+    edgeRight = "▏",
+    marker = "┃",
+    eighths = Vector("▏", "▎", "▍", "▌", "▋", "▊", "▉", "█"),
+    spark = Vector("▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"),
   )
 
   val Ascii: Glyphs = Glyphs(
@@ -82,4 +128,19 @@ object Glyphs:
     barDone = "=",
     barLeft = "-",
     signal = Vector(".", "o", "O", "@"),
+    appMark = "*",
+    running = ">",
+    nozzle = "V",
+    bed = "_",
+    fan = Vector("|", "/", "-", "\\"),
+    rule = "|",
+    gap = "-",
+    hazard = "/",
+    track = ".",
+    ghost = ":",
+    edgeLeft = "[",
+    edgeRight = "]",
+    marker = "|",
+    eighths = Vector("#"),
+    spark = Vector("_", ".", "-", "=", "^"),
   )

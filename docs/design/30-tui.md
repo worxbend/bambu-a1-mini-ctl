@@ -126,9 +126,10 @@ returns the explicit ANSI-16 column when the depth is `Ansi16`, and under `Monoc
 by glyph + word + `bold`/`dim`/`reverse` only. `NO_COLOR` and `GLYPHORA_COLOR_DEPTH` are honoured by Glyphora itself.
 
 The `molten` column and its ramps are `uikit.Palette.molten(depth)`, shared with print mode; the ramps space their stops
-evenly. `BambuTheme.screen` is the TUI's variant (it paints its own background), `BambuTheme.print` the CLI's.
+evenly. `BambuTheme.on(ramp, fraction)` is the style to draw with: on 16 colours it takes the nearest stop instead of
+mixing named colours, and without colours it is plain text. `BambuTheme.screen` is the TUI's variant (it paints its own background), `BambuTheme.print` the CLI's.
 
-**Ramps** (`ColorRamp(stops…)`, `.at(fraction)` [R01 section 6]; file `theme/Ramps.scala`):
+**Ramps** (`ColorRamp(stops…)`, `.at(fraction)` [R01 section 6]; fields of `uikit.Palette`):
 
 | Ramp | Stops (molten) | Used by |
 |---|---|---|
@@ -137,6 +138,7 @@ evenly. `BambuTheme.screen` is the TUI's variant (it paints its own background),
 | `progress` | `accent #FF8A3D` -> `accent2 #FFC857` | hero bar fill, layer bar |
 | `signal` (-90..-30 dBm) | `error` -> `warn` -> `ok` | Wi-Fi bars |
 | `remain` (0..100 %) | `error` -> `warn` -> `text.muted` | spool remaining bar |
+| `done` | `accent2` -> `ok` | the word of a finished job |
 
 Filament swatches are the one place that shows foreign colours: `tray_color` is `RRGGBBAA` [R03 4.7]; drop alpha, draw
 as background-coloured cells, and outline with `border` when the contrast against `bg.surface` is below 1.5:1 (a black
@@ -149,24 +151,21 @@ Glyphora's `Theme` has fixed roles `primary accent muted error warning success s
 [G `Theme.scala:172-231`, presets `:374-498`]. Our richer token set lives in our own `Palette` and both are provided:
 
 ```scala
-// theme/Palette.scala
-final case class Palette(name: String, bgBase: Color, bgSurface: Color, bgRaised: Color, border: Color, borderFocus: Color,
-    text: Color, textMuted: Color, textFaint: Color, accent: Color, accent2: Color, hot: Color, cool: Color,
-    ok: Color, warn: Color, error: Color, info: Color, shimmer: Color, heat: ColorRamp, bed: ColorRamp, progress: ColorRamp)
+// uikit/BambuTheme.scala, shared with print mode
+final case class Palette(bgBase: Color, bgSurface: Color, bgRaised: Color, border: Color, …, shimmer: Color):
+  val heat, bed, progress, signal, remain, done: ColorRamp
+object Palette:
+  def molten(depth: ColorDepth): Palette          // frost, phosphor and a file: backlog
 
-// theme/Themes.scala
-object Themes:
-  def resolve(name: String, depth: ColorDepth): Palette            // molten | frost | phosphor | file
-  def glyphora(p: Palette, glyphs: GlyphSupport): Theme =          // base preset by lightness, then with*
-    Theme.Dark.withName(p.name)
-      .withPrimary(Style.fg(p.text)).withAccent(Style.fg(p.accent)).withMuted(Style.fg(p.textMuted))
-      .withError(Style.fg(p.error)).withWarning(Style.fg(p.warn)).withSuccess(Style.fg(p.ok))
-      .withSurface(Style.of(p.text, p.bgSurface)).withBorder(Style.fg(p.border)).withFocus(Style.fg(p.borderFocus).bold)
-      .withLoading(LoadingTheme(/* spinner = accent, track = textFaint, fill = accent, fillRamp = progress */))
-      .withGlyphs(glyphs)
+final case class BambuTheme(palette: Palette, glyphs: Glyphs, colored: Boolean, plain: Boolean, faint: Style, glyphora: Theme):
+  val text, muted, accent, ok, warning, error: Style
+  def strong(style: Style): Style
+  def on(ramp: ColorRamp, fraction: Double): Style
+object BambuTheme:
+  def screen(depth: ColorDepth, ascii: Boolean): BambuTheme  // Glyphora's Theme.Dark with our nine roles, LoadingTheme and glyphs
 ```
 
-`given Theme` and `given Palette` are both established at the top of `view` so built-in chrome (toasts, palette, help,
+`given Theme` and `given BambuTheme` are both established at the top of `view` so built-in chrome (toasts, palette, help,
 dialogs) and our widgets agree. Live switching follows the upstream pattern: index in a `Signal`,
 `override def theme = …peek`, `given Theme = …get` in `view` [R01 section 6]. User theme files: Glyphora's `key = value`
 format with `extends = …` parsed by `Theme.parse` [G `Theme.scala:504`] covers the nine roles; our extra tokens are read
@@ -178,7 +177,7 @@ rest to `Theme.parse`. Location: `$XDG_CONFIG_HOME/bambu-a1-mini-ctl/theme` (10-
 
 Glyphora has three glyph tiers (`GlyphSupport` full / box-drawing / ascii; `GLYPHORA_ASCII=1` lowers the ceiling
 [R01 section 7]) and `BorderType.Plain | Rounded | Double | Thick` with an ASCII fallback set [R01 section 6]. We add a
-fourth, optional tier for Nerd Fonts. `theme/Glyphs.scala` exposes one `Glyphs` value per tier; widgets never hard-code
+fourth, optional tier for Nerd Fonts (backlog). `uikit.Glyphs` holds one value per tier, shared with print mode; widgets never hard-code
 a symbol. Setting `ui.glyphs = nerd | unicode | ascii` (default `unicode`; `ascii` is forced when Glyphora's ceiling is
 ascii). Nerd Font presence cannot be detected, so it is opt-in.
 
@@ -188,29 +187,34 @@ ascii). Nerd Font presence cannot be detected, so it is opt-in.
 | Nozzle / hotend | nf-md-printer_3d_nozzle `U+F0E5B` | `▼` | `V` |
 | Bed | nf-md-radiator `U+F0438` | `▔` | `_` |
 | Fan (spins, 4 frames) | nf-md-fan `U+F0210` + frame dot | `◴ ◷ ◶ ◵` | `\| / - \` |
-| Light on / off | nf-md-lightbulb_on `U+F06E8` / nf-md-lightbulb_outline `U+F0336` | `●` / `○` | `(*)` / `( )` |
+| Light on / off | nf-md-lightbulb_on `U+F06E8` / nf-md-lightbulb_outline `U+F0336` | `●` / `○` | `*` / `o` |
 | Wi-Fi bars | nf-md-wifi_strength_1..4 `U+F091F..U+F0928` | `▂▄▆█` | `.oO@` |
-| Connected / stale / lost | nf-md-lan_connect / lan_pending / lan_disconnect | `●` / `◐` / `◌` | `o` / `~` / `x` |
-| Spool | nf-md-movie_roll `U+F07DE` | swatch `████` | `[##]` |
+| Connected / stale / lost | nf-md-lan_connect / lan_pending / lan_disconnect | `●` / `◐` / `◌` | `*` / `~` / `x` |
+| Spool | nf-md-movie_roll `U+F07DE` | swatch `████` | `####` |
+| Nothing there (empty slot, quiet alert strip) | — | `╌` | `-` |
 | Camera | nf-md-camera `U+F0100` | `◉` | `(o)` |
-| SD card | nf-md-sd `U+F0479` | `▤` | `SD` |
 | Sliced 3MF / unsliced / gcode / folder | nf-md-cube / cube_outline / file_code / folder | `▣` / `▢` / `◇` / `▸` | `#` / `o` / `g` / `>` |
-| Running / paused / done / failed | play / pause / check / close | `▶` / `⏸` (fallback `‖`) / `✓` / `✗` | `>` / `=` / `ok` / `XX` |
-| Severity fatal / serious / common / info | alert_octagon / alert / alert_outline / information | `▲` (error) / `▲` (warn) / `▲` (muted) / `●` | `!!` / `!` / `!` / `i` |
-| Stage done / current / pending | — | `✓` / `▶` / `○` | `x` / `>` / `.` |
-| Direction down / up (MQTT) | — | `↓` / `↑` | `<` / `>` |
+| Running / paused / done / failed | play / pause / check / close | `▶` / `◐` / `✔` / `✘` | `>` / `~` / `ok` / `FAIL` |
+| Severity fatal / serious, common / info | alert_octagon / alert / information | `✘` / `⚠` / `ℹ` | `FAIL` / `!` / `i` |
+| Stage done / current / pending | — | `✔` / `▶` / `○` | `ok` / `>` / `o` |
+| Direction down / up (MQTT) | — | `↓` / `↑` | `v` / `^` |
 | Selection cursor | — | `▸` | `>` |
-| Progress fill / shimmer / track | — | `█ ▓▒░ ·` + eighth blocks `▏▎▍▌▋▊▉` | `# = -` |
+| Progress fill / track | — | `█` + eighth blocks `▏▎▍▌▋▊▉` / `·` | `#` / `.` |
+| Still to be printed | — | `░` | `:` |
+| Ends of a scale | — | `▕` / `▏` | `[` / `]` |
 | Sparkline | — | `▁▂▃▄▅▆▇█` | `_.-=^` |
-| Target marker on a gauge | — | `┃` (in `accent`) | `\|` |
-| Home | nf-md-home `U+F02DC` | `⌂` | `H` |
+| Target marker on a gauge | — | `┃` (bold text) | `\|` |
+| Warning stripes | — | `▚` | `/` |
+
+The states and marks (`✔ ✘ ⚠ ℹ ● ◐ ○ ◌ ▸ → ↑ ↓`) are those of print mode (20-cli §3.4): one tool, one vocabulary. The
+mockups in this document still show `✓`, `✗` and `▲` in their place.
 
 Nerd code points are from the Material Design range and are **UNVERIFIED** against a specific Nerd Fonts release; the
 `nerd` table is data in one file and must be checked visually before it ships (the owner's
-`nerd-fonts-installer-scala` repo is the obvious test bed). Width rule: only single-cell glyphs are allowed in the
-`unicode` and `ascii` tiers; every width goes through `CharWidth.of` [R01 section 7], and a unit test asserts
-`CharWidth.of(g) == 1` for every glyph in every tier. `⏸` is double-width or emoji-presented in some fonts, hence the
-`‖` fallback, selected by that test.
+`nerd-fonts-installer-scala` repo is the obvious test bed). Width rule: every glyph of the
+`unicode` tier takes one cell, and in the `ascii` tier so does everything that pictures are made of (`Glyphs.drawing`);
+only words like `ok` and `FAIL` are longer. Every width goes through `CharWidth.of` [R01 section 7], and unit tests
+assert the rule. `⏸` is double-width or emoji-presented in some fonts, hence `◐` for a pause.
 
 Border vocabulary:
 
@@ -2076,8 +2080,8 @@ tui/src/io/worxbend/bambu/tui/
     Derive.scala                 snapshot -> HeroMode, Staleness, HeaterPhase, JobStep
     TempHistory.scala  EventLog.scala  ProgressHistory.scala  RawRing.scala   bounded immutable rings
     CliEcho.scala                Action -> equivalent `bambu …` line (contract-tested against the picocli tree in `app`)
-  theme/
-    Palette.scala  Themes.scala  Ramps.scala  Glyphs.scala  ThemeFile.scala  Borders.scala
+  theme/                         palette, ramps, glyphs and styles are uikit.{Palette,Glyphs,BambuTheme}
+    ThemeFile.scala  Borders.scala
   motion/
     Motion.scala  Burst.scala
     effects/ConfettiEffect.scala  effects/HazardStripes.scala
