@@ -117,8 +117,10 @@ def monitor(start):
 
 def resized(start):
     with start("tui", "--demo=idle", "--screen=job") as run:
+        # the toast is there for 3 s only; on a busy machine it can be gone before the first report arrives
+        run.shows("Job is not built yet")
         # wide enough for the names of all tabs
-        run.shows("IDLE", "3 Temps", "Job is not built yet")
+        run.shows("IDLE", "3 Temps")
         run.resize(24, 80)
         run.once(lambda text: "3 Temps" not in text and "IDLE" in text and "q quit" in text, "small layout")
         run.type("q").left(0)
