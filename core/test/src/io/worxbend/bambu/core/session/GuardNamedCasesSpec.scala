@@ -4,6 +4,8 @@ import io.worxbend.bambu.core.command.Axis
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandCatalog
 import io.worxbend.bambu.core.command.CommandSamples
+import io.worxbend.bambu.core.command.FilamentAction
+import io.worxbend.bambu.core.command.FilamentSetting
 import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.command.Tier
 import io.worxbend.bambu.core.error.GuardViolation
@@ -269,6 +271,13 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
         val configured = strictness(cell(evaluate(command, ready(state), safety = safety)))
         assert(configured >= default, s"$name in $state with $safety")
 
+  test("a filament step is only taken up again when the printer waits for that, not after any error"):
+    for action <- Vector(FilamentAction.Retry, FilamentAction.Continue) do
+      def after(error: Option[PrintError]) = cell(evaluate(Command.Filament(action), ready().copy(printError = error)))
+      assert(after(Some(PrintError(0x07ff8007L, None))) == "ok", action)
+      assert(after(Some(PrintError(0x0500400eL, None))) == "nothing", action)
+      assert(after(None) == "nothing", action)
+
   // ---- limits
 
   test("the limits have no override"):
@@ -288,6 +297,9 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
       Command.UnloadFilament(301),
       Command.SetNozzle(Double.NaN, io.worxbend.bambu.core.command.NozzleKind.HardenedSteel),
       Command.SetNozzle(4, io.worxbend.bambu.core.command.NozzleKind.HardenedSteel),
+      Command.SetTrayFilament(TrayRef.Slot(0, 0), FilamentSetting("GFL99", "PLA", "FF6A13FF", 190, 301)),
+      Command.SetTrayFilament(TrayRef.Slot(0, 0), FilamentSetting("GFL99", "PLA", "FF6A13FF", 241, 240)),
+      Command.SetTrayFilament(TrayRef.Slot(0, 0), FilamentSetting("GFL99", "PLA", "FF6A13FF", -1, 240)),
     )
     for command <- cases; overrides <- everyOverride do
       assert(cell(evaluate(command, ready(), overrides)) == "limit", s"$command with $overrides")

@@ -64,10 +64,12 @@ final class FileGuardSpec extends AnyFunSuite:
     assert(judge(upload("/a.3mf"), odd) == refused(GuardViolation.PrinterBusy("NEW")))
 
   test("the write test always asks, and does not run next to a job or without a card"):
-    val test = FileOperation.WriteTest(path("/test.tmp"))
+    val test  = FileOperation.WriteTest(path("/test.tmp"))
     assert(asked(judge(test, idle)).style == ConfirmStyle.YesNo && asked(judge(test, idle)).title.contains("/test.tmp"))
     assert(judge(test, printing) == refused(GuardViolation.PrinterBusy("RUNNING")))
     assert(judge(test, idle.copy(sdCard = Some(SdCard.Absent))) == refused(GuardViolation.SdCardMissing))
+    val inUse = path("/benchy.gcode.3mf")
+    assert(judge(FileOperation.WriteTest(inUse), printing) == refused(GuardViolation.FileInUse(inUse.value)))
 
   test("nothing is changed without knowing what the printer does"):
     val offline = idle.copy(link = LinkState.Disconnected)
