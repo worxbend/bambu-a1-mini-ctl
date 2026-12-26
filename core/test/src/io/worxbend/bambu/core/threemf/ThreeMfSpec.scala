@@ -125,7 +125,9 @@ final class ThreeMfSpec extends AnyFunSuite:
     assert(half.isInstanceOf[BambuError.FileFailure] && half.message.contains("not a readable 3MF archive"))
     val missing = refusal(Path.of("/nonexistent/x.3mf"))
     assert(missing.message == "/nonexistent/x.3mf: there is no such file")
-    assert(refusal(Files.createTempDirectory("bambu-3mf")).isInstanceOf[BambuError.FileFailure])
+    val folder  = Files.createTempDirectory("bambu-3mf")
+    try assert(refusal(folder).isInstanceOf[BambuError.FileFailure])
+    finally Files.delete(folder)
 
   test("entities are refused, whatever they point at"):
     val secret = write("secret.txt", "SECRET".getBytes)

@@ -236,6 +236,23 @@ final class UpdateSpec extends AnyFunSuite:
       assert(rig.ui.outage.peek.isEmpty, "whoever closes it knows")
     }
 
+  test("what the guard has stopped is not tried again once something else is wanted of the same heater"):
+    withRig(Scenarios.idle) { online =>
+      // nothing goes out, so the test says how it went
+      val sent                     = AtomicInteger(0)
+      val rig                      = Rig(online.session, online.simulator, Effects(_ => sent.incrementAndGet(): Unit, _()))
+      def stopped(degrees: Int)    =
+        Msg.SendReturned(Action.SetNozzle(degrees), Left(BambuError.Denied(GuardViolation.StaleState(1.second), "x")))
+      def heat(degrees: Int): Unit = rig.update(Msg.Intent(Wish.Heat(HeaterId.Nozzle, degrees)))
+      heat(200)
+      rig.update(stopped(200))
+      assert(sent.get == 2, "nobody has wanted anything else: it is judged and sent again")
+      heat(0)
+      assert(sent.get == 3)
+      rig.update(stopped(200))
+      assert(sent.get == 3, "the nozzle was to cool down after that")
+    }
+
   test("a question does not push another one aside"):
     withRig(Scenarios.runout) { rig =>
       rig.report()
@@ -317,7 +334,11 @@ final class UpdateSpec extends AnyFunSuite:
 
 object UpdateSpec:
 
-  final private class Rig(val session: PrinterSession, val simulator: SimConnector):
+  final private class Rig(
+      val session: PrinterSession,
+      val simulator: SimConnector,
+      effects: Effects = Effects(_.run(), _()),
+  ):
     val clock: SimClock                                        = simulator.clock
     val toolLog: RingSink                                      = RingSink()
     val ui: UiState                                            = UiState(PrinterState.empty(session.state.identity), clock.now(), Motion(MotionLevel.Off))
@@ -341,7 +362,7 @@ object UpdateSpec:
       session,
       clock,
       SessionSettings(SessionMode.LongLived),
-      Effects(_.run(), _()),
+      effects,
       notifications,
       layer,
       Vector.empty,

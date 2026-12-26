@@ -5,8 +5,11 @@ import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.model.GcodeState
+import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.PrinterConnector
+import io.worxbend.bambu.core.port.Progress
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.threemf.TinyThreeMf
 import io.worxbend.bambu.sim.Scenario
@@ -18,6 +21,7 @@ import io.worxbend.bambu.sim.Step
 import io.worxbend.bambu.tui.FlowSpec.Rig
 import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.PrintSheet
+import io.worxbend.bambu.tui.state.Reply
 import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.bambu.tui.state.SheetField
 import io.worxbend.bambu.tui.state.SheetStage
@@ -27,9 +31,13 @@ import io.worxbend.tui.core.Size
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 
 import scala.annotation.tailrec
 import scala.concurrent.duration.DurationInt
@@ -217,6 +225,20 @@ final class PreflightFlowSpec extends AnyFunSuite:
       assert(!rig.unexpected().exists(_.isInstanceOf[Command.StartProject]))
       assert(rig.tui.session.state.gcodeState == GcodeState.Idle)
 
+  test("a start that was sent when the connection is lost may have worked, so there is no second one to press for"):
+    withCard(): rig =>
+      rig.openBenchy()
+      rig.startPressed()
+      assert(rig.sent().isInstanceOf[Command.StartProject])
+      rig.tui.simulator.inject(Step.Disconnect(6.seconds))
+      rig.tui.pilot.waitUntil("the end of the attempt", Patience):
+        SimTime.pass(rig.tui.session, rig.tui.clock, 100.millis)
+        rig.tui.app.ui.commands.peek.entries.nonEmpty
+      assert(rig.tui.app.ui.commands.peek.entries.map(_.reply) == Vector(Reply.Unconfirmed))
+      rig.tui.pilot.settle()
+      assert(rig.tui.app.ui.screen.peek == ScreenId.Dashboard, "where one sees whether it prints")
+      assert(!rig.tui.pilot.screenText.contains("was not started"), rig.tui.pilot.screenText)
+
   // ---- a file of this computer
 
   test("P uploads a file and starts it"):
@@ -244,6 +266,26 @@ final class PreflightFlowSpec extends AnyFunSuite:
       rig.tui.transfer(rig.tui.pilot.press("enter"): Unit)
       rig.passUntilSent()
       assert(rig.sent().isInstanceOf[Command.StartProject])
+
+  test("esc when all of the file has arrived is not too late: nothing is started"):
+    val isStored = CountDownLatch(1)
+    val isLeft   = CountDownLatch(1)
+    withFolder(benchy()): folder =>
+      def change(deps: TuiDeps) = withHeld(deps, isStored, isLeft).copy(workingDir = folder)
+      withCard(change = change): rig =>
+        rig.pickToPrint("part.gcode.3mf")
+        rig.startPressed()
+        rig.tui.pilot.waitUntil("the whole file on the card", Patience):
+          SimTime.pass(rig.tui.session, rig.tui.clock, 100.millis)
+          isStored.getCount == 0
+        rig.tui.pilot.press("esc").settle()
+        isLeft.countDown()
+        rig.tui.pilot.waitUntil("the end of the upload", Patience):
+          SimTime.pass(rig.tui.session, rig.tui.clock, 100.millis)
+          rig.sheet.stage == SheetStage.Choosing
+        assert(rig.sheet.problem.exists(_.contains("cancelled when all of the file was on the card already")))
+        rig.tui.run(2)
+        assert(rig.unexpected().isEmpty && rig.tui.session.state.gcodeState == GcodeState.Idle)
 
   test("a spool that is changed during the upload stops the start, and nothing is uploaded twice"):
     withFile(benchy()): (rig, name) =>
@@ -358,6 +400,27 @@ object PreflightFlowSpec:
       rig.tui.simulator.inject(Step.Spool(slot, Some(spool)))
       rig.tui.run(2)
 
+  /** The size of an uploaded file, the last thing that is asked, comes only after `isLeft`. */
+  private def withHeld(deps: TuiDeps, isStored: CountDownLatch, isLeft: CountDownLatch): TuiDeps =
+    deps.copy(connector = new PrinterConnector:
+      export deps.connector.{camera, discovery, mqtt}
+      def files(target: PrinterTarget): Result[FileStore] = deps.connector
+        .files(target)
+        .map: real =>
+          new FileStore:
+            export real.{size as _, upload as _, *}
+            private val hasStored                                                                         = AtomicBoolean(false)
+            def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] =
+              val result = real.upload(from, length, to, progress)
+              hasStored.set(result.isRight)
+              result
+            def size(path: RemotePath): Result[Option[Long]]                                              =
+              val result = real.size(path)
+              if hasStored.get then
+                isStored.countDown()
+                assert(isLeft.await(Patience.toSeconds, TimeUnit.SECONDS))
+              result)
+
   /** A card that can be reached while nothing else of the printer can, with a file that takes a while to fetch. */
   private def withFilesApart(deps: TuiDeps): TuiDeps =
     val clock   = deps.clock match
@@ -407,7 +470,7 @@ object PreflightFlowSpec:
       rig.transfer(fetched.start())
       SimTime.pass(rig.session, rig.clock, 1.second)
       fetched.join()
-    val file    = Files.write(Files.createTempDirectory("bambu").resolve("benchy.gcode.3mf"), content.toByteArray)
+    val file    = Files.write(Files.createTempFile("benchy", ".gcode.3mf"), content.toByteArray)
     // so that it takes a while to upload
     Using.resource(FileSystems.newFileSystem(file)): archive =>
       Files.write(archive.getPath("noise.bin"), Random(1).nextBytes(400_000))
