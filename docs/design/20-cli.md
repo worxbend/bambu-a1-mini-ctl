@@ -516,7 +516,7 @@ Run 'bambu <command> --help' for details, 'bambu help options' for more.
   parameters `fg(221)`, option params `italic`, section headings `bold`, errors `bold fg(203)`, stack traces
   `italic`. 256-colour indices so the scheme degrades on 16-colour terminals. `Ansi` mode set from `--color`.
 - Settings on every command: `usageHelpAutoWidth = true`, `sortOptions = false`, `sortSynopsis = false`,
-  `abbreviateSynopsis = true`, `showDefaultValues = true`, `showAtFileInUsageHelp = true` (root only).
+  `abbreviateSynopsis = true`, `showDefaultValues = true`.
 
 ### 7.2 Subcommand help layout
 
@@ -2008,7 +2008,7 @@ cmd.setAbbreviatedSubcommandsAllowed(true)      // bambu st, bambu fil ls  (inte
 cmd.setAbbreviatedOptionsAllowed(false)         // long options must be exact: scripts stay stable when options are added
 cmd.setCaseInsensitiveEnumValuesAllowed(true)
 cmd.setPosixClusteredShortOptionsAllowed(true)  // -yq
-cmd.setExpandAtFiles(true); cmd.setUseSimplifiedAtFiles(true)   // bambu print @benchy.args, one arg per line, # comments
+cmd.setExpandAtFiles(false)                     // *.3mf may match a file `@list`, whose lines would become options
 cmd.setOverwrittenOptionsAllowed(true)          // last one wins, friendlier with shell aliases
 cmd.setAllowSubcommandsAsOptionParameters(true) // bambu -p sim status; a preprocessor keeps the command after a bare --demo
 cmd.setUsageHelpAutoWidth(true)
@@ -2113,7 +2113,7 @@ Output: one candidate per line, `value<TAB>description` (description used by zsh
    `cli/test/resources/schema/`), `plain`; `--redact` leaves no serial/host in any format.
 6. **Parse tests**: negatable options, `--watch` and `--demo` with and without a value, ArgGroup violations,
    every global option before and after the subcommand, the exclusive global pairs in all four positions (§9.3),
-   `@file` expansion, env/config defaults precedence, the never-from-config list (§9.5).
+   `@file` is a plain argument, env/config defaults precedence, the never-from-config list (§9.5).
 6a. **Stream contract under a pty**: stdout piped, terminal attached: `stop --json --demo=benchy` leaves exactly
    one JSON document on stdout and the question on the terminal; `--access-code` never echoes; with no terminal
    both return their exit code (7) without reading stdin (§3.3); `--watch` gives the terminal back. This is

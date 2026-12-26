@@ -10,6 +10,7 @@ import io.worxbend.bambu.uikit.MotionLevel
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.terminal.ColorDepth
 
+import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicReference
 
 import org.scalatest.funsuite.AnyFunSuite
@@ -63,6 +64,14 @@ final class CliSpec extends AnyFunSuite:
     val result = execute("brokn")
     assert(result.exit == ExitCodes.Usage)
     assert(result.err.contains("did you mean") && result.err.contains("broken"), result.err)
+
+  test("a file named @list cannot bring options along when a pattern of the shell matches it"):
+    val list = Files.createTempFile("bambu", ".3mf")
+    try
+      Files.writeString(list, "--help\n")
+      val result = execute("outer", "inner", s"@$list")
+      assert(result.exit == ExitCodes.Usage && result.err.contains(s"@$list"), result)
+    finally Files.delete(list)
 
   test("a usage error points at the help of the command that was given"):
     assert(execute("outer", "inner", "--nope").err.contains("› try 'bambu outer inner --help'"))

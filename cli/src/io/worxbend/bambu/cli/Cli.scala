@@ -139,7 +139,8 @@ object Cli:
       .setAbbreviatedSubcommandsAllowed(true)
       .setCaseInsensitiveEnumValuesAllowed(true)
       .setOverwrittenOptionsAllowed(true)
-      .setUseSimplifiedAtFiles(true)
+      // a shell pattern may match a file named `@list`, whose lines would be taken for options that the user has typed
+      .setExpandAtFiles(false)
       .setAllowSubcommandsAsOptionParameters(true)
       .setParameterExceptionHandler((error, _) => usageError(ctx, error))
       .setExecutionExceptionHandler((error, _, parsed) => crash(ctx, error, parsed))
