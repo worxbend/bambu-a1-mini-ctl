@@ -39,8 +39,8 @@ error: credentials.conf is readable by others (mode 0644)
 exit 4
 error: cannot reach 192.0.2.10:8883 (connection refused)
 › is the printer on and on this network? try 'bambu doctor'
-› the address may have changed: 'bambu discover'
-{"schemaVersion":1,"kind":"Error","code":"unreachable","exit":4,"message":"cannot reach 192.0.2.10:8883 (connection refused)","hint":"is the printer on and on this network? try 'bambu doctor'; the address may have changed: 'bambu discover'","details":{"channel":"mqtt","endpoint":"192.0.2.10:8883"}}
+› the address may have changed: compare it with Settings → WLAN on the printer
+{"schemaVersion":1,"kind":"Error","code":"unreachable","exit":4,"message":"cannot reach 192.0.2.10:8883 (connection refused)","hint":"is the printer on and on this network? try 'bambu doctor'; the address may have changed: compare it with Settings → WLAN on the printer","details":{"channel":"mqtt","endpoint":"192.0.2.10:8883"}}
 
 exit 4
 error: first report timed out after 8 s

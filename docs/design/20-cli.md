@@ -394,7 +394,7 @@ Catalogue (`code` is the JSON error code; texts are normative for golden tests):
 | `config_invalid` | 3 | `error: invalid configuration in <file:line>: <reason>`; an ambiguous profile name is one of the reasons |
 | `no_access_code` | 3 | `error: access code not available from <source>: <reason>` / `› <the way to store it>` |
 | `insecure_permissions` | 3 | `error: credentials.conf is readable by others (mode 0644)` / `› chmod 600 <path>` |
-| `unreachable` | 4 | `error: cannot reach 192.0.2.10:8883 (connection timed out after 8s)` / `› is the printer on and on this network? try 'bambu doctor'` / `› the address may have changed: 'bambu discover'` |
+| `unreachable` | 4 | `error: cannot reach 192.0.2.10:8883 (connection timed out after 8s)` / `› is the printer on and on this network? try 'bambu doctor'` / `› the address may have changed: compare it with Settings → WLAN on the printer` |
 | `busy` | 4 | `error: printer refused the connection: 421 too many connections` / `› close Bambu Studio / other LAN clients and retry` [R3 §8.1, R4 §1.1] |
 | `auth` | 5 | `error: access code rejected by the printer` / `› read the current code on the printer: Settings → WLAN → LAN Only Mode` / `› bambu profile set-code mini` |
 | `developer_mode_required` | 9 | see below |

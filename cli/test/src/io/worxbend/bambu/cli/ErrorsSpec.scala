@@ -124,6 +124,17 @@ final class ErrorsSpec extends AnyFunSuite:
     assert((errors ++ aboutCodes.map(_._1)).map(_.productPrefix).toSet == names[BambuError].toSet)
     assert(violations.map(_._1.productPrefix).toSet == names[GuardViolation].toSet)
 
+  test("the hints name only commands that there are"):
+    val shell = Shell()
+    // nothing in this version moves an axis, so nobody is told to home one
+    val told  = errors.filterNot:
+      case BambuError.Denied(GuardViolation.NotHomed(_), _) => true
+      case _                                                => false
+    val named = (told ++ aboutCodes.map(_._1))
+      .flatMap(error => Errors.describe(error).hints)
+      .flatMap(hint => "bambu ([a-z-]+)".r.findAllMatchIn(hint).map(_.group(1)))
+    assert(named.contains("doctor") && named.toSet.diff(shell.commands.map(_.name).toSet).isEmpty)
+
   test("--quiet keeps the error and drops the hints"):
     val result = Shell(failing(BambuError.ConfirmationRequired("stop")))("fail", "-q")
     assert(result.err == "error: 'stop' needs confirmation and no terminal is available\n")

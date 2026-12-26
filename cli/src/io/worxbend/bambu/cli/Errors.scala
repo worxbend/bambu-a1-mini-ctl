@@ -129,7 +129,7 @@ object Errors:
       case Unreachable(channel, endpoint, detail) => report(
           "unreachable",
           s"cannot reach $endpoint ($detail)",
-          (Reach :+ "the address may have changed: 'bambu discover'")*,
+          (Reach :+ "the address may have changed: compare it with Settings → WLAN on the printer")*,
         )(
           "channel"  -> name(channel),
           "endpoint" -> endpoint,
