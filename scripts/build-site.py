@@ -61,7 +61,9 @@ MENU = {
         ("docs/develop/simulator.md", "docs/develop/simulator/", "The simulator",
          "The simulated printer behind --demo and behind the tests."),
         ("docs/develop/extending.md", "docs/develop/extending/", "Adding things",
-         "How to add a command, a screen, a scenario or a fixture to bambu."),
+         "How to add a command, a screen, a scenario or a fixture."),
+        ("docs/develop/updating.md", "docs/develop/updating/", "New versions",
+         "How to take a new version of a library, a tool or an action."),
         ("docs/develop/release.md", "docs/develop/release/", "Releasing",
          "How a release of bambu will be made."),
     ],
@@ -160,8 +162,11 @@ class Page:
             if child.type == "link_open":
                 child.attrs["href"] = self.link(child.attrs["href"])
             if child.type == "code_inline":
-                # a line must not end between the dashes of an option and its name
-                child.type, child.content = "html_inline", "<code>" + re.sub(
+                # a line must not end between the dashes of an option and its name; a sentence may be broken in a table,
+                # and a path on a small screen
+                kind = (' class="long"' if child.content.count(" ") > 2
+                        else ' class="path"' if len(child.content) > 26 else "")
+                child.type, child.content = "html_inline", f"<code{kind}>" + re.sub(
                     r"(?<!\S)(-[^\s]+)", r'<span class="whole">\1</span>', html.escape(child.content, quote=False)) + "</code>"
         return self.markdown.renderer.render([token], self.markdown.options, {})
 
@@ -252,7 +257,10 @@ def documentation(address, content, contents, source):
 </nav>""" if contents else ""
     return f"""<div class="docs">
 <nav class="menu" aria-label="Documentation">
+<details>
+<summary>All pages</summary>
 {menu}
+</details>
 </nav>
 <main id="main"{'' if contents else ' class="wide"'}>
 {content}{edit}

@@ -1,4 +1,13 @@
-// Two comforts. The pages work without them.
+// Three comforts. The pages work without them.
+
+// the menu of the documentation: open beside the text, closed above it
+const menu = document.querySelector('.menu details');
+if (menu) {
+  const beside = matchMedia('(min-width: 60rem)');
+  const fit = () => { menu.open = beside.matches; };
+  fit();
+  beside.addEventListener('change', fit);
+}
 
 // a moving picture can be stopped
 for (const image of document.querySelectorAll('img[src$="/whole-job.svg"]')) {

@@ -200,8 +200,10 @@ figcaption .motion { margin: 0 0 0 auto; }
 
 .docs { display: grid; gap: 1.5rem 3rem; padding-top: 1rem; }
 .docs > * { min-width: 0; }
-.menu { display: grid; gap: .4rem; margin-inline: -.6rem; font-size: .95rem; }
-.menu div { display: flex; flex-wrap: wrap; align-items: baseline; }
+.menu { margin-inline: -.6rem; font-size: .95rem; }
+.menu summary { width: fit-content; margin-left: .6rem; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+.menu summary:hover { border-color: var(--link); color: var(--link); }
+.menu div { display: flex; flex-wrap: wrap; align-items: baseline; margin-top: .4rem; }
 .menu p { width: 100%; margin: 0; padding-inline: .6rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
 .menu a { padding: .2rem .6rem; color: var(--text); text-decoration: none; border-radius: 3px; }
 .menu a:hover { text-decoration: underline; }
@@ -222,7 +224,8 @@ figcaption .motion { margin: 0 0 0 auto; }
 table { width: 100%; border-collapse: collapse; font-size: .97rem; line-height: 1.5; }
 th, td { padding: .5rem .9rem .5rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
-.whole, td:first-child code { white-space: nowrap; }
+.whole, td:first-child code:not(.long) { white-space: nowrap; }
+@media (max-width: 47.99rem) { td:first-child code.path { white-space: normal; overflow-wrap: anywhere; } }
 
 /* help texts are 100 characters wide */
 .docs .wide { max-width: 57rem; }
@@ -250,8 +253,11 @@ th { color: var(--muted); font-weight: 600; }
   .hero { grid-template-columns: 1.15fr 1fr; }
   .split { grid-template-columns: 1fr 1.1fr; }
   .docs { grid-template-columns: 11.5rem minmax(0, 1fr); }
-  .menu { gap: 1.1rem; align-self: start; position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; }
-  .menu div { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
+  .menu summary { display: none; }
+  /* shown beside the text, also while it is closed; site.js opens it for browsers that do not know this part */
+  .menu details::details-content { content-visibility: visible; block-size: auto; }
+  .menu { align-self: start; position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; }
+  .menu div { flex-direction: column; flex-wrap: nowrap; align-items: stretch; margin: 0 0 1.1rem; }
 }
 
 @media (min-width: 76rem) {
