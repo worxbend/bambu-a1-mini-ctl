@@ -1,0 +1,24 @@
+ ◆ demo │  1  2 Job  3  5  8                                │ ▂▄▆█ ● IDLE 12:00
+╭─ Job ───────────────────────────────────────────────────────────────── IDLE ─╮
+│                                                                              │
+│                           █▀▀▄ █▀▀▀ ▄▀▀▄ █▀▀▄ ▀▄ ▄▀                          │
+│                           █▀█  █▀▀  █▀▀█ █  █   █                            │
+│                           ▀  ▀ ▀▀▀▀ ▀  ▀ ▀▀▀    ▀                            │
+│                                                                              │
+│                nothing is printing · nozzle 26 °C · bed 26 °C                │
+│                      start a job with bambu print FILE                       │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Stages ───────────────────────────────────────╮╭─ Spe only while it prints ─╮
+│                                                ││  1  Silent    ───          │
+│                                                ││  2  Standard  ━━━━━━       │
+│                                                ││  3  Sport     ─────────    │
+│                     no job                     ││  4  Ludicrous ──────────── │
+│                                                │╰────────────────────────────╯
+│                                                │╭─ Options ────── read only ─╮
+╰────────────────────────────────────────────────╯│ Timelapse            off ○ │
+╭─ Layers ───────────────────────────────────────╮│ Recording            off ○ │
+│                                                ││ Step loss recovery    on ● │
+│                     no job                     ││ Filament auto-refill  on ● │
+│                                                ││ Sounds               off ○ │
+╰────────────────────────────────────────────────╯╰────────────────────────────╯
+ p pause  X stop  v speed  L light  ^R refresh  ? help  q quit            dev ✔

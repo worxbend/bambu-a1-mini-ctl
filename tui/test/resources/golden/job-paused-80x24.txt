@@ -1,0 +1,24 @@
+ ◆ demo │  1  2 Job  3  5  8                                │ ▂▄▆█ ● LIVE 13:03
+ ✘ AMS lite filament has run out. Please insert a new filament into the same…
+╭─ Job ───────────────────────────────────────────────────────────── ◐ PAUSED ─╮
+│ benchy                                      plate 1 · local · Standard 100 % │
+│                                                                              │
+│ █ █ ▀▀█ ▀ █   Layer 97 / 225                       1h 4m left · done ≈ 14:07 │
+│ ▀▀█  ▀█ ▄▀    ██████████████████████████▋··································· │
+│   ▀ ▀▀▀ ▀ ▀   ◐ filament runout                                  elapsed 58m │
+│ ✔ heat   ✔ level   ◐ print   ○ cool                                          │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Stages ───────────────────────────────────────╮╭─ Speed ───── v up  V down ─╮
+│ … earlier stages were not seen                 ││  1  Silent    ───          │
+│ ◐ filament runout                              ││  2  Standard  ━━━━━━       │
+│                                                ││  3  Sport     ─────────    │
+│                                                ││  4  Ludicrous ──────────── │
+│                                                │╰────────────────────────────╯
+│                                                │╭─ Options ────── read only ─╮
+╰────────────────────────────────────────────────╯│ Timelapse            off ○ │
+╭─ Layers ───────────────────────────────────────╮│ Recording            off ○ │
+│                                                ││ Step loss recovery    on ● │
+│     the first whole layer is still to come     ││ Filament auto-refill  on ● │
+│                                                ││ Sounds               off ○ │
+╰────────────────────────────────────────────────╯╰────────────────────────────╯
+ p resume  X stop  v speed  L light  ^R refresh  ? help  q quit           dev ✔

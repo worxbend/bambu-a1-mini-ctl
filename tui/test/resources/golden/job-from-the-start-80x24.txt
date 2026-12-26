@@ -1,0 +1,24 @@
+ ◆ demo │  1  2 Job  3  5  8                                │ ▂▄▆█ ● LIVE 12:10
+╭─ Job ──────────────────────────────────────────────────────────── ▶ RUNNING ─╮
+│ benchy                                      plate 1 · local · Standard 100 % │
+│                                                                              │
+│ █ █ ▀ █   Layer 11 / 225                          1h 48m left · done ≈ 13:58 │
+│ ▀▀█ ▄▀    ██▋······························································· │
+│   ▀ ▀ ▀   ● printing                                              elapsed 5m │
+│                                                                              │
+│ ✔ heat   ✔ level   ▶ print   ○ cool                                          │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Stages ───────────────────────────────────────╮╭─ Speed ───── v up  V down ─╮
+│ … 2 earlier                                    ││  1  Silent    ───          │
+│ ✔ auto bed leveling                         1m ││  2  Standard  ━━━━━━       │
+│ ✔ heating hotend                        1m 10s ││  3  Sport     ─────────    │
+│ ✔ cleaning nozzle tip                      12s ││  4  Ludicrous ──────────── │
+│ ✔ changing filament                     1m 11s │╰────────────────────────────╯
+│ ▶ printing                         since 12:05 │╭─ Options ────── read only ─╮
+╰────────────────────────────────────────────────╯│ Timelapse            off ○ │
+╭─ Layers ────────────── time per layer, 9 seen ─╮│ Recording            off ○ │
+│ 30s                ███████████████████████████ ││ Step loss recovery    on ● │
+│ 0s      ···········███████████████████████████ ││ Filament auto-refill  on ● │
+│ last 30s · average 30s · slowest 30s           ││ Sounds               off ○ │
+╰────────────────────────────────────────────────╯╰────────────────────────────╯
+ p pause  X stop  v speed  L light  ^R refresh  ? help  q quit            dev ✔

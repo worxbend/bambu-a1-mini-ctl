@@ -1,0 +1,24 @@
+ * demo |  1  2 Job  3  5  8                                | .oO@ * LIVE 12:33
++- Job ------------------------------------------------------------ > RUNNING -+
+| benchy                                      plate 1 | local | Standard 100 % |
+|                                                                              |
+|        Layer 57 / 225                             1h 25m left | done ~ 13:58 |
+| 25 %   #################.................................................... |
+|        * printing                                                elapsed 28m |
+|                                                                              |
+| ok heat   ok level   > print   o cool                                        |
++------------------------------------------------------------------------------+
++- Stages ---------------------------------------++- Speed ----- v up  V down -+
+| ... earlier stages were not seen               ||  1  Silent    ---          |
+| > printing                                     ||  2  Standard  ======       |
+|                                                ||  3  Sport     ---------    |
+|                                                ||  4  Ludicrous ------------ |
+|                                                |+----------------------------+
+|                                                |+- Options ------ read only -+
++------------------------------------------------+| Timelapse            off o |
++- Layers -------------- time per layer, 6 seen -+| Recording            off o |
+| 30s                         ^^^^^^^^^^^^^^^^^^ || Step loss recovery    on * |
+| 0s      ....................^^^^^^^^^^^^^^^^^^ || Filament auto-refill  on * |
+| last 30s | average 30s | slowest 30s           || Sounds               off o |
++------------------------------------------------++----------------------------+
+ p pause  X stop  v speed  L light  ^R refresh  ? help  q quit           dev ok

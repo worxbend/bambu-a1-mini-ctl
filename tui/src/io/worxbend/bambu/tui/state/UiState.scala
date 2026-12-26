@@ -38,7 +38,8 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
 
   val temps: Signal[TempHistory] = Signal(TempHistory.Empty)
 
-  val events: Signal[EventLog] = Signal(EventLog.Empty)
+  val progress: Signal[ProgressHistory] = Signal(ProgressHistory.Empty)
+  val events: Signal[EventLog]          = Signal(EventLog.Empty)
 
   val commands: Signal[CommandLog] = Signal(CommandLog.Empty)
 

@@ -1,0 +1,36 @@
+ ◆ demo │  1 Dash  2 Job  3 Temps  5 Files  8 Log                                               │ ▂▄▆█ -50 ● LIVE 13:03
+ ✘ AMS lite filament has run out. Please insert a new filament into the same AMS slot.                        1200_8011
+╭─ Job ─────────────────────────────────────────────────────────────── ◐ PAUSED ─╮╭─ Speed ───────────── v up  V down ─╮
+│ benchy                                        plate 1 · local · Standard 100 % ││  1  Silent    ─────                │
+│ Metadata/plate_1.gcode                                                         ││  2  Standard  ━━━━━━━━━━           │
+│                                                                                ││  3  Sport     ───────────────      │
+│ ██  ██  ██████  ██  ██           Layer     97 / 225       ░░░░░░░░░░░░░░░░░░   ││  4  Ludicrous ──────────────────── │
+│ ██  ██      ██      ██           Stage     ◐ filament ru  ░░░░░░░░░░░░░░░░░░   ││                                    │
+│ ██████    ████    ██             Started   12:05          ░░░░░░░░░░░░░░░░░░   ││ 100 % of normal                    │
+│     ██      ██  ██               Elapsed   58m            ░░░░░░░░░░░░░░░░░░   │╰────────────────────────────────────╯
+│     ██  ██████  ██  ██           G-code    line 174600    ██████████████████   │╭─ Stages ───────────────────────────╮
+│                                  Skipped   no objects     ██████████████████   ││ … earlier stages were not seen     │
+│ 1h 4m left                                                ██████████████████   ││ ◐ filament runout                  │
+│ done ≈ 14:07                                             ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  ││                                    │
+│                                                                                ││                                    │
+│ █████████████████████████████████▌············································ ││                                    │
+│ ✔ heat   ✔ level   ◐ print   ○ cool                                            ││                                    │
+╰────────────────────────────────────────────────────────────────────────────────╯│                                    │
+╭─ Layers ───────────────────────────────────────────────────────────────────────╮│                                    │
+│                                                                                ││                                    │
+│                                                                                ││                                    │
+│                                                                                ││                                    │
+│                                                                                ││                                    │
+│                                                                                ││                                    │
+│                                                                                ││                                    │
+│                                                                                ││                                    │
+│                     the first whole layer is still to come                     │╰────────────────────────────────────╯
+│                                                                                │╭─ Options ────────────── read only ─╮
+│                                                                                ││ Timelapse                    off ○ │
+│                                                                                ││ Recording                    off ○ │
+│                                                                                ││ Step loss recovery            on ● │
+│                                                                                ││ Filament auto-refill          on ● │
+│                                                                                ││ Sounds                       off ○ │
+│                                                                                ││ Buildplate marker detector    on ● │
+╰────────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────╯
+ p resume  X stop  v speed  L light  ^R refresh  ? help  q quit                        A1 mini · fw 01.08.01.00 · dev ✔

@@ -564,6 +564,49 @@ Stop confirmation (a sketch: title, consequence and word are those of core's `Co
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
 ```
 
+**As built for v0.1** (golden frames `tui/test/resources/golden/job-*.txt`): the panel of the dashboard with more facts
+in it; the speeds as a stair with the current one raised (`v`, `V`); the stages from top to bottom, each with the time
+it took; the time per layer as columns; and the options that the printer reports, read only. It looks like this:
+
+```text
+ ◆ demo │  1  2 Job  3  5  8                                │ ▂▄▆█ ● LIVE 12:10
+╭─ Job ──────────────────────────────────────────────────────────── ▶ RUNNING ─╮
+│ benchy                                      plate 1 · local · Standard 100 % │
+│                                                                              │
+│ █ █ ▀ █   Layer 11 / 225                          1h 48m left · done ≈ 13:58 │
+│ ▀▀█ ▄▀    ██▋······························································· │
+│   ▀ ▀ ▀   ● printing                                              elapsed 5m │
+│                                                                              │
+│ ✔ heat   ✔ level   ▶ print   ○ cool                                          │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Stages ───────────────────────────────────────╮╭─ Speed ───── v up  V down ─╮
+│ … 2 earlier                                    ││  1  Silent    ───          │
+│ ✔ auto bed leveling                         1m ││  2  Standard  ━━━━━━       │
+│ ✔ heating hotend                        1m 10s ││  3  Sport     ─────────    │
+│ ✔ cleaning nozzle tip                      12s ││  4  Ludicrous ──────────── │
+│ ✔ changing filament                     1m 11s │╰────────────────────────────╯
+│ ▶ printing                         since 12:05 │╭─ Options ────── read only ─╮
+╰────────────────────────────────────────────────╯│ Timelapse            off ○ │
+╭─ Layers ────────────── time per layer, 9 seen ─╮│ Recording            off ○ │
+│ 30s                ███████████████████████████ ││ Step loss recovery    on ● │
+│ 0s      ···········███████████████████████████ ││ Filament auto-refill  on ● │
+│ last 30s · average 30s · slowest 30s           ││ Sounds               off ○ │
+╰────────────────────────────────────────────────╯╰────────────────────────────╯
+ p pause  X stop  v speed  L light  ^R refresh  ? help  q quit            dev ✔
+```
+
+What differs from the full design, and why:
+
+- **Stages** (`widgets/StageTrack.scala`): those that were seen, not the planned ones. Core does not read `stg`, and
+  what the printer lists there for an A1 mini is not known. `state/ProgressHistory.scala` collects them from the reports;
+  what came before the TUI was started is marked as not seen. The spinner (A14) turns only while the job is prepared.
+- **Layers** instead of the progress curve: how long each layer took says more about a print than a line that always goes
+  up, and it needs no prediction of our own. Pauses are not part of it; when several layers come in one report they share
+  the time.
+- No buttons: the key bar has the same keys, and the mouse is off by default. No estimate, thumbnail, objects or
+  skipping (`i`, `o`, `K`): they need the 3MF of the job and are backlog. Options cannot be changed here (backlog); only
+  what the printer reports is listed, `xcam` keys under their own names.
+
 | Element | Source / command | Notes |
 |---|---|---|
 | File, plate, type | `gcode_file`, `plate_idx`, `print_type` | |
@@ -1981,6 +2024,7 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
   val endedAt: Signal[Option[Instant]]    = Signal(None)
   val staleness: Signal[Staleness]        = Signal(Staleness.Fresh)         // Fresh | Aging(age) | Stale(age), in steps
   val temps: Signal[TempHistory]          = Signal(TempHistory.Empty)       // 7200 samples, 1 Hz
+  val progress: Signal[ProgressHistory]   = Signal(ProgressHistory.Empty)   // stages and layers of the job, as far as they were seen
   val events: Signal[EventLog]            = Signal(EventLog.Empty)          // <= 2000
   val commands: Signal[CommandLog]        = Signal(CommandLog.Empty)        // <= 200 of (at, line, reply): what was sent, as CLI lines; Reply = Done | Refused | Unconfirmed
   val outage: Signal[Option[Outage]]      = Signal(None)                    // since, lasting, retryIn, cause; only while there is no connection
@@ -1993,7 +2037,7 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
   val title: motion.Glide                                                   // the splash; at 1 it is gone
 ```
 
-These are the signals of the dashboard. The others come with what shows them: `progress: ProgressHistory` (Job), `raw: RawRing` (MQTT, <= 2000),
+These are the signals of the dashboard. The others come with what shows them: `raw: RawRing` (MQTT, <= 2000),
 `camera: CameraView`, `files: FilesView`, `discovery: Vector[Announcement]`, `jogInFlight` (section 3.7,
 rule 4), `prefs: UiPrefs` (saved with `deps.prefs.save`, debounced, on `deps.io`), and the widget states (`ListState`,
 `DataTableState[String]`, `TextInputState`, `LogState`, …), one per widget. The layout class is no signal: `responsive`

@@ -34,15 +34,20 @@ import scala.concurrent.duration.DurationLong
 import scala.concurrent.duration.FiniteDuration
 
 /**
- * The largest panel of the dashboard: the job, or what there is instead of one.
+ * The largest panel of the dashboard and of the job screen: the job, or what there is instead of one.
  *
  * @param room
  *   inside its frame
+ * @param inDetail
+ *   whether there is room for more than how far it is, where the layout is a large one
  */
-final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(using theme: BambuTheme)(using
+final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size, inDetail: Boolean = false)(using
+    theme: BambuTheme,
+)(using
     ReactiveScope,
     Theme,
 ):
+  import Hero.Digits
   import theme.glyphs
 
   private val state   = ui.printer.get
@@ -56,7 +61,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(usi
     case (HeroMode.Finished, Some(job)) => ended(job, Frame.Done, "FINISHED", "DONE!", glyphs.ok, theme.ok)
     case (HeroMode.Failed, Some(job))   => ended(job, Frame.Failed, "FAILED", "FAILED", glyphs.failed, theme.error)
     case (HeroMode.Idle, _) | (_, None) => idle
-    case (_, Some(job)) if isLarge      => running(job)
+    case (_, Some(job)) if isLarge      => if inDetail then detailed(job) else running(job)
     case (_, Some(job))                 => compact(job)
 
   // ---- a job that goes on
@@ -96,6 +101,41 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(usi
     widget(HeroBar(ui.done.now, barColor)).length(1),
     split(Bits.steps(Derive.step(mode, state.stage), mode), received(job)),
   )
+
+  private def detailed(job: Job): Element =
+    val digits = row(percent(job, BlockText.Size.Large), spacer).length(BlockText.Size.Large.rows)
+    val ending = Vector[Spans](
+      job.remaining.fold(Vector.empty)(left => Vector(strong(Fmt.duration(left)), muted(" left"))),
+      doneAt(job).fold(Vector.empty)(at => Vector(muted("done "), plain(at))),
+    )
+    val facts  = Vector(
+      "Layer"   -> layers(job),
+      "Stage"   -> stage,
+      "Started" -> Vector(job.startedAt.fold(unknown)(at => plain(Fmt.clock(at.atZone(zone), now.atZone(zone))))),
+      "Elapsed" -> elapsed(job),
+      "G-code"  -> Vector(job.gcodeLine.fold(unknown)(line => plain(s"line $line"))),
+      "Skipped" -> skipped(job),
+    )
+    Card("Job", stateWord)(
+      heading(job, about(job)),
+      start(Vector(muted(job.file.fold("")(Fmt.ellipsis(_, room.width, glyphs.ellipsis))))),
+      blank,
+      row(
+        column((digits +: blank +: ending.map(start))*).length(Digits),
+        column(facts.map((name, value) => start(muted(name.padTo(10, ' ')) +: value))*).fill,
+        spacer(1),
+        widget(BuildView(fraction(job), job.layer.getOrElse(0), active = mode == HeroMode.Running)).length(20),
+        spacer(1),
+      ).fill,
+      blank,
+      widget(HeroBar(ui.done.now, barColor)).length(1),
+      split(Bits.steps(Derive.step(mode, state.stage), mode), received(job)),
+    )
+
+  private def skipped(job: Job): Spans = job.skippedObjects.size match
+    case 0 => Vector(muted("no objects"))
+    case 1 => Vector(plain("1 object"))
+    case n => Vector(plain(s"$n objects"))
 
   private def compact(job: Job): Element =
     val time  = dotted(
@@ -326,6 +366,11 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(usi
     val gap    = if banner.nonEmpty && taken + end.fold(0)(_._2) < room.height then Vector(blank) else Vector.empty
     val body   = (edge :+ spacer) ++ banner ++ gap ++ told.map(middle) ++ end.map(_._1) :+ spacer
     Card("Job", state, frame)(body*)
+
+object Hero:
+
+  /** As wide as `100 %` in large digits, so that nothing moves when the job ends, and a little room. */
+  private val Digits = 33
 
 /** Warning stripes. */
 final case class Hazard()(using theme: BambuTheme) extends Widget:

@@ -1,0 +1,10 @@
+ ◆ demo             │ ▂▄▆█ ● LIVE 12:33
+╭─ Job ──────────────────── ▶ RUNNING ─╮
+│ benchy                          25 % │
+│ █████████··························· │
+│ Layer 57 / 225           1h 25m left │
+╰──────────────────────────────────────╯
+ Speed  1  2  3  4             printing
+
+
+ p pause  X stop  v speed  q quit

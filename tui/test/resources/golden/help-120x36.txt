@@ -15,8 +15,8 @@
 ╰───────────────────────│ X       stop                       q       quit                      │───────────────────────╯
 ╭─ Nozzle ──────────────│ v V     speed up, down             esc     back                      │───────────────────────╮
 │ 220.2 °C              │ L       light                      , .     screens before, after     │ed by user             │
-│                       │ ctrl+r  refresh                    1       open a screen             │ected                  │
-│ ▕█████████████████████│ M       motion                     g       then d                    │                       │
+│                       │ ctrl+r  refresh                    1 2     open a screen             │ected                  │
+│ ▕█████████████████████│ M       motion                     g       then d j                  │                       │
 │ 0                     │                                                                      │                       │
 │                       │ Sent from here, as in a shell                                        │                       │
 │                       │ 12:30 ✔ bambu speed sport                                            │                       │

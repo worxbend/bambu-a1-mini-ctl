@@ -1,0 +1,24 @@
+ ◆ demo │  1  2 Job  3  5  8                              │ ▂▄▆█ ✘ FAILED 12:11
+ ✘ The nozzle is covered with filament, or the build plate is installed…
+┏━ Job ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✘ FAILED ━┓
+┃                          █▀▀▀ ▄▀▀▄ █ █    █▀▀▀ █▀▀▄                          ┃
+┃                          █▀▀  █▀▀█ █ █    █▀▀  █  █                          ┃
+┃                          ▀    ▀  ▀ ▀ ▀▀▀▀ ▀▀▀▀ ▀▀▀                           ┃
+┃                                    benchy                                    ┃
+┃                        stopped at layer 2 / 225 (0 %)                        ┃
+┃    The nozzle is covered with filament, or the build plate is installed…     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
+╭─ Stages ───────────────────────────────────────╮╭─ Spe only while it prints ─╮
+│                                                ││  1  Silent    ───          │
+│                                                ││  2  Standard  ━━━━━━       │
+│                                                ││  3  Sport     ─────────    │
+│      over before the dashboard was opened      ││  4  Ludicrous ──────────── │
+│                                                │╰────────────────────────────╯
+│                                                │╭─ Options ────── read only ─╮
+╰────────────────────────────────────────────────╯│ Timelapse            off ○ │
+╭─ Layers ───────────────────────────────────────╮│ Recording            off ○ │
+│                                                ││ Step loss recovery    on ● │
+│      over before the dashboard was opened      ││ Filament auto-refill  on ● │
+│                                                ││ Sounds               off ○ │
+╰────────────────────────────────────────────────╯╰────────────────────────────╯
+ p pause  X stop  v speed  L light  ^R refresh  ? help  q quit            dev ✔

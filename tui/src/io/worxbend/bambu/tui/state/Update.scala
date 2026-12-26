@@ -105,8 +105,8 @@ final class Update(
       toasts.error(Words.Broken)
 
   private def happened(event: PrinterEvent): Unit = event match
-    case StateUpdated(_, state, _, _) => show(state)
-    case news                         =>
+    case StateUpdated(at, state, _, _) => show(state, at)
+    case news                          =>
       news match
         case JobStarted(_, _)       => ui.endedAt.set(None)
         case JobEnded(at, _, phase) =>
@@ -124,9 +124,10 @@ final class Update(
   /** What the first reports say is how things are, and no news. */
   private def isKnown: Boolean = !waiting.get
 
-  private def show(state: PrinterState): Unit =
+  private def show(state: PrinterState, at: Instant): Unit =
     val before = ui.printer.peek
     ui.printer.set(state)
+    ui.progress.update(_.next(before, state, at))
     moveOn(before, state)
     ui.hero.set(Derive.heroMode(state, ui.dismissed.peek))
     ui.refused.set(Wish.Shown.map(_._2).filter(isRefused(_, state)).toSet)

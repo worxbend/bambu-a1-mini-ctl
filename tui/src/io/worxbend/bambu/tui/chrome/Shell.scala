@@ -1,7 +1,9 @@
 package io.worxbend.bambu.tui.chrome
 
 import io.worxbend.bambu.tui.screens.DashboardScreen
+import io.worxbend.bambu.tui.screens.JobScreen
 import io.worxbend.bambu.tui.state.LayoutClass
+import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.bambu.tui.state.UiState
 import io.worxbend.bambu.tui.widgets.Veil
 import io.worxbend.bambu.uikit.BambuTheme
@@ -25,7 +27,9 @@ object Shell:
           // where rows are scarce, the screen gives one away only while there is something to tell
           val alert   = AlertStrip.view(ui, zone).orElse(Option.when(layout == LayoutClass.Wide)(quiet))
           val room    = Size(size.width, size.height - 2 - alert.size)
-          val screen  = DashboardScreen.view(ui, zone, layout, room)
+          val screen  = ui.screen.get match
+            case ScreenId.Job => JobScreen.view(ui, zone, layout, room)
+            case _            => DashboardScreen.view(ui, zone, layout, room)
           val content = if ui.outage.get.isEmpty then screen else layers(screen, widget(Veil()))
           val rows    = (TopBar.view(ui, profile, zone, layout) +: alert.toVector) ++
             Vector(content.fill, KeyBar.view(ui, keys))

@@ -9,8 +9,8 @@
 │ ✔ │ X       stop                       q       quit                      │   │
 ╰───│ v V     speed up, down             esc     back                      │───╯
 ╭─ N│ L       light                      , .     screens before, after     │───╮
-│ 22│ ctrl+r  refresh                    1       open a screen             │   │
-│ ▕█│ M       motion                     g       then d                    │0% │
+│ 22│ ctrl+r  refresh                    1 2     open a screen             │   │
+│ ▕█│ M       motion                     g       then d j                  │0% │
 │ 0 │                                                                      │ ✔ │
 │ ··│ Sent from here, as in a shell                                        │   │
 ╰───│ 12:30 ✔ bambu speed sport                                            │───╯
