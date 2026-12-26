@@ -7,12 +7,16 @@ import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.config.ConfigLoader
 import io.worxbend.tui.terminal.ColorDepth
 
+import java.io.OutputStream
+import java.io.PrintWriter
 import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.DurationInt
+import scala.jdk.CollectionConverters.IterableHasAsScala
 
 import org.scalatest.funsuite.AnyFunSuite
+import picocli.CommandLine.Model.CommandSpec
 
 /** What an option is when the command line does not say it. */
 final class DefaultsSpec extends AnyFunSuite, TempHome:
@@ -69,6 +73,25 @@ final class DefaultsSpec extends AnyFunSuite, TempHome:
     assert(own("outer", "inner", "--every", "9s", "--bed-leveling") == "true true 9000 milliseconds false")
     assert(own("outer") == "true false 2000 milliseconds false")
     assert(own("plain") == "true false 1000 milliseconds false")
+
+  test("no option that names a file of this computer can be set by a project file"):
+    def below(command: CommandSpec): Vector[CommandSpec] =
+      command +: command.subcommands.values.asScala.toVector.flatMap(line => below(line.getCommandSpec))
+    val out                                              = PrintWriter(OutputStream.nullOutputStream)
+    val shell                                            = Shell(home = home)
+    val options                                          =
+      for
+        command <- below(Cli.commandLine(shell.context(out, out), shell.commands).getCommandSpec)
+        option  <- command.options.asScala
+        if option.paramLabel.startsWith("<FILE") || option.paramLabel.startsWith("<PATH")
+        // a path through a JSON document, and a way to the heaters
+        if !Set("--field", "--via")(option.longestName)
+      yield (command.qualifiedName(".").split('.').toVector.tail :+ option.longestName.drop(2)).mkString(".")
+    assert(Set("inspect.thumbnail", "files.download.to", "sim.serve.port-file").subsetOf(options.toSet), options)
+    options.foreach: option =>
+      val _       = project(s"defaults.$option = x")
+      val refused = ConfigLoader.load(paths, Map.empty)
+      assert(refused.left.exists(_.message.contains("cannot set this option")), option)
 
   test("a flag given as well as configured is on, and a toggle can be switched off again"):
     config("defaults { linger = true, bed-leveling = true }")

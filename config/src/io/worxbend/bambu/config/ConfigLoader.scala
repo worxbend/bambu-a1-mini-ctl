@@ -228,6 +228,7 @@ object ConfigLoader:
     "save",
     "record",
     "port-file",
+    "to",
   )
 
   /** Whether `defaults { }` may hold a value for the long option of this name. */

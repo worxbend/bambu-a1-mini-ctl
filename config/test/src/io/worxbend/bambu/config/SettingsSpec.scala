@@ -136,8 +136,9 @@ final class SettingsSpec extends AnyFunSuite, TempXdg:
       assert(rejected(s"defaults.$option = true").contains("cannot set"), option)
     for text <- Vector("demo = benchy", "stop.demo = idle", "replay = x.jsonl", "stop.dry-run = true") do
       assert(rejected(s"defaults.$text").contains("cannot set"), text)
-    for option <- Vector("inspect.thumbnail", "mqtt.dump.save", "mqtt.dump.record", "sim.serve.port-file") do
-      assert(rejected(s"defaults.$option = /home/me/.bashrc").contains("cannot set"), option)
+    for option <-
+        Vector("inspect.thumbnail", "files.download.to", "mqtt.dump.save", "mqtt.dump.record", "sim.serve.port-file")
+    do assert(rejected(s"defaults.$option = /home/me/.bashrc").contains("cannot set"), option)
     assert(rejected("defaults.setup.store = file").contains("cannot set"))
     for kind <- Vector("\"x.conf\"", "file(\"/x.conf\")", "url(\"http://127.0.0.1:9/\")", "classpath(\"x\")") do
       assert(rejected(s"include $kind").contains("include"), kind)
