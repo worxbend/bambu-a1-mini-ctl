@@ -178,7 +178,8 @@ Record: the version string; whether an update is offered.
 **H2 SNI.**
 Tool (M6): `bambu doctor --verbose` prints the SNI value sent and whether the handshake and CONNACK succeeded. If it
 succeeds with the default (the host), the answer is "does not care"; only if it fails, repeat once with
-`bambu doctor --verbose -p <profile>` after setting `profiles.<name>.quirks.sni = "serial"`.
+`bambu doctor --verbose -p <profile>` after adding the line `quirks.sni = "serial"` to `profiles.d/<profile>.conf`
+(`bambu config path --all` shows where that is).
 No tool: `openssl s_client -connect <PRINTER_IP>:8883 </dev/null` and
 `openssl s_client -connect <PRINTER_IP>:8883 -servername <SERIAL> </dev/null`; both printing a certificate means the
 handshake does not depend on SNI (it says nothing about MQTT acceptance).
@@ -191,8 +192,8 @@ both pairs. Expected from research 03 §4.13: `fun` bit 29 set = signature requi
 `3EC1AFFF9CFF` off, `3EC18FFF9CFF` on).
 
 **H4 without Developer Mode.**
-Only meaningful while Developer Mode is off. Tool (M6 / M8 / M11): `bambu doctor --ftp --camera` (opens an FTPS
-control connection and lists `/`; opens the camera stream and reads one frame). Do **not** add `--write-test` here;
+Only meaningful while Developer Mode is off. Tool (M6 / M8 / M11): `bambu doctor --ftp` (opens an FTPS control
+connection and lists `/`); from M11 on also `--camera` (opens the camera stream and reads one frame). Do **not** add `--write-test` here;
 writes are W4.
 No tool, FTPS listing only (the access code must not land in shell history):
 `read -rs CODE; curl -sk --ftp-pasv --user "bblp:$CODE" ftps://<PRINTER_IP>:990/; unset CODE` (research 04 §1.6).
@@ -222,7 +223,7 @@ Record: issuer common name, subject CN shape (serial yes/no), validity dates, wh
 trust-on-first-use prompt appeared. Replace the serial and the fingerprint with placeholders in the log.
 
 **H9 homed flags.**
-Tool (M6): power-cycle the printer, wait until idle, then `bambu status --field homed` (`home_flag` bits 0-2 as
+Tool (M6): power-cycle the printer, wait until idle, then `bambu status --field device.homed` (`home_flag` bits 0-2 as
 `x`, `y`, `z`). Do not home for this check. The "after `G28`" and "after `M84`" halves are part of gate G5.
 
 **H10 camera.**

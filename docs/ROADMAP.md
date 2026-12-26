@@ -303,7 +303,10 @@ Rules for every gate:
 
 1. Only the owner runs these, at the printer, able to reach the power switch. No agent, no CI job, no script loop.
 2. Every software task listed as the gate's dependency is green, and the same commands were first run against
-   `bambu sim serve` (loopback) with the artifact that will be used on the printer.
+   `bambu sim serve` (loopback) with the artifact that will be used on the printer. Commands with a profile use the
+   one that it prints. `setup` and `profile add` know only the ports of a real printer: for those let a forwarder listen
+   on 127.0.0.1:8883 (`socat TCP-LISTEN:8883,bind=127.0.0.1,fork,reuseaddr TCP:127.0.0.1:<mqtt port>`), give 127.0.0.1
+   as the address and say yes to the certificate. Use an empty `XDG_CONFIG_HOME` and `XDG_STATE_HOME` for all of it.
 3. Work down the list in order. Stop at the first surprise, write it into `docs/hardware-log.md`, and do not continue
    past it until the surprise is understood.
 4. `docs/hardware-log.md` holds findings with placeholders only (`<PRINTER_IP>`, `<SERIAL>`); raw captures stay
@@ -313,24 +316,31 @@ Rules for every gate:
 
 ### G1 — first contact, read-only
 
-Sends only `info.get_version` and `pushing.pushall`. Printer idle, nothing on the bed required.
+Sends only `info.get_version` and `pushing.pushall`. Printer idle, nothing on the bed required. Walked through against
+`bambu sim serve` with the jar and the native binary, except for what needs Bambu Studio or port 990.
 
 - [ ] Facts H1, H5 and H7 of `docs/OPEN-QUESTIONS.md` read from the printer's own screen and noted (no tool needed).
-- [ ] `openssl s_client -connect <PRINTER_IP>:8883 -showcerts </dev/null` saved (H8): chain and CN.
-- [ ] `bambu setup` (or `bambu profile add mini --host <PRINTER_IP> --serial <SERIAL> --access-code`): profile saved,
-      pin stored, capability matrix shown.
-- [ ] `bambu doctor --verbose`: every check `ok` or an understood `warn`; note the SNI sent (H2), CA that signed the
-      leaf (H8), `ControlAuth` and which flags were present (H3).
+- [ ] `openssl s_client -connect <PRINTER_IP>:8883 -tls1_2 -showcerts </dev/null` saved (H8): chain and CN. TLS 1.2 is
+      what the tool speaks; some firmware of other models is said to hang on 1.3.
+- [ ] `bambu setup`: profile saved and in use, pin stored, capability matrix shown. (Or
+      `bambu profile add mini --host <PRINTER_IP> --serial <SERIAL> --access-code --store file --use`, which shows no
+      matrix; `doctor` does.) If either asks whether to trust the certificate, compare its `sha256` with that of the first
+      certificate that `openssl` has saved (`openssl x509 -noout -fingerprint -sha256`), and note it for H8.
+- [ ] `bambu doctor --verbose`: every check `✔`, or a `⚠` that is understood; with Developer Mode off that check is a `✘`
+      and the exit code 9. Note `sni` (H2), `signedBy` or `whyUnsigned` (H8), `control`, `fun` and `flag3` (H3).
 - [ ] `bambu status` and `bambu status -o json`: values match the printer's screen.
 - [ ] `bambu mqtt dump --record g1-idle.jsonl --duration 2m`: capture an idle stream (H11: `msg` field, cadence).
-- [ ] If M6-11 is in: `bambu discover --timeout 30s -v` (H6: announcement ports and interval).
+- [ ] H6 (announcement ports and interval) stays open: M6-11 is not in, so there is no `bambu discover` yet.
 - [ ] `bambu tui` for ten minutes: no flicker to zero, no stale banner while the printer is reachable; `q` restores
       the terminal.
 - [ ] Start a print **from Bambu Studio or the printer screen** (not from this tool) and record
-      `bambu mqtt dump --record g1-print.jsonl --duration 10m` while watching `bambu status --watch` in a second
-      terminal (H12: is a second connection accepted?).
+      `bambu mqtt dump --record g1-print.jsonl --redact-names --duration 10m` while watching `bambu status --watch` in a
+      second terminal (H12: is a second connection accepted?). Without `--redact-names` the job name stays in the file.
 - [ ] `BAMBU_LIVE=1 BAMBU_LIVE_HOST=<PRINTER_IP> BAMBU_LIVE_SERIAL=<SERIAL> BAMBU_LIVE_ACCESS_CODE_FILE=<file> ./mill protocol.test.testOnly '*LiveSpec'`
-- [ ] Repeat `bambu doctor` and `bambu status` with the native binary (H14).
+      (the file with mode 0600; add `BAMBU_LIVE_TLS_PIN=sha256:<hex>`, the `key` of `doctor --verbose`, if the certificate
+      had to be trusted by hand). `FtpsLiveSpec` also logs in for files, lists `/` and reads one file.
+- [ ] Repeat `bambu doctor` and `bambu status` with the native binary (H14); `./mill show native.nativeImage` builds it and
+      prints where it is.
 - [ ] If Developer Mode is off: note exactly what `doctor` reports (H3, H4) **before** changing anything on the printer.
 
 ### G2 — control
@@ -372,7 +382,7 @@ Needs `ControlAuth.Open` (Developer Mode on, see OPEN-QUESTIONS D7 for the conse
 
 Bed clear, nothing printed, hand on the power switch. Every item is one command, then look.
 
-- [ ] `bambu status --field homed` right after power-on, then `bambu home`, then again (H9).
+- [ ] `bambu status --field device.homed` right after power-on, then `bambu home`, then again (H9).
 - [ ] `bambu jog x+1`, `bambu jog x-1`, `bambu jog y+1`, `bambu jog y-1`, `bambu jog z+1`, `bambu jog z-1`: note the
       physical direction of each (W6: sign convention on a bed-slinger).
 - [ ] `bambu jog z+1` immediately after a power cycle (before homing): must be refused with `not_homed`.
