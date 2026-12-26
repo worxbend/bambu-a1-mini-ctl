@@ -571,7 +571,7 @@ bambu-a1-mini-ctl/
 ├── docs/
 │   research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
 └── .github/
-    └── workflows/checks.yml  workflows/release.yml       section 17.4-17.5
+    └── workflows/checks.yml  workflows/release.yml  workflows/nightly.yml       section 16.5, 17.4-17.5
 ```
 
 ---
@@ -3513,6 +3513,8 @@ Same shape for `protocol` (`io/worxbend/bambu/protocol/**`), `config` (`io/worxb
 ceiling check (`objdump -T`, reject symbols newer than 2.34) and `scripts/test-install.sh`; `gh release create` with the
 tarballs, `install.sh` and `checksums.txt`. It uses no cache. If arm64 fails, the release comes without it (section 19,
 row 16) and the run says so. Only the last job may write.
+
+`nightly.yml` runs `./mill tui.test.slow` every night on `main` and on manual dispatch: the real-time tests of 30-tui §6.9.
 
 Actions are pinned by commit SHA with a version comment, `permissions: contents: read` by default,
 `persist-credentials: false` on every checkout; the pins are updated by hand (no Dependabot). No job can reach a

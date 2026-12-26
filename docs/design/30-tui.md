@@ -2162,13 +2162,16 @@ below 256 -> shimmer, glow and gradients disabled (they band badly); ASCII glyph
 
 ### 5.4 Frame budget
 
-Targets, to be measured with `RunnerConfig.Default.withOnFrameTiming(observer)` [G `Runner.scala:139`] and shown in the
-`f9` HUD; none of these numbers has been measured yet.
+Targets. `FrameBudgetSpec` checks the number of frames, and that the median frame takes at most 10 ms, with the Flight
+Recorder event `io.worxbend.tui.FrameDrawn` [G `JfrEvents.scala`]; the `f9` HUD, a backlog item, would use
+`RunnerConfig.withOnFrameTiming` [G `Runner.scala:139`]. Measured at 120x36 without a terminal (`HeadlessBackend`), on two
+shared cores: heating up with motion full 14 frames per second, median 2 ms, slowest 8 ms; motion off or unfocused one
+frame per second. The share of a core in a real terminal has not been measured.
 
 | Situation | Frames | Target cost |
 |---|---|---|
 | Idle printer, focused, motion full | 12 frames per 8 s (A24) + 1 per minute (clock) + 1 per report | < 0.5 % of one core |
-| Idle printer, unfocused or motion off | 1 per changed report (idle printers go quiet [R03 3]) + 1 per minute | about 0 |
+| Idle printer, unfocused or motion off | 1 per changed report (idle printers go quiet [R03 3]) + 1 per minute; on Dashboard and Temps 1 per second for the sampler, which mostly changes no cell | about 0 |
 | Printing, dashboard, motion full | 20 fps (A05 dominates) | view + paint <= 4 ms per frame at 120x36, i.e. <= 8 % of one core; aim for <= 3 % |
 | Printing, motion reduced | about 1 fps (reports) + 4 fps fans | < 1 % |
 | Printing, unfocused | 1 fps (reports) | < 0.5 % |
@@ -2186,7 +2189,7 @@ Rules that keep it there:
    on screen, so one 50 ms shimmer makes everything on that frame tick at 50 ms — therefore the shimmer exists only on
    the dashboard and job hero.
 6. A regression test asserts frame counts in **real time** (there is no way to advance Glyphora's ambient ticker by
-   hand): with the simulator idle and motion off, the draw count must not grow over 3 wall-clock seconds; printing
+   hand): with the simulator idle and motion off, only the sampler may cause a draw over 3 wall-clock seconds; printing
    with motion full must stay <= cap x seconds + slack. It is tagged `slow`, excluded from the default test run and
    executed by CI's nightly job and before a release (section 6.9).
 
@@ -2669,7 +2672,7 @@ by the `slow` soak below. Tests never wait for a toast to disappear; they assert
 | Bridge | `RenderBridge` + `CameraSlot` | flood 100 000 events from 4 threads against a slow consumer: no exception on producers, order preserved for discrete events, memory bounded, final state delivered, `Lagged` surfaced; a refused callback is offered again |
 | Screens (golden frames) | each screen x {120x36, 80x24} x scenario fixture | `Pilot.using(Size(120, 36))(b => app.runWith(b, clock.reading))` with the simulator as connector, motion `off`, theme `molten`, glyphs `unicode`; `SimClock.advance`, `pilot.waitUntil(...)`, `pilot.assertGolden("dashboard-running-120")`; styled goldens (`assertGoldenStyled`) for one frame per theme |
 | Flows | pause: one `p` sends `Pause` once, no modal, with no second key; stop confirm (typing `sto` + enter does nothing, `stop` sends once); preflight (Start disabled until the box is ticked); jog: unfocused `h` sends nothing, locked jog in `PAUSE` flashes and sends nothing, unhomed axis refuses, 20 rapid `l` presses with a silent simulator send exactly one `Jog`; connection lost -> modal -> recover; monitor-only banner; access code never present in `screenText` | `Pilot.press/typeText/waitForIdle`, `ManualTicker.advance` for time-outs |
-| Frame budget (`slow`) | idle + motion off: draw count does not grow over 3 real seconds; printing + motion full: draws <= cap x seconds + 10 %; unfocused: no clock-driven draws | real time, `HeadlessBackend` draw counter + `FrameTiming`; tagged `slow` (`./mill tui.test.slow`), not in the default run; ceiling 10 ms per frame to catch regressions, not to benchmark |
+| Frame budget (`slow`) | `FrameBudgetSpec`: a tick paints one frame on Dashboard and Temps and none on the other screens; printing with motion off or unfocused: at most 2 frames per second; heating up with motion full: more than that, and at most cap x seconds + 10 % in 20 s; `MotionSpec`: nothing at all is painted while no tick comes | real time, `HeadlessBackend`, the Flight Recorder event `FrameDrawn`; tagged `slow` (`./mill tui.test.slow`), not in the default run but in `nightly.yml`; ceiling 10 ms for the median frame to catch regressions, not to benchmark |
 | Responsive | resize sweep 200x60 -> 30x8 in steps: never throws, never overflows (every frame line width == terminal width), `TooSmall` text appears below 40x10 | `pilot.resize` |
 | Accessibility | no state by colour alone | render key frames at `GLYPHORA_COLOR_DEPTH=mono` goldens and assert state words/glyphs are present; `pilot.a11yReport(app)` where available |
 | Docs | README screenshots | `SnapshotMain` in test sources draws every screen, the compact dashboard, a pause, the question before a stop and the preflight with the simulator to `docs/assets/*.svg` + `.txt` via `BufferExport.svg` [G `core/BufferExport.scala:50`]; `scripts/check-snapshots.sh` fails CI on drift (airgradient pattern [R02 2.6]) |
