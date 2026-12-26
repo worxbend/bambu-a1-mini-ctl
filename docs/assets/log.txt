@@ -1,0 +1,36 @@
+ ◆ demo │  1 Dash  2 Job  3 Temps  5 Files  8 Log                                               │ ▂▄▆█ -48 ● LIVE 12:30
+ ⚠ The temperature of the heated bed exceeds the limit and automatically adjusts to the limit temperature.
+╭─ Log ───────────────────────────── f  all  problems  printer  sent  tool  ─╮╭─ Active ───────────────────────────────╮
+│ ▸ 12:30:41 ⚠ printer The temperature of the heated bed exceeds the limit…  ││ ⚠ HMS_0300_0100_0003_0008              │
+│   12:30:40 ● session demo: online                                          ││   The temperature of the heated bed    │
+│   12:30:32 ● printer layer 52 / 225                                        ││   exceeds the limit and automatically… │
+│   12:30:00 ● printer connected                                             │╰────────────────────────────────────────╯
+│                                                                            │╭─ Entry ──────────────────────────── ⚠ ─╮
+│                                                                            ││ When  Thu 12:30:41                     │
+│                                                                            ││ From  printer                          │
+│                                                                            ││ Code  HMS_0300_0100_0003_0008          │
+│                                                                            ││                                        │
+│                                                                            ││ The temperature of the heated bed      │
+│                                                                            ││ exceeds the limit and automatically    │
+│                                                                            ││ adjusts to the limit temperature.      │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│ 1 of 4                                                        newest first ││                                        │
+╰────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────────╯
+ enter read  f filter  / find  e export  p pause  X stop  v speed  L light  ^R refresh  ? help  q quit            dev ✔

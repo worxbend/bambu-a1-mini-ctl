@@ -63,6 +63,9 @@ jobs:
       - name: Run tests
         run: ./mill --no-daemon __.test
 
+      - name: Snapshot drift
+        run: scripts/check-snapshots.sh
+
       - name: Build jar
         run: ./mill --no-daemon desktop.writeAssembly
 

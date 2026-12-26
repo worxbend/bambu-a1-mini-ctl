@@ -3353,7 +3353,7 @@ works in the printer's current mode:
 | `app` | end to end | `Wiring.run(argv)` with `--demo`: exit codes, no file written outside the temp `XDG_*` dirs, no socket opened (a `SecurityManager`-free check: `SimConnector` only, `LanConnector` constructor throws in test wiring) | — |
 | packaged jar + native binary | smoke (CI) | `scripts/smoke-cli.sh`: `--version`, `--help`, unknown flag → 2, `status --demo=idle -o json`, `completion bash`, then `sim serve` in the background and `status`, `light on`, `files ls`, `camera snapshot` against it over real loopback TLS; every call under `timeout`, exit codes asserted | bash |
 | packaged binary | PTY smoke (CI) | `scripts/smoke-pty.py`: start `bambu tui --demo benchy` in a pseudo-terminal, wait for the dashboard text, press keys, quit, assert exit 0 and a restored terminal | `pyte==0.8.2` |
-| docs | snapshot drift | `tui.test` `SnapshotMain` renders every screen from deterministic scenarios to `docs/assets/*.svg|txt`; `scripts/check-snapshots.sh` regenerates and fails on any byte difference | — |
+| docs | snapshot drift | `tui.test` `SnapshotMain` renders every screen from deterministic scenarios to `docs/assets/*.svg|txt` (`scripts/capture-snapshots.sh`); `scripts/check-snapshots.sh` does it again in a temporary directory and fails on any byte difference | — |
 
 Conventions: `AnyFunSuite`; file suffix `Spec.scala`; fixtures under `<module>/test/resources/fixtures/`; no test
 sleeps longer than 200 ms (use `SimClock`/`ManualTicker`; the one exception is the frame-budget soak tagged `slow`, 30-tui §6.9); no test binds a non-loopback address; no test reads the
@@ -3492,8 +3492,7 @@ Same shape for `protocol` (`io/worxbend/bambu/protocol/**`), `config` (`io/worxb
 
 ### 16.5 CI gates (GitHub Actions)
 
-`checks.yml` on push to `main`, pull requests and manual dispatch (target file in 17.4; the committed file holds only
-the steps whose scripts exist, so 6 joins with its own task):
+`checks.yml` on push to `main`, pull requests and manual dispatch (the file is in 17.4):
 
 1. `./mill --no-daemon mill.scalalib.scalafmt/checkFormatAll`
 2. `./mill --no-daemon __.fix --check`

@@ -2672,7 +2672,7 @@ by the `slow` soak below. Tests never wait for a toast to disappear; they assert
 | Frame budget (`slow`) | idle + motion off: draw count does not grow over 3 real seconds; printing + motion full: draws <= cap x seconds + 10 %; unfocused: no clock-driven draws | real time, `HeadlessBackend` draw counter + `FrameTiming`; tagged `slow` (`./mill tui.test.slow`), not in the default run; ceiling 10 ms per frame to catch regressions, not to benchmark |
 | Responsive | resize sweep 200x60 -> 30x8 in steps: never throws, never overflows (every frame line width == terminal width), `TooSmall` text appears below 40x10 | `pilot.resize` |
 | Accessibility | no state by colour alone | render key frames at `GLYPHORA_COLOR_DEPTH=mono` goldens and assert state words/glyphs are present; `pilot.a11yReport(app)` where available |
-| Docs | README screenshots | `SnapshotMain` in test sources renders every screen/theme with the simulator to `docs/assets/*.svg` + `.txt` via `BufferExport.svg` [G `core/BufferExport.scala:50`]; a script fails CI on drift (airgradient pattern [R02 2.6]) |
+| Docs | README screenshots | `SnapshotMain` in test sources draws every screen, the compact dashboard, a pause, the question before a stop and the preflight with the simulator to `docs/assets/*.svg` + `.txt` via `BufferExport.svg` [G `core/BufferExport.scala:50`]; `scripts/check-snapshots.sh` fails CI on drift (airgradient pattern [R02 2.6]) |
 | PTY smoke | packaged jar / native binary `bambu tui --demo=benchy` in a real pseudo-terminal: starts, renders the top bar, quits on `q` with exit 0 under `timeout` | Python `pyte` script as in airgradient |
 
 Golden rules: fixtures contain no real serial/IP/code/job names; all three kinds of time are injected as above; every
@@ -2744,7 +2744,7 @@ document belongs to v0.1 and in which roadmap milestone each part lands.
 | Actions | pause/resume `p`, stop `X`, speed `v`, light `L`, refresh `ctrl+r`, set nozzle/bed, cool down, files list/upload/download/delete, start print (preflight) | jog, home, extrude, filament load/unload/edit, calibrate, skip objects, print options |
 | Look | theme `molten`; ASCII glyph tier and 16-colour fallback; layouts `Wide` and `Compact` | `frost`, `phosphor`, user theme files, Nerd Font tier, `Standard`/`Tiny` layouts |
 | Motion | A04 progress tween, A07 heat glow, A08 number tween, A14 spinner (stock), A17 link heartbeat, A19 skeleton, A01 splash; levels `full`, `off` and a plain `reduced` | the other 23 animations, `reduced` over SSH, frame HUD |
-| Tests | derivations, `KeymapSpec`, widget goldens, Update + verdict matrix, bridge flood, screen goldens at both sizes, the flows of 6.9, PTY smoke | `slow` frame-budget soak in nightly CI, a11y mono goldens, SVG snapshot harness |
+| Tests | derivations, `KeymapSpec`, widget goldens, Update + verdict matrix, bridge flood, screen goldens at both sizes, the flows of 6.9, PTY smoke, SVG snapshots, `slow` frame-budget soak in nightly CI | a11y mono goldens |
 
 | Roadmap milestone | TUI content |
 |---|---|

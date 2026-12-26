@@ -1,0 +1,419 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="756" viewBox="0 0 1080 756" font-family="&#39;JetBrains Mono&#39;, &#39;Fira Code&#39;, Menlo, Consolas, &#39;DejaVu Sans Mono&#39;, monospace" font-size="15">
+  <title>Log (simulated printer)</title>
+  <rect width="100%" height="100%" fill="#14110f"/>
+  <g>
+  <rect x="0" y="0" width="27" height="21" fill="#14110f"/>
+  <rect x="27" y="0" width="36" height="21" fill="#14110f"/>
+  <rect x="63" y="0" width="27" height="21" fill="#14110f"/>
+  <rect x="90" y="0" width="297" height="21" fill="#14110f"/>
+  <rect x="387" y="0" width="63" height="21" fill="#ff8a3d"/>
+  <rect x="450" y="0" width="405" height="21" fill="#14110f"/>
+  <rect x="855" y="0" width="27" height="21" fill="#14110f"/>
+  <rect x="882" y="0" width="36" height="21" fill="#14110f"/>
+  <rect x="918" y="0" width="36" height="21" fill="#14110f"/>
+  <rect x="954" y="0" width="9" height="21" fill="#14110f"/>
+  <rect x="963" y="0" width="54" height="21" fill="#14110f"/>
+  <rect x="1017" y="0" width="9" height="21" fill="#14110f"/>
+  <rect x="1026" y="0" width="45" height="21" fill="#14110f"/>
+  <rect x="1071" y="0" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="21" width="954" height="21" fill="#26211d"/>
+  <rect x="954" y="21" width="126" height="21" fill="#26211d"/>
+  <rect x="0" y="42" width="18" height="21" fill="#14110f"/>
+  <rect x="18" y="42" width="45" height="21" fill="#14110f"/>
+  <rect x="63" y="42" width="270" height="21" fill="#14110f"/>
+  <rect x="333" y="42" width="18" height="21" fill="#14110f"/>
+  <rect x="351" y="42" width="45" height="21" fill="#ff8a3d"/>
+  <rect x="396" y="42" width="279" height="21" fill="#14110f"/>
+  <rect x="675" y="42" width="45" height="21" fill="#14110f"/>
+  <rect x="720" y="42" width="72" height="21" fill="#14110f"/>
+  <rect x="792" y="42" width="288" height="21" fill="#14110f"/>
+  <rect x="0" y="63" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="63" width="9" height="21" fill="#1c1917"/>
+  <rect x="18" y="63" width="18" height="21" fill="#26211d"/>
+  <rect x="36" y="63" width="81" height="21" fill="#26211d"/>
+  <rect x="117" y="63" width="9" height="21" fill="#26211d"/>
+  <rect x="126" y="63" width="81" height="21" fill="#26211d"/>
+  <rect x="207" y="63" width="468" height="21" fill="#26211d"/>
+  <rect x="675" y="63" width="9" height="21" fill="#26211d"/>
+  <rect x="684" y="63" width="9" height="21" fill="#1c1917"/>
+  <rect x="693" y="63" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="63" width="9" height="21" fill="#1c1917"/>
+  <rect x="720" y="63" width="9" height="21" fill="#1c1917"/>
+  <rect x="729" y="63" width="9" height="21" fill="#1c1917"/>
+  <rect x="738" y="63" width="207" height="21" fill="#1c1917"/>
+  <rect x="945" y="63" width="126" height="21" fill="#1c1917"/>
+  <rect x="1071" y="63" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="84" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="84" width="9" height="21" fill="#1c1917"/>
+  <rect x="18" y="84" width="18" height="21" fill="#1c1917"/>
+  <rect x="36" y="84" width="279" height="21" fill="#1c1917"/>
+  <rect x="315" y="84" width="378" height="21" fill="#1c1917"/>
+  <rect x="693" y="84" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="84" width="9" height="21" fill="#1c1917"/>
+  <rect x="720" y="84" width="315" height="21" fill="#1c1917"/>
+  <rect x="1035" y="84" width="36" height="21" fill="#1c1917"/>
+  <rect x="1071" y="84" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="105" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="105" width="9" height="21" fill="#1c1917"/>
+  <rect x="18" y="105" width="18" height="21" fill="#1c1917"/>
+  <rect x="36" y="105" width="81" height="21" fill="#1c1917"/>
+  <rect x="117" y="105" width="9" height="21" fill="#1c1917"/>
+  <rect x="126" y="105" width="81" height="21" fill="#1c1917"/>
+  <rect x="207" y="105" width="486" height="21" fill="#1c1917"/>
+  <rect x="693" y="105" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="105" width="9" height="21" fill="#1c1917"/>
+  <rect x="720" y="105" width="342" height="21" fill="#1c1917"/>
+  <rect x="1062" y="105" width="9" height="21" fill="#1c1917"/>
+  <rect x="1071" y="105" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="126" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="126" width="9" height="21" fill="#1c1917"/>
+  <rect x="18" y="126" width="18" height="21" fill="#1c1917"/>
+  <rect x="36" y="126" width="171" height="21" fill="#1c1917"/>
+  <rect x="207" y="126" width="486" height="21" fill="#1c1917"/>
+  <rect x="693" y="126" width="387" height="21" fill="#14110f"/>
+  <rect x="0" y="147" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="147" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="147" width="27" height="21" fill="#14110f"/>
+  <rect x="720" y="147" width="63" height="21" fill="#14110f"/>
+  <rect x="783" y="147" width="261" height="21" fill="#14110f"/>
+  <rect x="1044" y="147" width="9" height="21" fill="#14110f"/>
+  <rect x="1053" y="147" width="27" height="21" fill="#14110f"/>
+  <rect x="0" y="168" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="168" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="168" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="168" width="9" height="21" fill="#1c1917"/>
+  <rect x="720" y="168" width="54" height="21" fill="#1c1917"/>
+  <rect x="774" y="168" width="297" height="21" fill="#1c1917"/>
+  <rect x="1071" y="168" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="189" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="189" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="189" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="189" width="9" height="21" fill="#1c1917"/>
+  <rect x="720" y="189" width="54" height="21" fill="#1c1917"/>
+  <rect x="774" y="189" width="297" height="21" fill="#1c1917"/>
+  <rect x="1071" y="189" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="210" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="210" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="210" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="210" width="9" height="21" fill="#1c1917"/>
+  <rect x="720" y="210" width="54" height="21" fill="#1c1917"/>
+  <rect x="774" y="210" width="297" height="21" fill="#1c1917"/>
+  <rect x="1071" y="210" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="231" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="231" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="231" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="231" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="231" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="252" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="252" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="252" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="252" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="252" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="273" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="273" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="273" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="273" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="273" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="294" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="294" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="294" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="294" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="294" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="315" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="315" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="315" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="315" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="315" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="336" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="336" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="336" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="336" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="336" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="357" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="357" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="357" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="357" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="357" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="378" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="378" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="378" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="378" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="378" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="399" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="399" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="399" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="399" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="399" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="420" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="420" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="420" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="420" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="420" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="441" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="441" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="441" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="441" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="441" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="462" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="462" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="462" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="462" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="462" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="483" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="483" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="483" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="483" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="483" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="504" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="504" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="504" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="504" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="504" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="525" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="525" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="525" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="525" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="525" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="546" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="546" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="546" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="546" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="546" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="567" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="567" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="567" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="567" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="567" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="588" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="588" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="588" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="588" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="588" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="609" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="609" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="609" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="609" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="609" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="630" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="630" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="630" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="630" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="630" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="651" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="651" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="651" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="651" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="651" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="672" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="672" width="684" height="21" fill="#1c1917"/>
+  <rect x="693" y="672" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="672" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="672" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="693" width="9" height="21" fill="#14110f"/>
+  <rect x="9" y="693" width="18" height="21" fill="#1c1917"/>
+  <rect x="27" y="693" width="45" height="21" fill="#1c1917"/>
+  <rect x="72" y="693" width="504" height="21" fill="#1c1917"/>
+  <rect x="576" y="693" width="108" height="21" fill="#1c1917"/>
+  <rect x="684" y="693" width="9" height="21" fill="#1c1917"/>
+  <rect x="693" y="693" width="18" height="21" fill="#14110f"/>
+  <rect x="711" y="693" width="360" height="21" fill="#1c1917"/>
+  <rect x="1071" y="693" width="9" height="21" fill="#14110f"/>
+  <rect x="0" y="714" width="1080" height="21" fill="#14110f"/>
+  <rect x="0" y="735" width="54" height="21" fill="#14110f"/>
+  <rect x="54" y="735" width="54" height="21" fill="#14110f"/>
+  <rect x="108" y="735" width="18" height="21" fill="#14110f"/>
+  <rect x="126" y="735" width="72" height="21" fill="#14110f"/>
+  <rect x="198" y="735" width="18" height="21" fill="#14110f"/>
+  <rect x="216" y="735" width="54" height="21" fill="#14110f"/>
+  <rect x="270" y="735" width="18" height="21" fill="#14110f"/>
+  <rect x="288" y="735" width="72" height="21" fill="#14110f"/>
+  <rect x="360" y="735" width="18" height="21" fill="#14110f"/>
+  <rect x="378" y="735" width="63" height="21" fill="#14110f"/>
+  <rect x="441" y="735" width="18" height="21" fill="#14110f"/>
+  <rect x="459" y="735" width="54" height="21" fill="#14110f"/>
+  <rect x="513" y="735" width="18" height="21" fill="#14110f"/>
+  <rect x="531" y="735" width="63" height="21" fill="#14110f"/>
+  <rect x="594" y="735" width="18" height="21" fill="#14110f"/>
+  <rect x="612" y="735" width="63" height="21" fill="#14110f"/>
+  <rect x="675" y="735" width="27" height="21" fill="#14110f"/>
+  <rect x="702" y="735" width="81" height="21" fill="#14110f"/>
+  <rect x="783" y="735" width="18" height="21" fill="#14110f"/>
+  <rect x="801" y="735" width="54" height="21" fill="#14110f"/>
+  <rect x="855" y="735" width="18" height="21" fill="#14110f"/>
+  <rect x="873" y="735" width="54" height="21" fill="#14110f"/>
+  <rect x="927" y="735" width="99" height="21" fill="#14110f"/>
+  <rect x="1026" y="735" width="36" height="21" fill="#14110f"/>
+  <rect x="1062" y="735" width="9" height="21" fill="#14110f"/>
+  <rect x="1071" y="735" width="9" height="21" fill="#14110f"/>
+  </g>
+  <g>
+    <text x="0" y="16" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> ◆</text>
+    <text x="27" y="16" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">demo</text>
+    <text x="63" y="16" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> │</text>
+    <text x="90" y="16" textLength="297" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> 1 Dash  2 Job  3 Temps  5 Files</text>
+    <text x="387" y="16" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#14110f" xml:space="preserve" font-weight="bold"> 8 Log</text>
+    <text x="855" y="16" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> │</text>
+    <text x="882" y="16" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#b7be44" xml:space="preserve">▂▄▆█</text>
+    <text x="918" y="16" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> -48</text>
+    <text x="963" y="16" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve" font-weight="bold">● LIVE</text>
+    <text x="1026" y="16" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">12:30</text>
+    <text x="0" y="37" textLength="954" lengthAdjust="spacingAndGlyphs" fill="#ffb020" xml:space="preserve" font-weight="bold"> ⚠ The temperature of the heated bed exceeds the limit and automatically adjusts to the limit temperature.</text>
+    <text x="0" y="58" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">╭─</text>
+    <text x="18" y="58" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Log</text>
+    <text x="63" y="58" textLength="270" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">─────────────────────────────</text>
+    <text x="333" y="58" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold">f</text>
+    <text x="351" y="58" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#14110f" xml:space="preserve" font-weight="bold"> all</text>
+    <text x="396" y="58" textLength="279" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> problems  printer  sent  tool</text>
+    <text x="675" y="58" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve"> ─╮╭─</text>
+    <text x="720" y="58" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Active</text>
+    <text x="792" y="58" textLength="288" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">───────────────────────────────╮</text>
+    <text x="0" y="79" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="18" y="79" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold">▸</text>
+    <text x="36" y="79" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">12:30:41</text>
+    <text x="117" y="79" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffb020" xml:space="preserve">⚠</text>
+    <text x="126" y="79" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> printer</text>
+    <text x="207" y="79" textLength="468" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">The temperature of the heated bed exceeds the limit…</text>
+    <text x="693" y="79" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="720" y="79" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffb020" xml:space="preserve">⚠</text>
+    <text x="738" y="79" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">HMS_0300_0100_0003_0008</text>
+    <text x="1071" y="79" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="100" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="36" y="100" textLength="279" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">12:30:40 ● session demo: online</text>
+    <text x="693" y="100" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="720" y="100" textLength="315" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">  The temperature of the heated bed</text>
+    <text x="1071" y="100" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="36" y="121" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">12:30:32</text>
+    <text x="117" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">●</text>
+    <text x="126" y="121" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> printer</text>
+    <text x="207" y="121" textLength="486" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">layer 52 / 225</text>
+    <text x="693" y="121" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="720" y="121" textLength="342" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">  exceeds the limit and automatically…</text>
+    <text x="1071" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="142" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="36" y="142" textLength="171" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">12:30:00 ● printer</text>
+    <text x="207" y="142" textLength="486" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">connected</text>
+    <text x="693" y="142" textLength="387" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│╰────────────────────────────────────────╯</text>
+    <text x="0" y="163" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="163" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│╭─</text>
+    <text x="720" y="163" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Entry</text>
+    <text x="783" y="163" textLength="261" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">────────────────────────────</text>
+    <text x="1044" y="163" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffb020" xml:space="preserve">⚠</text>
+    <text x="1053" y="163" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve"> ─╮</text>
+    <text x="0" y="184" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="184" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="720" y="184" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">When</text>
+    <text x="774" y="184" textLength="297" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">Thu 12:30:41</text>
+    <text x="1071" y="184" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="205" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="205" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="720" y="205" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">From</text>
+    <text x="774" y="205" textLength="297" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">printer</text>
+    <text x="1071" y="205" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="226" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="226" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="720" y="226" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Code</text>
+    <text x="774" y="226" textLength="297" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">HMS_0300_0100_0003_0008</text>
+    <text x="1071" y="226" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="247" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="247" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="247" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="268" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="268" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="711" y="268" textLength="360" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> The temperature of the heated bed</text>
+    <text x="1071" y="268" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="289" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="289" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="711" y="289" textLength="360" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> exceeds the limit and automatically</text>
+    <text x="1071" y="289" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="310" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="711" y="310" textLength="360" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> adjusts to the limit temperature.</text>
+    <text x="1071" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="331" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="331" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="331" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="352" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="352" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="352" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="373" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="373" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="373" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="394" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="415" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="415" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="415" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="436" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="436" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="436" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="457" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="457" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="457" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="478" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="478" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="478" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="499" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="499" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="499" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="520" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="520" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="520" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="541" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="541" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="541" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="562" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="562" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="562" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="583" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="583" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="583" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="604" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="604" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="604" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="625" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="646" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="646" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="646" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="667" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="667" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="667" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="688" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="693" y="688" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="688" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="709" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="9" y="709" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> 1</text>
+    <text x="27" y="709" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> of 4</text>
+    <text x="576" y="709" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">newest first</text>
+    <text x="693" y="709" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
+    <text x="1071" y="709" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
+    <text x="0" y="730" textLength="1080" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">╰────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────────╯</text>
+    <text x="0" y="751" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> enter</text>
+    <text x="54" y="751" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> read</text>
+    <text x="108" y="751" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> f</text>
+    <text x="126" y="751" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> filter</text>
+    <text x="198" y="751" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> /</text>
+    <text x="216" y="751" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> find</text>
+    <text x="270" y="751" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> e</text>
+    <text x="288" y="751" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> export</text>
+    <text x="360" y="751" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> p</text>
+    <text x="378" y="751" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> pause</text>
+    <text x="441" y="751" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> X</text>
+    <text x="459" y="751" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> stop</text>
+    <text x="513" y="751" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> v</text>
+    <text x="531" y="751" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> speed</text>
+    <text x="594" y="751" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> L</text>
+    <text x="612" y="751" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> light</text>
+    <text x="675" y="751" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> ^R</text>
+    <text x="702" y="751" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> refresh</text>
+    <text x="783" y="751" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> ?</text>
+    <text x="801" y="751" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> help</text>
+    <text x="855" y="751" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> q</text>
+    <text x="873" y="751" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> quit</text>
+    <text x="1026" y="751" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">dev</text>
+    <text x="1062" y="751" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
+  </g>
+</svg>
