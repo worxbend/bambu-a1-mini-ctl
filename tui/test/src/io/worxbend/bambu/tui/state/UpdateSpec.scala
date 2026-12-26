@@ -235,7 +235,21 @@ final class UpdateSpec extends AnyFunSuite:
       // the answer to a key that was pressed before
       rig.update(Msg.Reconsider(Action.Resume, Right(())))
       assert(rig.ui.overlay.peek == open)
-      assert(rig.toasts.get.last == (NoticeLevel.Info -> "resume: press the key again after this question"))
+      assert(rig.toasts.get.last == (NoticeLevel.Info -> "resume: another question was open, press the key again"))
+    }
+
+  test("a question about a file does not push another one aside either"):
+    withRig(Scenarios.benchy) { rig =>
+      rig.report()
+      rig.update(Msg.Navigate(ScreenId.Files))
+      rig.update(Msg.Files(FileWish.Move(1)))
+      rig.update(Msg.Intent(Wish.Stop))
+      val open = rig.ui.overlay.peek
+      rig.update(Msg.Files(FileWish.Delete))
+      assert(rig.ui.overlay.peek == open)
+      assert(
+        rig.toasts.get.last == (NoticeLevel.Info -> "delete bracket.3mf: another question was open, press the key again"),
+      )
     }
 
   test("a new connection keeps the last known state on the screen until the report is complete"):

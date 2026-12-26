@@ -176,6 +176,19 @@ final class FlowSpec extends AnyFunSuite:
       val light = if rig.tui.session.state.lights.chamber.contains(LightMode.Off) then LightMode.On else LightMode.Off
       assert(rig.sent() == Command.SetLight(light))
 
+  test("two keys while the printer is asked for a new report wait for the same one, and the later one counts"):
+    withRig(Scenarios.idle): rig =>
+      rig.tui.pilot.press("3").settle()
+      rig.silence()
+      rig.tui.pilot.press("n", "2", "0", "0", "enter")
+      assert(rig.sent() == Command.PushAll)
+      rig.tui.pilot.press("c", "L").settle()
+      SimTime.pass(rig.tui.session, rig.tui.clock, 2.seconds)
+      val sent = Set(rig.sent(), rig.sent())
+      assert(sent.contains(Command.Cooldown) && sent.exists(_.isInstanceOf[Command.SetLight]), sent)
+      rig.tui.run(10)
+      assert(rig.unexpected().isEmpty, "nothing is heated after that")
+
 object FlowSpec:
 
   final private[tui] class Rig(val tui: TuiRig, events: Subscription):

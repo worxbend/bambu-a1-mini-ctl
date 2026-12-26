@@ -97,6 +97,23 @@ final class TempsScreenSpec extends AnyFunSuite:
         rig.tui.session.state.temperatures.nozzle.target.contains(230.0)
       assert(rig.unexpected() == Vector(Command.SetNozzleTemp(230)))
 
+  test("a target for the nozzle that is typed while a preset is on its way is the last word"):
+    withRig(Scenarios.idle): rig =>
+      rig.pilot.press("P", "1")
+      assert(rig.sent() == Command.SetBedTemp(60))
+      rig.pilot.press("n", "1", "7", "0", "enter")
+      assert(rig.sent() == Command.SetNozzleTemp(170))
+      rig.tui.run(10)
+      assert(rig.unexpected().isEmpty)
+
+  test("a preset that is chosen again before the printer has answered still heats both"):
+    withRig(Scenarios.idle): rig =>
+      rig.pilot.press("P", "1")
+      assert(rig.sent() == Command.SetBedTemp(60))
+      rig.pilot.press("P", "1").settle()
+      rig.tui.run(10)
+      assert(rig.unexpected() == Vector(Command.SetNozzleTemp(220)))
+
   test("who says no to the bed has said no to the preset"):
     withRig(Scenarios.benchy): rig =>
       rig.pilot.press("P", "1").settle()

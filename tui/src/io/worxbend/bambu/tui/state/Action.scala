@@ -67,6 +67,13 @@ enum Action:
     case SetBed(to)      => Command.SetBedTemp(to)
     case CoolDown        => Command.Cooldown
 
+  /** Those whose target it sets. */
+  def heaters: Set[HeaterId] = this match
+    case SetNozzle(_) => Set(HeaterId.Nozzle)
+    case SetBed(_)    => Set(HeaterId.Bed)
+    case CoolDown     => HeaterId.values.toSet
+    case _            => Set.empty
+
   /** After "cannot". */
   def name: String = this match
     case Pause        => "pause"

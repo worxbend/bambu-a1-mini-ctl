@@ -96,16 +96,26 @@ final class Update(
   /** What is to follow once the printer has done an action. */
   private val afterwards = AtomicReference(Map.empty[Action, Vector[Action]])
 
+  /** What is in `inFlight`, but was overtaken by a later wish: if it has not gone out yet, it does not go out at all. */
+  private val overtaken = AtomicReference(Set.empty[Action])
+
+  /** What waits for the complete report that the printer was asked for. */
+  private val awaiting = AtomicReference(Vector.empty[Result[Unit] => Unit])
+
   private object front extends Front:
-    def open(overlay: Overlay): Unit                           = Update.this.open(overlay)
-    def close(): Unit                                          = Update.this.close()
-    def ask(request: ConfirmRequest, agreed: () => Unit): Unit =
-      open(Overlay.Question(request, Answer(request.style), agreed))
-    def show(screen: ScreenId): Unit                           = Update.this.show(screen)
-    def preflight(file: Printable): Unit                       = prints.open(file)
-    def fresh(done: Result[Unit] => Unit): Unit                =
-      effects.attempt(session.freshReport(settings.firstReportTimeout))(done)
-    def record(line: String, reply: Reply): Unit               = ui.commands.update(_.add(CommandLogEntry(clock.now(), line, reply)))
+    def open(overlay: Overlay): Unit                                         = Update.this.open(overlay)
+    def close(): Unit                                                        = Update.this.close()
+    def ask(what: String, request: ConfirmRequest, agreed: () => Unit): Unit =
+      // it would take the keys that are meant for the question on the screen
+      if ui.overlay.peek.exists(_.isQuestion) then toasts.info(s"$what: another question was open, press the key again")
+      else open(Overlay.Question(request, Answer(request.style), agreed))
+    def show(screen: ScreenId): Unit                                         = Update.this.show(screen)
+    def preflight(file: Printable): Unit                                     = prints.open(file)
+    // one report will do for all who want one, and the printer may not be asked often
+    def fresh(done: Result[Unit] => Unit): Unit                              = if awaiting.getAndUpdate(_ :+ done).isEmpty then
+      effects.attempt(session.freshReport(settings.firstReportTimeout)): result =>
+        awaiting.getAndSet(Vector.empty).foreach(_(result))
+    def record(line: String, reply: Reply): Unit                             = ui.commands.update(_.add(CommandLogEntry(clock.now(), line, reply)))
 
   private val limits = settings.limits.getOrElse(Limits.default(session.target.model))
 
@@ -150,7 +160,7 @@ final class Update(
       effects.offload(Effects.safely(session.refresh()))(Msg.Refreshed(_))(apply)
     case Msg.Refreshed(Right(()))          => toasts.info("asked the printer for a complete report")
     case Msg.Refreshed(Left(error))        => toasts.warn(Words.failure(error, "refresh"))
-    case Msg.Intent(wish)                  => intend(wish.in(ui.printer.peek))
+    case Msg.Intent(wish)                  => want(wish.in(ui.printer.peek))
     case Msg.Files(wish)                   => files(wish)
     case Msg.Log(wish)                     => logs(wish)
     case Msg.EnterHeat(heater)             => enterHeat(heater)
@@ -162,9 +172,7 @@ final class Update(
     case Msg.Toggle                        => prints.edit(_.toggled)
     case Msg.PrintPicked                   => printPicked()
     case Msg.ChangeWindow(step)            => changeWindow(step)
-    case Msg.Reconsider(action, refreshed) =>
-      finished(action)
-      judge(action, Some(refreshed))
+    case Msg.Reconsider(action, refreshed) => if !finished(action) then judge(action, Some(refreshed))
     case Msg.Help                          => open(Overlay.Help(ScrollViewState()))
     case Msg.CycleMotion                   => cycleMotion()
     case Msg.Watched(is)                   => ui.motion.focused.set(is)
@@ -174,9 +182,7 @@ final class Update(
     case Msg.Accept                        => accept()
     case Msg.Dismiss                       => if !prints.dismissed() then close()
     case Msg.Ticked(index)                 => tick(index)
-    case Msg.SendReturned(action, result)  =>
-      finished(action)
-      returned(action, result)
+    case Msg.SendReturned(action, result)  => returned(action, result, isOvertaken = finished(action))
     case Msg.InternalError(error)          =>
       Log.error("tui", Log.stackTrace(error))
       toasts.error(Words.Broken)
@@ -291,13 +297,20 @@ final class Update(
 
   // ---- commands
 
+  /** What the user has asked for. For a heater, the last wish is the one that counts. */
+  private def want(actions: Vector[Action]): Unit =
+    val heaters                = actions.flatMap(_.heaters).toSet
+    def isOver(before: Action) = before.heaters.exists(heaters)
+    val _                      = afterwards.updateAndGet(_.view.mapValues(_.filterNot(isOver)).toMap)
+    val _                      = overtaken.updateAndGet(_ ++ inFlight.get.filter(isOver) -- actions.headOption)
+    intend(actions)
+
   /** The first of `actions` now; it brings the others along. */
   private def intend(actions: Vector[Action]): Unit = actions.headOption.foreach: action =>
+    // also when nothing follows: what an earlier wish has left behind is over
+    val _ = afterwards.updateAndGet(_.updated(action, actions.tail))
     if inFlight.get.contains(action) then toasts.info(s"${action.name}: still waiting for the printer")
-    else
-      // also when nothing follows: what an earlier wish has left behind is over
-      val _ = afterwards.updateAndGet(_.updated(action, actions.tail))
-      judge(action, refreshed = None)
+    else judge(action, refreshed = None)
 
   private def goOn(done: Action): Unit = intend(afterwards.getAndUpdate(_ - done).getOrElse(done, Vector.empty))
 
@@ -305,33 +318,30 @@ final class Update(
   private def judge(action: Action, refreshed: Option[Result[Unit]]): Unit =
     session.guard.evaluate(action.toCommand, session.state, GuardOverrides()) match
       case Verdict.Allowed(approved)                                          => sendOff(action, approved)
-      case Verdict.NeedsConfirmation(_, _) if isAsking                        =>
-        // it would take the keys that are meant for the question on the screen
-        toasts.info(s"${action.name}: press the key again after this question")
-      case Verdict.NeedsConfirmation(request, confirm)                        => front.ask(request, () => sendOff(action, confirm()))
+      case Verdict.NeedsConfirmation(request, confirm)                        =>
+        front.ask(action.name, request, () => sendOff(action, confirm()))
       case Verdict.Refused(GuardViolation.StaleState(_)) if refreshed.isEmpty => reconsider(action)
       case Verdict.Refused(violation)                                         =>
         val why = refreshed.flatMap(_.left.toOption).map(error => s"; ${Words.failure(error, "refresh")}")
         toasts.warn(Words.refusal(violation, action.name) + why.getOrElse(""))
 
-  private def isAsking: Boolean = ui.overlay.peek.exists(_.isQuestion)
-
   private def reconsider(action: Action): Unit =
     started(action)
     toasts.info(s"${action.name}: asking the printer for its state first")
-    effects.offload(Effects.safely(session.freshReport(settings.firstReportTimeout)))(Msg.Reconsider(action, _))(apply)
+    front.fresh(refreshed => apply(Msg.Reconsider(action, refreshed)))
 
   private def sendOff(action: Action, approved: Approved): Unit =
     started(action)
     effects.offload(Effects.safely(session.send(approved)))(Msg.SendReturned(action, _))(apply)
 
-  private def returned(action: Action, result: Result[CommandOutcome]): Unit =
+  private def returned(action: Action, result: Result[CommandOutcome], isOvertaken: Boolean): Unit =
     Update.reply(result).foreach(front.record(CliEcho.line(action), _))
-    tell(action, result)
+    tell(action, result, isOvertaken)
 
-  private def tell(action: Action, result: Result[CommandOutcome]): Unit = result match
+  private def tell(action: Action, result: Result[CommandOutcome], isOvertaken: Boolean): Unit = result match
     // nothing was published: what the user has agreed to is no longer how things are
-    case Left(BambuError.Denied(GuardViolation.StaleState(_), _)) => judge(action, refreshed = None)
+    case Left(BambuError.Denied(GuardViolation.StaleState(_), _)) =>
+      if !isOvertaken then judge(action, refreshed = None)
     case Left(error)                                              => toasts.error(Words.failure(error, action.name))
     case Right(CommandOutcome.Unconfirmed(_))                     =>
       toasts.warn(s"${action.name}: sent, but the printer has not confirmed it")
@@ -339,8 +349,12 @@ final class Update(
       toasts.success(action.done)
       goOn(action)
 
-  private def started(action: Action): Unit  = inFlight.updateAndGet(_ + action): Unit
-  private def finished(action: Action): Unit = inFlight.updateAndGet(_ - action): Unit
+  private def started(action: Action): Unit = inFlight.updateAndGet(_ + action): Unit
+
+  /** @return whether something else is wanted by now */
+  private def finished(action: Action): Boolean =
+    inFlight.updateAndGet(_ - action)
+    overtaken.getAndUpdate(_ - action)(action)
 
   // ---- what lies over the screen
 
@@ -369,7 +383,7 @@ final class Update(
           case Some(violation) => problem.set(Some(Words.refusal(violation, action.name)))
           case None            =>
             close()
-            intend(Vector(action))
+            want(Vector(action))
     case Some(Overlay.Presets(presets, chosen))                    => preheat(presets, chosen.peek)
     case Some(Overlay.Find(typed))                                 => logs.found(typed)
     case _                                                         => ()
@@ -393,7 +407,7 @@ final class Update(
     .lift(index)
     .foreach: (_, preset) =>
       close()
-      intend(Wish.Preheat(preset).in(ui.printer.peek))
+      want(Wish.Preheat(preset).in(ui.printer.peek))
 
   private def typed(digit: Int): Unit = ui.overlay.peek match
     case Some(Overlay.Heat(_, value, isFresh, problem)) =>
@@ -453,6 +467,7 @@ final class Update(
   private def quit(): Unit = files.beforeLeaving(left) match
     case Some((request, stop)) if !leaving.get =>
       front.ask(
+        "quit",
         request,
         () =>
           leaving.set(true)

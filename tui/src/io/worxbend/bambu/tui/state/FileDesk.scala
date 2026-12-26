@@ -44,7 +44,9 @@ import scala.util.Using
 
 /** What [[Update]] lends to those who do a part of its work. Render thread only. */
 private[state] trait Front:
-  def ask(request: ConfirmRequest, agreed: () => Unit): Unit
+
+  /** @param what the user wants to do, for the case that another question is open */
+  def ask(what: String, request: ConfirmRequest, agreed: () => Unit): Unit
   def open(overlay: Overlay): Unit
   def close(): Unit
   def show(screen: ScreenId): Unit
@@ -321,7 +323,7 @@ final private[state] class FileDesk(
           case FileVerdict.Allowed => send(whilePrinting = false)
           case _                   => permitted(whilePrinting = true) match
               case FileVerdict.Allowed                    => send(whilePrinting = true)
-              case FileVerdict.NeedsConfirmation(request) => front.ask(request, () => send(whilePrinting = true))
+              case FileVerdict.NeedsConfirmation(request) => front.ask(name, request, () => send(whilePrinting = true))
               case FileVerdict.Refused(violation)         => toasts.warn(Words.refusal(violation, name))
 
   private def delete(entry: RemoteEntry): Unit =
@@ -338,7 +340,7 @@ final private[state] class FileDesk(
 
     FileGuard.evaluate(FileOperation.Delete(Vector(entry.path)), session.state, limits) match
       case FileVerdict.Allowed                    => remove()
-      case FileVerdict.NeedsConfirmation(request) => front.ask(request, () => remove())
+      case FileVerdict.NeedsConfirmation(request) => front.ask(name, request, () => remove())
       case FileVerdict.Refused(violation)         => toasts.warn(Words.refusal(violation, name))
 
   // ---- the end of a transfer before its time
