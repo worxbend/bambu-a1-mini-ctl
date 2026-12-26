@@ -2976,7 +2976,8 @@ the FTPS server.
 
 `SimFtps.start(port, printer, log, requireSessionReuse, fault)` serves the card of a `SimConnector`: whatever goes up over
 FTPS can be printed over MQTT. It is not slowed down to the speed of a printer. `PASV` names `0.0.0.0`, as some printers do.
-`StoreFault` makes an upload end with a `426` although it is complete, or lose a byte without a word.
+`StoreFault` makes an upload end with a `426` although it is complete, lose a byte without a word, or run out of room; or it
+locks the files that are there. What has arrived of an upload that breaks off stays on the card.
 
 `SimConnector(scenario, clock)` is one printer; its life starts when it is made. `SimConnector.target` is the
 `PrinterTarget` to connect with (profile `demo`, address 192.0.2.1, access code `00000000`); another access code is

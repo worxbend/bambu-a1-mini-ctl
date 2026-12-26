@@ -10,7 +10,9 @@ import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.tls.SimTls
 
 import java.io.BufferedReader
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -19,6 +21,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
 
@@ -46,6 +49,12 @@ object SimFtps:
     /** The last byte is lost, and nothing is said about it. */
     case Truncated
 
+    /** The card has room for a half of it. What was there before is gone, and the half stays. */
+    case CardFull
+
+    /** A file that is there cannot be deleted, nor replaced: the old one stays. */
+    case Locked
+
   private val DataTimeoutMillis = 10_000
 
   /**
@@ -69,16 +78,12 @@ object SimFtps:
       TlsListener.start(tls, port, "ftps", log)(Connection(_, tls, printer, requireSessionReuse, fault, log).run()),
     )
 
-  /**
-   * `code` is there once the user is logged in. `passive` is the open data port of the last PASV; every transfer uses it
-   * up.
-   */
+  /** `code` is there once the user is logged in. */
   final private case class State(
       user: String = "",
       code: Option[Secret] = None,
       directory: RemotePath = Root,
       dataProtected: Boolean = false,
-      passive: Option[ServerSocket] = None,
   )
 
   private val Root = RemotePath.parse("/").fold(why => throw IllegalStateException(why), identity)
@@ -93,20 +98,25 @@ object SimFtps:
   ):
     private val in = BufferedReader(InputStreamReader(control.getInputStream, UTF_8))
 
+    /** The open data port of the last PASV; every transfer uses it up. */
+    private val passive = AtomicReference(Option.empty[ServerSocket])
+
     def run(): Unit =
-      reply("220 simulated printer")
-      serve(State())
+      try
+        reply("220 simulated printer")
+        serve(State())
+      finally listenWith(None)
+
+    private def listenWith(data: Option[ServerSocket]): Unit = passive.getAndSet(data).foreach(_.close())
 
     @tailrec
     private def serve(state: State): Unit = Option(in.readLine()) match
-      case None       => state.passive.foreach(_.close())
+      case None       => ()
       case Some(line) =>
         val (verb, rest) = line.span(_ != ' ')
         val argument     = rest.drop(1)
         log(s"ftps: > $verb ${if verb == "PASS" then "***" else argument}".trim)
-        if verb == "QUIT" then
-          state.passive.foreach(_.close())
-          reply("221 bye")
+        if verb == "QUIT" then reply("221 bye")
         else
           val next = state.code match
             case None       => logIn(state, verb, argument)
@@ -116,7 +126,7 @@ object SimFtps:
                 case Left(_)     => None
           next match
             case Some(state) => serve(state)
-            case None        => state.passive.foreach(_.close())
+            case None        => ()
 
     private def card(code: Secret): Result[SimCard] = printer.card(SimConnector.target.copy(accessCode = code))
 
@@ -136,12 +146,12 @@ object SimFtps:
         val isPrivate = argument == "P"
         answered(state.copy(dataProtected = isPrivate), if isPrivate then "200 ok" else "536 only P is supported")
       case "PASV"                   =>
-        state.passive.foreach(_.close())
         val data = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
+        listenWith(Some(data))
         data.setSoTimeout(DataTimeoutMillis)
         // some printers name no usable address: the client knows where it is connected to
         answered(
-          state.copy(passive = Some(data)),
+          state,
           s"227 entering passive mode (0,0,0,0,${data.getLocalPort >> 8},${data.getLocalPort & 0xff})",
         )
       case "PWD"                    => answered(state, s"257 \"${state.directory.value}\"")
@@ -150,16 +160,17 @@ object SimFtps:
           case Right(path) => touch(state, card, verb, path)
 
     private def touch(state: State, card: SimCard, verb: String, path: RemotePath): State = verb match
-      case "CWD"           => card.list(path) match
+      case "CWD"                                => card.list(path) match
           case Right(_)  => answered(state.copy(directory = path), "250 ok")
           case Left(why) => answered(state, s"550 $why")
-      case "SIZE"          => answered(state, card.read(path).fold("550 Could not get file size.")(it => s"213 ${it.length}"))
-      case "DELE"          => answered(state, card.delete(path).fold(why => s"550 $why", _ => "250 deleted"))
-      case "MKD"           => answered(
+      case "SIZE"                               => answered(state, card.read(path).fold("550 Could not get file size.")(it => s"213 ${it.length}"))
+      case "DELE" if fault == StoreFault.Locked => answered(state, "550 Permission denied.")
+      case "DELE"                               => answered(state, card.delete(path).fold(why => s"550 $why", _ => "250 deleted"))
+      case "MKD"                                => answered(
           state,
           card.makeDirectory(path, printer.clock.now()).fold(why => s"550 $why", _ => s"257 \"${path.value}\" created"),
         )
-      case "LIST" | "NLST" => card.list(path) match
+      case "LIST" | "NLST"                      => card.list(path) match
           case Left(why)      => answered(state, s"550 $why")
           case Right(entries) =>
             val now   = printer.clock.now()
@@ -167,25 +178,37 @@ object SimFtps:
             transfer(state): data =>
               data.getOutputStream.write(lines.map(_ + "\r\n").mkString.getBytes(UTF_8))
               Done
-      case "RETR"          => card.read(path) match
+      case "RETR"                               => card.read(path) match
           case None          => answered(state, "550 Failed to open file.")
           case Some(content) => transfer(state): data =>
               data.getOutputStream.write(content)
               Done
-      case "STOR"          =>
+      case "STOR"                               =>
         if !isWritable(card, path) then answered(state, "553 Could not create file.")
-        else transfer(state)(data => stored(card, path, data.getInputStream.readAllBytes()))
-      case _               => answered(state, s"502 $verb is not implemented")
+        else transfer(state)(data => stored(card, path, data.getInputStream))
+      case _                                    => answered(state, s"502 $verb is not implemented")
 
     private def isWritable(card: SimCard, path: RemotePath): Boolean =
       path.name.nonEmpty && card.list(path).isLeft && below(path, "..").exists(card.list(_).isRight)
 
-    private def stored(card: SimCard, path: RemotePath, content: Array[Byte]): String =
-      val kept = if fault == StoreFault.Truncated then content.dropRight(1) else content
-      card.write(path, kept, printer.clock.now()) match
-        case Left(why)                                    => s"553 $why"
-        case Right(()) if fault == StoreFault.Spurious426 => "426 Failure reading network stream."
-        case Right(())                                    => Done
+    /** What has arrived is kept, whether that was all or not. */
+    private def stored(card: SimCard, path: RemotePath, from: InputStream): String =
+      val content          = ByteArrayOutputStream()
+      val broken           =
+        try
+          val _ = from.transferTo(content)
+          None
+        catch case error: IOException => Some(s"426 $error")
+      val (kept, complete) = fault match
+        case StoreFault.None | StoreFault.Locked => content.size     -> Done
+        case StoreFault.Spurious426              => content.size     -> Unreadable
+        case StoreFault.Truncated                => content.size - 1 -> Done
+        case StoreFault.CardFull                 => content.size / 2 -> "452 Insufficient storage space."
+      if fault == StoreFault.Locked && card.read(path).isDefined then Unreadable
+      else
+        card
+          .write(path, content.toByteArray.take(kept), printer.clock.now())
+          .fold(why => s"553 $why", _ => broken.getOrElse(complete))
 
     private def answered(state: State, line: String): State =
       reply(line)
@@ -193,17 +216,17 @@ object SimFtps:
 
     /** `action` returns the final reply. */
     private def transfer(state: State)(action: SSLSocket => String): State =
-      state.passive match
+      passive.get match
         case None                            => reply("425 use PASV first")
         case Some(_) if !state.dataProtected => reply("521 use PROT P first")
-        case Some(passive)                   =>
+        case Some(data)                      =>
           reply("150 opening data connection")
           val outcome =
-            try exchange(passive)(action)
+            try exchange(data)(action)
             catch case error: IOException => s"426 $error"
           reply(outcome)
-      state.passive.foreach(_.close())
-      state.copy(passive = None)
+      listenWith(None)
+      state
 
     private def exchange(passive: ServerSocket)(action: SSLSocket => String): String =
       val plain = passive.accept()
@@ -227,7 +250,8 @@ object SimFtps:
       out.write(s"$line\r\n".getBytes(UTF_8))
       out.flush()
 
-  private val Done = "226 transfer complete"
+  private val Done       = "226 transfer complete"
+  private val Unreadable = "426 Failure reading network stream."
 
   /** What a client means by `argument` while it is in `directory`. */
   private def below(directory: RemotePath, argument: String): Either[String, RemotePath] =

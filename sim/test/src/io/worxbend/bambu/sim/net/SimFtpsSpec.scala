@@ -12,10 +12,13 @@ import java.io.IOException
 import java.io.InputStreamReader
 import java.net.InetAddress
 import java.net.InetSocketAddress
+import java.net.ServerSocket
 import java.net.Socket
 import java.nio.charset.StandardCharsets.UTF_8
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLSocket
 
 import scala.jdk.CollectionConverters.CollectionHasAsScala
@@ -31,7 +34,8 @@ final class SimFtpsSpec extends AnyFunSuite:
   /** Everything is over TLS from the first byte on, data connections too. */
   final private class Client(port: Int) extends AutoCloseable:
     private val tls     = OnlySimulator.context()
-    private val control = secured(connected(Socket(), port))
+    private val plain   = connected(Socket(), port)
+    private val control = secured(plain)
     private val in      = BufferedReader(InputStreamReader(control.getInputStream, UTF_8))
 
     val greeting: String = reply()
@@ -67,11 +71,29 @@ final class SimFtpsSpec extends AnyFunSuite:
         .foreach((command, expected) => assert(code(command) == expected, command))
       this
 
-    /** The final reply, and what came over the data connection after `send` had gone the other way. */
-    def transfer(command: String, send: Array[Byte] = Array.empty, resumes: Boolean = true): (Int, Array[Byte]) =
-      val address  = "\\((\\d+),(\\d+),(\\d+),(\\d+),(\\d+),(\\d+)\\)".r.findFirstMatchIn(apply("PASV")).get.subgroups
+    private def reset(socket: Socket): Unit =
+      socket.setSoLinger(true, 0)
+      socket.close()
+
+    /** The port for the next data connection. */
+    def passive(): Int =
+      val address = "\\((\\d+),(\\d+),(\\d+),(\\d+),(\\d+),(\\d+)\\)".r.findFirstMatchIn(apply("PASV")).get.subgroups
       assert(address.take(4) == Seq.fill(4)("0"), "it names no usable address, as some printers do")
-      val dataPort = address(4).toInt * 256 + address(5).toInt
+      address(4).toInt * 256 + address(5).toInt
+
+    /**
+     * The final reply, and what came over the data connection after `send` had gone the other way.
+     *
+     * @param breaksOff
+     *   end the data connection with an error
+     */
+    def transfer(
+        command: String,
+        send: Array[Byte] = Array.empty,
+        resumes: Boolean = true,
+        breaksOff: Boolean = false,
+    ): (Int, Array[Byte]) =
+      val dataPort = passive()
       val begun    = code(command)
       if begun != 150 then (begun, Array.empty)
       else
@@ -83,7 +105,7 @@ final class SimFtpsSpec extends AnyFunSuite:
         val received = Using.resource(secured(connected(plain, dataPort))): data =>
           if send.nonEmpty then
             data.getOutputStream.write(send)
-            data.shutdownOutput()
+            if breaksOff then reset(plain) else data.shutdownOutput()
           try data.getInputStream.readAllBytes()
           catch case _: IOException => Array.empty[Byte]
         (reply().take(3).toInt, received)
@@ -98,6 +120,9 @@ final class SimFtpsSpec extends AnyFunSuite:
         val _ = apply("PWD")
         false
       catch case _: IOException => true
+
+    /** Goes without a goodbye. */
+    def vanish(): Unit = reset(plain)
 
     def close(): Unit = control.close()
 
@@ -177,13 +202,42 @@ final class SimFtpsSpec extends AnyFunSuite:
       Using.resource(Client(server.port).login()): client =>
         assert(client.transfer("LIST /", resumes = false)._1 == 226)
 
-  test("an upload can end with a 426 that is not true, or lose something without a word"):
+  test("an upload can end with a 426 that is not true, lose something without a word, or not find room"):
+    withServer(fault = StoreFault.CardFull): (server, _, _) =>
+      Using.resource(Client(server.port).login()): client =>
+        assert(client.transfer("STOR /a.3mf", Array(1, 2, 3, 4))._1 == 452 && client("SIZE /a.3mf") == "213 2")
     withServer(fault = StoreFault.Spurious426): (server, _, _) =>
       Using.resource(Client(server.port).login()): client =>
         assert(client.transfer("STOR /a.3mf", Array(1, 2, 3))._1 == 426 && client("SIZE /a.3mf") == "213 3")
     withServer(fault = StoreFault.Truncated): (server, _, _) =>
       Using.resource(Client(server.port).login()): client =>
         assert(client.transfer("STOR /a.3mf", Array(1, 2, 3))._1 == 226 && client("SIZE /a.3mf") == "213 2")
+
+  test("a file can be locked: it stays as it is"):
+    withServer(fault = StoreFault.Locked): (server, _, _) =>
+      Using.resource(Client(server.port).login()): client =>
+        assert(client.transfer("STOR /a.3mf", Array(1, 2))._1 == 226 && client.code("DELE /a.3mf") == 550)
+        assert(client.transfer("STOR /a.3mf", Array(3, 4))._1 == 426)
+        assert(client.transfer("RETR /a.3mf")._2.sameElements(Array[Byte](1, 2)))
+
+  test("of an upload that breaks off the beginning stays on the card"):
+    withClient: client =>
+      // more than fits in the buffers in between, so that some of it has arrived when the connection breaks
+      assert(client.transfer("STOR /a.3mf", Array.ofDim(30_000_000), breaksOff = true)._1 == 426)
+      assert(client("SIZE /a.3mf").drop("213 ".length).toInt > 0)
+
+  test("nobody waits for data any more when the control connection has broken"):
+    val ended = CountDownLatch(1)
+    Using.resource(SimConnector(Scenarios.idle, SimClock(Now))): printer =>
+      Using.resource(
+        SimFtps.start(0, printer, line => if line.startsWith("ftps: connection ended") then ended.countDown()),
+      ): server =>
+        val client = Client(server.port).login()
+        val port   = client.passive()
+        client.vanish()
+        assert(ended.await(5, TimeUnit.SECONDS))
+        // fails as long as somebody listens there
+        ServerSocket(port, 1, InetAddress.getLoopbackAddress).close()
 
   test("the card is that of the printer, and nobody gets at it any more when that is switched off"):
     withServer(): (server, printer, _) =>
