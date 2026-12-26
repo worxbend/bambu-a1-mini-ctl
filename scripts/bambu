@@ -1,6 +1,20 @@
 #!/bin/sh
-# Launcher for the jar distribution: runs the bambu.jar that lies next to this file.
+# Launcher for the jar distribution: runs the bambu.jar that lies next to this file. Needs Java 25 or newer.
 here="$(dirname "$(readlink -f "$0")")"
+if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then java="${JAVA_HOME}/bin/java"; else java=java; fi
+if ! found="$(command -v "${java}")"; then
+  echo "bambu: needs Java 25 or newer, and there is no java in PATH or JAVA_HOME" >&2
+  exit 127
+fi
+# asking java itself would cost more than the start of the tool; not every installation has this file
+release="$(dirname "$(readlink -f "${found}")")/../release"
+if [ -f "${release}" ]; then
+  major="$(sed -n 's/^JAVA_VERSION="\([0-9]*\).*/\1/p' "${release}")"
+  if [ -n "${major}" ] && [ "${major}" -lt 25 ]; then
+    echo "bambu: needs Java 25 or newer, but ${found} is Java ${major}; JAVA_HOME can name another one" >&2
+    exit 127
+  fi
+fi
 # BAMBU_JAVA_OPTS is split into words on purpose
 # shellcheck disable=SC2086
-exec java --enable-native-access=ALL-UNNAMED ${BAMBU_JAVA_OPTS:-} -jar "${here}/bambu.jar" "$@"
+exec "${java}" --enable-native-access=ALL-UNNAMED ${BAMBU_JAVA_OPTS:-} -jar "${here}/bambu.jar" "$@"

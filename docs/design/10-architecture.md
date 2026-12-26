@@ -566,7 +566,7 @@ bambu-a1-mini-ctl/
 │   └── src/io/worxbend/bambu/desktop/  JvmMain.scala ImageIoJpegDecoder.scala
 ├── native/                          (no sources)
 ├── scripts/
-│   package.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  pty_run.py  capture-snapshots.sh  check-snapshots.sh
+│   package.sh  test-install.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  pty_run.py  capture-snapshots.sh  check-snapshots.sh
 │   sim-tls.sh  sim-camera.sh  spike-native.sh  gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt (pyte==0.8.2)
 ├── docs/
 │   research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
@@ -3406,8 +3406,9 @@ README (house rule, research 02 §8.5).
 |---|---|---|---|
 | `bambu` native binary | `native` (image of `app`, entry `io.worxbend.bambu.app.Main`) | `./mill show native.nativeImage` | single file, about 40 MB, no JVM needed; camera pane limited (ADR-13) |
 | `bambu.jar` | `desktop` assembly (entry `io.worxbend.bambu.desktop.JvmMain`) | `./mill desktop.writeAssembly` | about 23 MB; needs Java 25; full camera pane |
-| `bambu` launcher for the jar | `scripts/bambu` | — | `exec java --enable-native-access=ALL-UNNAMED ${BAMBU_JAVA_OPTS:-} -jar "$(dirname "$0")/bambu.jar" "$@"` |
-| release tarballs | `scripts/package.sh` | — | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `README.md`, `config.example.conf`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (jar + launcher), `checksums.txt` |
+| `bambu` launcher for the jar | `scripts/bambu` | — | runs the `bambu.jar` beside it with `java --enable-native-access=ALL-UNNAMED ${BAMBU_JAVA_OPTS:-}` of `JAVA_HOME` or `PATH`; exit 127 if there is none, or one older than 25 |
+| release tarballs | `scripts/package.sh` | `scripts/package.sh --target linux-amd64` or `linux-arm64` (on that machine), `--jvm` | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `README.md`, `CHANGELOG.md`, `config.example.conf`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (the same with jar + launcher), a `.sha256` for each; `checksums.txt` joins them in the release |
+| installer | `scripts/install.sh` | `scripts/test-install.sh` tries it in a temporary `HOME` | `~/.local/lib/bambu-a1-mini-ctl` and links from `~/.local/bin` and the completion directories (`--prefix`); no sudo, SHA-256 always checked, the tarball's `bambu --version` must run before anything is replaced, files that it did not make are never touched, `--uninstall` |
 
 Optional later: a JDK 25 AOT cache for the jar (`java -XX:AOTCacheOutput=bambu.aot -jar bambu.jar --version`, about
 150 ms → faster starts, research 05 §A9); Homebrew/AUR packaging.
@@ -3504,6 +3505,7 @@ Same shape for `protocol` (`io/worxbend/bambu/protocol/**`), `config` (`io/worxb
 8. job `native-smoke`: `./mill --no-daemon show native.nativeImage` → `scripts/smoke-cli.sh --bin <path> --loopback` →
    `scripts/smoke-pty.py` → `scripts/spike-native.sh mqtt` and `ftps`, so a change that breaks TLS, MQTT or FTPS only in
    the native image fails here
+   Both jobs also run `scripts/package.sh` and `scripts/test-install.sh` with the tarball
 9. job `actionlint`
 
 `release.yml` on tag `v*` (17.5): tag equals `Versions.project`; matrix `ubuntu-24.04` (amd64) and
@@ -3904,6 +3906,14 @@ jobs:
           "${RUNNER_TEMP}/python/bin/pip" install --quiet -r scripts/requirements.txt
           "${RUNNER_TEMP}/python/bin/python" scripts/smoke-pty.py --jar dist/bambu.jar
 
+      # The tarballs of a release, so that a change which breaks them shows here and not on the day of the release.
+      - name: Package and install
+        run: |
+          # the launcher prefers JAVA_HOME, which names an older Java on the runner
+          export JAVA_HOME="${JAVA_HOME_25_X64}" PATH="${JAVA_HOME_25_X64}/bin:${PATH}"
+          scripts/package.sh --jvm
+          scripts/test-install.sh dist/*_jvm.tar.gz
+
       - name: Upload jar
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -3951,6 +3961,11 @@ jobs:
           python3 -m venv "${RUNNER_TEMP}/python"
           "${RUNNER_TEMP}/python/bin/pip" install --quiet -r scripts/requirements.txt
           "${RUNNER_TEMP}/python/bin/python" scripts/smoke-pty.py --bin "${BIN}"
+
+      - name: Package and install
+        run: |
+          scripts/package.sh --target linux-amd64
+          scripts/test-install.sh dist/*_linux-amd64.tar.gz
 
       # The loopback servers run from the jar, which needs Java 25.
       - name: Native MQTT round trip over TLS
