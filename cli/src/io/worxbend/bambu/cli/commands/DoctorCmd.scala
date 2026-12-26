@@ -364,7 +364,7 @@ object DoctorCmd extends CommandDef:
         )
 
   private def sdCard(state: PrinterState): Finding =
-    val details = ujson.Obj("state" -> state.sdCard.fold[ujson.Value](ujson.Null)(card => JsonModel.name(card)))
+    val details = ujson.Obj("state" -> JsonModel.optional(state.sdCard)(card => JsonModel.name(card)))
     state.sdCard match
       case Some(SdCard.Normal)   => ok("sd-card", "in place", details)
       case Some(SdCard.Absent)   => warned("sd-card", "none: files and printing need one", details)
@@ -384,7 +384,7 @@ object DoctorCmd extends CommandDef:
     val wifi     = signal.map(dbm => s"Wi-Fi $dbm dBm${if isWeak then " (weak)" else ""}")
     val details  = ujson.Obj(
       "wifiSignalDbm" -> JsonModel.int(signal),
-      "printError"    -> state.printError.fold[ujson.Value](ujson.Null)(JsonModel.printError),
+      "printError"    -> JsonModel.optional(state.printError)(JsonModel.printError),
       "hms"           -> ujson.Arr.from(state.activeErrors.map(JsonModel.hms)),
     )
     val messages = problems.size match
@@ -423,7 +423,7 @@ object DoctorCmd extends CommandDef:
 
   /** What only a real server has. `FEAT` comes last: nobody knows whether printers bear the question. */
   private def facts(store: FtpsFileStore): ujson.Obj = ujson.Obj(
-    Resumed -> store.isSessionResumed.fold[ujson.Value](ujson.Null)(ujson.Bool(_)),
+    Resumed -> JsonModel.optional(store.isSessionResumed)(ujson.Bool(_)),
     "feat"  -> JsonModel.text(store.features().toOption),
   )
 
@@ -548,7 +548,7 @@ object DoctorCmd extends CommandDef:
         able.map(capability =>
           ujson.Obj(
             "name"      -> capability.name,
-            "available" -> capability.available.fold[ujson.Value](ujson.Null)(ujson.Bool(_)),
+            "available" -> JsonModel.optional(capability.available)(ujson.Bool(_)),
             "needs"     -> capability.needs,
           ),
         ),

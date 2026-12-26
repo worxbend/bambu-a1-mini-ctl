@@ -157,6 +157,6 @@ private[commands] object ProfileTrustCmd extends CommandDef:
     "action"        -> action,
     "name"          -> profile.name,
     "pinned"        -> JsonModel.text(pinned.map(key => s"sha256:$key")),
-    "certificate"   -> shown.fold[ujson.Value](ujson.Null)(CertificateView(ctx).json),
-    "signedByBambu" -> signed.fold[ujson.Value](ujson.Null)(ujson.Bool(_)),
+    "certificate"   -> JsonModel.optional(shown)(CertificateView(ctx).json),
+    "signedByBambu" -> JsonModel.optional(signed)(ujson.Bool(_)),
   )

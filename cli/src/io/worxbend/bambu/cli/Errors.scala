@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.cli.render.FilesView
+import io.worxbend.bambu.cli.render.JsonModel
 import io.worxbend.bambu.core.AppInfo
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
@@ -163,7 +164,7 @@ object Errors:
           context = code.map(number => s"err_code $number").toVector,
           details = ujson.Obj(
             "command" -> words(command),
-            "errCode" -> code.fold[ujson.Value](ujson.Null)(number => ujson.Num(number.toDouble)),
+            "errCode" -> JsonModel.optional(code)(number => ujson.Num(number.toDouble)),
           ),
         )
       case Throttled(what, retryIn)               =>
@@ -183,7 +184,7 @@ object Errors:
       case TerminalRequired(_)                    => plain("needs_terminal")()
       case ConfirmationDeclined                   => plain("cancelled")()
       case FileFailure(path, _, replyCode)        =>
-        plain("file")("path" -> path, "ftpCode" -> replyCode.fold[ujson.Value](ujson.Null)(ujson.Num(_)))
+        plain("file")("path" -> path, "ftpCode" -> JsonModel.optional(replyCode)(ujson.Num(_)))
       case NotPrintable(file, _, _)               => plain("not_printable")("file" -> file)
       case ProtocolViolation(channel, _)          => plain("protocol")("channel" -> name(channel))
       case JobEnded(job, outcome)                 => plain("job_failed")("job" -> job, "outcome" -> outcome)
@@ -213,7 +214,7 @@ object Errors:
       message,
       Vector(hint),
       (error.certificate ++ key.map(pin => s"key $pin")).toVector,
-      ujson.Obj("pin" -> key.fold[ujson.Value](ujson.Null)(ujson.Str(_))),
+      ujson.Obj("pin" -> JsonModel.optional(key)(ujson.Str(_))),
     )
 
   private def denied(violation: GuardViolation, command: String, exit: Int, setCode: String): ErrorReport =
@@ -278,7 +279,7 @@ object Errors:
           if slicedFor.isEmpty then "an unknown nozzle" else s"a ${slicedFor.distinct.mkString(" and ")} mm nozzle"
         val own    = installed.fold("this printer does not report its own")(own => s"this printer has $own mm")
         report("nozzle_mismatch", s"file was sliced for $wanted, $own")(
-          "installed" -> installed.fold[ujson.Value](ujson.Null)(ujson.Num(_)),
+          "installed" -> JsonModel.optional(installed)(ujson.Num(_)),
           "slicedFor" -> ujson.Arr.from(slicedFor),
         )
       case WrongFilament(why)                  => report("not_printable", s"does not fit the filament: $why", ChooseAnother)()
