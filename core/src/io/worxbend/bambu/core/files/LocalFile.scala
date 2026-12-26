@@ -1,5 +1,6 @@
 package io.worxbend.bambu.core.files
 
+import io.worxbend.bambu.core.AppInfo
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Result
 
@@ -33,6 +34,18 @@ object LocalFile:
   /** @param shown as the user has written it */
   def unwritable(shown: String, error: IOException): BambuError =
     BambuError.FileFailure(shown, s"cannot be written (${error.getClass.getSimpleName})", None)
+
+  /** A place for a copy that is only to be looked into. What `use` puts there does not stay. */
+  def temporary[A](name: String, in: Path = Path.of(System.getProperty("java.io.tmpdir")))(
+      use: Path => Result[A],
+  ): Result[A] =
+    val made =
+      try Right(Files.createTempDirectory(in, s"${AppInfo.Binary}-"))
+      catch case error: IOException => Left(unwritable(in.toString, error))
+    made.flatMap: directory =>
+      val copy = directory.resolve(name)
+      try use(copy)
+      finally Seq(copy, directory).foreach(path => Try(Files.deleteIfExists(path)))
 
   /** What is wrong with it is said before anything is sent. */
   def open(path: Path, shown: String): Result[LocalFile] =

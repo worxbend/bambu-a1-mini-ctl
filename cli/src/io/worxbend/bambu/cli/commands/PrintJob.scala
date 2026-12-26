@@ -49,14 +49,12 @@ import io.worxbend.bambu.uikit.Fmt
 import io.worxbend.bambu.uikit.views.FilamentLine
 import io.worxbend.bambu.uikit.views.Preflight
 
-import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.annotation.tailrec
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.DurationLong
 import scala.concurrent.duration.FiniteDuration
-import scala.util.Try
 
 /** One run of `bambu print`: look into the file, map the filaments, ask, upload, start, wait (20-cli section 8.4.1). */
 final private[commands] class PrintJob(ctx: AppContext, request: Request):
@@ -92,14 +90,11 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   private def fromCard(transfers: Transfers, path: RemotePath): Result[Work] =
     if !request.preflight then Right(Work(None, path, None, Look.Unseen))
     else
-      val directory = Files.createTempDirectory("bambu-print")
-      val copy      = directory.resolve("print.3mf")
-      try
+      LocalFile.temporary("print.3mf"): copy =>
         for
           _      <- transfers.download(path, copy, overwrite = false, verify = true)
           sliced <- ThreeMf.open(copy).left.map(renamed(_, path.value))
         yield Work(Some(sliced.copy(name = path.name)), path, None, Look.Fetched)
-      finally Seq(copy, directory).foreach(file => Try(Files.deleteIfExists(file)))
 
   private def renamed(error: BambuError, name: String): BambuError = error match
     case BambuError.FileFailure(_, why, code)  => BambuError.FileFailure(name, why, code)

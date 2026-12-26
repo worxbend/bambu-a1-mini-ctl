@@ -200,7 +200,7 @@ final private[state] class FileDesk(
 
   /** Fetches the whole file: nothing says whether the printer can send a part of one. The copy does not stay. */
   private def look(entry: RemoteEntry)(seen: FileLook => Unit): Unit =
-    if !isArchive(entry.path.name) then toasts.info(s"${clean(entry.path.name)} is not a 3MF file")
+    if !RemoteName.isPrintable(entry.path.name) then toasts.info(s"${clean(entry.path.name)} is not a 3MF file")
     else
       transfer(TransferKind.Download, entry.path, None, entry.size)(_(inside(entry.path))):
         case Right(look) =>
@@ -216,7 +216,7 @@ final private[state] class FileDesk(
   /** There is no point in fetching, uploading or choosing anything for a print that would be refused. */
   private def startable(path: RemotePath, file: String)(next: => Unit): Unit =
     val name = clean(file)
-    if !isArchive(name) then toasts.info(s"$name cannot be printed from here; only sliced 3MF files can")
+    if !RemoteName.isPrintable(name) then toasts.info(s"$name cannot be printed from here; only sliced 3MF files can")
     else
       session.guard.evaluate(Command.StartGcodeFile(path), session.state, GuardOverrides()) match
         // a newer report can still come
@@ -236,7 +236,7 @@ final private[state] class FileDesk(
   /** Like [[picked]], but the file is to be printed once it is there. */
   def pickedToPrint(view: Signal[LocalView], to: RemotePath): Unit = view.peek.chosen.foreach: entry =>
     if entry.directory then picked(view, to)
-    else if !isArchive(entry.name) then toasts.info("only sliced 3MF files can be printed")
+    else if !RemoteName.isPrintable(entry.name) then toasts.info("only sliced 3MF files can be printed")
     else
       front.close()
       folder.set(view.peek.at)
@@ -399,16 +399,12 @@ private object FileDesk:
   private val Smooth = 150.millis
 
   /** What it takes to look into a file on the card. Blocking. */
-  def inside(path: RemotePath)(card: CardFiles): Result[FileLook] =
-    val directory = Files.createTempDirectory("bambu-look")
-    val copy      = directory.resolve("print.3mf")
-    try
-      for
-        found <- card.find(path)
-        entry <- found.toRight(BambuError.FileFailure(path.value, "is not on the card any more", None))
-        _     <- card.download(path, copy, overwrite = false, verify = true)
-      yield FileLook(entry, sliced(copy, path.name))
-    finally Seq(copy, directory).foreach(file => Try(Files.deleteIfExists(file)))
+  def inside(path: RemotePath)(card: CardFiles): Result[FileLook] = LocalFile.temporary("print.3mf"): copy =>
+    for
+      found <- card.find(path)
+      entry <- found.toRight(BambuError.FileFailure(path.value, "is not on the card any more", None))
+      _     <- card.download(path, copy, overwrite = false, verify = true)
+    yield FileLook(entry, sliced(copy, path.name))
 
   def sliced(file: Path, name: String): Result[Sliced] = ThreeMf
     .open(file)
@@ -423,12 +419,10 @@ private object FileDesk:
 
   private val MostPictures = 12
 
-  private def isArchive(name: String): Boolean = name.toLowerCase(Locale.ROOT).endsWith(".3mf")
-
   /** Nothing on this computer is replaced: `clip.mp4`, `clip (2).mp4`. */
   private[state] def free(directory: Path, name: String): Path =
     val dot         = Some(name.lastIndexOf('.')).filter(_ > 0).getOrElse(name.length)
-    val (stem, end) = name.splitAt(if isArchive(name) then RemoteName.stem(name).length else dot)
+    val (stem, end) = name.splitAt(if RemoteName.isPrintable(name) then RemoteName.stem(name).length else dot)
     Iterator
       .single(name)
       .concat(Iterator.from(2).map(number => s"$stem ($number)$end"))
