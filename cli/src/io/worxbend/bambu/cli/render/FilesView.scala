@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli.render
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.Output
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.files.CardFiles.Moved
@@ -131,9 +132,10 @@ final private[cli] class FilesView(ctx: AppContext):
       ujson.Obj("remote" -> name(path), "status" -> status(result), "error" -> error(result))),
   )
 
-  /** `text`, which names `paths`, for a screen on which no names are to be seen. */
+  /** `text`, a question of `core` about `paths`, for a screen on which no names are to be seen. */
   def withoutNames(text: String, paths: Vector[RemotePath]): String =
-    if redact then paths.sortBy(-_.value.length).foldLeft(text)((text, path) => text.replace(path.value, name(path)))
+    if redact then
+      paths.sortBy(-_.value.length).foldLeft(text)((text, path) => text.replace(PlainText.of(path.value), name(path)))
     else text
 
   /** `✔ /benchy.gcode.3mf → ./benchy.gcode.3mf  2.0 MB in 13.4 s, size verified` */

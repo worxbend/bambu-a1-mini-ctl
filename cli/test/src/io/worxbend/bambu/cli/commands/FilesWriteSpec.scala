@@ -318,3 +318,9 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
         result.exit == 0 && !(result.out + tty.screen).contains("bracket") && tty.screen.contains("/<NAME>"),
         result,
       )
+
+  test("--redact hides a name with an invisible character, too"):
+    at("idle"): bambu =>
+      val invisible = "/sec\u200bret.gcode.3mf"
+      val result    = bambu("rm", invisible, "--redact", "--dry-run")
+      assert(!result.out.contains("secret") && result.out.contains("would ask  Delete /<NAME>?"), result)

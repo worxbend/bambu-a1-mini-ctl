@@ -632,6 +632,13 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
         if result.exit != 0 then assert(options.contains("-y") && result.err.contains("cannot print"), result)
         assert(!(result.out + result.err).contains("secret"), result)
 
+  test("--redact leaves no name behind that has an invisible character"):
+    cube()
+    at("benchy"): bambu =>
+      val named  = Seq("cube.gcode.3mf", "--remote-name", "sec\u200bret.gcode.3mf", "--upload-while-printing")
+      val result = bambu(named ++ Seq("--dry-run", "--redact")*)
+      assert(result.exit == 0 && result.out.contains("would ask  Upload \"<NAME>\"?"), result)
+
   test("options that contradict each other are exit 2"):
     cube()
     val cases = Seq(

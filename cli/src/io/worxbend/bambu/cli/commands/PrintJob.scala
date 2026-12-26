@@ -16,6 +16,7 @@ import io.worxbend.bambu.cli.commands.print.PrintWait
 import io.worxbend.bambu.cli.commands.print.Work
 import io.worxbend.bambu.cli.render.FilesView
 import io.worxbend.bambu.cli.render.JsonModel
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.command.RemotePath
@@ -297,8 +298,9 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     .filter(job => !job.nameIsFallback && job.name != plan.project.subtaskName)
     .map(_ => Note.Warning("the printer reports a job of another name; see 'bambu status'"))
 
+  /** `text`, a question of `core` about the file, for a screen on which no names are to be seen. */
   private def hidden(work: Work, text: String): String =
-    if ctx.globals.output.redact then text.replace(work.remote.name, Redactor.NamePlaceholder) else text
+    if ctx.globals.output.redact then text.replace(PlainText.of(work.remote.name), Redactor.NamePlaceholder) else text
 
 private object PrintJob:
   private val NoFilament = FilamentMapping(Vector.empty, isGuessed = false)
