@@ -1,5 +1,6 @@
 package io.worxbend.bambu.core.threemf
 
+import io.worxbend.bambu.core.Chaos
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.ErrorKind
 import io.worxbend.bambu.core.model.Rgba
@@ -11,6 +12,7 @@ import java.util.Locale
 
 import scala.concurrent.duration.DurationInt
 import scala.util.Random
+import scala.util.matching.Regex
 
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -197,3 +199,18 @@ final class ThreeMfSpec extends AnyFunSuite:
       // an exception would fail the test
       val _       = ThreeMf.open(target)
       val _       = ThreeMf.thumbnail(target, 1)
+
+  test("whatever the values in slice_info.config are, there is an answer"):
+    val info = sliceInfo(plate(1)(Pla, Petg), plate(2)(Pla))
+    Chaos.times(500): chaos =>
+      val odd   = """="[^"]*"""".r.replaceAllIn(
+        info,
+        found =>
+          val value =
+            if chaos.chance(6) then chaos.value(0).toString.filterNot("<&\"".contains(_))
+            else found.matched.drop(2).dropRight(1)
+          Regex.quoteReplacement(s"=\"$value\""),
+      )
+      val files = Seq(1, 2).map(index => s"Metadata/plate_$index.gcode" -> gcode().getBytes(UTF_8))
+      val path  = write("x.3mf", archive(files :+ ("Metadata/slice_info.config" -> odd.getBytes(UTF_8))*))
+      ThreeMf.open(path).foreach(read => assert(read.plates.map(_.index).distinct == read.plates.map(_.index)))
