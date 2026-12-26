@@ -335,6 +335,27 @@ final class SessionResilienceSpec extends AnyFunSuite:
       rig.settle()
       assert(events.all().exists { case PrinterLog(_, "-1") => true; case _ => false })
 
+  test("a few long frames fill the inbox as well, and make room again"):
+    val port = ScriptedPort()
+    Using.resource(ScriptedRig(LongLived, port)): rig =>
+      rig.pass(10.seconds)
+      val events                    = rig.session.events.subscribe()
+      events.all()
+      val long                      = "x" * (3 * 1024 * 1024)
+      def say(numbers: Range): Unit = numbers.foreach(n => port.say(ujson.Obj("system" -> long, "n" -> n)))
+      val gate                      = hold(rig)
+      say(1 to 10)
+      // no more than fits, the short one included
+      (say(11 to 12), port.say(log(1)))
+      gate.complete(())
+      rig.pass(1.second)
+      assert(events.all().collect { case PrinterLog(_, line) => line } == Vector("1"))
+      assert(port.sent.count(_ == "pushing.pushall") == 2, "something was dropped, so everything is asked for again")
+      say(13 to 13)
+      port.say(log(2))
+      rig.settle()
+      assert(events.all().exists { case PrinterLog(_, "2") => true; case _ => false })
+
   test("the report after an overflow respects the five seconds"):
     val port = ScriptedPort()
     Using.resource(ScriptedRig(LongLived, port)): rig =>

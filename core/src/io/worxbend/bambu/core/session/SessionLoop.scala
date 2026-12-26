@@ -41,6 +41,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.*
@@ -79,6 +80,7 @@ final private[session] class SessionLoop private (
 
   /** Frames in the inbox. Only they are dropped when there are too many; everything else is rare and must arrive. */
   private val framesWaiting = AtomicInteger(0)
+  private val bytesWaiting  = AtomicLong(0)
   private val framesDropped = AtomicBoolean(false)
 
   /** Read and written only by the loop, like everything else below `// ---- the loop`. */
@@ -175,7 +177,7 @@ final private[session] class SessionLoop private (
           case Left(error) => step(LinkInput.Broken(error), now)
     case Msg.Lost(link, error, now)          => if isCurrent(link) then step(LinkInput.Broken(error), now)
     case Msg.Frame(link, payload, now)       =>
-      framesWaiting.decrementAndGet()
+      forget(payload)
       if isCurrent(link) && isUp then
         update(_.copy(heardAt = now, isWoken = false))
         Lenient.parse(payload) match
@@ -229,11 +231,18 @@ final private[session] class SessionLoop private (
 
   /** Called with the frames of the connection thread. It must not be held up, so the frame is dropped if need be. */
   private def enqueue(link: MqttLink, payload: Array[Byte]): Unit =
-    if framesWaiting.incrementAndGet() <= MaxFrames then inbox.put(Msg.Frame(link, payload, Moment.of(clock)))
+    val frames = framesWaiting.incrementAndGet()
+    val bytes  = bytesWaiting.addAndGet(payload.length)
+    if frames <= MaxFrames && bytes <= MaxFrameBytes then inbox.put(Msg.Frame(link, payload, Moment.of(clock)))
     else
-      framesWaiting.decrementAndGet()
+      forget(payload)
       if !framesDropped.getAndSet(true) then
         Log.warn("session", "the printer sends more than can be handled; some messages are dropped")
+
+  /** It waits no longer. */
+  private def forget(payload: Array[Byte]): Unit =
+    val _ = bytesWaiting.addAndGet(-payload.length)
+    val _ = framesWaiting.decrementAndGet()
 
   /** What was in the dropped frames is known again only after a full report. */
   private def resync(): Unit =
@@ -567,6 +576,9 @@ object SessionLoop:
 
   /** Many minutes of reports. More can only pile up while the loop is stuck. */
   private[session] val MaxFrames = 2048
+
+  /** Hundreds of complete reports. A message may be 256 MB long, and the inbox must not fill the memory. */
+  private[session] val MaxFrameBytes = 32 * 1024 * 1024
 
   /** Never two `pushall` within this time, whatever the reason: they slow the printer down. */
   private val PushAllFloor = 5.seconds

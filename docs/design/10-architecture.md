@@ -2036,7 +2036,7 @@ object SessionLoop:
 | `bambu-ftps-idle` (a virtual thread per operation) | closes a file connection that nobody uses any more | — |
 | `bambu-camera-<profile>` (one virtual thread) | reads frames | — |
 
-The inbox is a `LinkedBlockingQueue[Msg]`. At most 2048 of its messages may be frames; the callback thread drops what
+The inbox is a `LinkedBlockingQueue[Msg]`. At most 2048 of its messages may be frames, of 32 MiB together; the callback thread drops what
 comes on top of that, and as soon as the queued frames are dealt with one `pushall` is due (subject to the 5 s floor of
 7.5). Everything else in the inbox is rare and is never dropped: a lost `Lost` or `Send` would leave somebody waiting.
 
