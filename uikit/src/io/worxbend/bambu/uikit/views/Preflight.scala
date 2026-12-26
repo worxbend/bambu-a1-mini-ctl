@@ -8,6 +8,7 @@ import io.worxbend.bambu.core.threemf.PlateInfo
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Fmt
 import io.worxbend.tui.core.Span
+import io.worxbend.tui.core.Style
 import io.worxbend.tui.dsl.*
 import io.worxbend.tui.widgets.BorderType
 
@@ -94,11 +95,9 @@ object Preflight:
       Option.when(skipped.nonEmpty)("Left out" -> separated(skipped)) ++
       Vector("File" -> separated(transfer.map(plain))) ++
       unchecked.zipWithIndex.map: (text, index) =>
-        (if index == 0 then "Not checked" else "") -> Vector(Vector(Span(text, theme.muted)))
+        (if index == 0 then "Not checked" else "") -> words(text, theme.muted)
       ++
-      warnings.map(text =>
-        "Warning" -> Vector(Vector(Span(s"${theme.glyphs.warning} ", theme.warning), Span(text, theme.text))),
-      )
+      warnings.map(text => "Warning" -> (Vector(Span(theme.glyphs.warning, theme.warning)) +: words(text, theme.text)))
 
   private def options(project: ProjectFile): Vector[String] =
     def switch(name: String, on: Boolean) = s"$name ${if on then "on" else "off"}"
@@ -120,6 +119,10 @@ object Preflight:
     plain(text) :+ verdict
 
   private def plain(text: String)(using theme: BambuTheme): Cell = Vector(Span(text, theme.text))
+
+  /** A sentence, which may go on in the next line. */
+  private def words(text: String, style: Style): Vector[Cell] =
+    text.split(' ').toVector.filter(_.nonEmpty).map(word => Vector(Span(word, style)))
 
   private def arrow(using theme: BambuTheme): Span = Span(s"${theme.glyphs.arrow} ", theme.muted)
 

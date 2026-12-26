@@ -71,7 +71,7 @@ final class PreflightSpec extends AnyFunSuite:
     .empty(Identity(Serial.parse("03SIM0000000000").toOption.get, PrinterModel.A1Mini, None, None, Vector.empty))
     .copy(nozzle = Nozzle(Some(0.6), None))
 
-  private def text(width: Int, ascii: Boolean = false): String =
+  private def text(width: Int, ascii: Boolean = false, facts: Preflight = facts): String =
     given theme: BambuTheme = BambuTheme.print(ColorDepth.NoColor, ascii)
     Console.render(Preflight(facts, state, width, _.filterNot(_.isControl)), width, ColorDepth.NoColor, theme.glyphora)
 
@@ -95,3 +95,15 @@ final class PreflightSpec extends AnyFunSuite:
       assert(lines.forall(line => CharWidth.of(line) == width), lines.mkString("\n"))
       assert(lines.last.contains("╯"), lines.mkString("\n"))
     assert(text(72, ascii = true).forall(_ < 128), text(72, ascii = true))
+
+  test("a sentence is broken into lines, not cut"):
+    val doubt = "the content at the start: only its size and date are compared again"
+    val alarm = "the printer reports that the filament may be tangled, so look at the spool before anything else"
+    Seq(80, 40).foreach: width =>
+      val shown               = text(width, facts = facts.copy(warnings = Vector(alarm), unchecked = Vector(doubt)))
+      val lines               = shown.linesIterator.map(_.drop(2).dropRight(2)).toVector
+      def said(label: String) =
+        val from = lines.dropWhile(!_.startsWith(label))
+        (from.head +: from.tail.takeWhile(_.startsWith(" " * 12))).map(_.drop(12).trim).mkString(" ")
+      assert(said("Not checked") == doubt, shown)
+      assert(said("Warning") == s"⚠ $alarm", shown)
