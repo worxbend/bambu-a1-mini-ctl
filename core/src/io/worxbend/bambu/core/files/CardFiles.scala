@@ -134,7 +134,7 @@ final class CardFiles(files: FileStore, clock: Clock):
    * The file of which a part may have stayed on the card since the last upload, because that has failed. When it was
    * stopped instead, only [[stop]] tells.
    */
-  def leftover: Option[RemotePath] = remains.get
+  def leftover: Option[RemotePath] = if isStopped.get then None else remains.get
 
   /** What the card has under this name, with the date that the listing gives, if it gives one. */
   def find(path: RemotePath): Result[Option[RemoteEntry]] = files
@@ -170,13 +170,12 @@ final class CardFiles(files: FileStore, clock: Clock):
     running.set(Some(upload))
     remains.set(None)
     try
-      val result = send(upload)
-      if result.isLeft && isStopped.get then
-        val _ = upload.isClean.complete(!upload.hasBegun.get || isRemoved(to))
-        Left(Stopped(to, "upload"))
-      else
-        if result.isLeft && upload.hasBegun.get && !isRemoved(to) then remains.set(Some(to))
-        result
+      val result     = send(upload)
+      val wasStopped = result.isLeft && isStopped.get
+      val isClean    = result.isRight || !upload.hasBegun.get || isRemoved(to)
+      remains.set(Option.unless(isClean)(to))
+      val _          = upload.isClean.complete(isClean)
+      if wasStopped then Left(Stopped(to, "upload")) else result
     finally
       running.set(None)
       // whatever else has happened, nobody has to wait for it

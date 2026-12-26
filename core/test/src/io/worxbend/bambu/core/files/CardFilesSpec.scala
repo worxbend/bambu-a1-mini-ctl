@@ -12,6 +12,8 @@ import io.worxbend.bambu.sim.SimClock
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -57,6 +59,24 @@ final class CardFilesSpec extends AnyFunSuite:
         assert(again.isRight && files.leftover.isEmpty)
       finally Files.delete(path)
 
+  test("who stops an upload while its remains are being removed is told of them, and nobody is told twice"):
+    val card     = Card(lostAfter = 3)
+    val told     = CompletableFuture[Option[RemotePath]]()
+    val path     = Files.createTempFile("bambu", ".3mf")
+    val files    = CardFiles(card, SimClock())
+    val stopping = Thread: () =>
+      val _ = told.complete(files.stop(1.minute))
+    // the first question for the size is the beginning of the cleaning
+    card.whenAsked.set: () =>
+      stopping.start()
+      while stopping.getState != Thread.State.TIMED_WAITING do Thread.onSpinWait()
+    try
+      Files.write(path, Content)
+      assert(LocalFile.open(path, "part.3mf").flatMap(files.upload(_, Part, keep = false)).isLeft)
+      assert(told.get(10, TimeUnit.SECONDS).contains(Part))
+      assert(files.leftover.isEmpty)
+    finally Files.delete(path)
+
   test("stopping when nothing runs has nothing to name"):
     assert(CardFiles(Card(lostAfter = 9), SimClock()).stop(1.second).isEmpty)
 
@@ -77,6 +97,9 @@ object CardFilesSpec:
     private val steps                        = AtomicInteger(0)
     private val lost                         = AtomicReference(Option(lostAfter))
 
+    /** Done once, before the size is told. */
+    val whenAsked: AtomicReference[() => Unit] = AtomicReference(() => ())
+
     def isBack(): Unit = lost.set(None)
 
     private def step[A](done: => A): Result[A] =
@@ -85,7 +108,9 @@ object CardFilesSpec:
         if comesBack then isBack()
         Left(BambuError.ConnectionLost(Channel.Ftps, "reset"))
 
-    def size(path: RemotePath): Result[Option[Long]] = step(stored.get.map(_.toLong))
+    def size(path: RemotePath): Result[Option[Long]] =
+      whenAsked.getAndSet(() => ())()
+      step(stored.get.map(_.toLong))
     def delete(path: RemotePath): Result[Unit]       = step(stored.set(None))
 
     def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] =
