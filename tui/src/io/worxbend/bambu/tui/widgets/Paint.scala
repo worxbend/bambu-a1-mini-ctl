@@ -84,6 +84,11 @@ final case class Split(left: Spans, right: Spans) extends Widget:
     val _     = Paint.put(buffer, area.x, area.y, left, room.max(0))
     val _     = Paint.put(buffer, area.right - taken, area.y, right, taken)
 
+/** Takes the colours out of what is below: it is no longer how things are. */
+final case class Veil()(using theme: BambuTheme) extends Widget:
+  def render(area: Rect, buffer: Buffer): Unit = buffer.mapStyle(area): style =>
+    if theme.colored then style.withFg(theme.palette.textFaint).notBold else style.notBold.dim
+
 /** A sentence in the middle, on as many lines as the area has. */
 final case class Sentence(text: String, style: Style)(using theme: BambuTheme) extends Widget:
   def render(area: Rect, buffer: Buffer): Unit = if !area.isEmpty then

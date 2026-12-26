@@ -58,11 +58,11 @@ object KeymapSpec:
 
   /** With their own keys. */
   private val overlays: Vector[(String, Vector[KeyBinding])] =
-    Vector(ConfirmStyle.YesNo, ConfirmStyle.TypedWord("stop"), ConfirmStyle.Checklist(Vector("the plate is empty")))
-      .map: style =>
-        val question =
-          Overlay.Question(Action.Stop, ConfirmRequest("", "", style), () => fail("nobody agreed"), Answer(style))
-        style.toString -> Keymap.overlay(question, _ => ())
+    val styles    =
+      Vector(ConfirmStyle.YesNo, ConfirmStyle.TypedWord("stop"), ConfirmStyle.Checklist(Vector("the plate is empty")))
+    val questions = styles.map: style =>
+      Overlay.Question(Action.Stop, ConfirmRequest("", "", style), () => fail("nobody agreed"), Answer(style))
+    (questions :+ Overlay.ConnectionLost).map(over => over.toString -> Keymap.overlay(over, _ => (), () => ()))
 
   private def meaning(bindings: Vector[KeyBinding], spec: String): Option[String] =
     bindings.find(bound => specs(Vector(bound)).contains(spec)).map(_.description)

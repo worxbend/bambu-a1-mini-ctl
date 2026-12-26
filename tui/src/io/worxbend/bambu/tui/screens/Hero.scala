@@ -8,6 +8,7 @@ import io.worxbend.bambu.tui.state.Derive
 import io.worxbend.bambu.tui.state.HeroMode
 import io.worxbend.bambu.tui.state.LayoutClass
 import io.worxbend.bambu.tui.state.UiState
+import io.worxbend.bambu.tui.state.Words
 import io.worxbend.bambu.tui.widgets.*
 import io.worxbend.bambu.tui.widgets.Card.Frame
 import io.worxbend.bambu.tui.widgets.Paint.*
@@ -49,10 +50,11 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: Ba
 
   private def stateWord: Spans =
     val (symbol, style) = mode match
-      case HeroMode.Paused    => (glyphs.paused, theme.warning)
-      case HeroMode.Preparing => (glyphs.paused, theme.text)
-      case _                  => (glyphs.running, theme.accent)
-    Vector(Span(s"$symbol $word", theme.strong(style)))
+      case _ if ui.outage.get.nonEmpty => (glyphs.offline, theme.warning)
+      case HeroMode.Paused             => (glyphs.paused, theme.warning)
+      case HeroMode.Preparing          => (glyphs.paused, theme.text)
+      case _                           => (glyphs.running, theme.accent)
+    Vector(Span(s"$symbol ${if ui.outage.get.isEmpty then word else "LAST KNOWN"}", theme.strong(style)))
 
   private def word: String = state.gcodeState match
     case GcodeState.Unknown("")  => "UNKNOWN"
@@ -223,13 +225,13 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass)(using theme: Ba
       poster(Frame.Failed, Vector(Span("NO CONNECTION", theme.strong(theme.error))), "", _ => theme.error)(
         Vector.empty,
       )(Some((error.message +: error.hint.map(_.capitalize).toVector).mkString(". ") -> theme.text))
-    case _                       => poster(Frame.Normal, Vector(muted(glyphs.ellipsis)), "--%", _ => theme.faint)(
-        Vector(muted(if Derive.isConnecting(state.link) then waitingFor else "no connection yet, trying again")),
-      )()
-
-  private def waitingFor: String = state.link match
-    case LinkState.Syncing => "connected, waiting for the first full report"
-    case _                 => "connecting to the printer"
+    case link                    =>
+      val outage = ui.outage.get
+      val told   =
+        if outage.isEmpty && link != LinkState.Syncing then "connecting to the printer" else Words.attempt(link, outage)
+      poster(Frame.Normal, Vector(muted(glyphs.ellipsis)), "--%", _ => theme.faint)(Vector(muted(told)))(
+        outage.map(outage => s"No connection yet: ${outage.cause}" -> theme.warning),
+      )
 
   /** One word large in the middle, a few lines below it, and a sentence if there is a story to tell. */
   private def poster(frame: Frame, state: Spans, word: String, color: Double => Style)(lines: Spans*)(

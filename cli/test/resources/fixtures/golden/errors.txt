@@ -130,8 +130,8 @@ error: model.3mf is not sliced (no Metadata/plate_N.gcode)
 {"schemaVersion":1,"kind":"Error","code":"not_printable","exit":6,"message":"model.3mf is not sliced (no Metadata/plate_N.gcode)","hint":"export a sliced file","details":{"file":"model.3mf"}}
 
 exit 1
-error: Camera: unexpected data from printer: frame of 0 bytes
-{"schemaVersion":1,"kind":"Error","code":"protocol","exit":1,"message":"Camera: unexpected data from printer: frame of 0 bytes","hint":null,"details":{"channel":"camera"}}
+error: camera: unexpected data from printer: frame of 0 bytes
+{"schemaVersion":1,"kind":"Error","code":"protocol","exit":1,"message":"camera: unexpected data from printer: frame of 0 bytes","hint":null,"details":{"channel":"camera"}}
 
 exit 8
 error: job 'benchy' ended: failed

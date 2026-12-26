@@ -7,7 +7,7 @@
   … waiting for the first report
 
 ◌ OFFLINE                                                                             mini · A1 mini
-  ✘ Mqtt: cannot reach 192.0.2.10:8883: connection refused
+  ✘ cannot reach 192.0.2.10:8883: connection refused
 
 ◌ RECONNECTING  benchy                                               mini · A1 mini · fw 01.08.01.00
   ⚠ connection lost, reconnecting (attempt 3); the last report is 12s old

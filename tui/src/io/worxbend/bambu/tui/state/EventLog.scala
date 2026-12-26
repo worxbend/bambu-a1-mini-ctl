@@ -72,7 +72,7 @@ object EventLog:
     case (before, LinkState.Online) if before != LinkState.Online                    => Some(LogKind.Info -> "connected")
     // every further attempt changes the state as well
     case (LinkState.Online | LinkState.Syncing, LinkState.Reconnecting(_, _, cause)) =>
-      Some(LogKind.Warning -> s"connection lost: $cause")
+      Some(LogKind.Warning -> s"offline: $cause")
     case (_, LinkState.Failed(error))                                                => Some(LogKind.Error -> error.message)
     case _                                                                           => None
 

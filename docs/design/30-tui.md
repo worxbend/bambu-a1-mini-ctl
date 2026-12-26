@@ -1409,10 +1409,12 @@ awaited; `SplashScreen(content, effect, minimumDuration)` [G `Screen.scala:221`]
                                                                                 
 ```
 
-**Connection lost** — the last known values stay on screen, dimmed and dashed; a double-border modal explains what
-failed, counts down the backoff (1 s doubling to 30 s [R03 8.1]) and offers a retry. CONNACK 5 (wrong access code) is a
-different modal: no automatic retry, text "access code rejected — re-read it from the printer screen", action "edit
-profile".
+**Connection lost** — the last known values stay on screen without colours, under a double-border modal that says why,
+for how long, and when the next attempt is (1 s doubling to 30 s [R03 8.1]). CONNACK 5 (wrong access code) and an
+untrusted certificate end the attempts: the modal then says `NO CONNECTION`, what to do, and that it is not tried again
+by itself. The mockups below show the full design. Built so far (golden `connection-lost-*`): no `retry now`, which
+needs a call that `PrinterSession` does not have; no `switch printer` and `doctor` (they come with the picker and the
+`;` keys); no check marks per step and no dashed frames.
 
 ```text
  ◆ Workshop │▐1 Dash▌ 2 Job 3 Temps 4 Filament 5 Files 6 Cam 7 Control 8 Events 9 MQTT 0 Set   │ ▂ --- ◌ LOST 47s 14:32 
@@ -1949,7 +1951,9 @@ final class UiState(nothingKnown: PrinterState, now: Instant):
   val staleness: Signal[Staleness]        = Signal(Staleness.Fresh)         // Fresh | Aging(age) | Stale(age), in steps
   val temps: Signal[TempHistory]          = Signal(TempHistory.Empty)       // 7200 samples, 1 Hz
   val events: Signal[EventLog]            = Signal(EventLog.Empty)          // <= 2000
-  val overlay: Signal[Option[Overlay]]    = Signal(None)                    // at most one at a time; Question(action, request, confirm, answer)
+  val outage: Signal[Option[Outage]]      = Signal(None)                    // since, lasting, retryIn, cause; only while there is no connection
+  val refused: Signal[Set[Wish]]          = Signal(Set.empty)               // keys that core would refuse now; faint on the key bar
+  val overlay: Signal[Option[Overlay]]    = Signal(None)                    // at most one at a time: Question(action, request, confirm, answer), ConnectionLost
   val minute: Signal[Instant]             = Signal(UiState.minuteOf(now))   // changes once a minute
 ```
 
@@ -1961,9 +1965,10 @@ rule 4), `prefs: UiPrefs` (saved with `deps.prefs.save`, debounced, on `deps.io`
 gives it to the view.
 
 `state/Derive.scala` holds the pure functions from a state to what is shown (`heroMode`, `staleness`, `heater`, `step`).
-`Computed` derivations (fields, when a second reader needs them): `topAlert`, `verdicts` (a
-`Map[ActionId, Verdict]` from `session.guard.evaluate(command, state, GuardOverrides())`, recomputed when the state
-changes — this is what dims locked controls and fills the Interlocks panel; the TUI holds no rule of its own). `signal.map(f)` is used inline for trivial projections [R01 section 3].
+`state/Alert.scala` picks the one problem for the alert strip: no connection, then errors of the printer by severity,
+monitor-only, silence, SD card. `refused` holds what core refuses: `Refused` (other than for a state that is too old)
+from `session.guard.evaluate(command, state, GuardOverrides())`, recomputed when the state
+changes — this is what dims locked controls and will fill the Interlocks panel; the TUI holds no rule of its own. `signal.map(f)` is used inline for trivial projections [R01 section 3].
 
 ```scala
 // state/Msg.scala
@@ -2010,8 +2015,8 @@ enum Action:                                              // each maps to one co
 | `Printer(StateUpdated(_, s, changed, full))` | `printer.set(s)`; tween `shownPercent/Nozzle/Bed` (A04, A08); recompute `hero`; heartbeat burst (A17) |
 | `Printer(JobEnded(_, job, JobPhase.Finished))` | freeze `JobSummary`, `heroMode = Finished`, run A21, toast, `notifyDesktop`, taskbar state; `JobPhase.Failed` -> A22 |
 | `Printer(HmsRaised(_, e))` / `HmsCleared` | append log entries, A15 on new severity <= 3, toast for severity <= 2 |
-| `Printer(LinkChanged(_, _, to))` | `link.set(to)`; away from `Online` for > 3 s -> A18 + push `ConnectionLost` modal; `Online` again -> pop it, toast "reconnected", discard eased values |
-| `Printer(ControlAuthChanged(_, _, to))` | monitor-only banner on `SignatureRequired`; controls re-evaluate through `verdicts` |
+| `Printer(LinkChanged(at, _, to))` | `Reconnecting` or `Failed` begins an `Outage`, which `Tick` counts: at once the strip says "offline since", the screen loses its colours and the controls are refused; after 3 s the overlay `ConnectionLost` opens, in the place of an open question. `esc` puts it away until the next loss. `Online` ends all of it, with a toast after a long one (A18 later) |
+| `Printer(ControlAuthChanged(_, _, to))` | event log entry; the banner comes from `Alert.of(state, …)` and `refused`, which every new state brings up to date |
 | `Printer(CommandFinished(_, cmd, result))` | an event log entry when it failed; the toast comes with `SendReturned`. A30; a `Jog` clears `jogInFlight` |
 | `Printer(Lagged(_, n))` | one Log entry "UI fell behind, n events dropped"; state is still current |
 | `Raw(frame)` | append to `raw` unless capture is paused |

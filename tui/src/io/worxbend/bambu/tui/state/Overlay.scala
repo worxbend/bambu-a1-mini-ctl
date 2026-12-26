@@ -12,6 +12,9 @@ enum Overlay:
   /** @param confirm turns a yes into what the session takes; `core` made it together with the request */
   case Question(action: Action, request: ConfirmRequest, confirm: () => Approved, answer: Answer)
 
+  /** There is no connection, for longer than a moment. */
+  case ConnectionLost
+
 /** What the user has entered so far below a question. */
 final class Answer(style: ConfirmStyle):
 

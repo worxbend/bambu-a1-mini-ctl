@@ -1,5 +1,5 @@
  ◆ demo │  1 Dash  2  3  5  8                               │ ▂▄▆█ ● LIVE 13:10
-╭─ Job ───────────────────────────────────────────────────────────── ◐ PAUSED ─╮
+ ✘ AMS lite filament has run out. Please insert a new filament into the same…
 │ benchy                                      plate 1 · local · Standard 100 % │
 │                                                                              │
 │ █ █ ▀▀█ ▀ █   Layer 97 / 225                       1h 4m left · done ≈ 14:14 │

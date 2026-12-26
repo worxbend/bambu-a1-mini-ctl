@@ -60,7 +60,7 @@ object TopBar:
     import theme.glyphs
     def told(symbol: String, word: String, style: Style): Spans = Vector(Span(s"$symbol $word", theme.strong(style)))
     state.link match
-      case LinkState.Online if state.freshness.complete     =>
+      case LinkState.Online if state.freshness.complete                 =>
         staleness match
           case Staleness.Stale(age) => told(glyphs.paused, s"SILENT ${Fmt.duration(age)}", theme.warning)
           case Staleness.Aging(age) => told(glyphs.paused, Fmt.duration(age), theme.muted)
@@ -69,11 +69,13 @@ object TopBar:
               case GcodeState.Failed => told(glyphs.failed, "FAILED", theme.error)
               case GcodeState.Idle   => told(glyphs.active, "IDLE", theme.ok)
               case _                 => told(glyphs.active, "LIVE", theme.ok)
-      case LinkState.Online | LinkState.Syncing             => told(glyphs.paused, "SYNCING", theme.muted)
-      case LinkState.Disconnected | LinkState.Connecting(_) => told(glyphs.paused, "CONNECTING", theme.muted)
-      case LinkState.Reconnecting(_, _, _)                  =>
+      case LinkState.Online | LinkState.Syncing                         => told(glyphs.paused, "SYNCING", theme.muted)
+      case LinkState.Disconnected | LinkState.Connecting(_)             => told(glyphs.paused, "CONNECTING", theme.muted)
+      case LinkState.Reconnecting(_, _, _) if !state.freshness.complete =>
+        told(glyphs.offline, "OFFLINE", theme.warning)
+      case LinkState.Reconnecting(_, _, _)                              =>
         val age = staleness match
-          case Staleness.Stale(age) => s" ${Fmt.duration(age)}"
-          case _                    => ""
+          case Staleness.Stale(age) if age.toSeconds > 0 => s" ${Fmt.duration(age)}"
+          case _                                         => ""
         told(glyphs.offline, s"LOST$age", theme.warning)
-      case LinkState.Failed(_) | LinkState.Closed           => told(glyphs.offline, "OFFLINE", theme.error)
+      case LinkState.Failed(_) | LinkState.Closed                       => told(glyphs.offline, "OFFLINE", theme.error)

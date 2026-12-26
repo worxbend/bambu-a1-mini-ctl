@@ -1,6 +1,7 @@
 package io.worxbend.bambu.tui.keys
 
 import io.worxbend.bambu.tui.chrome.Confirm
+import io.worxbend.bambu.tui.screens.modals.ConnectionLost
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
@@ -44,7 +45,8 @@ object Keymap:
     case ScreenId.Dashboard | ScreenId.Job | ScreenId.Temps | ScreenId.Files | ScreenId.Log => Vector.empty
 
   /** What works while `overlay` is open. */
-  def overlay(overlay: Overlay, send: Msg => Unit): Vector[KeyBinding] = overlay match
+  def overlay(overlay: Overlay, send: Msg => Unit, quit: () => Unit): Vector[KeyBinding] = overlay match
+    case Overlay.ConnectionLost             => ConnectionLost.keys(send, quit)
     case Overlay.Question(_, request, _, _) => Confirm.keys(request.style, send)
 
   /**

@@ -1434,8 +1434,11 @@ enum ErrorKind(val exitCode: Int):
   case Deadline    extends ErrorKind(124)
   case Interrupted extends ErrorKind(130)
 
-enum Channel:
-  case Mqtt, Ftps, Camera, Discovery
+enum Channel(val label: String):
+  case Mqtt      extends Channel("MQTT")
+  case Ftps      extends Channel("FTPS")
+  case Camera    extends Channel("camera")
+  case Discovery extends Channel("discovery")
 
 /** What is wrong with the certificate of a printer. */
 enum TrustProblem:
@@ -1507,16 +1510,16 @@ object BambuError:
   // ---- transport
   final case class Unreachable(channel: Channel, endpoint: String, detail: String) extends BambuError:
     def kind    = ErrorKind.Unreachable
-    def message = s"$channel: cannot reach $endpoint: $detail"
+    def message = s"cannot reach $endpoint: $detail"
   final case class Timeout(operation: String, after: FiniteDuration)               extends BambuError:
     def kind    = ErrorKind.Unreachable
     def message = s"$operation timed out after ${after.toMillis} ms"
   final case class ConnectionLost(channel: Channel, detail: String)                extends BambuError:
     def kind    = ErrorKind.Unreachable
-    def message = s"$channel connection lost: $detail"
+    def message = s"${channel.label} connection lost: $detail"
   final case class Busy(channel: Channel, detail: String)                          extends BambuError:
     def kind          = ErrorKind.Unreachable
-    def message       = s"$channel: printer refused the connection: $detail"
+    def message       = s"the printer refused the connection: $detail"
     override def hint = Some("close other LAN clients (Bambu Studio, Home Assistant) and retry")
 
   /** The FTPS server takes only data connections that resume the TLS session of the control connection. */
@@ -1528,7 +1531,7 @@ object BambuError:
   // ---- authentication and trust
   final case class AuthRejected(channel: Channel) extends BambuError:
     def kind          = ErrorKind.Auth
-    def message       = s"$channel: access code or serial rejected"
+    def message       = "the printer rejected the access code or the serial number"
     override def hint =
       Some("re-read the access code on the printer screen (Settings > WLAN); it changes when LAN Only is toggled")
 
@@ -1601,7 +1604,7 @@ object BambuError:
 
   final case class ProtocolViolation(channel: Channel, detail: String)        extends BambuError:
     def kind    = ErrorKind.Internal
-    def message = s"$channel: unexpected data from printer: $detail"
+    def message = s"${channel.label}: unexpected data from printer: $detail"
   final case class JobEnded(name: String, outcome: String)                    extends BambuError:
     def kind    = ErrorKind.JobFailed
     def message = s"job '$name' ended: $outcome"

@@ -3,7 +3,6 @@ package io.worxbend.bambu.tui.state
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.Heater
 import io.worxbend.bambu.core.model.JobPhase
-import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.Stage
 import io.worxbend.bambu.core.model.StageKind
@@ -96,8 +95,3 @@ object Derive:
         case Some(StageKind.Calibrating) => JobStep.Level
         case Some(StageKind.Cooling)     => JobStep.Cool
         case _                           => JobStep.Heat
-
-  /** Why there is no connection, or that there is one. `None` while it is in order and the printer is known. */
-  def isConnecting(link: LinkState): Boolean = link match
-    case LinkState.Disconnected | LinkState.Connecting(_) | LinkState.Syncing => true
-    case _                                                                    => false

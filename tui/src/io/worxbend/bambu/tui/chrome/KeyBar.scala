@@ -2,6 +2,7 @@ package io.worxbend.bambu.tui.chrome
 
 import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.tui.state.UiState
+import io.worxbend.bambu.tui.state.Wish
 import io.worxbend.bambu.tui.widgets.Paint.*
 import io.worxbend.bambu.tui.widgets.Spans
 import io.worxbend.bambu.tui.widgets.Split
@@ -12,12 +13,14 @@ import io.worxbend.tui.dsl.*
 
 import scala.annotation.tailrec
 
-/** What the keys do here; at the right, what kind of printer this is. The printer gives way to the keys. */
+/** What the keys do here, faint where `core` would refuse; at the right, what kind of printer this is. The printer gives way to the keys. */
 object KeyBar:
   def view(ui: UiState, keys: KeyBindings)(using theme: BambuTheme)(using ReactiveScope): Element =
     val state = ui.printer.get
+    val off   = ui.refused.get
     val hints = keys.hints.toVector.map: (key, meaning) =>
-      Vector(Span(s" $key", theme.strong(theme.accent)), muted(s" $meaning "))
+      if Wish.Shown.exists((shown, wish) => shown == key && off(wish)) then Vector(faint(s" $key $meaning "))
+      else Vector(Span(s" $key", theme.strong(theme.accent)), muted(s" $meaning "))
     val mode  = state.control match
       case ControlAuth.Open              => Vector(muted("dev "), Span(theme.glyphs.ok, theme.ok))
       case ControlAuth.SignatureRequired => Vector(Span(s"${theme.glyphs.warning} read-only", theme.warning))

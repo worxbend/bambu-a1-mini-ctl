@@ -13,6 +13,7 @@ enum Wish:
   /** @param step 1 for the next faster speed, -1 for the next slower one; both go round */
   case ChangeSpeed(step: Int)
 
+  /** What the printer would be told if it were asked now. */
   def in(state: PrinterState): Action = this match
     case PauseOrResume     => if state.gcodeState == GcodeState.Pause then Action.Resume else Action.Pause
     case Stop              => Action.Stop
@@ -22,6 +23,12 @@ enum Wish:
       val levels = SpeedLevel.values
       val now    = state.speed.level.getOrElse(SpeedLevel.Standard)
       Action.SetSpeed(levels(math.floorMod(now.ordinal + step, levels.length)))
+
+object Wish:
+
+  /** Those that have a key of their own on the key bar. */
+  val Shown: Vector[(String, Wish)] =
+    Vector("p" -> PauseOrResume, "X" -> Stop, "v" -> ChangeSpeed(1), "L" -> ToggleLight)
 
 /** What the user can have the printer do. Whether it may, and what has to be asked first, only `core` knows. */
 enum Action:

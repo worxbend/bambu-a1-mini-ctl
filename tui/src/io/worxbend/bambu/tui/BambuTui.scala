@@ -8,6 +8,7 @@ import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.tui.chrome.Confirm
 import io.worxbend.bambu.tui.chrome.Shell
 import io.worxbend.bambu.tui.keys.Keymap
+import io.worxbend.bambu.tui.screens.modals.ConnectionLost
 import io.worxbend.bambu.tui.state.Effects
 import io.worxbend.bambu.tui.state.HeroMode
 import io.worxbend.bambu.tui.state.Layer
@@ -88,13 +89,15 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     def show(): Unit = pushScreen(this)
     def hide(): Unit = popScreen()
 
-    override def bindings: KeyBindings =
-      ui.overlay.peek.fold(KeyBindings.empty)(open => KeyBindings(Keymap.alone(Keymap.overlay(open, dispatch))*))
+    override def bindings: KeyBindings = ui.overlay.peek.fold(KeyBindings.empty)(open =>
+      KeyBindings(Keymap.alone(Keymap.overlay(open, dispatch, () => quit()))*),
+    )
 
     def view(using ReactiveScope, Theme): Element =
       given BambuTheme = look
       ui.overlay.get.fold(spacer):
         case question: Overlay.Question => Confirm.view(question, dispatch)
+        case Overlay.ConnectionLost     => ConnectionLost.view(ui, target.profile)
 
   private def dispatch(msg: Msg): Unit = running.get.foreach(_.update(msg))
 

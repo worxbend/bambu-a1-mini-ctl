@@ -2,6 +2,7 @@ package io.worxbend.bambu.tui.state
 
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
+import io.worxbend.bambu.core.model.LinkState
 
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
@@ -26,6 +27,14 @@ object Words:
     case GuardViolation.StaleState(age) if age.toSeconds < 1 => s"cannot $what: the state of the printer has changed"
     case GuardViolation.StaleState(age)                      => s"cannot $what: the last report is ${seconds(age)} old"
     case other                                               => s"cannot $what: ${BambuError.Denied(other, what).message}"
+
+  /** What is being done about a missing connection. */
+  def attempt(link: LinkState, outage: Option[Outage]): String = link match
+    case LinkState.Reconnecting(failed, _, _) =>
+      s"attempt ${failed + 1}${outage.flatMap(_.retryIn).fold("")(wait => s" in ${seconds(wait)}")}"
+    case LinkState.Connecting(attempt)        => s"attempt $attempt is under way"
+    case LinkState.Syncing                    => "connected, waiting for the first full report"
+    case _                                    => "no connection"
 
   val Broken = "something went wrong inside the dashboard; the log has the details"
 

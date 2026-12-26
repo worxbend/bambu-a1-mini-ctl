@@ -1,0 +1,36 @@
+ ◆ demo │  1 Dash  2 Job  3 Temps  5 Files  8 Log                                                │ ▂▄▆█ ◌ OFFLINE 12:30
+ ◌ offline since 12:30:40                                      controls disabled · what you see is the last known state
+╭─ Job ─────────────────────────────────────────────────────────── ◌ LAST KNOWN ─╮╭─ Motion ───────────────────────────╮
+│ benchy                                        plate 1 · local · Standard 100 % ││ Speed       1  2  3  4   Standard  │
+│                                                                                ││             100 % of normal        │
+│ ██████  ██████  ██  ██    Layer     52 / 225              ░░░░░░░░░░░░░░░░░░   ││                                    │
+│     ██      ██      ██    Left      1h 27m                ░░░░░░░░░░░░░░░░░░   ││ Part fan   ◴ 100 % ━━━━━━━━━━━━━━━ │
+│ ██████  ██████    ██      Done at   ≈ 13:57               ░░░░░░░░░░░░░░░░░░   ││ Heatbreak  ◴ 100 % ━━━━━━━━━━━━━━━ │
+│ ██      ██      ██        Elapsed   25m                   ━━━━━━━━▼━━━━━━━━━   ││                                    │
+│ ██████  ██████  ██  ██    Stage     ● printing            ██████████████████   ││ Light      ○ off                   │
+│                                                          ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  ││ SD card    ✔ ready                 │
+│                          ╔═ Connection ═══════════════════════════════════════════════════╗  0.4 mm                  │
+│ █████████████████▏·······║                        ✘ NO CONNECTION                         ║  X ✔ Y ✔ Z ✔             │
+│ ✔ heat   ✔ level   ▶ prin║                                                                ║                          │
+╰──────────────────────────║                         demo · A1 mini                         ║──────────────────────────╯
+╭─ Nozzle ─────────────────║                      no connection for 3s                      ║──────────────────────────╮
+│ 220.2 °C                 ║                                                                ║he printer rejected the   │
+│                          ║   the printer rejected the access code or the serial number    ║ccess code or the serial  │
+│ ▕████████████████████████║                                                                ║umber                     │
+│ 0                        ║   Re-read the access code on the printer screen (Settings >    ║ffline: MQTT connection   │
+│                          ║           WLAN); it changes when LAN Only is toggled           ║ost: the Wi-Fi link went  │
+│                          ║                                                                ║own                       │
+│ ·························║  It is not tried again by itself: put it right and start the   ║ayer 52 / 225             │
+│ min 219.8   max 220.2    ║                        dashboard again.                        ║onnected                  │
+╰──────────────────────────╚════════════════════════════════════════════════════════════════╝                          │
+╭─ Filament · AMS Lite ────────────────────────────────────────────── in use A1 ─╮│                                    │
+│ ╭ A1 ↑ ───────╮ ╭ A2 ─────────╮ ╭ A3 ─────────╮ ╭ A4 ─────────╮ ╭ EXT ───────╮ ││                                    │
+│ │ ███████████ │ │ ███████████ │ │ ███████████ │ │ ███████████ │ │ ╌╌╌╌╌╌╌╌╌╌ │ ││                                    │
+│ │ ███████████ │ │ ███████████ │ │ ███████████ │ │ ███████████ │ │ ╌╌╌╌╌╌╌╌╌╌ │ ││                                    │
+│ │ PLA         │ │ PLA         │ │ PLA         │ │ PETG        │ │ empty      │ ││                                    │
+│ │ #FF6A13     │ │ #0A2989     │ │ #FFFFFF     │ │ #2F2F2F     │ │            │ ││                                    │
+│ │ ━━━━━━─ 82  │ │ ━━━━─── 64  │ │ ━━━━━━━ 100 │ │ ━━━━━━━ 100 │ │            │ ││                                    │
+│ │ in use      │ │             │ │ no tag      │ │ no tag      │ │            │ ││                                    │
+│ ╰─────────────╯ ╰─────────────╯ ╰─────────────╯ ╰─────────────╯ ╰────────────╯ ││                                    │
+╰────────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────╯
+ esc show the last state  q quit                                                       A1 mini · fw 01.08.01.00 · dev ✔

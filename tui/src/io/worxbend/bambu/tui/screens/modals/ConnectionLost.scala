@@ -1,0 +1,52 @@
+package io.worxbend.bambu.tui.screens.modals
+
+import io.worxbend.bambu.core.model.LinkState
+import io.worxbend.bambu.tui.state.Msg
+import io.worxbend.bambu.tui.state.UiState
+import io.worxbend.bambu.tui.state.Words
+import io.worxbend.bambu.tui.widgets.Card
+import io.worxbend.bambu.tui.widgets.Paint
+import io.worxbend.bambu.tui.widgets.Paint.*
+import io.worxbend.bambu.tui.widgets.Spans
+import io.worxbend.bambu.uikit.BambuTheme
+import io.worxbend.bambu.uikit.Fmt
+import io.worxbend.tui.core.Span
+import io.worxbend.tui.core.Style
+import io.worxbend.tui.dsl.*
+
+/** Why the dashboard below stands still, and what happens about it. */
+object ConnectionLost:
+  private val Width = 66
+  private val Inner = Width - 4
+
+  def keys(send: Msg => Unit, quit: () => Unit): Vector[KeyBinding] = Vector(
+    binding("esc", "show the last state")(send(Msg.Dismiss)),
+    binding("q", "quit")(quit()),
+  )
+
+  def view(ui: UiState, profile: String)(using theme: BambuTheme)(using ReactiveScope, Theme): Element =
+    import theme.glyphs
+    val state                                                         = ui.printer.get
+    val outage                                                        = ui.outage.get
+    def sentence(text: String, most: Int, style: Style): Seq[Element] =
+      Paint.wrapped(text, Inner, most).map(line => middle(Vector(Span(line, style))))
+    val printer                                                       = middle(
+      dotted(Vector(strong(profile)), Vector(muted(state.identity.model.label.stripPrefix("Bambu Lab ")))),
+    )
+    val age                                                           = middle(outage.toVector.map(outage => muted(s"no connection for ${Fmt.exact(outage.lasting)}")))
+    val cause                                                         = outage.toSeq.flatMap(outage => sentence(outage.cause, 2, theme.text))
+    val rows                                                          = state.link match
+      case LinkState.Failed(error) =>
+        Seq(title(glyphs.failed, "NO CONNECTION", theme.error), blank, printer, age, blank) ++ cause ++ Seq(blank) ++
+          error.hint.map(_.capitalize).toSeq.flatMap(sentence(_, 3, theme.muted)) ++ Seq(blank) ++
+          sentence("It is not tried again by itself: put it right and start the dashboard again.", 2, theme.muted)
+      case link                    => Seq(title(glyphs.offline, "CONNECTION LOST", theme.warning), blank, printer, age, blank) ++ cause ++
+          Seq(blank, middle(Vector(Span(Words.attempt(link, outage), theme.accent))), blank) ++
+          sentence(CommonCauses, 2, theme.muted)
+    centered(Width, rows.size + 2)(Card("Connection", frame = Card.Frame.Lost)(rows*))
+
+  private val CommonCauses =
+    "Often the printer is off or asleep, the Wi-Fi is weak, or too many programs are connected to the printer."
+
+  private def title(symbol: String, words: String, style: Style)(using theme: BambuTheme): Element =
+    middle(Vector(Span(s"$symbol $words", theme.strong(style))): Spans)

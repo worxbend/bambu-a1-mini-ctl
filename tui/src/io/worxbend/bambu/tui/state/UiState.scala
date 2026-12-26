@@ -35,6 +35,12 @@ final class UiState(nothingKnown: PrinterState, now: Instant):
 
   val events: Signal[EventLog] = Signal(EventLog.Empty)
 
+  /** Set while there is no connection. */
+  val outage: Signal[Option[Outage]] = Signal(None)
+
+  /** What `core` would refuse now, whatever the user says. */
+  val refused: Signal[Set[Wish]] = Signal(Set.empty)
+
   val overlay: Signal[Option[Overlay]] = Signal(None)
 
   /** The time without its seconds: with them the screen would never be still. */

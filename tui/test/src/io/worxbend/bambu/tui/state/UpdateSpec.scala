@@ -60,7 +60,7 @@ final class UpdateSpec extends AnyFunSuite:
         LinkChanged(at, reconnecting(2), LinkState.Syncing),
         LinkChanged(at, LinkState.Syncing, LinkState.Online),
       )
-      assert(rig.log == Vector("connection lost: no route to host", "connected"))
+      assert(rig.log == Vector("offline: no route to host", "connected"))
     }
 
   test("every second takes a sample of the temperatures, and a gap while there is no connection"):

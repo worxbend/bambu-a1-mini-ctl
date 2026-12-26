@@ -6,8 +6,10 @@ import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent
 import io.worxbend.bambu.core.event.PrinterEvent.JobEnded
 import io.worxbend.bambu.core.event.PrinterEvent.JobStarted
+import io.worxbend.bambu.core.event.PrinterEvent.LinkChanged
 import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
 import io.worxbend.bambu.core.log.Log
+import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
@@ -18,10 +20,12 @@ import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.core.session.Verdict
 import io.worxbend.tui.dsl.Notifications
 
+import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.annotation.tailrec
+import scala.concurrent.duration.Duration
 import scala.concurrent.duration.DurationLong
 import scala.concurrent.duration.FiniteDuration
 import scala.util.Using
@@ -78,14 +82,16 @@ final class Update(
     case StateUpdated(_, state, _, _) => show(state)
     case news                         =>
       news match
-        case JobStarted(_, _)   => ui.endedAt.set(None)
-        case JobEnded(at, _, _) => ui.endedAt.set(Some(at))
-        case _                  => ()
+        case JobStarted(_, _)       => ui.endedAt.set(None)
+        case JobEnded(at, _, _)     => ui.endedAt.set(Some(at))
+        case LinkChanged(at, _, to) => link(at, to)
+        case _                      => ()
       EventLog.entry(news).foreach(entry => ui.events.update(_.add(entry)))
 
   private def show(state: PrinterState): Unit =
     ui.printer.set(state)
     ui.hero.set(Derive.heroMode(state, ui.dismissed.peek))
+    ui.refused.set(Wish.Shown.map(_._2).filter(isRefused(_, state)).toSet)
     judgeAge(state)
     if state.freshness.complete && waiting.compareAndSet(true, false) then whenOnline()
 
@@ -95,9 +101,42 @@ final class Update(
     val state = session.state
     ui.minute.set(UiState.minuteOf(now))
     judgeAge(state)
+    count(now)
     val known = state.isOnline && state.freshness.complete
     if known || ui.temps.peek.samples.nonEmpty then
       ui.temps.update(_.add(if known then TempHistory.sample(now, state.temperatures) else TempSample(now, None, None)))
+
+  /** Too old a state is no reason: a new one is asked for first. */
+  private def isRefused(wish: Wish, state: PrinterState): Boolean =
+    session.guard.evaluate(wish.in(state).toCommand, state, GuardOverrides()) match
+      case Verdict.Refused(GuardViolation.StaleState(_)) => false
+      case Verdict.Refused(_)                            => true
+      case _                                             => false
+
+  // ---- the connection
+
+  private def link(at: Instant, to: LinkState): Unit =
+    def broken(cause: String): Unit = ui.outage.update(before =>
+      Some(Outage(before.fold(at)(_.since), before.fold(Duration.Zero)(_.lasting), None, cause)),
+    )
+    to match
+      case LinkState.Reconnecting(_, _, cause) => broken(cause)
+      case LinkState.Failed(error)             => broken(error.message)
+      case LinkState.Online                    =>
+        if ui.overlay.peek.contains(Overlay.ConnectionLost) then close()
+        if ui.outage.peek.exists(_.isLong) then toasts.success("connected again")
+        ui.outage.set(None)
+      case _                                   => ()
+
+  /** The seconds of an outage, and the word about it once it is a long one. */
+  private def count(now: Instant): Unit = ui.outage.peek.foreach: before =>
+    def until(time: Instant, from: Instant): FiniteDuration = (time.getEpochSecond - from.getEpochSecond).max(0).seconds
+    val retryIn                                             = session.state.link match
+      case LinkState.Reconnecting(_, next, _) => Some(until(next, now))
+      case _                                  => None
+    val outage                                              = before.copy(lasting = until(now, before.since), retryIn = retryIn)
+    ui.outage.set(Some(outage))
+    if outage.isLong && !before.isLong && ui.printer.peek.freshness.complete then open(Overlay.ConnectionLost)
 
   private def judgeAge(state: PrinterState): Unit =
     ui.staleness.set(Derive.staleness(state, clock.now(), settings.quietAfter))
