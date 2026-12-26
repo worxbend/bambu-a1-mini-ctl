@@ -204,8 +204,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
         .map(index => Chosen(unseen(index), Vector.empty))
         .toRight(BambuError.WrongUsage("--plate is missing"))
     case Some(file) => (request.plate, file.plates) match
-        case (Some(index), _)          =>
-          InspectCmd.only(file, index).left.map(hideName).map(one => Chosen(one.plates.head, Vector.empty))
+        case (Some(index), _)          => InspectCmd.only(file, index).map(one => Chosen(one.plates.head, Vector.empty))
         case (None, Vector(single))    => Right(Chosen(single, Vector.empty))
         case (None, several) if canAsk =>
           val indexes = several.map(_.index)
@@ -312,7 +311,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
 
   /** The file of that name on the card, if it is one that the rest can go on with. */
   private def onCard(transfers: Transfers, found: Option[RemoteEntry], work: Work): Result[Option[RemoteEntry]] =
-    def refused(why: String) = Left(BambuError.FileFailure(view.name(work.remote), why, None))
+    def refused(why: String) = Left(BambuError.FileFailure(work.remote.value, why, None))
     (work.local, found) match
       case (Some(_), Some(_)) if request.keepExisting                                => refused("exists already, and --keep-existing is given")
       case (Some(local), Some(entry)) if !request.upload && entry.size != local.size =>
@@ -553,13 +552,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     Left(printProblem(work, why, hint))
 
   private def printProblem(work: Work, why: String, hint: String): BambuError =
-    val name = work.local.fold(view.name(work.remote))(local => view.local(local.shown))
-    BambuError.NotPrintable(name, why, Option(hint).filter(_.nonEmpty))
-
-  private def hideName(error: BambuError): BambuError = error match
-    case BambuError.NotPrintable(_, why, hint) if ctx.globals.output.redact =>
-      BambuError.NotPrintable(Redactor.NamePlaceholder, why, hint)
-    case other                                                              => other
+    BambuError.NotPrintable(work.local.fold(work.remote.value)(_.shown), why, Option(hint).filter(_.nonEmpty))
 
   private def hidden(work: Work, text: String): String =
     if ctx.globals.output.redact then text.replace(work.remote.name, Redactor.NamePlaceholder) else text
