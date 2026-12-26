@@ -2684,7 +2684,7 @@ refuses it. `isSessionResumed` is for `doctor --ftp`.
 ### 10.5 3MF (`core.threemf`)
 
 `ThreeMf.open(path): Result[ThreeMf]` with `plates: Vector[PlateInfo]` — `java.util.zip.ZipFile` plus StAX with DTDs
-and external entities disabled. Plates are enumerated from entries matching `^Metadata/plate_([1-9]\d{0,3})\.gcode$`; metadata
+and external entities disabled. Plates are enumerated from entries matching `^Metadata/plate_([1-9]\d{0,3})\.gcode$` that are not empty; metadata
 from `Metadata/slice_info.config` (`prediction` seconds, `weight` grams, per-filament `id`/`type`/`color`/`used_g`,
 `printer_model_id`, objects with `identify_id`), fallback to the G-code header block. Entry reads are capped
 (config 4 MiB, thumbnail 8 MiB). Opening a file
@@ -3041,8 +3041,9 @@ defaults, `parseResources`). Implemented as `flags.withFallback(env).withFallbac
 .withFallback(reference).resolve()` (without the process environment: `${VAR}` sees config keys only) and decoded by
 hand into `Settings` case classes with path-qualified errors. An unknown key is an error, so that a misspelt safety
 limit is noticed. A file that does not parse is reported by position only: its text may hold a misplaced access code.
-`--yes`, `--force`, `--unsafe`, `--while-paused`, `--allow-insecure-permissions` and the access-code flags never come from
-the environment or a file: as keys under `defaults` they are an error, like the options that choose the printer.
+`--yes`, `--force`, `--unsafe`, `--while-paused`, `--allow-insecure-permissions`, `--overwrite`, `--no-redact` and the
+access-code flags never come from the environment or a file: as keys under `defaults` they are an error, like the options
+that choose the printer.
 
 Profile selection (`config.Profiles.select`, one function, table-driven spec):
 

@@ -82,7 +82,10 @@ object ThreeMf:
       .read(path): archive =>
         for
           info   <- archive.entry(SliceInfoEntry, ConfigLimit).flatMap(_.fold(Right(SliceInfo.empty))(SliceInfo.parse))
-          found   = archive.names.collect { case PlateGcode(index) => index.toInt }.sorted
+          found   = archive.names
+                      .filterNot(archive.declaredSize(_).contains(0L))
+                      .collect { case PlateGcode(index) => index.toInt }
+                      .sorted
           plates <- each(found)(plate(archive, info, _))
         yield (slicer(info, plates.map(_._2)), plates.map(_._1))
       .left

@@ -82,8 +82,9 @@ final class ThreeMfSpec extends AnyFunSuite:
     assert(found.filaments == Vector(FilamentUse(1, None, None, None, None, None)))
 
   test("a checksum counts only when it is one"):
-    def md5(text: String) =
-      opened(file("x.3mf")("Metadata/plate_1.gcode" -> "", "Metadata/plate_1.gcode.md5" -> text)).plates.head.gcodeMd5
+    def md5(text: String) = opened(
+      file("x.3mf")("Metadata/plate_1.gcode" -> "G28\n", "Metadata/plate_1.gcode.md5" -> text),
+    ).plates.head.gcodeMd5
     assert(md5("0123456789ABCDEF0123456789ABCDEF\n").contains("0123456789ABCDEF0123456789ABCDEF"))
     assert(md5("none").isEmpty)
 
@@ -94,6 +95,9 @@ final class ThreeMfSpec extends AnyFunSuite:
         assert(error.message == "model.3mf is not sliced (no Metadata/plate_N.gcode)")
         assert(error.hint.exists(_.contains("Export plate sliced file")))
       case other                          => fail(other.toString)
+
+  test("a plate without G-code cannot be printed"):
+    assert(refusal(file("x.3mf")("Metadata/plate_1.gcode" -> "")).isInstanceOf[BambuError.NotPrintable])
 
   test("only the exact name of a plate counts"):
     val near =
