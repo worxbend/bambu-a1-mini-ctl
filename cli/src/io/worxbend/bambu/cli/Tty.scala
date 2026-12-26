@@ -56,6 +56,7 @@ object Tty:
 
     /** The settings to go back to, while the echo is off. */
     private val saved  = AtomicReference(Option.empty[String])
+    private val echo   = Object()
     private val closed = CompletableFuture[Option[String]]()
 
     def write(text: String): Unit =
@@ -80,10 +81,9 @@ object Tty:
         bytes.write(byte)
         nextLine(bytes)
 
-    def secret(prompt: String): Option[Secret] = stty("-g").flatMap: settings =>
-      saved.set(Some(settings))
+    def secret(prompt: String): Option[Secret] =
       try
-        if stty("-echo").isEmpty then None
+        if !isSilenced() then None
         else
           write(prompt)
           val answer = readLine()
@@ -92,7 +92,13 @@ object Tty:
           answer.map(Secret.of)
       finally restore()
 
-    private def restore(): Unit = saved.getAndSet(None).foreach(stty(_))
+    /** `close` may come from another thread at any moment, and must not restore what is about to be switched off. */
+    private def isSilenced(): Boolean = echo.synchronized:
+      !closed.isDone && stty("-g").exists: settings =>
+        saved.set(Some(settings))
+        stty("-echo").isDefined
+
+    private def restore(): Unit = echo.synchronized(saved.getAndSet(None).foreach(stty(_)))
 
     /** What `stty` prints, `None` when it fails. It works on its standard input. */
     private def stty(argument: String): Option[String] = Try:
@@ -105,5 +111,6 @@ object Tty:
     .toOption.flatten
 
     def close(): Unit =
+      val isFirst = closed.complete(None)
       restore()
-      if closed.complete(None) then output.close()
+      if isFirst then output.close()

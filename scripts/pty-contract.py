@@ -9,7 +9,9 @@ Without an argument it builds dist/bambu.jar first.
 """
 
 import json
+import os
 import re
+import shutil
 import signal
 import sys
 import tempfile
@@ -116,6 +118,21 @@ def secret_interrupted(start):
         expect(took < 5, f"--timeout waited for the answer: {took:.1f} s")
 
 
+def secret_interrupted_at_once(start):
+    """Ctrl+C at the moment in which the echo is switched off."""
+    with tempfile.TemporaryDirectory() as directory:
+        slow = Path(directory) / "stty"
+        real = shutil.which("stty")
+        # the tool leads the session here, unlike in a shell: that the end of it hangs up must not hide anything
+        slow.write_text(f'#!/bin/sh\ntrap "" HUP\n[ "$1" != -echo ] || {{ kill -INT $PPID; sleep 0.5; }}\nexec {real} "$@"\n')
+        slow.chmod(0o755)
+        with start(*add("early"), extra={"PATH": f"{directory}:{os.environ['PATH']}"}) as run:
+            run.end(130)
+            # whatever the tool has left behind
+            time.sleep(1)
+            run.end(130)
+
+
 def watch_left(how):
     def check(start):
         with start("status", "--watch", "--demo=benchy", stdout="terminal", extra={"TERM": "xterm-256color"}) as run:
@@ -186,6 +203,7 @@ CHECKS = {
     "nobody to ask: exit 7, stdin untouched": nobody_to_ask,
     "an access code is not shown": secret,
     "the echo is back after Ctrl+C and --timeout": secret_interrupted,
+    "the echo is back after a Ctrl+C right before the question": secret_interrupted_at_once,
     "setup asks on the terminal, and Ctrl+C leaves nothing behind": setup_left,
     "mqtt dump --record: Ctrl+C leaves a whole file": recording_left,
     "status --watch: q leaves, the terminal is restored": watch_left(lambda run: run.type("q")),
