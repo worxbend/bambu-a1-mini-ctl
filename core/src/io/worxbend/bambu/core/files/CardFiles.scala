@@ -91,7 +91,7 @@ final class CardFiles(files: FileStore, clock: Clock):
                     .left
                     .map: error =>
                       if isStopped.get then Stopped(from, "download")
-                      else out.failure.fold(error)(why => BambuError.FileFailure(name, reason(why), None))
+                      else out.failure.fold(error)(LocalFile.unwritable(name, _))
       verified <- size match
                     case Some(size) if size == bytes => Right(true)
                     case Some(size) if verify        =>
@@ -214,9 +214,7 @@ final class CardFiles(files: FileStore, clock: Clock):
 
   private def read[A](from: LocalFile)(use: InputStream => Result[A]): Result[A] =
     try Using.resource(Files.newInputStream(from.path))(use)
-    catch
-      case error: IOException =>
-        Left(BambuError.FileFailure(from.shown, s"cannot be read (${error.getClass.getSimpleName})", None))
+    catch case error: IOException => Left(LocalFile.unreadable(from.shown, error))
 
   private def timed(move: => Result[(Long, Boolean)]): Result[Moved] =
     val begin = clock.nanoTime()
@@ -255,9 +253,7 @@ object CardFiles:
 
   private def local[A](path: Path)(action: => A): Result[A] =
     try Right(action)
-    catch case error: IOException => Left(BambuError.FileFailure(path.toString, reason(error), None))
-
-  private def reason(error: IOException): String = s"cannot be written (${error.getClass.getSimpleName})"
+    catch case error: IOException => Left(LocalFile.unwritable(path.toString, error))
 
   /** Keeps nothing of what is written, only whether it is what `expected` holds, all of it. */
   final private class Comparing(expected: InputStream) extends OutputStream:

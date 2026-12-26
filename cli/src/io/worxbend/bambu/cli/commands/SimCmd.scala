@@ -17,6 +17,7 @@ import io.worxbend.bambu.config.ProfilePorts
 import io.worxbend.bambu.config.ProfileWriter
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.sim.Scenario
@@ -126,9 +127,7 @@ object SimCmd extends PlainCommand:
           )
           val _    = Files.move(part, file, ATOMIC_MOVE, REPLACE_EXISTING)
         Right(())
-      catch
-        case error: IOException =>
-          Left(BambuError.FileFailure(portFile.mkString, s"cannot be written (${error.getClass.getSimpleName})", None))
+      catch case error: IOException => Left(LocalFile.unwritable(portFile.mkString, error))
 
     def close(): Unit =
       server.close()

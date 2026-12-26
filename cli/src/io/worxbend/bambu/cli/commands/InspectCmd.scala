@@ -12,6 +12,7 @@ import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.cli.render.ThreeMfView
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.SessionMode
 import io.worxbend.bambu.core.threemf.ThreeMf
@@ -126,6 +127,4 @@ object InspectCmd extends CommandDef:
     try
       val _ = Files.write(to, png)
       Right(())
-    catch
-      case error: IOException =>
-        Left(BambuError.FileFailure(to.toString, s"cannot be written (${error.getClass.getSimpleName})", None))
+    catch case error: IOException => Left(LocalFile.unwritable(to.toString, error))

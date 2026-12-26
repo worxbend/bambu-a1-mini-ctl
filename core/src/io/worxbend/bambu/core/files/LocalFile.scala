@@ -26,6 +26,14 @@ final case class LocalFile private (shown: String, path: Path, size: Long, modif
 
 object LocalFile:
 
+  /** @param shown as the user has written it */
+  def unreadable(shown: String, error: IOException): BambuError =
+    BambuError.FileFailure(shown, s"cannot be read (${error.getClass.getSimpleName})", None)
+
+  /** @param shown as the user has written it */
+  def unwritable(shown: String, error: IOException): BambuError =
+    BambuError.FileFailure(shown, s"cannot be written (${error.getClass.getSimpleName})", None)
+
   /** What is wrong with it is said before anything is sent. */
   def open(path: Path, shown: String): Result[LocalFile] =
     def refused(why: String) = Left(BambuError.FileFailure(shown, why, None))
@@ -35,4 +43,4 @@ object LocalFile:
       else if !Files.isReadable(path) then refused("cannot be read")
       else if Files.size(path) == 0 then refused("is empty")
       else Right(LocalFile(shown, path, Files.size(path), Files.getLastModifiedTime(path)))
-    catch case error: IOException => refused(s"cannot be read (${error.getClass.getSimpleName})")
+    catch case error: IOException => Left(unreadable(shown, error))

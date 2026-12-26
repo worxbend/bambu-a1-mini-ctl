@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.PrinterConnector
@@ -49,9 +50,7 @@ final class SimulatedSessions(real: SessionProvider) extends SessionProvider:
   private def replay(file: Path, settings: SessionSettings, clock: Clock): Result[PrinterAccess] =
     val text =
       try Right(Files.readString(file))
-      catch
-        case error: IOException =>
-          Left(BambuError.FileFailure(file.toString, s"cannot be read (${error.getClass.getSimpleName})", None))
+      catch case error: IOException => Left(LocalFile.unreadable(file.toString, error))
     text
       .flatMap(Recording.parse(_).left.map(BambuError.FileFailure(file.toString, _, None)))
       .map: recording =>

@@ -454,9 +454,7 @@ private object FileDesk:
           .sortBy(file => (-file.modified.toEpochMilli, file.name)) ++
           inner.sortBy(_.name.toLowerCase(Locale.ROOT)),
       )
-    catch case error: IOException => Left(BambuError.FileFailure(directory.toString, reason(error), None))
-
-  private def reason(error: IOException) = s"cannot be read (${error.getClass.getSimpleName})"
+    catch case error: IOException => Left(LocalFile.unreadable(directory.toString, error))
 
   /** One errand after the other. */
   final private class Lane(effects: Effects):

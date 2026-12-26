@@ -17,6 +17,7 @@ import io.worxbend.bambu.cli.render.JsonModel
 import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.Result
@@ -248,7 +249,7 @@ object MqttCmd extends PlainCommand:
         val bytes = ByteBuffer.wrap(text.getBytes(UTF_8))
         while bytes.hasRemaining do
           val _ = out.write(bytes)
-      catch case error: IOException => broken.set(Some(Target.refused(shown, error)))
+      catch case error: IOException => broken.set(Some(LocalFile.unwritable(shown, error)))
 
     def write(text: String): Result[Unit] =
       add(text)
@@ -276,10 +277,7 @@ object MqttCmd extends PlainCommand:
       catch
         case _: FileAlreadyExistsException =>
           Left(BambuError.FileFailure(path.toString, "exists already; --overwrite replaces it", None))
-        case error: IOException            => Left(refused(path.toString, error))
-
-    def refused(shown: String, error: IOException): BambuError =
-      BambuError.FileFailure(shown, s"cannot be written (${error.getClass.getSimpleName})", None)
+        case error: IOException            => Left(LocalFile.unwritable(path.toString, error))
 
   // ---- mqtt pushall
 

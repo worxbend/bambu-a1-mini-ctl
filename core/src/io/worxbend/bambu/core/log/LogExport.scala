@@ -1,6 +1,6 @@
 package io.worxbend.bambu.core.log
 
-import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.report.Redactor
 
@@ -42,6 +42,4 @@ object LogExport:
         WRITE,
       )
       Right(())
-    catch
-      case error: IOException =>
-        Left(BambuError.FileFailure(file.toString, s"cannot be written (${error.getClass.getSimpleName})", None))
+    catch case error: IOException => Left(LocalFile.unwritable(file.toString, error))
