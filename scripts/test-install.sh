@@ -138,6 +138,15 @@ run 0 'installed bambu 1.0.0' --from "${old}" --prefix "${work}/a prefix/"
 run 0 'removed' --uninstall --prefix "${work}/a prefix"
 ok "releases are found, and downloads are checked"
 
+fresh
+mkdir "${work}/real" "${work}/other"
+ln -s "${work}/real" "${work}/link"
+run 0 'installed bambu 1.0.0' --from "${old}" --prefix "${work}/link/new"
+run 0 'installed bambu 1.1.0' --from "${new}" --prefix "${work}/other/../real/new"
+run 0 'removed' --uninstall --prefix "${work}/real/new"
+[[ -z "$(find "${work}/real" ! -type d)" ]] || fail "it left $(find "${work}/real" ! -type d)"
+ok "a directory may have several names"
+
 mkdir -p "${work}/java/bin"
 printf '#!/bin/sh\necho "java was started"\n' >"${work}/java/bin/java"
 chmod +x "${work}/java/bin/java"

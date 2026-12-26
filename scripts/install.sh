@@ -34,6 +34,9 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 [[ "${prefix}" == /* ]] || prefix="${PWD}/${prefix}"
+# our links are known by where they lead, so the place must have the same name every time
+"${uninstall}" || mkdir -p "${prefix}"
+if [[ -d "${prefix}" ]]; then prefix="$(cd "${prefix}" && pwd -P)"; fi
 while [[ "${prefix}" == */ ]]; do prefix="${prefix%/}"; done
 
 home="${prefix}/lib/${app}"
