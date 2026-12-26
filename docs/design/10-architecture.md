@@ -2851,8 +2851,7 @@ fans out to sinks registered at startup. Levels: `Trace, Debug, Info, Warn, Erro
 Rules:
 
 - **Data goes to stdout, diagnostics to stderr, and in TUI mode nothing goes to either.** Before `BambuTui.run()`,
-  `tui.Launcher` removes the stderr sink, sets `System.setErr` to a stream that writes into the log, installs a
-  default uncaught-exception handler that logs, and passes `RunnerConfig.withCaptureStdio(CaptureStdio.Console(ring))`
+  `tui.Launcher` removes the stderr sink, sets `System.setErr` to a stream that writes into the log, and passes `RunnerConfig.withCaptureStdio(CaptureStdio.Console(ring))`
   so stray stdout lands in the ring. All of it is restored after `run()` returns; on `Left(RunnerError)` the CLI
   prints the message and "see log: <path>".
 - `protocol.mqtt.JulBridge`: `LogManager.getLogManager.reset()` once, then a single `Handler` on the
@@ -2867,6 +2866,8 @@ Rules:
   also removes account, cloud print and spool ids, and with `withNames(true)` the names of jobs and files (13.2). Both
   also catch serials nobody configured, by their shape (`\b0[0-9A-Z]{14}\b`), and `ip` fields written as strings; `json`
   cleans object keys and numbers too.
+- `app.Wiring` installs a default uncaught-exception handler: a thread that ends with an exception is an error in the
+  log, and only the end of the main thread is printed. Both pass the redactor.
 - `Log.offScreen` silences the sinks that write to the terminal while the TUI or a live view draws on it, and around
   what the CLI prints itself. A crash is logged with its stack trace, and its message names the log file.
 - Secrets are known to the log from the moment they are found: `Log.learn` is called for `BAMBU_ACCESS_CODE` at the

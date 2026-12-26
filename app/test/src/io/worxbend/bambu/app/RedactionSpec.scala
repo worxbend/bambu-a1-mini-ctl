@@ -7,6 +7,10 @@ import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.log.Log
+import io.worxbend.bambu.core.log.LogLevel
+import io.worxbend.bambu.core.log.LogRecord
+import io.worxbend.bambu.core.log.LogSink
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.port.CameraSource
@@ -22,10 +26,14 @@ import io.worxbend.bambu.sim.SimPrinter
 
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.OutputStream
+import java.io.PrintWriter
+import java.io.StringWriter
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
+import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.FiniteDuration
 import scala.util.Using
@@ -149,3 +157,20 @@ final class RedactionSpec extends AnyFunSuite:
       said.foreach: said =>
         assert(said.exit == 0, said)
         assert(!said.all.contains(Code), said)
+
+  test("a thread that ends with an exception is told of in the log, the main thread on standard error, both redacted"):
+    val err    = StringWriter()
+    val nobody = OutputStream.nullOutputStream
+    val ctx    = Wiring.context(nobody, nobody, Map.empty, Platform(jpeg = None)).copy(err = PrintWriter(err))
+    val main   = Thread(() => ())
+    val told   = AtomicReference(Vector.empty[String])
+    val sink   = new LogSink:
+      val level: LogLevel                = LogLevel.Error
+      def write(record: LogRecord): Unit = told.updateAndGet(_ :+ record.message): Unit
+    val bug    = IllegalStateException(s"no $Code")
+    Log.learn(Secret.of(Code))
+    Using.resource(Log.attach(sink))(_ => Wiring.watching(ctx, main).uncaughtException(Thread(() => (), "helper"), bug))
+    assert(told.get.map(_.linesIterator.next()) == Vector("helper: java.lang.IllegalStateException: no ***"))
+    assert(err.toString.isEmpty)
+    Wiring.watching(ctx, main).uncaughtException(main, bug)
+    assert(err.toString.startsWith("java.lang.IllegalStateException: no ***\n"), err)

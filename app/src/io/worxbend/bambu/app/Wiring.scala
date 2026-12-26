@@ -4,6 +4,7 @@ import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.Cli
 import io.worxbend.bambu.cli.LanSessions
 import io.worxbend.bambu.cli.SimulatedSessions
+import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.tui.Launcher
 
 import java.io.OutputStream
@@ -17,9 +18,22 @@ object Wiring:
     // under load (30-tui section 6.1). Glyphora asks on its own, so nothing is lost.
     System.setProperty("org.jline.terminal.graphemeCluster", "false")
     val ctx = context(System.out, System.err, sys.env, platform)
+    Thread.setDefaultUncaughtExceptionHandler(watching(ctx, Thread.currentThread))
     // the printer frees the place of a client that says goodbye at once, and that of a lost one only after a while
     Runtime.getRuntime.addShutdownHook(Thread(() => ctx.resources.closeAll(), "bambu-shutdown"))
     run(argv, ctx)
+
+  /**
+   * What becomes of a thread that ends with an exception. Java would print it in the middle of the dashboard, and with
+   * everything that it says.
+   *
+   * @param main
+   *   the one whose end is that of the tool, so that somebody has to say why
+   */
+  private[app] def watching(ctx: AppContext, main: Thread): Thread.UncaughtExceptionHandler = (thread, error) =>
+    val trace = Log.stackTrace(error)
+    if thread eq main then ctx.err.println(Log.redactor.text(trace))
+    else Log.error("thread", s"${thread.getName}: $trace")
 
   private[app] def run(argv: Vector[String], ctx: AppContext): Int = Cli.run(ctx, Launcher, argv)
 
