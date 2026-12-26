@@ -60,7 +60,7 @@ contract sources of section 5 (four-value `Tier`, `ConfirmStyle`, `NotHomed`, th
 | Startup: native `--version` about 4 ms, native full probe about 9 ms; JVM jar `--version` about 90 ms | **VERIFIED** (10-run loops) |
 | Real TLS handshake, MQTT session, FTPS and camera against a printer | **NOT TESTED** (needs hardware; section 19) |
 | Glyphora ambient ticks without `config.tickRate`: a spinner animates, a toast expires, a still screen is never repainted | **VERIFIED** (M0-07, `TickSpikeSpec`, real time): spinner 25 draws in 2 s (one per 80 ms), a 1000 ms toast gone after 1045 ms, 0 draws in 3 s when idle, after the spinner and after the toast. Same behaviour from the JLine backend under a pseudo-terminal: 0 bytes written in 3 s when idle. No `tickRate` fallback needed |
-| `linux-arm64` native build | **NOT TESTED** |
+| `linux-arm64` native build | **NOT TESTED**: nothing has been built or run on arm64, neither the native image nor the jar; the first release does it |
 
 Two traps found on the way, both encoded in section 17:
 
@@ -3508,9 +3508,11 @@ Same shape for `protocol` (`io/worxbend/bambu/protocol/**`), `config` (`io/worxb
    Both jobs also run `scripts/package.sh` and `scripts/test-install.sh` with the tarball
 9. job `actionlint`
 
-`release.yml` on tag `v*` (17.5): tag equals `Versions.project`; matrix `ubuntu-24.04` (amd64) and
-`ubuntu-24.04-arm` (arm64) because native-image cannot cross-compile; `scripts/package.sh`; glibc ceiling check
-(`objdump -T`, reject symbols newer than 2.34); `gh release create "$TAG" dist/* --verify-tag --generate-notes`.
+`release.yml` on a tag `vX.Y.Z` (17.5): tag equals `Versions.project`; all of `checks.yml`; matrix `ubuntu-24.04`
+(amd64) and `ubuntu-24.04-arm` (arm64) because native-image cannot cross-compile; `scripts/package.sh` with its glibc
+ceiling check (`objdump -T`, reject symbols newer than 2.34) and `scripts/test-install.sh`; `gh release create` with the
+tarballs, `install.sh` and `checksums.txt`. It uses no cache. If arm64 fails, the release comes without it (section 19,
+row 16) and the run says so. Only the last job may write.
 
 Actions are pinned by commit SHA with a version comment, `permissions: contents: read` by default,
 `persist-credentials: false` on every checkout; the pins are updated by hand (no Dependabot). No job can reach a
@@ -4008,14 +4010,49 @@ $RUN status ; $RUN light on ; $RUN files ls / ; $RUN camera snapshot -o f.jpg   
 ```yaml
 name: Release
 
+# Only a pushed version tag starts it, and it is the only workflow that may write: the last job creates the release.
 on:
   push:
-    tags: ['v*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions: {}
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  COURSIER_REPOSITORIES: https://repo.maven.apache.org/maven2
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
+  version:
+    name: Tag equals the source version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          source_version="$(sed -n 's/^ *val project *= *"\(.*\)"$/\1/p' build.mill)"
+          if [[ "v${source_version}" != "${TAG}" ]]; then
+            echo "::error::the tag is ${TAG}, but Versions.project in build.mill is ${source_version}"
+            exit 1
+          fi
+
   checks:
+    needs: version
     uses: ./.github/workflows/checks.yml
     permissions:
       contents: read
@@ -4023,6 +4060,10 @@ jobs:
   build:
     name: Build ${{ matrix.target }}
     needs: checks
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    # Nothing has run on arm64 before the first release. If it fails there, the release comes without it.
+    continue-on-error: ${{ matrix.target == 'linux-arm64' }}
     permissions:
       contents: read
     strategy:
@@ -4031,74 +4072,89 @@ jobs:
         include:
           - { target: linux-amd64, runner: ubuntu-24.04 }
           - { target: linux-arm64, runner: ubuntu-24.04-arm }
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 45
     steps:
       - name: Check out the tagged commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
 
-      - name: Cache Mill, Coursier and toolchains
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: |
-            ~/.cache/coursier
-            ~/.cache/mill
-            ~/.mill
-          key: ${{ runner.os }}-${{ runner.arch }}-mill-native-${{ hashFiles('build.mill', 'mill', '.mill-version') }}
-
-      - name: Tag must equal the source version
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          [[ "${TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          source_version="$(sed -n 's/^ *val project *= *"\(.*\)"$/\1/p' build.mill)"
-          test "v${source_version}" = "${TAG}"
-
-      - name: Build, smoke and package
+      # No cache: what is released is built from the sources and from what the build tool downloads, nothing else.
+      # The script tries out the binary and refuses one that needs a newer glibc than 2.34.
+      - name: Build, try out and pack the native binary
         env:
           TARGET: ${{ matrix.target }}
           BAMBU_BUILD_DATE: ${{ github.event.head_commit.timestamp }}
         run: |
-          set -euo pipefail
-          scripts/package.sh --target "${TARGET}"     # native image, smoke-cli.sh, glibc <= 2.34 check, tarball + .sha256
-          if [[ "${TARGET}" == "linux-amd64" ]]; then scripts/package.sh --jvm; fi
+          scripts/package.sh --target "${TARGET}"
+          scripts/test-install.sh "dist/bambu-a1-mini-ctl_${GITHUB_REF_NAME#v}_${TARGET}.tar.gz"
+
+      - name: Try out the packed binary in a terminal
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          name="bambu-a1-mini-ctl_${GITHUB_REF_NAME#v}_${TARGET}"
+          tar -xzf "dist/${name}.tar.gz" -C "${RUNNER_TEMP}"
+          python3 scripts/pty-contract.py --bin "${RUNNER_TEMP}/${name}/bambu"
+          python3 -m venv "${RUNNER_TEMP}/python"
+          "${RUNNER_TEMP}/python/bin/pip" install --quiet -r scripts/requirements.txt
+          "${RUNNER_TEMP}/python/bin/python" scripts/smoke-pty.py --bin "${RUNNER_TEMP}/${name}/bambu"
+
+      - name: Build, try out and pack the jar
+        if: matrix.target == 'linux-amd64'
+        env:
+          BAMBU_BUILD_DATE: ${{ github.event.head_commit.timestamp }}
+        run: |
+          export JAVA_HOME="${JAVA_HOME_25_X64}" PATH="${JAVA_HOME_25_X64}/bin:${PATH}"
+          scripts/package.sh --jvm
+          scripts/test-install.sh "dist/bambu-a1-mini-ctl_${GITHUB_REF_NAME#v}_jvm.tar.gz"
+          cp scripts/install.sh dist/
+          (cd dist && sha256sum install.sh >install.sh.sha256)
 
       - name: Upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: dist-${{ matrix.target }}
-          path: dist/*.tar.gz*
+          path: |
+            dist/*.tar.gz
+            dist/*.sha256
+            dist/install.sh
           if-no-files-found: error
 
   publish:
-    name: Publish GitHub release
+    name: Publish the GitHub release
     needs: build
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
-      - name: Download artifacts
+      - name: Download what was built
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
+          pattern: dist-*
           path: dist
           merge-multiple: true
 
-      - name: Create release
+      - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          set -euo pipefail
-          (cd dist && cat ./*.sha256 > checksums.txt && sha256sum --check checksums.txt)
-          gh release create "${TAG}" dist/*.tar.gz dist/checksums.txt --verify-tag --generate-notes
+          cd dist
+          name="bambu-a1-mini-ctl_${TAG#v}"
+          test -f "${name}_linux-amd64.tar.gz"
+          test -f "${name}_jvm.tar.gz"
+          if [[ ! -f "${name}_linux-arm64.tar.gz" ]]; then
+            echo "::warning::the arm64 build has failed, so ${TAG} has no binary for linux-arm64"
+          fi
+          cat ./*.sha256 >checksums.txt
+          sha256sum --check --strict checksums.txt
+          gh release create "${TAG}" ./*.tar.gz install.sh checksums.txt --verify-tag --generate-notes --title "${TAG}"
 ```
 
-`checks.yml` declares `workflow_call` so this workflow can reuse it. The pinned action SHAs are the ones
+`checks.yml` declares `workflow_call` so this workflow can reuse it. The first run of it is the first release: until then
+only its shell steps have been tried, those of amd64 and of the jar in `checks.yml`. The pinned action SHAs are the ones
 the owner's newest repo uses today (research 02 §2.7, §4.4); they are updated by hand.
 
 ---
