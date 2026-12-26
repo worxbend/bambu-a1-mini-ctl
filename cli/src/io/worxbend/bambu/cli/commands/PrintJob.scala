@@ -363,16 +363,14 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     val shown  = Option.when(request.preflight)(panel(plan, before))
     val stages = Action.Stages(
       show = () => shown.foreach(show),
-      prepare = () =>
-        upload(opened, plan.work, whilePrinting = false).flatMap: done =>
-          moved.set(done)
-          // that may have taken minutes, and nobody has agreed to another spool
-          plan.mapping
-            .changed(opened.session.state.ams)
-            .fold(Right(()))(why =>
-              notPrintable(plan.work, s"was not started: $why", "look at the spools and try again"),
-            )
-      ,
+      prepare = () => upload(opened, plan.work, whilePrinting = false).map(done => moved.set(done)),
+      // the upload may have taken minutes, and nobody has agreed to another spool
+      stillRight = () =>
+        plan.mapping
+          .changed(opened.session.state.ams)
+          .fold(Right(()))(why =>
+            notPrintable(plan.work, s"was not started: $why", "look at the spools and try again"),
+          ),
       rehearsal = transferSteps(plan.work),
     )
     val sent   = Dispatch.on(ctx, opened, request.waiting)(_ => Right(action(plan, stages)))

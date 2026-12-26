@@ -179,7 +179,7 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
   private def send(action: Action, approved: Approved, events: Subscription): Result[Action.Step] =
     val command              = approved.command
     val begin                = opened.clock.nanoTime()
-    def attempt(a: Approved) = session.send(a, waiting = waiting)
+    def attempt(a: Approved) = action.stages.stillRight().flatMap(_ => session.send(a, waiting = waiting))
     val outcome              = attempt(approved) match
       // the printer has moved on since it was allowed, and now the user has to be asked
       case Left(BambuError.Denied(GuardViolation.StaleState(_), _)) => approve(action, command).flatMap(attempt)

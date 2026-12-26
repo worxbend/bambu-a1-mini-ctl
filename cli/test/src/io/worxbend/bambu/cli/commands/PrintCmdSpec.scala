@@ -11,6 +11,7 @@ import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.TempHome
 import io.worxbend.bambu.core.command.Command
+import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.FilamentSetting
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WireQuirks
@@ -20,6 +21,8 @@ import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.model.SdCard
 import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.AckWait
+import io.worxbend.bambu.core.session.Approved
 import io.worxbend.bambu.core.session.GuardOverrides
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.Verdict
@@ -59,6 +62,22 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
 
     /** Nothing has begun and nothing was stored. */
     def isUntouched: Boolean = isIdle && printer.names("/") == seeded
+
+  /** The same printer, to which `event` happens right before it is sent something for the first time. */
+  final private class Late(printer: KeptPrinter)(event: => Unit) extends SessionProvider:
+    export printer.{connect, target}
+
+    override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = printer
+      .open(ctx, wish)
+      .map(opened => OpenSession(Session(opened.session), opened.clock, opened.limits, opened.onlineWithin))
+
+    final private class Session(real: PrinterSession) extends PrinterSession:
+      export real.{send as _, *}
+      private lazy val once: Unit = event
+
+      def send(approved: Approved, dryRun: Boolean, waiting: AckWait): Result[CommandOutcome] =
+        once
+        real.send(approved, dryRun, waiting)
 
   private def at(scenario: String)(use: At => Unit): Unit =
     Using.resource(KeptPrinter(s"--demo=$scenario"))(printer => use(At(printer)))
@@ -222,6 +241,15 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
       val (result, _)  = bambu.answering("y", "y")(swap())("cube.gcode.3mf")
       assert(result.exit == 6 && result.err.contains("slot 1 no longer holds the same filament"), result)
       assert(result.err.contains("bambu print sd:/cube.gcode.3mf") && bambu.isIdle)
+
+  test("a spool that is changed at the very last moment is not printed with, not even with --yes"):
+    cube()
+    at("idle"): bambu =>
+      val petg   = FilamentSetting("GFG99", "PETG", "000000FF", 230, 260)
+      val late   = Late(bambu.printer)(order(bambu.printer.session, Command.SetTrayFilament(TrayRef.Slot(0, 0), petg)))
+      val result = bambu.through(late)("cube.gcode.3mf", "-y")
+      assert(result.exit == 6 && result.err.contains("slot 1 no longer holds the same filament"), result)
+      assert(bambu.isIdle)
 
   test("a file that is changed while the question is open is not printed"):
     cube()

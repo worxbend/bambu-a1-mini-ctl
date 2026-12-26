@@ -44,12 +44,15 @@ private[cli] object Action:
    *   what to look at before the user is asked
    * @param prepare
    *   what has to be done between the consent and the first message; nothing is sent when it fails
+   * @param stillRight
+   *   whether what was agreed to is still what would happen; looked at before every attempt to send
    * @param rehearsal
    *   `prepare` in words, for `--dry-run`
    */
   final case class Stages(
       show: () => Unit = () => (),
       prepare: () => Result[Unit] = () => Right(()),
+      stillRight: () => Result[Unit] = () => Right(()),
       rehearsal: Vector[String] = Vector.empty,
   )
 
