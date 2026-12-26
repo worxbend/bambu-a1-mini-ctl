@@ -15,6 +15,7 @@ import io.worxbend.tui.dsl.Console
 import io.worxbend.tui.terminal.ColorDepth
 import io.worxbend.tui.terminal.StandardOutput
 
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.io.PrintWriter
@@ -34,6 +35,8 @@ import java.time.ZonedDateTime
  *   errors, hints and anything else meant for a person
  * @param data
  *   standard output for what is not text
+ * @param outputFailure
+ *   why something on standard output is missing, which `out` does not tell
  * @param width
  *   columns to lay text out in
  * @param colors
@@ -86,6 +89,7 @@ final case class AppContext(
     terminal: () => Option[Tty] = () => None,
     ascii: Boolean = false,
     data: OutputStream = OutputStream.nullOutputStream,
+    outputFailure: () => Option[IOException] = () => None,
     errorIsTerminal: () => Boolean = () => false,
     globals: GlobalOpts = GlobalOpts(),
 ):
@@ -161,21 +165,26 @@ object AppContext:
       env: Map[String, String],
       jpeg: Option[JpegDecoder],
       sessions: SessionProvider,
-  ): AppContext = AppContext(
-    out = PrintWriter(out, true, StandardCharsets.UTF_8),
-    err = PrintWriter(err, true, StandardCharsets.UTF_8),
-    env = env,
-    width = Console.detectedWidth(env),
-    colors = Console.detectedColors(env),
-    inputIsTerminal = StandardOutput.isInputTerminal,
-    outputIsTerminal = StandardOutput.isTerminal,
-    jpeg = jpeg,
-    sessions = sessions,
-    home = Path.of(env.get("HOME").filter(_.nonEmpty).getOrElse(sys.props("user.home"))),
-    workingDir = Path.of("").toAbsolutePath,
-    stdin = System.in,
-    terminal = () => Tty.open(),
-    ascii = Seq("BAMBU_ASCII", "GLYPHORA_ASCII").flatMap(env.get).exists(Words.boolean(_).contains(true)),
-    data = out,
-    errorIsTerminal = () => Tty.isStandardError,
-  )
+  ): AppContext =
+    val output = ProcessOutput(out, () => ProcessOutput.isPipe(StandardOutputDescriptor))
+    AppContext(
+      out = PrintWriter(output, true, StandardCharsets.UTF_8),
+      err = PrintWriter(err, true, StandardCharsets.UTF_8),
+      env = env,
+      width = Console.detectedWidth(env),
+      colors = Console.detectedColors(env),
+      inputIsTerminal = StandardOutput.isInputTerminal,
+      outputIsTerminal = StandardOutput.isTerminal,
+      jpeg = jpeg,
+      sessions = sessions,
+      home = Path.of(env.get("HOME").filter(_.nonEmpty).getOrElse(sys.props("user.home"))),
+      workingDir = Path.of("").toAbsolutePath,
+      stdin = System.in,
+      terminal = () => Tty.open(),
+      ascii = Seq("BAMBU_ASCII", "GLYPHORA_ASCII").flatMap(env.get).exists(Words.boolean(_).contains(true)),
+      data = output,
+      outputFailure = () => output.failure,
+      errorIsTerminal = () => Tty.isStandardError,
+    )
+
+  private val StandardOutputDescriptor = 1

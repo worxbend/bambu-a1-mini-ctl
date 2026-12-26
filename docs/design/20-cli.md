@@ -246,7 +246,8 @@ A command lists the formats it supports; an unsupported one is exit 2.
   exactly one valid JSON document and that the question appeared on the pty (§11).
 - Binary to a tty is refused: `refusing to write binary data to a terminal; give a file name or pipe it`
   (exit 2) [R5 §B1.2].
-- EPIPE on stdout (e.g. `| head`) ends the command silently with exit 0.
+- EPIPE on stdout (e.g. `| head`) ends the command silently with exit 0. Anything else that keeps the output from being
+  written, such as a full disk, is an error (`file`, exit 6), because the result is missing (`ProcessOutput`).
 
 ### 3.4 Visual language (shared with the TUI theme)
 

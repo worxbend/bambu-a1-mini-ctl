@@ -12,7 +12,6 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
-import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
@@ -279,10 +278,6 @@ object CardFiles:
       try
         if isStopped.get then throw StoppedException()
         action
-        to match
-          // the only way in which standard output tells that nobody reads it any more
-          case stream: PrintStream if stream.checkError() => throw IOException("closed")
-          case _                                          => ()
       catch
         case error: IOException =>
           broken.set(Some(error))

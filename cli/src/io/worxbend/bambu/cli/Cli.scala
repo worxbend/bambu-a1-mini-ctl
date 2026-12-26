@@ -29,7 +29,9 @@ import io.worxbend.bambu.cli.dsl.CommandDsl
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.cli.help.HelpText
+import io.worxbend.bambu.cli.render.FilesView
 import io.worxbend.bambu.core.AppInfo
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.uikit.TuiLauncher
 import io.worxbend.bambu.uikit.views.Banner
@@ -64,7 +66,8 @@ object Cli:
     val look = GlobalOpts.appearance(ctx, argv)
     val line = commandLine(look, commands)
     line.setExecutionStrategy(parsed =>
-      Option(CommandLine.executeHelpRequest(parsed)).fold(withDefaults(look, line, commands, parsed, argv))(_.toInt),
+      Option(CommandLine.executeHelpRequest(parsed))
+        .fold(withDefaults(look, line, commands, parsed, argv))(exit => complete(look, exit)),
     )
     try line.execute(argv*)
     finally
@@ -96,9 +99,18 @@ object Cli:
         Logging.during(settled, config.toOption.flatten):
           // without the arguments: they may name files
           Log.info("cli", s"${AppInfo.Binary} ${BuildInfo.version}: ${words.mkString(" ")}")
-          val exit = line.setExecutionStrategy(CommandLine.RunLast()).setDefaultValueProvider(provider).execute(argv*)
+          val ran  = line.setExecutionStrategy(CommandLine.RunLast()).setDefaultValueProvider(provider).execute(argv*)
+          val exit = complete(settled, ran)
           Log.info("cli", s"exit $exit")
           exit
+
+  /** A command has not done its work if nobody can read the result, as on a full disk. */
+  private def complete(ctx: AppContext, exit: Int): Int =
+    ctx.out.flush()
+    ctx.outputFailure() match
+      case Some(error) if exit == ExitCodes.Ok =>
+        Errors.print(ctx, LocalFile.unwritable(FilesView.StandardOutput, error))
+      case _                                   => exit
 
   private[cli] def commands(launcher: TuiLauncher): Seq[CommandDef] =
     lazy val all: Seq[CommandDef] = Seq(

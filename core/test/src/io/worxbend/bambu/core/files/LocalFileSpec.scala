@@ -30,8 +30,8 @@ final class LocalFileSpec extends AnyFunSuite:
     val seen = LocalFile.temporary("print.3mf", home)(_ => fail("there is no place"))
     assert(seen == Left(BambuError.FileFailure(home.toString, "cannot be written (no such file or directory)", None)))
 
-  test("the reason is that of the system, not the name of a class"):
+  test("a full disk is told in the words of the system"):
     val full  = Path.of("/dev/full")
     assume(Files.exists(full))
     val error = intercept[IOException](Files.writeString(full, "G28"))
-    assert(LocalFile.unwritable("x.3mf", error).message == "x.3mf: cannot be written (No space left on device)")
+    assert(LocalFile.unwritable("x.3mf", error).message == s"x.3mf: cannot be written (${error.getMessage})")

@@ -63,6 +63,22 @@ if [[ -s "${work}/err" ]]; then
   sed 's/^/     /' "${work}/err"
   failed=1
 fi
+
+# a result that nobody gets is a failure, a reader that has seen enough is none
+if [[ -c /dev/full ]]; then
+  code=0
+  "${run[@]}" status --demo=idle --json </dev/null >/dev/full 2>"${work}/err" || code=$?
+  if [[ "${code}" -ne 6 ]] || ! grep -q 'cannot be written' "${work}/err"; then
+    echo "FAIL a full disk ends with ${code}, expected 6 and the reason"
+    failed=1
+  fi
+fi
+"${run[@]}" help options </dev/null 2>"${work}/err" | true
+if [[ "${PIPESTATUS[0]}" -ne 0 || -s "${work}/err" ]]; then
+  echo 'FAIL a closed pipe is no failure'
+  failed=1
+fi
+
 check 0 out 'Usage: bambu tui' tui --help
 check 2 err 'bogus-flag' --bogus-flag
 check 2 err 'no command given'
