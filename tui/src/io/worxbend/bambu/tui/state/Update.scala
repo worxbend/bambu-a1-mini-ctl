@@ -346,6 +346,7 @@ final class Update(
 
   private def open(overlay: Overlay): Unit =
     val isFirst = ui.overlay.peek.isEmpty
+    prints.covered()
     ui.overlay.set(Some(overlay))
     // they are drawn over everything and would hide a part of it
     toasts.dismissToasts()

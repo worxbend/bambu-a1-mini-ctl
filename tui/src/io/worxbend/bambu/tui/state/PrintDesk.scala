@@ -64,6 +64,12 @@ final private[state] class PrintDesk(
     open.foreach(_.isCancelled.set(true))
     open.filter(_ => sheet.peek.stage == SheetStage.Uploading).exists(job => files.stop(job.card))
 
+  /** Something else is about to take the place of the sheet: a start that still waits for its turn is over, too. */
+  def covered(): Unit = sheet
+    .filter(_.peek.stage == SheetStage.Starting)
+    .flatMap(_ => job.get)
+    .foreach(_.isCancelled.set(true))
+
   /** What the guard says. How old the state is does not matter for what is shown, only for what is sent. */
   private def judged(sheet: PrintSheet, state: PrinterState): PrintSheet =
     val current = state.copy(freshness = state.freshness.copy(lastMessageAt = Some(clock.now())))
@@ -137,7 +143,7 @@ final private[state] class PrintDesk(
    *   how asking for a complete report went, if that has been tried
    */
   private def attempt(sheet: Signal[PrintSheet], job: Job, left: Int, refreshed: Option[Result[Unit]]): Unit =
-    if !isOpen(sheet) then back(sheet, "its sheet was closed")
+    if !isOpen(sheet) then back(sheet, Closed)
     else
       val state = session.state
       val known = state.freshness.complete
@@ -163,7 +169,7 @@ final private[state] class PrintDesk(
 
   private def send(sheet: Signal[PrintSheet], job: Job, project: ProjectFile, approved: Approved, left: Int): Unit =
     // the errand may have to wait for its turn, and it can be cancelled until then
-    def unlessCancelled: Either[String, Unit] = if job.isCancelled.get then Left("it was cancelled") else Right(())
+    def unlessCancelled: Either[String, Unit] = if job.isCancelled.get then Left(Closed) else Right(())
     // by name: it blocks
     def work                                  =
       for
@@ -205,6 +211,8 @@ private object PrintDesk:
 
   /** After "cannot". */
   private val What = "start the print"
+
+  private val Closed = "its sheet was closed"
 
   private val LookAgain = "something has changed; look at it again"
 

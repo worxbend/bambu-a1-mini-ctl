@@ -7,10 +7,12 @@ import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.core.port.FileStore
+import io.worxbend.bambu.core.port.PrinterConnector
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.threemf.TinyThreeMf
 import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
+import io.worxbend.bambu.sim.SimClock
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.SimSpool
 import io.worxbend.bambu.sim.Step
@@ -19,6 +21,7 @@ import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.PrintSheet
 import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.bambu.tui.state.SheetField
+import io.worxbend.bambu.tui.state.SheetStage
 import io.worxbend.bambu.uikit.GlyphTier
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.core.Size
@@ -189,6 +192,32 @@ final class PreflightFlowSpec extends AnyFunSuite:
       SimTime.pass(rig.tui.session, rig.tui.clock, 2.seconds)
       assert(rig.sent().isInstanceOf[Command.StartProject])
 
+  test("a start that still waits when the connection is lost does not go out later, without its sheet"):
+    withCard(change = withFilesApart): rig =>
+      rig.choose("benchy.gcode.3mf")
+      rig.tui.transfer(rig.tui.pilot.press("i"): Unit)
+      rig.tui.pilot.waitUntil("a look inside", Patience):
+        SimTime.pass(rig.tui.session, rig.tui.clock, 100.millis)
+        rig.tui.app.ui.files.peek.looks.nonEmpty
+      rig.choose("long.3mf")
+      rig.tui.transfer(rig.tui.pilot.press("i"): Unit)
+      rig.choose("benchy.gcode.3mf")
+      rig.tui.pilot.press("enter").settle()
+      rig.startPressed()
+      rig.tui.pilot.settle()
+      assert(rig.sheet.stage == SheetStage.Starting, "it waits for the transfer")
+      rig.tui.simulator.inject(Step.Disconnect(6.seconds))
+      rig.tui.pilot.waitUntil("the loss", Patience):
+        rig.tui.run(1)
+        rig.tui.app.ui.overlay.peek.contains(Overlay.ConnectionLost)
+      assert(rig.tui.app.ui.transfers.peek.exists(_.isRunning), "the transfer has a connection of its own")
+      rig.tui.pilot.waitUntil("the end of the transfer", Patience):
+        rig.tui.run(1)
+        rig.tui.session.state.isOnline && rig.tui.app.ui.transfers.peek.forall(!_.isRunning)
+      rig.tui.run(5)
+      assert(!rig.unexpected().exists(_.isInstanceOf[Command.StartProject]))
+      assert(rig.tui.session.state.gcodeState == GcodeState.Idle)
+
   // ---- a file of this computer
 
   test("P uploads a file and starts it"):
@@ -261,6 +290,13 @@ object PreflightFlowSpec:
       rig.tui.pilot.press("home")
       rig.tui.transfer(rig.tui.pilot.press("enter"): Unit)
       opened()
+
+    /** On the Files screen. */
+    private def choose(name: String): Unit =
+      rig.tui.pilot.press("home").settle()
+      val rows = rig.tui.app.ui.files.peek.rows.map(_.path.name)
+      assert(rows.contains(name), rows)
+      (1 to rows.indexOf(name)).foreach(_ => rig.tui.pilot.press("down").settle())
 
     private def opened(): Unit =
       rig.tui.pilot.waitUntil("the sheet", Patience):
@@ -336,6 +372,28 @@ object PreflightFlowSpec:
       rig.tui.transfer(written.start())
       SimTime.pass(rig.tui.session, rig.tui.clock, 1.second)
       written.join()
+
+  /** A card that can be reached while nothing else of the printer can, with a file that takes a while to fetch. */
+  private def withFilesApart(deps: TuiDeps): TuiDeps =
+    val clock   = deps.clock match
+      case clock: SimClock => clock
+      case other           => throw IllegalArgumentException(other.toString)
+    val other   = SimConnector(Scenarios.idle, clock)
+    val content = new Array[Byte](9_000_000)
+    val written = Thread
+      .ofVirtual()
+      .start: () =>
+        val _ = other
+          .files(SimConnector.target)
+          .flatMap: files =>
+            Using.resource(files):
+              _.upload(ByteArrayInputStream(content), content.length, pathOf("/long.3mf"), (_, _) => ())
+    while written.isAlive do
+      clock.advance(1.second)
+      Thread.onSpinWait()
+    deps.copy(connector = new PrinterConnector:
+      export deps.connector.{camera, discovery, mqtt}
+      export other.files)
 
   private def pathOf(path: String): RemotePath =
     RemotePath.parse(path).fold(why => throw IllegalArgumentException(why), identity)
