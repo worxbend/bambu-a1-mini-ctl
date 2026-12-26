@@ -27,7 +27,8 @@ The first of these that names it:
 1. an option on the command line
 2. an environment variable
 3. `.bambu.conf` in the current directory. It may only choose one of your printers and set defaults for options, so that
-   a project from the internet cannot send your access code somewhere else.
+   a project from the internet cannot send your access code somewhere else. Options that give up a check are refused
+   there, and so is a file that belongs to another user.
 4. your settings file
 5. the built-in default
 

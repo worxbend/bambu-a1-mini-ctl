@@ -109,6 +109,15 @@ final class HostileFilesSpec extends AnyFunSuite, TempXdg:
     assert(credentials.remove("mini").isLeft && credentials.check(allowInsecure = false).isLeft)
     assert(credentials.read("mini", allowInsecure = false).isLeft)
 
+  test("a project file of somebody else is refused, as it may lie in a directory for everybody"):
+    val foreign = Path.of("/etc/passwd")
+    assume(Files.getOwner(foreign) != Files.getOwner(project))
+    Files.createSymbolicLink(paths.projectFile, foreign)
+    ConfigLoader.load(paths, Map.empty) match
+      case Left(BambuError.ConfigInvalid(file, why)) =>
+        assert(file == paths.projectFile.toString && why.startsWith("it belongs to another user"), why)
+      case other                                     => fail(s"$other")
+
   test("a project file is no concern where the user may not look around"):
     assert(ConfigLoader.load(AppPaths.resolve(xdg, home, root.resolve("deleted")), Map.empty).isRight)
 

@@ -75,7 +75,8 @@ object ConfigLoader:
     for
       _       <- checkNamedFile(paths)
       project <-
-        if canLookAround(paths.projectFile) then parseFile(paths.projectFile, includes = false)
+        if canLookAround(paths.projectFile) then
+          checkOwner(paths.projectFile).flatMap(_ => parseFile(paths.projectFile, includes = false))
         else Right(ConfigFactory.empty)
       _       <- checkProject(project, paths.projectFile)
       user    <- parseFile(paths.configFile, includes = true)
@@ -132,6 +133,22 @@ object ConfigLoader:
   /** Whoever starts the tool in a directory that is gone or belongs to somebody else has no project file. */
   private def canLookAround(projectFile: Path): Boolean = Files.isExecutable(projectFile.toAbsolutePath.getParent)
 
+  /** In a directory for everybody, such as `/tmp`, somebody else could choose the printer and the options of the user. */
+  private def checkOwner(projectFile: Path): Result[Unit] =
+    if AtomicFile.isMissing(projectFile) then Right(())
+    else
+      AtomicFile
+        .attempt(projectFile, "cannot read")(Files.getOwner(projectFile).getName)
+        .filterOrElse(
+          _ == Credentials.currentUser,
+          BambuError.ConfigInvalid(
+            projectFile.toString,
+            "it belongs to another user, who could change what your commands do; work in another directory, " +
+              "or make the file your own if you trust it",
+          ),
+        )
+        .map(_ => ())
+
   private def environment(env: Map[String, String]): Vector[(String, String, String)] =
     val direct = Vector(
       EnvNames.Output   -> "output.format",
@@ -166,25 +183,41 @@ object ConfigLoader:
             s"line ${entry.getValue.origin.lineNumber}: '${entry.getKey}' is not allowed in a project file, " +
               "only default-profile and defaults are",
           )
-    checkOptions(project, "a project file cannot set this option")
+    val refusal = "a project file cannot set this option"
+    checkOptions(project, refusal)
+    optionsOf(project)
+      .find((option, _) => LooseningOptions(option))
+      .foreach((_, entry) => throw ConfigException.BadValue(entry.getValue.origin, entry.getKey, refusal))
 
   /** `defaults` must not agree to anything on behalf of the user, nor choose the printer behind the back of a profile. */
-  private def checkOptions(file: Config, connection: String): Unit = file.entrySet.asScala.toVector
+  private def checkOptions(file: Config, connection: String): Unit = optionsOf(file).foreach: (option, entry) =>
+    if ConnectionOptions(option) then throw ConfigException.BadValue(entry.getValue.origin, entry.getKey, connection)
+    else if !mayHaveDefault(option) then
+      throw ConfigException.BadValue(
+        entry.getValue.origin,
+        entry.getKey,
+        "a file cannot set this option, only the command line can",
+      )
+
+  private def optionsOf(file: Config) = file.entrySet.asScala.toVector
     .filter(entry => ConfigUtil.splitPath(entry.getKey).asScala.head == "defaults")
     .sortBy(_.getValue.origin.lineNumber)
-    .foreach: entry =>
-      val option = dotted(entry.getKey).split('.').last
-      if ConnectionOptions(option) then throw ConfigException.BadValue(entry.getValue.origin, entry.getKey, connection)
-      else if !mayHaveDefault(option) then
-        throw ConfigException.BadValue(
-          entry.getValue.origin,
-          entry.getKey,
-          "a file cannot set this option, only the command line can",
-        )
+    .map(entry => dotted(entry.getKey).split('.').last -> entry)
 
   private val ConnectionOptions = Set("printer", "profile", "host", "serial", "tls", "tls-pin", "config")
   private val CommandLineOnly   =
     Set("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions", "overwrite", "no-redact")
+
+  /** The user may give up a check or show more than usual, a cloned repository may not do that for the user. */
+  private val LooseningOptions = Set(
+    "while-printing",
+    "upload-while-printing",
+    "no-preflight",
+    "no-verify",
+    "write-test",
+    "store",
+    "reveal-serial",
+  )
 
   /** Whether `defaults { }` may hold a value for the long option of this name. */
   def mayHaveDefault(option: String): Boolean =

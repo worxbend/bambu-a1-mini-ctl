@@ -153,9 +153,10 @@ object Credentials:
         case other                   => Right(other)
 
   /** Java reports `?` for a user id without an entry in the user database, as containers have. */
-  private def currentUser: String = sys.props.get("user.name").filterNot(name => name.isBlank || name == "?") match
-    case Some(name) => name
-    case None       => Files.getOwner(Path.of("/proc/self")).getName
+  private[config] def currentUser: String =
+    sys.props.get("user.name").filterNot(name => name.isBlank || name == "?") match
+      case Some(name) => name
+      case None       => Files.getOwner(Path.of("/proc/self")).getName
 
 /** `credentials.conf`. It is written only when the user asked for this kind of storage (`--store file`). */
 final class CredentialsFile(paths: AppPaths):

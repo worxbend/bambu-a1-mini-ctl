@@ -132,6 +132,9 @@ final class SettingsSpec extends AnyFunSuite, TempXdg:
     assert(rejected("defaults.status.host = evil").contains("cannot set"))
     assert(rejected("defaults.\"status.tls\" = insecure").contains("cannot set"))
     assert(rejected("defaults.access-code-file = x").contains("cannot set"))
+    for option <- Vector("files.upload.while-printing", "print.upload-while-printing", "print.no-preflight") do
+      assert(rejected(s"defaults.$option = true").contains("cannot set"), option)
+    assert(rejected("defaults.setup.store = file").contains("cannot set"))
     for kind <- Vector("\"x.conf\"", "file(\"/x.conf\")", "url(\"http://127.0.0.1:9/\")", "classpath(\"x\")") do
       assert(rejected(s"include $kind").contains("include"), kind)
 
