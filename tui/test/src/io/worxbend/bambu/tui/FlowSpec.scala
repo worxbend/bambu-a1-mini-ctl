@@ -144,6 +144,23 @@ final class FlowSpec extends AnyFunSuite:
       rig.tui.pilot.press("L")
       assert(rig.sent().isInstanceOf[Command.SetLight])
 
+  test("why something is refused can be read to the end on the smallest screen"):
+    withRig(Scenarios.monitorOnly, Size(40, 10)): rig =>
+      rig.tui.pilot.press("X").settle()
+      val told = rig.tui.pilot.screenLines
+      assert(told(1).contains("cannot stop: Developer Mode is off") && told(2).contains("on the printer"), told)
+
+  test("news do not cover a question; they come when it is answered"):
+    withRig(Scenarios.benchy, Size(40, 10)): rig =>
+      val pilot = rig.tui.pilot
+      pilot.press("X").settle()
+      rig.tui.simulator.inject(Step.Hms(0x07000100L, (2L << 16) | 7), Step.Hms(0x03000100L, (2L << 16) | 7))
+      rig.tui.run(4)
+      assert(rig.tui.session.state.activeErrors.size == 2)
+      assert(pilot.screenText.contains("Stop \"benchy\" at 22 % (layer ") && !pilot.screenText.contains("HMS_"))
+      pilot.press("esc").settle()
+      assert(pilot.screenText.contains("HMS_0300_0100_0002_0007"), pilot.screenText)
+
   test("without a job there is nothing to pause or stop"):
     withRig(Scenarios.idle): rig =>
       rig.tui.pilot.press("p", "X").settle()

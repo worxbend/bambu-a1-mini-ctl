@@ -11,6 +11,7 @@ import io.worxbend.bambu.tui.chrome.Help
 import io.worxbend.bambu.tui.chrome.Presets
 import io.worxbend.bambu.tui.chrome.Shell
 import io.worxbend.bambu.tui.chrome.Splash
+import io.worxbend.bambu.tui.chrome.Toasts
 import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
@@ -35,6 +36,7 @@ import io.worxbend.tui.dsl.*
 import io.worxbend.tui.terminal.ColorDepth
 
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.Duration
@@ -67,6 +69,11 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
 
   /** Whether there is room for anything but the word that there is none. */
   private val isReadable = AtomicBoolean(true)
+
+  private val width  = AtomicInteger(80)
+  private val toasts =
+    given BambuTheme = look
+    Toasts(services, () => width.get, () => ui.overlay.peek.exists(_.isQuestion))
 
   /** `None` before the start. */
   private[tui] def session: Option[PrinterSession] = running.get.map(_.session)
@@ -106,7 +113,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
       deps.clock,
       settings.session,
       effects,
-      services,
+      toasts,
       over,
       presets,
       deps.workingDir,
@@ -126,7 +133,9 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     if ui.title.peek < 1 then queue.postLast(update(Msg.SplashBegins))
 
   /** A key can come before the next frame. */
-  override def onResize(size: Size): Unit = isReadable.set(LayoutClass.of(size) != LayoutClass.TooSmall)
+  override def onResize(size: Size): Unit =
+    width.set(size.width)
+    isReadable.set(LayoutClass.of(size) != LayoutClass.TooSmall)
 
   override def onTerminalFocus(focused: Boolean): Unit = dispatch(Msg.Watched(focused))
 
@@ -158,7 +167,9 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
   /** Whatever [[UiState.overlay]] holds. Glyphora keeps the focus in it and shows it over the screen. */
   private object over extends Screen, Layer:
     def show(): Unit = pushScreen(this)
-    def hide(): Unit = popScreen()
+    def hide(): Unit =
+      popScreen()
+      toasts.release()
 
     override def bindings: KeyBindings = ui.overlay.peek
       .filter(_ => isReadable.get)

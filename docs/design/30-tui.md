@@ -2130,7 +2130,7 @@ view itself is re-evaluated per frame, see 5.4).
 | A13 | AMS feed | tray is `tray_now` and state `RUNNING` or a filament change is active | continuous | linear | 250 ms | `SpoolCard`: three chevrons `▲` under the active card march upward (dim/normal/bold rotation) | 3 cells |
 | A14 | Filament-change stepper | `ams_status` main state 0x01 | until idle | — | 80 ms (spinner) | CUSTOM `Stepper`: done steps `✓`, current `spinner().preset(SpinnerPreset.Dots)`, a step completing gets `Effect.paint(ok, 160 ms)` scoped to it | 1-3 cells |
 | A15 | HMS strip raise | new HMS with severity <= 3 | in 240 ms; attention pulse 2 x 320 ms; fatal/serious: `Effect.pulse(2.seconds)` until acknowledged (`c`) | `QuadOut` | effect | `Effect.sequence(Effect.slideIn(Top, 240.millis), Effect.repeat(Effect.paint(sevColor, …), 2))` scoped to `"alert"`; over-long text becomes `marquee(text).speed(8)` | 1 row |
-| A16 | Toast | `notify(msg, level, duration)` | built-in life 3 s | — | ambient | Glyphora toast stack; a custom slide-in needs a stable key on the toast overlay — UNVERIFIED, plain built-in toasts are the baseline | toast rect |
+| A16 | Toast | `notify(msg, level, duration)` | built-in life 3 s | — | ambient | Glyphora toast stack behind `chrome/Toasts.scala`: a text that is wider than the screen takes up to three rows, and what is told while a question is open waits until it is gone, because toasts lie over everything; a custom slide-in needs a stable key on the toast overlay — UNVERIFIED | toast rect |
 | A17 | Link heartbeat | every inbound report | 160 ms decay | `QuadOut` | burst | top-bar dot brightens on each report and decays; it literally shows the data cadence. While reconnecting: `spinner()` + countdown bar (Essential) | 1 cell |
 | A18 | Connection lost dim | `LinkState` leaves `Online` for > 3 s | 400 ms, then static | `QuadOut` | effect | `runEffect("stale", Effect.hslShift(/* saturation −60 %, lightness −15 % */ …), scope = "content")`, panels switch to dashed borders (static); on recovery `Effect.coalesce(320.millis)` | content area, once |
 | A19 | Skeleton | before the first full push | until data | — | ambient 80 ms | `skeleton()` in hero and gauges | placeholder cells |
@@ -2475,6 +2475,7 @@ tui/src/io/worxbend/bambu/tui/
     effects/ConfettiEffect.scala  effects/HazardStripes.scala
   chrome/
     Shell.scala  TopBar.scala  AlertStrip.scala  KeyBar.scala  Help.scala  CommandLine.scala
+    Toasts.scala                 toasts that are readable to the end and never cover a question
     Confirm.scala                one modal per core ConfirmStyle: YesNo, TypedWord(word), Checklist(items)
     Splash.scala  FrameHud.scala
   widgets/                       pure: (data, elapsed) -> Widget or Element; no ports, no signals written
