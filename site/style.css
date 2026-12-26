@@ -154,7 +154,7 @@ button:hover { border-color: var(--link); color: var(--link); }
 /* ---- pictures of the dashboard ---- */
 
 figure { margin: 0 0 1.5rem; }
-figure img { display: block; width: 100%; height: auto; border: 1px solid #3b332c; border-radius: 5px; background: #14110f; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid #3b332c; border-radius: 5px; background: #14110f; color: #ede6dd; }
 figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .75rem; color: var(--muted); }
 .motion { margin-top: .75rem; }
 figcaption .motion { margin: 0 0 0 auto; }

@@ -34,7 +34,7 @@ bambu status --demo                      # job, temperatures, filament
 bambu status --demo --field job.percent  # one value, for a script
 bambu status --demo --watch              # follow it; Ctrl+C ends
 bambu files ls -l --demo                 # what is on the SD card
-bambu stop --demo --dry-run              # what a stop would check, ask and send
+bambu stop --demo --dry-run              # what a stop would do
 bambu temp set --nozzle 320 --demo       # refused: above the limit
 ```
 

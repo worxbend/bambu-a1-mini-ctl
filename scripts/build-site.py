@@ -195,7 +195,7 @@ def reference():
                 command = "bambu " + (name.replace("-", " ", 1) if group in SUBCOMMANDS else name)
                 contents.append((slug(command), command))
                 out.append(heading(3, slug(command), f"<code>{command}</code>", command))
-            out.append(f'<pre tabindex="0"><code>{html.escape(text.strip(), quote=False)}</code></pre>\n')
+            out.append(f'<pre tabindex="0"><code>{html.escape(text.strip(chr(10)), quote=False)}</code></pre>\n')
     index = "".join(f'<li><a href="#{anchor}">{name}</a></li>\n' for anchor, name in contents)
     return f'{start}<nav aria-label="On this page"><ul class="index">\n{index}</ul></nav>\n{"".join(out)}'
 
