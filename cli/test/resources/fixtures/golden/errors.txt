@@ -219,6 +219,16 @@ error: file was sliced for an unknown nozzle, this printer does not report its o
 {"schemaVersion":1,"kind":"Error","code":"nozzle_mismatch","exit":6,"message":"file was sliced for an unknown nozzle, this printer does not report its own","hint":null,"details":{"command":"print","installed":null,"slicedFor":[]}}
 
 exit 6
+error: does not fit the filament: filament 1 is PLA, but slot 4 holds PETG
+› choose another spool, or insist with --force
+{"schemaVersion":1,"kind":"Error","code":"not_printable","exit":6,"message":"does not fit the filament: filament 1 is PLA, but slot 4 holds PETG","hint":"choose another spool, or insist with --force","details":{"command":"print"}}
+
+exit 6
+error: was not started: slot 1 no longer holds the same filament
+› look at the spools and try again
+{"schemaVersion":1,"kind":"Error","code":"not_printable","exit":6,"message":"was not started: slot 1 no longer holds the same filament","hint":"look at the spools and try again","details":{"command":"print"}}
+
+exit 6
 error: /cache/benchy.3mf belongs to the running job
 › wait until the job has ended
 {"schemaVersion":1,"kind":"Error","code":"file_in_use","exit":6,"message":"/cache/benchy.3mf belongs to the running job","hint":"wait until the job has ended","details":{"command":"delete","path":"/cache/benchy.3mf"}}

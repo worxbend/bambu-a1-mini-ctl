@@ -56,6 +56,10 @@ final class GuardMatrixSpec extends AnyFunSuite:
 
   private val awaited: PrinterState => PrinterState = _.copy(printError = Some(PrintError(0x07ff8007L, None)))
 
+  private val guessed =
+    val project = CommandSamples.project
+    project.copy(filaments = project.filaments.copy(isGuessed = true))
+
   /** Conditions of 8.1 that are not a matter of `gcode_state`. */
   private val variants = Vector(
     Row("resume (print error)", Command.Resume, _.copy(printError = Some(PrintError(0x03008004L, None)))),
@@ -82,7 +86,7 @@ final class GuardMatrixSpec extends AnyFunSuite:
       Command.StartProject(CommandSamples.project),
       _.copy(nozzle = Nozzle(None, None)),
     ),
-    Row("start-project (mapping guessed)", Command.StartProject(CommandSamples.project.copy(mappingGuessed = true))),
+    Row("start-project (mapping guessed)", Command.StartProject(guessed)),
     Row("set-nozzle-temp (281)", Command.SetNozzleTemp(281)),
     Row("set-nozzle-temp (301)", Command.SetNozzleTemp(301)),
     Row("set-bed-temp (71)", Command.SetBedTemp(71)),

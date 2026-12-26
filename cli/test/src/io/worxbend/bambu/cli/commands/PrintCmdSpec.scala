@@ -15,6 +15,7 @@ import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.FilamentSetting
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WireQuirks
+import io.worxbend.bambu.core.files.RemoteName
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.PrinterTarget
@@ -420,7 +421,7 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
     ).foreach((local, remote) => assert(RemoteName.of(local) == Right(remote), local))
     assert(RemoteName.of("cube.gcode").isLeft)
     Seq("a/b.3mf", "a.gcode", ".3mf", ".a.3mf", "a#.3mf", "").foreach(name =>
-      assert(RemoteName.typed.parse(name).isLeft, name),
+      assert(RemoteName.typed(name).isLeft, name),
     )
 
   // ---- --wait

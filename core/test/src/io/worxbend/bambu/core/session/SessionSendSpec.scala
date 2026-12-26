@@ -11,6 +11,7 @@ import io.worxbend.bambu.core.event.PrinterEvent.CommandSent
 import io.worxbend.bambu.core.event.PrinterEvent.ControlAuthChanged
 import io.worxbend.bambu.core.model.*
 import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.threemf.FilamentMapping
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.SimQuirks
 import io.worxbend.bambu.sim.Step
@@ -150,7 +151,12 @@ final class SessionSendSpec extends AnyFunSuite:
       whilePrinting.foreach(command => assert(rig.send(command).exists(_.isInstanceOf[Confirmed]), command.toString))
     val thatStartAJob = Vector(
       Command.Calibrate(Set(CalibrationStep.BedLeveling)),
-      Command.StartProject(CommandSamples.project.copy(path = RemotePath.parse("/benchy.gcode.3mf").toOption.get)),
+      Command.StartProject(
+        CommandSamples.project.copy(
+          path = RemotePath.parse("/benchy.gcode.3mf").toOption.get,
+          filaments = FilamentMapping(Vector.empty, isGuessed = false),
+        ),
+      ),
     )
     thatStartAJob.foreach: command =>
       Using.resource(idle()): rig =>

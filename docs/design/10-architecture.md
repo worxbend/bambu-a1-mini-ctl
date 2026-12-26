@@ -505,6 +505,7 @@ bambu-a1-mini-ctl/
 │   │   │                Io.scala HeaterWatch.scala JogGate.scala
 │   │   │                ConfirmText.scala RawJsonShape.scala
 │   │   ├── threemf/     ThreeMf.scala SliceInfo.scala PlateInfo.scala
+│   │   ├── files/       LocalFile.scala RemoteName.scala CardFiles.scala PrintFile.scala   section 8.5
 │   │   ├── history/     JobHistory.scala
 │   │   ├── cache/       SnapshotCache.scala                                             section 10.7 (backlog)
 │   │   └── log/         Log.scala LogSink.scala FileSink.scala RingSink.scala
@@ -1074,6 +1075,7 @@ package io.worxbend.bambu.core.command
 import io.worxbend.bambu.core.model.LightMode
 import io.worxbend.bambu.core.model.SpeedLevel
 import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.core.threemf.FilamentMapping
 
 import scala.concurrent.duration.FiniteDuration
 
@@ -1134,6 +1136,9 @@ object RemotePath:
     def value: String = p
     def name: String  = p.substring(p.lastIndexOf('/') + 1)
 
+    /** `/` is its own. */
+    def parent: RemotePath = if p.lastIndexOf('/') <= 0 then "/" else p.substring(0, p.lastIndexOf('/'))
+
     /** `project_file.url` for A1 / A1 mini / P1 / X1. */
     def sdcardUrl: String = s"file:///sdcard$p"
 
@@ -1146,9 +1151,8 @@ final case class ProjectFile(
     /** 1-based plate index; becomes `Metadata/plate_<n>.gcode`. */
     plate: Int,
     subtaskName: String,
-    useAms: Boolean,
-    /** Index = slicer filament id - 1; value = global tray index, -1 unused, 254 external. */
-    amsMapping: Vector[Int],
+    /** Becomes `use_ams` and `ams_mapping`. The guard compares it with what the printer has loaded. */
+    filaments: FilamentMapping,
     bedType: BedType,
     bedLeveling: Boolean,
     flowCalibration: Boolean,
@@ -1159,8 +1163,6 @@ final case class ProjectFile(
     slicedFor: Option[String],
     /** The nozzle diameters the 3MF was sliced for, empty when it names none. For the guard, never sent. */
     slicedForNozzles: Vector[Double],
-    /** Nobody chose `amsMapping`, so the guard has the user check it. Never sent. */
-    mappingGuessed: Boolean,
 )
 
 final case class FilamentSetting(
@@ -1467,6 +1469,12 @@ enum GuardViolation:
 
   /** Diameters in millimetres. `installed` is what the printer reports, `slicedFor` is empty when the file has none. */
   case WrongNozzle(installed: Option[Double], slicedFor: Vector[Double])
+
+  /** A spool holds another material than the file was sliced for. `why` names both. */
+  case WrongFilament(why: String)
+
+  /** A place no longer holds the filament that the user has agreed to. `why` names it. */
+  case FilamentChanged(why: String)
   case FileInUse(path: String)
 
   /** A jog was asked for an axis whose `home_flag` bit is clear (`axes` = the unhomed letters, e.g. "XY"). */
@@ -2292,7 +2300,7 @@ state its caller passes, so an approval alone proves too little: a `Home` confir
 job has started. A command that was allowed without a question and would need one now is a `StaleState`; the caller
 re-evaluates. So is one whose question was answered about another job than the one that is there now: a `stop` typed for
 the job that has just ended must not end the next. The same goes for a `resume` when an error has come up that the
-question did not name, and for a print whose guessed trays hold something else by now. The age is left out because an
+question did not name. A print whose trays hold something else by now is refused with `FilamentChanged`. The age is left out because an
 idle printer may be silent for longer than it takes to type a word; `freshness.complete == false` still refuses.
 
 `evaluate(command, state, overrides)` runs these checks in order and stops at the first refusal:
@@ -2311,13 +2319,16 @@ idle printer may be silent for longer than it takes to type a word; `freshness.c
 4. **Model**: command not applicable to the model (aux/chamber fan, chamber temperature on `A1Mini` and `A1`) →
    `Unsupported` at encode time; `StartProject` whose 3MF `printer_model_id` (`ProjectFile.slicedFor`) differs or is
    missing → `WrongPrinterModel`; whose nozzle diameters (`ProjectFile.slicedForNozzles`) are missing or differ from the
-   one that the printer reports, or that reports none → `WrongNozzle` (override of both: `force`).
+   one that the printer reports, or that reports none → `WrongNozzle`; whose filament (`ProjectFile.filaments`) comes
+   from a spool of another material → `WrongFilament` (override of all three: `force`).
 5. **Readiness** against `gcodeState` (catalog in 7.4, matrix in 8.3) → `PrinterBusy` or `NothingToControl`.
    `overrides.allowWhilePrinting` relaxes `NotBusy` only to `JobPaused`, never to `Running`/`Prepare`/`Slicing`, and
    only for `LoadFilament`, `UnloadFilament`, `Extrude`, and raw G-code whose lines are all Fan, Thermal or Extrusion.
    **`force` never relaxes readiness.**
 6. **Preconditions**:
    - `StartProject`/`StartGcodeFile` need `sdCard == Some(Normal)` → `SdCardMissing`.
+   - `StartProject`: every place that feeds a filament holds what it held when the user chose → `FilamentChanged`. No
+     override. An upload may take minutes, and `recheck` runs this for every UI right before publishing.
    - `Filament(Retry | Continue)` needs `printError.awaitsFilamentConfirm`, in whatever state → `NothingToControl`.
    - An upload or delete of the file named by the active job → `FileInUse` (`FileGuard`).
    - **Homed**: `Jog(axis, …)` needs that axis' `homeFlags` bit; a Z jog additionally needs X and Y homed (the A1
@@ -2334,7 +2345,7 @@ idle printer may be silent for longer than it takes to type a word; `freshness.c
 |---|---|---|
 | `Safe` | `Allowed` | — |
 | `Caution` | `Allowed`; `NeedsConfirmation` when the command's caution condition holds. Default condition: `gcodeState` is not `Idle`, `Finish` or `Failed`. Per-command conditions in the catalog replace or extend it (`Resume`: an error is active; temperatures: also above the soft maximum) | `YesNo` |
-| `Confirm` | always `NeedsConfirmation` | `YesNo`; `Checklist(items)` for `StartProject` when the tray mapping was guessed (`ProjectFile.mappingGuessed`) or bed levelling is off |
+| `Confirm` | always `NeedsConfirmation` | `YesNo`; `Checklist(items)` for `StartProject` when the tray mapping was guessed (`ProjectFile.filaments.isGuessed`) or bed levelling is off |
 | `Typed` | always `NeedsConfirmation` | `TypedWord(word)`: `stop` for `Stop`, `publish` for `RawJson`, `send` for unsafe raw G-code |
 
    Anything but a query evaluated with `overrides.force = true` is raised to `Typed` with the word `force`; checklist
@@ -2352,7 +2363,7 @@ What the flags map to (`GuardOverrides`; the only three relaxations that exist):
 
 | Flag (20-cli §2.1) | Field | Lifts | Never lifts |
 |---|---|---|---|
-| `--force` | `force` | `WrongPrinterModel`, `WrongNozzle`, `StaleState` from freshness (step 2) | readiness, Developer Mode, `NotHomed`, limits, confirmation (it adds a typed one) |
+| `--force` | `force` | `WrongPrinterModel`, `WrongNozzle`, `WrongFilament`, `StaleState` from freshness (step 2) | readiness, Developer Mode, `NotHomed`, limits, confirmation (it adds a typed one) |
 | `--while-paused` | `allowWhilePrinting` | `NotBusy` → `JobPaused` for `filament load/unload`, `extrude`/`retract`, thermal raw G-code | anything while `Running`, `Prepare`, `Slicing` |
 | `--unsafe` | `unsafeGcode` | G-code classes `Blocked` and `Unknown` (8.4); `RawJson` top-level keys `upgrade`, `security` | limits on `S` values, readiness |
 
@@ -2468,6 +2479,10 @@ Lines are joined with `\n` and a trailing `\n`; total payload capped at 4096 byt
   `FileOperation` (`Upload`, `Delete`, `WriteTest`). There is no `Approved` for files: the `FileStore` of a session asks
   `FileGuard.recheck` itself before every upload and delete, so nothing touches the active job's file even when a UI
   forgets to ask. Whether the user agreed to an upload during a job is only in `evaluate`.
+- What both UIs do with files is in `core.files`: `CardFiles` moves whole files (a download gets its name when it is
+  complete, an upload is compared by size), `LocalFile` notices when a file has changed since it was shown,
+  `RemoteName` makes a name that the card and the printer can cope with, and `PrintFile` is the way of a file from the
+  preflight to the start. The rules for the spools are in the guard (8.1 steps 4 and 6).
 - The CLI puts the questions through `cli.commands.FileConsent` and asks once for all files of a command.
 - The active job's file: any file on the card whose name without `.gcode`, `.3mf` equals `subtask_name` or the last part
   of `gcode_file`, whatever its directory and letter case. While neither names the job for sure, every printable file.
@@ -4145,7 +4160,7 @@ position of the finding in the review JSON.
 
 | # | Finding | Resolution in this document |
 |---|---|---|
-| 1 | Motion / raw G-code during a job specified three ways | Section 8 is the single rule. `--force` lifts only `WrongPrinterModel`, `WrongNozzle` and freshness (8.1 flag table). No motion in `PREPARE`/`SLICING`/`RUNNING`/`PAUSE`, no override (8.3). Paused-state filament operations behind `allowWhilePrinting` = `--while-paused` |
+| 1 | Motion / raw G-code during a job specified three ways | Section 8 is the single rule. `--force` lifts only `WrongPrinterModel`, `WrongNozzle`, `WrongFilament` and freshness (8.1 flag table). No motion in `PREPARE`/`SLICING`/`RUNNING`/`PAUSE`, no override (8.3). Paused-state filament operations behind `allowWhilePrinting` = `--while-paused` |
 | 2 | Three different core APIs | Section 5 + the seam file in 3.1 are the only contract; old names listed as non-existent in 3.1 and in `00-contracts.md`. `ConfirmRequest.style: ConfirmStyle` (YesNo, TypedWord, Checklist) added and compiled; no double-press style |
 | 3 | Command tree differs per document | 20-cli's tree adopted: `profile …`, top-level `pause`/`resume`/`stop`, `print <FILE>`, `mqtt dump --record`. `status --refresh` and `--require-ack` removed. Catalog 7.4 carries the CLI path per command; `commands.tsv` generated from it. `sim serve` kept and added to 20-cli §8.10.3; the tool-log command is 20-cli's `logs tool` (was `debug logs` here) |
 | 4 | `ControlAuth.Unknown` can block forever | 7.6 rewritten; `Capabilities.controlAuthOnFullFrame` compiled in 5.2; scenario `legacy-firmware`, quirk `noAuthFlags` |

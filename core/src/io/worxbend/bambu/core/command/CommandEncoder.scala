@@ -234,8 +234,8 @@ object CommandEncoder:
       "extrude_cali_flag" -> flag(file.flowCalibration),
       "vibration_cali"    -> file.vibrationCalibration,
       "layer_inspect"     -> false,
-      "use_ams"           -> file.useAms,
-      "ams_mapping"       -> ujson.Arr.from(file.amsMapping),
+      "use_ams"           -> file.filaments.useAms,
+      "ams_mapping"       -> ujson.Arr.from(file.filaments.wire),
     ) ++ levelling ++ skipped
 
   /** Old and new filament temperature are the same: the tool knows only the one the user asked for. */

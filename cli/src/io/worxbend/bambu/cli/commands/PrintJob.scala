@@ -2,6 +2,7 @@ package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.Dialog
+import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.Note
 import io.worxbend.bambu.cli.OpenSession
 import io.worxbend.bambu.cli.Output
@@ -10,7 +11,6 @@ import io.worxbend.bambu.cli.commands.PrintCmd.Feed
 import io.worxbend.bambu.cli.commands.PrintCmd.Request
 import io.worxbend.bambu.cli.commands.PrintCmd.Source
 import io.worxbend.bambu.cli.commands.PrintCmd.Until
-import io.worxbend.bambu.cli.commands.Transfers.Moved
 import io.worxbend.bambu.cli.render.FilesView
 import io.worxbend.bambu.cli.render.JsonModel
 import io.worxbend.bambu.cli.render.ThreeMfView
@@ -19,6 +19,13 @@ import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
+import io.worxbend.bambu.core.event.TransferKind
+import io.worxbend.bambu.core.files.CardAccess
+import io.worxbend.bambu.core.files.CardFiles
+import io.worxbend.bambu.core.files.CardFiles.Moved
+import io.worxbend.bambu.core.files.LocalFile
+import io.worxbend.bambu.core.files.PrintFile
+import io.worxbend.bambu.core.files.RemoteName
 import io.worxbend.bambu.core.model.Ams
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.PrinterState
@@ -59,7 +66,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   def run(): Result[Rendered] = request.source match
     case Source.Local(path) =>
       for
-        local    <- LocalFile.open(ctx, path)
+        local    <- FilesCmd.open(ctx, path)
         sliced   <- ThreeMf.open(local.path)
         name     <- request.remoteName.map(Right(_)).getOrElse(RemoteName.of(local.name))
         remote   <- remotePath(name)
@@ -125,6 +132,8 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
         else
           for
             mapping <- mapFilaments(work, plate, opened.session.state.ams)
+            // whether the spools fit the file, too
+            _       <- permitted(opened, Command.StartProject(project(work, plate, mapping))).left.map(aboutSpools(work, _))
             _       <- skippable(work, plate)
             done    <- start(opened, Plan(work, chosen, mapping, project(work, plate, mapping), existing))
           yield done
@@ -167,8 +176,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     path = work.remote,
     plate = plate.index,
     subtaskName = RemoteName.stem(work.remote.name),
-    useAms = mapping.useAms,
-    amsMapping = mapping.wire,
+    filaments = mapping,
     bedType = request.bedType,
     bedLeveling = request.bedLeveling,
     flowCalibration = request.flowCalibration,
@@ -177,7 +185,6 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     skipObjects = request.skipObjects,
     slicedFor = plate.printerModelId,
     slicedForNozzles = plate.nozzleDiameters,
-    mappingGuessed = mapping.isGuessed,
   )
 
   // ---- the plate
@@ -240,16 +247,18 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
 
   // ---- the filaments
 
-  private def mapFilaments(work: Work, plate: PlateInfo, ams: Ams): Result[FilamentMapping] =
-    val mapping = request.feed match
-      case Feed.External       => Right(FilamentMapping.external(plate, Some(ams)))
-      case Feed.Chosen(choice) => mapped(work, plate, choice, Some(ams))
-      case Feed.Auto           => proposed(work, plate, ams)
-    mapping.flatMap: mapping =>
-      mapping.mismatch match
-        case Some(why) if !options.force =>
-          notPrintable(work, s"does not fit the filament: $why", "choose another spool, or insist with --force")
-        case _                           => Right(mapping)
+  private def mapFilaments(work: Work, plate: PlateInfo, ams: Ams): Result[FilamentMapping] = request.feed match
+    case Feed.External       => Right(FilamentMapping.external(plate, Some(ams)))
+    case Feed.Chosen(choice) => mapped(work, plate, choice, Some(ams))
+    case Feed.Auto           => proposed(work, plate, ams)
+
+  /** What the guard says about the spools, with the name of the file. */
+  private def aboutSpools(work: Work, error: BambuError): BambuError = error match
+    case BambuError.Denied(GuardViolation.WrongFilament(why), _)   =>
+      printProblem(work, s"does not fit the filament: $why", Errors.ChooseAnother)
+    case BambuError.Denied(GuardViolation.FilamentChanged(why), _) =>
+      printProblem(work, s"was not started: $why", Errors.LookAgain)
+    case other                                                     => other
 
   private def mapped(
       work: Work,
@@ -317,21 +326,21 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     s"would send  DELE, STOR, SIZE ${view.name(work.remote)}  (${view.local(local.shown)}, ${Fmt.bytes(local.size)})"
 
   private def upload(opened: OpenSession, work: Work, whilePrinting: Boolean): Result[Option[Moved]] =
-    toUpload(work) match
-      case None        => Right(None)
-      case Some(local) =>
-        for
-          _     <- FileConsent.judge(opened, "upload", FileOperation.Upload(Vector(work.remote), whilePrinting))
-          _     <- unchanged(local)
-          moved <- connected(opened)((transfers, _) => transfers.upload(local, work.remote, request.keepExisting))
-          // while it was read, too
-          _     <- unchanged(local)
-        yield Some(moved)
+    val local = toUpload(work)
+    val card  = new CardAccess:
+      def apply[A](use: CardFiles => Result[A]): Result[A] =
+        Transfers.using(ctx, opened.session.files)(files => use(CardFiles(files, opened.clock)))
+    Transfers
+      .shown(ctx, opened.clock, TransferKind.Upload, local.fold("")(_.name)): progress =>
+        PrintFile(opened.session, opened.limits, card)(work.remote, local, request.keepExisting)
+          .upload(whilePrinting, progress)
+      .left
+      .map(hideLocal(work, _))
 
-  /** What is printed must be what was shown. */
-  private def unchanged(local: LocalFile): Result[Unit] =
-    if local.isUnchanged then Right(())
-    else Left(BambuError.FileFailure(view.local(local.shown), "was changed meanwhile; look at it again", None))
+  private def hideLocal(work: Work, error: BambuError): BambuError = (error, work.local) match
+    case (BambuError.FileFailure(name, why, code), Some(local)) if name == local.shown =>
+      BambuError.FileFailure(view.local(name), why, code)
+    case _                                                                             => error
 
   /** `--upload-while-printing` during a job. */
   private def uploadOnly(
@@ -364,16 +373,12 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     val stages = Action.Stages(
       show = () => shown.foreach(show),
       prepare = () => upload(opened, plan.work, whilePrinting = false).map(done => moved.set(done)),
-      // the upload may have taken minutes, and nobody has agreed to another spool
-      stillRight = () =>
-        plan.mapping
-          .changed(opened.session.state.ams)
-          .fold(Right(()))(why =>
-            notPrintable(plan.work, s"was not started: $why", "look at the spools and try again"),
-          ),
       rehearsal = transferSteps(plan.work),
     )
-    val sent   = Dispatch.on(ctx, opened, request.waiting)(_ => Right(action(plan, stages)))
+    val sent   = Dispatch
+      .on(ctx, opened, request.waiting)(_ => Right(action(plan, stages)))
+      .left
+      .map(aboutSpools(plan.work, _))
     if sent.isLeft && moved.get.isDefined && people then
       Output.print(ctx, Note.Hint(s"the file is on the card; without another upload: ${again(plan.work)}"))
     sent.map: sent =>
@@ -401,7 +406,6 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       plate = plate,
       plates = plan.work.sliced.fold(1)(_.plates.size),
       project = plan.project,
-      sources = plan.mapping.sources,
       transfer = transfer,
       warnings = warnings(plan, state),
     )
@@ -544,8 +548,11 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   private lazy val canAsk: Boolean = !options.dryRun && Dialog.isPossible(ctx)
 
   private def notPrintable(work: Work, why: String, hint: String = ""): Left[BambuError, Nothing] =
+    Left(printProblem(work, why, hint))
+
+  private def printProblem(work: Work, why: String, hint: String): BambuError =
     val name = work.local.fold(view.name(work.remote))(local => view.local(local.shown))
-    Left(BambuError.NotPrintable(name, why, Option(hint).filter(_.nonEmpty)))
+    BambuError.NotPrintable(name, why, Option(hint).filter(_.nonEmpty))
 
   private def hideName(error: BambuError): BambuError = error match
     case BambuError.NotPrintable(_, why, hint) if ctx.globals.output.redact =>

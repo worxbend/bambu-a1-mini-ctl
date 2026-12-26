@@ -16,6 +16,7 @@ import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandCatalog
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.files.RemoteName
 import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.AckWait
@@ -121,7 +122,8 @@ object PrintCmd extends CommandDef:
       Converters.ids,
       "Leave these objects out: 123,206. 'bambu inspect --objects' shows the ids.",
     )
-    val name      = spec.option("--remote-name")("<NAME>", RemoteName.typed, "Name on the card, if not that of the file.")
+    val name      =
+      spec.option("--remote-name")("<NAME>", Conv(RemoteName.typed), "Name on the card, if not that of the file.")
     val directory = spec.option("--remote-dir")("<DIR>", FilesCmd.Remote, "Directory on the card (/).")
     val keep      = spec.flag("--keep-existing")("Fail instead of replacing a file on the card.")
     val noUpload  = spec.flag("--no-upload")("The file is on the card already; only its size is compared.")

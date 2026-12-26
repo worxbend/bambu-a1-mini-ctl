@@ -3,9 +3,9 @@ package io.worxbend.bambu.cli.render
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.Output
-import io.worxbend.bambu.cli.commands.Transfers.Moved
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.files.CardFiles.Moved
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.RemoteEntry
 import io.worxbend.bambu.core.port.Result

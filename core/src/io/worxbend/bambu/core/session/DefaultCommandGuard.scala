@@ -168,7 +168,10 @@ final class DefaultCommandGuard private[session] (
   private def model(command: Command, state: PrinterState, overrides: GuardOverrides): Option[GuardViolation] =
     command match
       case Command.StartProject(file) if !overrides.force =>
-        PrinterFit.model(file.slicedFor, state).orElse(PrinterFit.nozzle(file.slicedForNozzles, state))
+        PrinterFit
+          .model(file.slicedFor, state)
+          .orElse(PrinterFit.nozzle(file.slicedForNozzles, state))
+          .orElse(file.filaments.mismatch.map(GuardViolation.WrongFilament(_)))
       case _                                              => None
 
   private def readiness(needed: Readiness, relaxed: Boolean, state: GcodeState): Option[GuardViolation] =
@@ -185,13 +188,17 @@ final class DefaultCommandGuard private[session] (
         Option.unless(state == Prepare || state == Running)(GuardViolation.NothingToControl(label))
 
   private def precondition(command: Command, state: PrinterState): Option[GuardViolation] = command match
-    case Command.StartProject(_) | Command.StartGcodeFile(_)              =>
-      Option.unless(state.sdCard.contains(SdCard.Normal))(GuardViolation.SdCardMissing)
+    case Command.StartProject(file)                                       =>
+      usableCard(state).orElse(file.filaments.changed(state.ams).map(GuardViolation.FilamentChanged(_)))
+    case Command.StartGcodeFile(_)                                        => usableCard(state)
     case Command.Filament(FilamentAction.Retry | FilamentAction.Continue) =>
       Option.unless(state.printError.exists(_.awaitsFilamentConfirm)):
         GuardViolation.NothingToControl(DefaultCommandGuard.label(state.gcodeState))
     case Command.Jog(axis, _, _)                                          => homed(Set(axis), state.homeFlags)
     case _                                                                => None
+
+  private def usableCard(state: PrinterState): Option[GuardViolation] =
+    Option.unless(state.sdCard.contains(SdCard.Normal))(GuardViolation.SdCardMissing)
 
   /** Z is probed with the nozzle at a known place of the bed, so moving it needs X and Y too. */
   private def homed(axes: Set[Axis], flags: Option[HomeFlags]): Option[GuardViolation] =

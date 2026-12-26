@@ -3,6 +3,7 @@ package io.worxbend.bambu.core.command
 import io.worxbend.bambu.core.model.LightMode
 import io.worxbend.bambu.core.model.SpeedLevel
 import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.core.threemf.FilamentMapping
 
 import scala.concurrent.duration.FiniteDuration
 
@@ -63,6 +64,9 @@ object RemotePath:
     def value: String = p
     def name: String  = p.substring(p.lastIndexOf('/') + 1)
 
+    /** `/` is its own. */
+    def parent: RemotePath = if p.lastIndexOf('/') <= 0 then "/" else p.substring(0, p.lastIndexOf('/'))
+
     /** `project_file.url` for A1 / A1 mini / P1 / X1. */
     def sdcardUrl: String = s"file:///sdcard$p"
 
@@ -75,9 +79,8 @@ final case class ProjectFile(
     /** 1-based plate index; becomes `Metadata/plate_<n>.gcode`. */
     plate: Int,
     subtaskName: String,
-    useAms: Boolean,
-    /** Index = slicer filament id - 1; value = global tray index, -1 unused, 254 external. */
-    amsMapping: Vector[Int],
+    /** Becomes `use_ams` and `ams_mapping`. The guard compares it with what the printer has loaded. */
+    filaments: FilamentMapping,
     bedType: BedType,
     bedLeveling: Boolean,
     flowCalibration: Boolean,
@@ -88,8 +91,6 @@ final case class ProjectFile(
     slicedFor: Option[String],
     /** The nozzle diameters the 3MF was sliced for, empty when it names none. For the guard, never sent. */
     slicedForNozzles: Vector[Double],
-    /** Nobody chose `amsMapping`, so the guard has the user check it. Never sent. */
-    mappingGuessed: Boolean,
 )
 
 final case class FilamentSetting(

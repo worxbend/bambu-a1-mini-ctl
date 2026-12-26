@@ -17,6 +17,7 @@ import io.worxbend.bambu.cli.render.FilesView
 import io.worxbend.bambu.cli.render.JsonModel
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.RemoteEntry
 import io.worxbend.bambu.core.port.Result
@@ -276,7 +277,7 @@ object FilesCmd extends CommandDef:
       whilePrinting: Boolean,
   ): Result[Rendered] =
     for
-      sources  <- all(from.distinct)(LocalFile.open(ctx, _))
+      sources  <- all(from.distinct)(open(ctx, _))
       allowed  <- mayUploadDuringJob(ctx, whilePrinting)
       rendered <- connected(ctx): (opened, transfers) =>
                     for
@@ -401,11 +402,10 @@ object FilesCmd extends CommandDef:
   /** The files, not the directories, whose names are like the last part of `pattern`. */
   private def expanded(files: FileStore, pattern: RemotePath): Result[Vector[RemotePath]] =
     for
-      names  <- NamePattern.parse(pattern.name).left.map(BambuError.WrongUsage(_, None))
-      parent <- parentOf(pattern)
-      found  <- files.list(parent)
-      paths   = found.filter(entry => !entry.directory && names.matches(entry.path.name)).map(_.path).sortBy(_.value)
-      _      <-
+      names <- NamePattern.parse(pattern.name).left.map(BambuError.WrongUsage(_, None))
+      found <- files.list(pattern.parent)
+      paths  = found.filter(entry => !entry.directory && names.matches(entry.path.name)).map(_.path).sortBy(_.value)
+      _     <-
         if paths.isEmpty then Left(BambuError.FileFailure(pattern.value, "no file has such a name", None))
         else Right(())
     yield paths
@@ -431,8 +431,9 @@ object FilesCmd extends CommandDef:
 
   // ---- all of them
 
-  private[commands] def parentOf(path: RemotePath): Result[RemotePath] =
-    RemotePath.parse(path.value.dropRight(path.name.length)).left.map(BambuError.WrongUsage(_, None))
+  /** `path` as the user has written it. */
+  private[commands] def open(ctx: AppContext, path: Path): Result[LocalFile] =
+    LocalFile.open(ctx.workingDir.resolve(path).normalize, path.toString)
 
   /** What `use` makes of every item, or the first failure. */
   private def all[A, B](items: Vector[A])(use: A => Result[B]): Result[Vector[B]] =

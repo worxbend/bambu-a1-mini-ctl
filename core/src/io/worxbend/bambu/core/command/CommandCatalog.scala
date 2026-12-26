@@ -4,6 +4,7 @@ import io.worxbend.bambu.core.model.LightMode
 import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.SpeedLevel
 import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.core.threemf.FilamentMapping
 
 import scala.concurrent.duration.*
 
@@ -86,8 +87,7 @@ object CommandCatalog:
           file,
           plate = 1,
           subtaskName = "",
-          useAms = false,
-          amsMapping = Vector.empty,
+          FilamentMapping(Vector.empty, isGuessed = false),
           BedType.Auto,
           bedLeveling = true,
           flowCalibration = false,
@@ -96,7 +96,6 @@ object CommandCatalog:
           skipObjects = Vector.empty,
           slicedFor = Some(PrinterModel.A1Mini.code),
           slicedForNozzles = Vector(0.4),
-          mappingGuessed = false,
         ),
       ),
       Command.StartGcodeFile(file),

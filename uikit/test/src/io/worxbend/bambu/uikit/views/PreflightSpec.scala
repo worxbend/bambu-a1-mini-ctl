@@ -10,6 +10,7 @@ import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.Rgba
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.core.threemf.FilamentMapping
 import io.worxbend.bambu.core.threemf.FilamentSource
 import io.worxbend.bambu.core.threemf.FilamentUse
 import io.worxbend.bambu.core.threemf.PlateInfo
@@ -46,8 +47,7 @@ final class PreflightSpec extends AnyFunSuite:
     path = RemotePath.parse("/hook.3mf").toOption.get,
     plate = 2,
     subtaskName = "hook",
-    useAms = false,
-    amsMapping = Vector(254),
+    filaments = FilamentMapping(Vector(FilamentSource(filament, TrayRef.External, None)), isGuessed = false),
     bedType = BedType.Auto,
     bedLeveling = false,
     flowCalibration = false,
@@ -56,14 +56,12 @@ final class PreflightSpec extends AnyFunSuite:
     skipObjects = Vector(206),
     slicedFor = Some("N1"),
     slicedForNozzles = Vector(0.4),
-    mappingGuessed = false,
   )
   private val facts    = Preflight(
     name = "hook" * 30,
     plate = plate,
     plates = 3,
     project = project,
-    sources = Vector(FilamentSource(filament, TrayRef.External, None)),
     transfer = Vector("/hook.3mf", "2.0 MB"),
     warnings = Vector("something " * 20),
   )

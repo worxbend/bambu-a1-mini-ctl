@@ -60,5 +60,7 @@ object GuardFixtures extends Assertions:
         case GuardViolation.SdCardMissing           => "no-sd"
         case GuardViolation.WrongPrinterModel(_, _) => "wrong-model"
         case GuardViolation.WrongNozzle(_, _)       => "wrong-nozzle"
+        case GuardViolation.WrongFilament(_)        => "wrong-filament"
+        case GuardViolation.FilamentChanged(_)      => "other-filament"
         case GuardViolation.FileInUse(_)            => "in-use"
         case GuardViolation.NotHomed(_)             => "not-homed"

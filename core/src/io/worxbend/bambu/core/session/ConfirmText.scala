@@ -71,7 +71,7 @@ private[session] object ConfirmText:
   /** The points of a print to tick off one by one; empty when there is nothing unusual about it. */
   def checklist(command: Command, state: PrinterState): Vector[String] = command match
     case Command.StartProject(file) =>
-      Option.when(file.mappingGuessed)(s"The filament sources were guessed: ${mapping(file, state)}").toVector ++
+      Option.when(file.filaments.isGuessed)(s"The filament sources were guessed: ${mapping(file, state)}").toVector ++
         Option.unless(file.bedLeveling)("Bed levelling is off: the plate has not moved since the last levelling")
     case _                          => Vector.empty
 
@@ -156,12 +156,12 @@ private[session] object ConfirmText:
       case (None, None)       => ""
 
   private def mapping(file: ProjectFile, state: PrinterState): String =
-    val used = file.amsMapping.zipWithIndex.collect:
+    val used = file.filaments.wire.zipWithIndex.collect:
       case (global, index) if global >= 0 =>
         val ref      = TrayRef.fromGlobal(global)
         val material = state.ams.tray(ref).flatMap(_.material).fold("")(m => s" (${plain(m)})")
         s"filament ${index + 1} from ${source(ref)}$material"
-    if !file.useAms || used.isEmpty then "everything from the external spool" else used.mkString(", ")
+    if !file.filaments.useAms || used.isEmpty then "everything from the external spool" else used.mkString(", ")
 
   private def source(tray: TrayRef): String = FilamentMapping.place(tray)
 

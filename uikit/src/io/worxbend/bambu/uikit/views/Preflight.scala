@@ -4,7 +4,6 @@ import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.session.PrinterFit
-import io.worxbend.bambu.core.threemf.FilamentSource
 import io.worxbend.bambu.core.threemf.PlateInfo
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Fmt
@@ -23,8 +22,6 @@ import java.util.Locale
  *   how many the file has
  * @param project
  *   what the printer will be asked for
- * @param sources
- *   what feeds each filament of the plate
  * @param transfer
  *   what happens to the file on the card: `/benchy.gcode.3mf · 2.0 MB · replaces the existing file`
  */
@@ -33,7 +30,6 @@ final case class Preflight(
     plate: PlateInfo,
     plates: Int,
     project: ProjectFile,
-    sources: Vector[FilamentSource],
     transfer: Vector[String],
     warnings: Vector[String],
 )
@@ -77,6 +73,7 @@ object Preflight:
       plate.layers.map(layers => s"$layers layers"),
       plate.weightGrams.map(Fmt.grams),
     ).flatten.map(plain)
+    val sources   = project.filaments.sources
     val filaments = sources.map: source =>
       Vector(FilamentLine.use(source.filament), arrow +: FilamentLine.source(source))
     val skipped   = project.skipObjects.map: id =>

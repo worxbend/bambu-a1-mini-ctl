@@ -62,6 +62,12 @@ enum GuardViolation:
 
   /** Diameters in millimetres. `installed` is what the printer reports, `slicedFor` is empty when the file has none. */
   case WrongNozzle(installed: Option[Double], slicedFor: Vector[Double])
+
+  /** A spool holds another material than the file was sliced for. `why` names both. */
+  case WrongFilament(why: String)
+
+  /** A place no longer holds the filament that the user has agreed to. `why` names it. */
+  case FilamentChanged(why: String)
   case FileInUse(path: String)
 
   /** A jog was asked for an axis whose `home_flag` bit is clear (`axes` = the unhomed letters, e.g. "XY"). */

@@ -57,6 +57,7 @@ not yet written as code.
 | `Io` (virtual-thread executor) | core . `core.session` | §7.1 | code |
 | `LinkMachine`, `Backoff`, `MqttLink`, `SessionTimer`, `SessionChannels` (internal) | core . `core.session` | §7 | code |
 | `ThreeMf`, `PlateInfo`, `FilamentUse`, `FilamentMapping`, `FilamentSource`, `FilamentFit` | core . `core.threemf` | 10-arch §10.5 | code |
+| `LocalFile`, `RemoteName`, `CardFiles`, `CardAccess`, `PrintFile` | core . `core.files` | 10-arch §8.5 | code |
 | `PrinterFit` | core . `core.session` | §8.1 step 4 | code |
 | `FileGuard`, `FileOperation`, `FileVerdict` | core . `core.session` | §8.5 | code |
 | `HeaterWatch` | core . `core.session` | §8 | prose |

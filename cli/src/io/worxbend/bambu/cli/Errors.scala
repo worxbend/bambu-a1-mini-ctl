@@ -280,6 +280,8 @@ object Errors:
           "installed" -> installed.fold[ujson.Value](ujson.Null)(ujson.Num(_)),
           "slicedFor" -> ujson.Arr.from(slicedFor),
         )
+      case WrongFilament(why)                  => report("not_printable", s"does not fit the filament: $why", ChooseAnother)()
+      case FilamentChanged(why)                => report("not_printable", s"was not started: $why", LookAgain)()
       case FileInUse(path)                     =>
         report("file_in_use", s"$path belongs to the running job", "wait until the job has ended")("path" -> path)
       case NotHomed(axes)                      =>
@@ -289,6 +291,9 @@ object Errors:
           s"cannot $command: $named not homed",
           "bambu home   (the nozzle probes the bed: clear the plate first)",
         )("axes" -> axes)
+
+  private[cli] val ChooseAnother = "choose another spool, or insist with --force"
+  private[cli] val LookAgain     = "look at the spools and try again"
 
   private val LanScreen = "Settings → WLAN → LAN Only Mode"
 

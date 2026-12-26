@@ -2,7 +2,11 @@ package io.worxbend.bambu.sim
 
 import io.worxbend.bambu.core.command.*
 import io.worxbend.bambu.core.model.*
+import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.core.session.Sequencer
+import io.worxbend.bambu.core.threemf.FilamentMapping
+import io.worxbend.bambu.core.threemf.FilamentSource
+import io.worxbend.bambu.core.threemf.FilamentUse
 
 import java.nio.file.Files
 import java.nio.file.Path
@@ -53,8 +57,10 @@ final class SimCommandsSpec extends AnyFunSuite:
     path = path("/cache/lamp.gcode.3mf"),
     plate = 2,
     subtaskName = "lamp",
-    useAms = true,
-    amsMapping = Vector(3),
+    filaments = FilamentMapping(
+      Vector(FilamentSource(FilamentUse(1, None, None, None, None, None), TrayRef.Slot(0, 3), None)),
+      isGuessed = false,
+    ),
     bedType = BedType.Auto,
     bedLeveling = true,
     flowCalibration = false,
@@ -63,7 +69,6 @@ final class SimCommandsSpec extends AnyFunSuite:
     skipObjects = Vector(42),
     slicedFor = Some("N1"),
     slicedForNozzles = Vector(0.4),
-    mappingGuessed = false,
   )
 
   test("a reply echoes the request, adds the result and comes after 50 to 150 ms"):

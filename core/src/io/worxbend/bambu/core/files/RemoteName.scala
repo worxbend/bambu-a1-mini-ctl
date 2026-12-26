@@ -1,13 +1,12 @@
-package io.worxbend.bambu.cli.commands
+package io.worxbend.bambu.core.files
 
-import io.worxbend.bambu.cli.dsl.Conv
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Result
 
 import java.util.Locale
 
 /** The name of a print on the SD card, which the printer shows and gets back in a URL. */
-private[cli] object RemoteName:
+object RemoteName:
 
   private val Endings = Vector(".gcode.3mf", ".3mf")
 
@@ -17,8 +16,8 @@ private[cli] object RemoteName:
   /** What a FAT card does not take, and what means something in a URL. */
   private val Unfit = """\/:*?"<>|%#""".toSet
 
-  /** `--remote-name`: taken as it is, or refused. */
-  val typed: Conv[String] = Conv: raw =>
+  /** A name that the user has typed: taken as it is, or `Left` says what is wrong with it. */
+  def typed(raw: String): Either[String, String] =
     val bad = raw.find(c => Unfit(c) || c.isControl)
     if bad.isDefined then Left(s"'$raw' cannot be a file name on the card")
     else if raw.startsWith(".") || stem(raw).isBlank then Left(s"'$raw' is not a file name")

@@ -4,9 +4,13 @@ import io.worxbend.bambu.core.command.Axis
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandCatalog
 import io.worxbend.bambu.core.command.CommandSamples
+import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.command.Tier
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.model.*
+import io.worxbend.bambu.core.threemf.FilamentMapping
+import io.worxbend.bambu.core.threemf.FilamentSource
+import io.worxbend.bambu.core.threemf.FilamentUse
 
 import scala.concurrent.duration.*
 
@@ -91,6 +95,13 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
     ready().copy(ams =
       Ams.empty.copy(units = Vector(AmsUnit(0, AmsKind.Lite, None, None, None, Vector.tabulate(3)(tray)))),
     )
+
+  /** The sample print of three filaments, with the first and the third from the slots of `state`. */
+  private def fedBy(state: PrinterState, wanted: Option[String] = None, isGuessed: Boolean = false): ProjectFile =
+    val sources = Vector(1, 3).map: id =>
+      val place = TrayRef.Slot(0, id - 1)
+      FilamentSource(FilamentUse(id, None, wanted, None, None, None), place, state.ams.tray(place))
+    CommandSamples.project.copy(filaments = FilamentMapping(sources, isGuessed))
 
   // ---- what may happen without a human
 
@@ -191,19 +202,23 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
   // ---- tiers
 
   test("a print whose mapping was guessed or that skips levelling is a checklist"):
-    val guessed = CommandSamples.project.copy(mappingGuessed = true)
-    val state   = holding("PETG")
+    val state    = holding("PETG")
+    val guessed  = fedBy(state, isGuessed = true)
+    val external = FilamentMapping(
+      Vector(FilamentSource(FilamentUse(1, None, None, None, None, None), TrayRef.External, None)),
+      isGuessed = true,
+    )
     assert(
       asked(evaluate(Command.StartProject(guessed), state)).style == ConfirmStyle.Checklist(
         Vector("The filament sources were guessed: filament 1 from slot 1 (PETG), filament 3 from slot 3 (PETG)"),
       ),
     )
-    val both    = asked(evaluate(Command.StartProject(guessed.copy(bedLeveling = false, useAms = false)), state))
+    val both     = asked(evaluate(Command.StartProject(guessed.copy(bedLeveling = false, filaments = external)), state))
     both.style match
       case ConfirmStyle.Checklist(items) =>
         assert(items.size == 2 && items.head.endsWith("everything from the external spool"))
       case other                         => fail(other.toString)
-    assert(asked(evaluate(Command.StartProject(CommandSamples.project), state)).style == ConfirmStyle.YesNo)
+    assert(asked(evaluate(Command.StartProject(fedBy(state)), state)).style == ConfirmStyle.YesNo)
 
   test("resume shows what is still wrong"):
     val state   = ready(GcodeState.Pause).copy(
@@ -356,12 +371,23 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
       for later <- Vector(paused(Some(jam)), paused(Some(runout), fault)) do
         assert(recheck(overrides, later).exists(_.isInstanceOf[GuardViolation.StaleState]), overrides)
 
-  test("the answer about guessed filament sources is no answer about other filaments"):
-    val guard_  = guard()
-    val guessed = Command.StartProject(CommandSamples.project.copy(mappingGuessed = true))
-    val answer  = approved(guard_.evaluate(guessed, holding("PLA"), GuardOverrides()))
-    assert(guard_.recheck(answer, holding("PLA")).isEmpty)
-    assert(guard_.recheck(answer, holding("PETG")).exists(_.isInstanceOf[GuardViolation.StaleState]))
+  test("an answer about filament sources is no answer about other filaments, whatever the overrides are"):
+    val guard_ = guard()
+    val other  = GuardViolation.FilamentChanged("slot 1 no longer holds the same filament")
+    for overrides <- everyOverride; isGuessed <- Vector(true, false) do
+      val print  = Command.StartProject(fedBy(holding("PLA"), isGuessed = isGuessed))
+      val answer = approved(guard_.evaluate(print, holding("PLA"), overrides))
+      assert(guard_.recheck(answer, holding("PLA")).isEmpty)
+      assert(guard_.recheck(answer, holding("PETG")).contains(other))
+      assert(evaluate(print, holding("PETG"), overrides) == Verdict.Refused(other))
+
+  test("a spool of another material than the file was sliced for needs force"):
+    val print = Command.StartProject(fedBy(holding("PETG"), wanted = Some("PLA")))
+    assert(
+      evaluate(print, holding("PETG")) ==
+        Verdict.Refused(GuardViolation.WrongFilament("filament 1 is PLA, but slot 1 holds PETG")),
+    )
+    assert(cell(evaluate(print, holding("PETG"), GuardOverrides(force = true))) == "typed:force")
 
   test("overrides stay attached to the approval"):
     val paused = GuardOverrides(allowWhilePrinting = true)

@@ -7,6 +7,9 @@ import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.Serial
 import io.worxbend.bambu.core.model.SpeedLevel
 import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.core.threemf.FilamentMapping
+import io.worxbend.bambu.core.threemf.FilamentSource
+import io.worxbend.bambu.core.threemf.FilamentUse
 
 import scala.compiletime.constValueTuple
 import scala.deriving.Mirror
@@ -21,12 +24,17 @@ object CommandSamples:
 
   val path: RemotePath = RemotePath.parse("/cache/my_model.gcode.3mf").fold(sys.error, identity)
 
+  /** Nothing is known about the filaments, nor about the places they come from. */
+  private def mapping(places: (Int, TrayRef)*): FilamentMapping = FilamentMapping(
+    places.map((id, place) => FilamentSource(FilamentUse(id, None, None, None, None, None), place, None)).toVector,
+    isGuessed = false,
+  )
+
   val project: ProjectFile = ProjectFile(
     path = path,
     plate = 1,
     subtaskName = "my_model.gcode.3mf",
-    useAms = true,
-    amsMapping = Vector(0, -1, 2),
+    filaments = mapping(1 -> TrayRef.Slot(0, 0), 3 -> TrayRef.Slot(0, 2)),
     bedType = BedType.Auto,
     bedLeveling = true,
     flowCalibration = false,
@@ -35,7 +43,6 @@ object CommandSamples:
     skipObjects = Vector.empty,
     slicedFor = Some("N1"),
     slicedForNozzles = Vector(0.4),
-    mappingGuessed = false,
   )
 
   private val pla = FilamentSetting("GFL99", "PLA", "FF6A13FF", 190, 240)
@@ -54,8 +61,7 @@ object CommandSamples:
     "start-project-full" -> Command.StartProject(
       project.copy(
         plate = 3,
-        useAms = false,
-        amsMapping = Vector(254),
+        filaments = mapping(1 -> TrayRef.External),
         bedType = BedType.Textured,
         bedLeveling = false,
         flowCalibration = true,
