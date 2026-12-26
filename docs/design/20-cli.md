@@ -109,7 +109,7 @@ Not offered on purpose: `--access-code <VALUE>` (leaks via `ps` and shell histor
 
 `command line` > `environment` > `./.bambu.conf` (project file, optional) > user `config.conf` `defaults.*` >
 built-in default (10-arch §14.2). Implemented by one `IDefaultValueProvider` (§9.5). `--yes`, `--force`,
-`--unsafe`, `--while-paused` and the access-code flags are command line only.
+`--unsafe`, `--while-paused`, `--overwrite`, `--no-redact` and the access-code flags are command line only.
 
 ### 2.3 Profile and credential resolution (after parsing, in `AppContext`)
 
@@ -1978,7 +1978,8 @@ Enumerations are Scala enums converted by name (case-insensitive) through `Conv.
 `config` is already layered `./.bambu.conf` over user `config.conf` over `reference.conf`. Profile and
 access-code resolution is **not** done here (§2.3, in `AppContext`, after parsing). Options that must never
 get a default from config: `--yes`, `--force`, `--unsafe`, `--while-paused`, `--allow-insecure-permissions`,
-`--access-code*` (the provider returns `null` for them; a test enumerates the list). Under `defaults` they are a
+`--overwrite`, `--no-redact`, `--access-code*` (the provider returns `null` for them; a test enumerates the list).
+Under `defaults` they are a
 `ConfigInvalid`, and so are `printer`, `host`, `serial`, `tls`, `tls-pin` and `config`: the printer is chosen by a profile.
 
 - The command line is parsed twice. The first pass has no defaults; it answers `--help` and usage errors, and shows the

@@ -107,14 +107,16 @@ final class DefaultsSpec extends AnyFunSuite, TempHome:
       assert(globals(variable)(name) == fitting, s"$variable $name")
 
   test("nothing but the command line agrees, forces or logs in, whatever a provider is asked"):
-    val never    = Vector("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions") ++
-      Vector("access-code", "access-code-file", "access-code-stdin")
+    val never    =
+      Vector("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions", "overwrite", "no-redact") ++
+        Vector("access-code", "access-code-file", "access-code-stdin")
     for option <- never do
       config(s"defaults.plain.$option = true")
       val result = run()("plain")
       assert(result.exit == 3 && result.err.contains("only the command line can") && seen.get.isEmpty, option)
       assert(!ConfigDefaultProvider.Variables.contains(option))
-    val declared = GlobalOpts.all.flatMap(_.names).filter(_.startsWith("--")).map(_.drop(2)) :+ "unsafe"
+    val declared = GlobalOpts.all.flatMap(_.names).filter(_.startsWith("--")).map(_.drop(2)) ++
+      Vector("unsafe", "overwrite", "no-redact")
     assert(declared.filter(never.contains).toSet == never.toSet)
     assert(never.forall(!ConfigLoader.mayHaveDefault(_)))
 

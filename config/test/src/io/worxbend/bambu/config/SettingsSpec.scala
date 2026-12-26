@@ -136,8 +136,9 @@ final class SettingsSpec extends AnyFunSuite, TempXdg:
       assert(rejected(s"include $kind").contains("include"), kind)
 
   test("no file can agree on behalf of the user or choose the printer with an option default"):
-    val never = Vector("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions") ++
-      Vector("access-code", "access-code-file", "access-code-stdin")
+    val never =
+      Vector("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions", "overwrite", "no-redact") ++
+        Vector("access-code", "access-code-file", "access-code-stdin")
     for option <- never do
       assert(!ConfigLoader.mayHaveDefault(option))
       assert(error(s"defaults.stop.$option = k7Qz91xw").message.contains("only the command line can"), option)

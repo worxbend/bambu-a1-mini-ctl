@@ -178,7 +178,8 @@ object ConfigLoader:
         )
 
   private val ConnectionOptions = Set("printer", "profile", "host", "serial", "tls", "tls-pin", "config")
-  private val CommandLineOnly   = Set("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions")
+  private val CommandLineOnly   =
+    Set("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions", "overwrite", "no-redact")
 
   /** Whether `defaults { }` may hold a value for the long option of this name. */
   def mayHaveDefault(option: String): Boolean =
