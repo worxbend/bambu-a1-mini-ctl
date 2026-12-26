@@ -1,5 +1,6 @@
 package io.worxbend.bambu.core.threemf
 
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.model.Rgba
 
 import java.io.ByteArrayInputStream
@@ -64,7 +65,7 @@ private[threemf] object SliceInfo:
     read
       .flatMap: found =>
         for
-          plates <- ThreeMf.each(found.plates)(plate)
+          plates <- Results.each(found.plates)(plate)
           _      <- distinct("plate", plates.map(_.index))
         yield
           val header = found.header.flatMap(item => item.text("key").zip(item.text("value"))).toMap
@@ -111,7 +112,7 @@ private[threemf] object SliceInfo:
     for
       _         <- distinct("value of", metadata.map(_._1))
       index     <- value("index").flatMap(_.toIntOption).filter(_ > 0).toRight("a plate has no index")
-      filaments <- ThreeMf.each(named("filament"))(filament)
+      filaments <- Results.each(named("filament"))(filament)
       _         <- distinct(s"filament of plate $index", filaments.map(_.id))
     yield SlicedPlate(
       index = index,

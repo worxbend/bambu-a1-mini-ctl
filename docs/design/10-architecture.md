@@ -493,7 +493,7 @@ bambu-a1-mini-ctl/
 │   │       ├── filament/filaments.json         id -> name map
 │   │       └── stage/stages.tsv                stg_cur table (research 03 §4.2)
 │   ├── src/io/worxbend/bambu/core/
-│   │   ├── AppInfo.scala PlainText.scala
+│   │   ├── AppInfo.scala PlainText.scala Results.scala
 │   │   ├── model/       Identity.scala PrinterState.scala Ams.scala Hms.scala           section 5.1
 │   │   ├── command/     Command.scala CommandCatalog.scala CommandEncoder.scala GcodeClassifier.scala
 │   │   ├── event/       PrinterEvent.scala EventHub.scala LocalEventHub.scala Mailbox.scala

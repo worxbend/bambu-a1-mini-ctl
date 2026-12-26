@@ -15,6 +15,7 @@ import io.worxbend.bambu.cli.dsl.SafetyNotes
 import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.cli.render.FilesView
 import io.worxbend.bambu.cli.render.JsonModel
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.files.LocalFile
@@ -277,7 +278,7 @@ object FilesCmd extends CommandDef:
       whilePrinting: Boolean,
   ): Result[Rendered] =
     for
-      sources  <- all(from.distinct)(open(ctx, _))
+      sources  <- Results.each(from.distinct)(open(ctx, _))
       allowed  <- mayUploadDuringJob(ctx, whilePrinting)
       rendered <- connected(ctx): (opened, transfers) =>
                     for
@@ -304,18 +305,19 @@ object FilesCmd extends CommandDef:
   ): Result[Vector[(LocalFile, RemotePath)]] =
     val isDirectory = if to.isDirectory || sources.size > 1 then Right(true) else transfers.isDirectory(to.path)
     isDirectory.flatMap: isDirectory =>
-      all(sources): source =>
-        if isDirectory then
-          Remote
-            .parse(s"${to.path.value}/${source.name}")
-            .left
-            .map(why => BambuError.FileFailure(source.shown, why, None))
-            .map(source -> _)
-        else Right(source -> to.path)
-      .filterOrElse(
-        pairs => pairs.map(_._2.value.toLowerCase(Locale.ROOT)).distinct.size == pairs.size,
-        BambuError.WrongUsage("two of the files have the same name", Some("send them one by one, with --to")),
-      )
+      Results
+        .each(sources): source =>
+          if isDirectory then
+            Remote
+              .parse(s"${to.path.value}/${source.name}")
+              .left
+              .map(why => BambuError.FileFailure(source.shown, why, None))
+              .map(source -> _)
+          else Right(source -> to.path)
+        .filterOrElse(
+          pairs => pairs.map(_._2.value.toLowerCase(Locale.ROOT)).distinct.size == pairs.size,
+          BambuError.WrongUsage("two of the files have the same name", Some("send them one by one, with --to")),
+        )
 
   private def plannedUpload(
       ctx: AppContext,
@@ -391,7 +393,7 @@ object FilesCmd extends CommandDef:
         Transfers.using(ctx, opened.session.files): files =>
           val view = FilesView(ctx)
           for
-            paths    <- if patterns then all(named)(expanded(files, _)).map(_.flatten.distinct) else Right(named)
+            paths    <- if patterns then Results.each(named)(expanded(files, _)).map(_.flatten.distinct) else Right(named)
             question <- FileConsent.judge(opened, name = "delete", FileOperation.Delete(paths, patterns))
             asked     = question.map(request => request.copy(title = view.withoutNames(request.title, paths)))
             rendered <-
@@ -434,11 +436,6 @@ object FilesCmd extends CommandDef:
   /** `path` as the user has written it. */
   private[commands] def open(ctx: AppContext, path: Path): Result[LocalFile] =
     LocalFile.open(ctx.workingDir.resolve(path).normalize, path.toString)
-
-  /** What `use` makes of every item, or the first failure. */
-  private def all[A, B](items: Vector[A])(use: A => Result[B]): Result[Vector[B]] =
-    items.foldLeft[Result[Vector[B]]](Right(Vector.empty)): (done, item) =>
-      done.flatMap(results => use(item).map(results :+ _))
 
   private def exits(refused: String): Vector[String] = Vector(
     "0 ok",

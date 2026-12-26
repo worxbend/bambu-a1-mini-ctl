@@ -1,5 +1,6 @@
 package io.worxbend.bambu.sim
 
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.report.Lenient
@@ -45,8 +46,7 @@ object Recording:
     for
       first  <- lines.headOption.toRight("the recording is empty")
       header <- readLine(first)(header)
-      frames <- lines.tail.foldLeft[Either[String, Vector[RecordedFrame]]](Right(Vector.empty)): (done, line) =>
-                  done.flatMap(frames => readLine(line)(frame).map(frames :+ _))
+      frames <- Results.each(lines.tail)(readLine(_)(frame))
     yield Recording(header, frames)
 
   private[sim] def line(header: RecordingHeader): String =

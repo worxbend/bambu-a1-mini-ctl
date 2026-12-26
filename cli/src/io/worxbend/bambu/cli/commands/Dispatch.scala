@@ -9,6 +9,7 @@ import io.worxbend.bambu.cli.Rendered
 import io.worxbend.bambu.cli.Safety
 import io.worxbend.bambu.cli.render.CommandResult
 import io.worxbend.bambu.core.PlainText
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandCatalog
 import io.worxbend.bambu.core.command.CommandEncoder
@@ -74,7 +75,7 @@ private[cli] object Dispatch:
       (target, quirks) = printer
       state            = PrinterState.empty(Identity(target.serial, target.model, name = None, firmware = None, Vector.empty))
       action          <- plan(state)
-      payloads        <- each(action.commands)(
+      payloads        <- Results.each(action.commands)(
                            CommandEncoder.encode(_, state, () => ids.getAndIncrement().toString, quirks),
                          )
     yield CommandResult(ctx, action, target).dryRun(
@@ -86,14 +87,8 @@ private[cli] object Dispatch:
   /** `approve` is for after the answer to `question`, or for a dry run, which sends nothing. */
   final private case class Judged(question: Option[ConfirmRequest], approve: () => Approved)
 
-  /** Stops at the first failure. */
-  private def each[A, B](items: Vector[A])(use: A => Result[B]): Result[Vector[B]] =
-    items.foldLeft[Result[Vector[B]]](Right(Vector.empty)): (done, item) =>
-      done.flatMap(results => use(item).map(results :+ _))
-
 final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckWait):
   import Dispatch.Judged
-  import Dispatch.each
   import opened.session
 
   private val options   = ctx.globals.confirm
@@ -110,7 +105,7 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
 
   private def perform(action: Action, result: CommandResult, before: PrinterState): Result[Rendered] =
     for
-      approved <- each(action.commands)(approve(action, _))
+      approved <- Results.each(action.commands)(approve(action, _))
       _        <- action.stages.prepare()
       steps    <- sendAll(action, approved)
     yield
@@ -205,8 +200,8 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
 
   private def rehearse(action: Action, result: CommandResult): Result[Rendered] =
     for
-      judged   <- each(action.commands)(judge)
-      payloads <- each(judged)(one => session.send(one.approve(), dryRun = true).map(planned))
+      judged   <- Results.each(action.commands)(judge)
+      payloads <- Results.each(judged)(one => session.send(one.approve(), dryRun = true).map(planned))
     yield
       val state  = session.state
       val passed = action.commands.map(Safety.guards(_, options, state, ctx.glyphs.ok)).distinct

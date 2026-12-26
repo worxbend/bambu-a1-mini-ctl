@@ -10,6 +10,7 @@ import io.worxbend.bambu.config.Profile
 import io.worxbend.bambu.config.Profiles
 import io.worxbend.bambu.config.StateStore
 import io.worxbend.bambu.config.TargetOptions
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Result
 
@@ -122,12 +123,9 @@ object ConfigDefaultProvider:
    * What is wrong with the option defaults that the user has set. A value that its option would refuse is an error. The
    * rest are warnings, because the file may be older or younger than this build.
    */
-  private[cli] def audit(root: CommandSpec, config: LoadedConfig): Result[Vector[String]] = config.optionDefaults.values
-    .filterNot(_.origin == ConfigLoader.Default)
-    .toVector
-    .sortBy(_.key)
-    .foldLeft[Result[Vector[String]]](Right(Vector.empty)): (done, entry) =>
-      done.flatMap(warnings => audit(root, entry).map(warnings ++ _))
+  private[cli] def audit(root: CommandSpec, config: LoadedConfig): Result[Vector[String]] =
+    val chosen = config.optionDefaults.values.filterNot(_.origin == ConfigLoader.Default).toVector.sortBy(_.key)
+    Results.each(chosen)(audit(root, _)).map(_.flatten)
 
   private def audit(root: CommandSpec, entry: ConfigEntry): Result[Option[String]] =
     val words                    = entry.key.split('.').toVector.tail

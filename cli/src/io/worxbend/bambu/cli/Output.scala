@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.ErrorKind
 import io.worxbend.bambu.core.port.Result
@@ -124,15 +125,14 @@ object Output:
   /** The values of `--field`, one per line: bare as `cut` or a shell variable wants them, or as JSON with `-o json`. */
   def fields(ctx: AppContext, json: ujson.Value): Result[String] =
     val asJson = ctx.globals.output.format.exists(Set(OutputFormat.Json, OutputFormat.Ndjson))
-    ctx.globals.output.fields
-      .foldLeft[Result[Vector[String]]](Right(Vector.empty)): (done, path) =>
-        for
-          lines <- done
-          value <- field(json, path).toRight(unknownField(path))
-        yield lines :+ (value match
-          // a line break in a file name would look like one more value
-          case ujson.Str(text) if !asJson => text.filterNot(_.isControl)
-          case other                      => ujson.write(other))
+    Results
+      .each(ctx.globals.output.fields): path =>
+        field(json, path)
+          .toRight(unknownField(path))
+          .map:
+            // a line break in a file name would look like one more value
+            case ujson.Str(text) if !asJson => text.filterNot(_.isControl)
+            case other                      => ujson.write(other)
       .map(_.map(_ + "\n").mkString)
 
   private def unknownField(path: String): BambuError =

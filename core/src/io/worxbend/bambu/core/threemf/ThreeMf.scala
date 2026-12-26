@@ -1,5 +1,6 @@
 package io.worxbend.bambu.core.threemf
 
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.Rgba
 import io.worxbend.bambu.core.port.Result
@@ -89,7 +90,7 @@ object ThreeMf:
                       .filterNot(archive.declaredSize(_).contains(0L))
                       .collect { case PlateGcode(index) => index.toInt }
                       .sorted
-          plates <- each(found)(plate(archive, info, _))
+          plates <- Results.each(found)(plate(archive, info, _))
         yield (slicer(info, plates.map(_._2)), plates.map(_._1))
       .left
       .map(why => BambuError.FileFailure(path.toString, why, None))
@@ -140,8 +141,3 @@ object ThreeMf:
   /** The G-code names the program; the other source calls every one of them "slicer". */
   private def slicer(info: SliceInfo, headers: Vector[GcodeHeader]): Slicer =
     headers.flatMap(_.slicer).headOption.getOrElse(Slicer(info.client, info.version))
-
-  /** Stops at the first failure. */
-  private[threemf] def each[A, B](items: Vector[A])(use: A => Either[String, B]): Either[String, Vector[B]] =
-    items.foldLeft[Either[String, Vector[B]]](Right(Vector.empty)): (done, item) =>
-      done.flatMap(results => use(item).map(results :+ _))

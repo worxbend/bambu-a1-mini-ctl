@@ -6,6 +6,7 @@ import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Converters
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.SpecBuilder
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.PrinterState
@@ -58,10 +59,10 @@ object ProjectCmd extends CommandDef:
     case Some(single)           => capture(Vector(single))
     case None                   =>
       val lines = String(bytes, UTF_8).linesIterator.zipWithIndex.filterNot(_._1.isBlank).toVector
-      lines
-        .foldLeft[Either[String, Vector[ujson.Value]]](Right(Vector.empty)):
-          case (done, (line, index)) => done.flatMap: values =>
-              Lenient.parse(line.getBytes(UTF_8)).left.map(reason => s"line ${index + 1}: $reason").map(values :+ _)
+      Results
+        .each(lines)((line, index) =>
+          Lenient.parse(line.getBytes(UTF_8)).left.map(reason => s"line ${index + 1}: $reason"),
+        )
         .flatMap(capture)
 
   private def capture(values: Vector[ujson.Value]): Either[String, Capture] = values

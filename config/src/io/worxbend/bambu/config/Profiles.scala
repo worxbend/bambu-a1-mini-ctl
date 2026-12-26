@@ -1,6 +1,7 @@
 package io.worxbend.bambu.config
 
 import io.worxbend.bambu.config.EnvNames.nonEmpty
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.command.ProjectUrl
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WireQuirks
@@ -329,8 +330,7 @@ object Profiles:
     for
       stored <- ConfigLoader.decoding(paths.configFile)(inlineProfiles(config.merged))
       files  <- profileFiles(paths.profilesDir)
-      own    <- files.foldLeft[Result[Vector[Profile]]](Right(Vector.empty)): (done, file) =>
-                  done.flatMap(profiles => loadFile(file).map(profiles :+ _))
+      own    <- Results.each(files)(loadFile)
       _      <- own.find(p => stored.exists(_.name == p.name)) match
                   case None       => Right(())
                   case Some(twin) =>

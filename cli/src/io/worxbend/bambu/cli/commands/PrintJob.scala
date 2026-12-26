@@ -14,6 +14,7 @@ import io.worxbend.bambu.cli.commands.PrintCmd.Until
 import io.worxbend.bambu.cli.render.FilesView
 import io.worxbend.bambu.cli.render.JsonModel
 import io.worxbend.bambu.cli.render.ThreeMfView
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.command.RemotePath
@@ -280,12 +281,8 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       notPrintable(work, "does not say which filaments it uses", "--no-ams prints it from the external spool")
     else
       val proposals = FilamentMapping.propose(plate, ams)
-      proposals
-        .foldLeft[Result[Vector[FilamentSource]]](Right(Vector.empty)): (done, proposal) =>
-          for
-            sources <- done
-            source  <- proposal.best.map(Right(_)).getOrElse(choose(work, proposal))
-          yield sources :+ source
+      Results
+        .each(proposals)(proposal => proposal.best.map(Right(_)).getOrElse(choose(work, proposal)))
         .map(FilamentMapping(_, isGuessed = proposals.exists(_.best.isDefined)))
 
   /** A wrong spool does not fail on the printer: it prints, or pauses and waits. So nothing is taken by chance. */

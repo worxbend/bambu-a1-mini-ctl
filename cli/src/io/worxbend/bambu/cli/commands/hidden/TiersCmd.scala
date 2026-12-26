@@ -7,6 +7,7 @@ import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.cli.render.JsonModel
+import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandCatalog
 import io.worxbend.bambu.core.command.CommandEncoder
@@ -29,10 +30,10 @@ final class TiersCmd(commands: () => Seq[CommandDef]) extends PlainCommand:
   val run: Invocation = _ => table
 
   private def table: Result[Rendered] =
-    val sending  = CommandDef.sending(commands())
-    val target   = SimConnector.target
-    val state    = PrinterState.empty(Identity(target.serial, target.model, name = None, firmware = None, Vector.empty))
-    val items    = CommandCatalog.examples.map: command =>
+    val sending = CommandDef.sending(commands())
+    val target  = SimConnector.target
+    val state   = PrinterState.empty(Identity(target.serial, target.model, name = None, firmware = None, Vector.empty))
+    val items   = Results.each(CommandCatalog.examples): command =>
       val meta = CommandCatalog.meta(command)
       CommandEncoder
         .encode(command, state, () => "0")
@@ -48,10 +49,9 @@ final class TiersCmd(commands: () => Seq[CommandDef]) extends PlainCommand:
             "developerMode" -> meta.needsDeveloperMode,
             "wire"          -> ujson.Arr.from(wire.distinct),
           )
-    val document = items
-      .foldLeft[Result[Vector[ujson.Obj]]](Right(Vector.empty))((done, item) => done.flatMap(all => item.map(all :+ _)))
+    items
       .map(items => ujson.Obj("schemaVersion" -> 1, "kind" -> "Tiers", "items" -> ujson.Arr.from(items)))
-    document.map(json => Rendered.Document(json, _ => Output.line(json).stripLineEnd))
+      .map(json => Rendered.Document(json, _ => Output.line(json).stripLineEnd))
 
   /** As `commands.tsv` spells it: the case name, with the action for `Filament`. */
   private def label(command: Command): String = command match
