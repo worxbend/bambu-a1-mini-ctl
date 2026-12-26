@@ -30,3 +30,11 @@ final class TickerSpec extends AnyFunSuite:
     Ticker.System.after(1.milli)(() => once.countDown())
     assert(twice.await(20, TimeUnit.SECONDS) && once.await(20, TimeUnit.SECONDS))
     timer.close()
+
+  test("a tick that fails is not the last one"):
+    val ticks = CountDownLatch(3)
+    val timer = Ticker.System.every(1.milli): () =>
+      ticks.countDown()
+      throw IllegalStateException("broken")
+    assert(ticks.await(20, TimeUnit.SECONDS))
+    timer.close()

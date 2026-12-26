@@ -1,5 +1,6 @@
 package io.worxbend.bambu.uikit
 
+import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.log.RingSink
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.Clock
@@ -17,6 +18,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.FiniteDuration
+import scala.util.control.NonFatal
 
 /** How the CLI opens the TUI without depending on it: `tui` implements this and `app` hands it over. */
 trait TuiLauncher:
@@ -53,8 +55,14 @@ object Ticker:
       Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("bambu-ticker").factory())
 
     def every(interval: FiniteDuration)(tick: () => Unit): AutoCloseable =
-      val calls = executor.scheduleAtFixedRate(() => tick(), interval.toNanos, interval.toNanos, TimeUnit.NANOSECONDS)
+      val calls =
+        executor.scheduleAtFixedRate(() => surviving(tick), interval.toNanos, interval.toNanos, TimeUnit.NANOSECONDS)
       () => val _ = calls.cancel(false)
+
+    /** The executor would drop a task for good that has failed once. */
+    private def surviving(tick: () => Unit): Unit =
+      try tick()
+      catch case NonFatal(error) => Log.error("ticker", Log.stackTrace(error))
 
     def after(delay: FiniteDuration)(run: () => Unit): AutoCloseable =
       val call = executor.schedule((() => run()): Runnable, delay.toNanos, TimeUnit.NANOSECONDS)
