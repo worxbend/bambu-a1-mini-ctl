@@ -747,6 +747,9 @@ enum PrintType:
 enum JobPhase:
   case Preparing, Printing, Paused, Finished, Failed
 
+  /** Nothing more comes of the job. */
+  def isEnded: Boolean = this == Finished || this == Failed
+
 final case class Job(
     /** `subtask_name`, else the base name of `gcode_file`. */
     name: String,

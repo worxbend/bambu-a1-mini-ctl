@@ -107,7 +107,7 @@ final class StreamReplaySpec extends AnyFunSuite:
           assert(old.layer.forall(layer => now.layer.exists(_ >= layer)), after.freshness)
           assert(old.totalLayers.forall(now.totalLayers.contains), after.freshness)
           assert(old.startedAt.forall(now.startedAt.contains), after.freshness)
-          assert(!JobTracker.isEnded(old.phase) || now.phase == old.phase, after.freshness)
+          assert(!old.phase.isEnded || now.phase == old.phase, after.freshness)
 
     test(s"${name(stream)}: control, once known, stays known, and every message counts"):
       eachStep(stream): (before, after) =>

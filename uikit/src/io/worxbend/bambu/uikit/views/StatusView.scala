@@ -83,7 +83,7 @@ object StatusView:
     def summary: Cell =
       val job      = this.job.toVector.flatMap: job =>
         val percent = job.percent.map(percent => plain(s"$percent %"))
-        val left    = job.remaining.filter(_ => !ended(job)).map(left => plain(s"${Fmt.duration(left)} left"))
+        val left    = job.remaining.filter(_ => !job.phase.isEnded).map(left => plain(s"${Fmt.duration(left)} left"))
         plain(job.name) +: (percent.toVector ++ layer(job) ++ left)
       val problems = state.printError.map(_.id) ++ state.activeErrors.map(error => s"HMS_${error.id}")
       val facts    =
@@ -98,8 +98,6 @@ object StatusView:
       val Vector(current, target) = Vector(heater.current, heater.target)
         .map(_.fold(glyphs.unknown)(value => math.round(value).toString)): @unchecked
       plain(s"$name $current/$target ${glyphs.degree}C")
-
-    private def ended(job: Job): Boolean = job.phase == JobPhase.Finished || job.phase == JobPhase.Failed
 
     private def layer(job: Job): Option[Cell] =
       job.layer.map(layer => plain(s"layer $layer${job.totalLayers.fold("")(total => s"/$total")}"))
@@ -222,9 +220,7 @@ object StatusView:
     private def details(job: Job): Vector[Cell] =
       val layer    = job.layer.fold(glyphs.unknown)(_.toString)
       val layers   = plain(s"layer $layer${job.totalLayers.fold("")(total => s"/$total")}")
-      val time     = job.phase match
-        case JobPhase.Finished | JobPhase.Failed => Vector.empty
-        case _                                   => remaining(job)
+      val time     = if job.phase.isEnded then Vector.empty else remaining(job)
       val stage    = state.stage.filter(_ => state.gcodeState.isBusy).map(stage => plain(stage.label))
       val received = job.preparePercent.filter(_ => job.phase == JobPhase.Preparing).map(done => plain(s"file $done %"))
       flow((layers +: time) ++ stage ++ received :+ speed)

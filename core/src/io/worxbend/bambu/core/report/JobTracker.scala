@@ -44,12 +44,10 @@ private[report] object JobTracker:
       val stale      = phase == JobPhase.Preparing && (firstSight || frame.full)
       previous match
         case Some(job) if isSame(job, phase, document, frame.full) =>
-          if isEnded(job.phase) then previous else Some(update(rename(job, named), phase, document, frame.print, stale))
+          if job.phase.isEnded then previous else Some(update(rename(job, named), phase, document, frame.print, stale))
         case _                                                     =>
           val numbers = if firstSight then document else frame.print
           Some(update(begin(named, phase, now), phase, document, numbers, stale))
-
-  def isEnded(phase: JobPhase): Boolean = phase == JobPhase.Finished || phase == JobPhase.Failed
 
   private def phaseOf(state: GcodeState): Option[JobPhase] = state match
     case GcodeState.Prepare | GcodeState.Slicing => Some(JobPhase.Preparing)
@@ -61,9 +59,9 @@ private[report] object JobTracker:
 
   private def isSame(job: Job, phase: JobPhase, document: ujson.Obj, full: Boolean): Boolean =
     val otherName = !job.nameIsFallback && document.text("subtask_name").exists(_ != job.name)
-    if isEnded(job.phase) then
+    if job.phase.isEnded then
       // after a reconnect the full frame may tell of the end of a later job; a delta only names the next one early
-      isEnded(phase) && !(full && (otherName || phase != job.phase))
+      phase.isEnded && !(full && (otherName || phase != job.phase))
     else
       val prepareAgain = phase == JobPhase.Preparing && job.phase != JobPhase.Preparing
       !prepareAgain && !otherName

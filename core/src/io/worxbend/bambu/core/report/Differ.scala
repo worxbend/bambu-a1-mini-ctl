@@ -46,7 +46,7 @@ object Differ:
 
   private def beforeFaults(previous: PrinterState, next: PrinterState, at: Instant): Vector[PrinterEvent] = Vector(
     Option.when(previous.gcodeState != next.gcodeState)(GcodeStateChanged(at, previous.gcodeState, next.gcodeState)),
-    next.job.filter(job => !isSameJob(previous, next) && !JobTracker.isEnded(job.phase)).map(JobStarted(at, _)),
+    next.job.filter(job => !isSameJob(previous, next) && !job.phase.isEnded).map(JobStarted(at, _)),
     next.stage.filterNot(previous.stage.contains).map(StageChanged(at, previous.stage, _)),
     layer(previous, next, at),
     filament(previous.ams, next.ams, at),

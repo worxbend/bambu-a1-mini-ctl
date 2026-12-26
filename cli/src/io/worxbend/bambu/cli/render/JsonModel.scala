@@ -130,7 +130,7 @@ final private class StatusDocument(state: PrinterState, target: PrinterTarget, n
     )
 
   private def job(job: Job): ujson.Obj =
-    val ended             = job.phase == JobPhase.Finished || job.phase == JobPhase.Failed
+    val ended             = job.phase.isEnded
     ujson.Obj(
       "name"             -> file(job.name),
       "file"             -> optional(job.file)(file),
