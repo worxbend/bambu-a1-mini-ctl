@@ -1,8 +1,5 @@
 package io.worxbend.bambu.tui.state
 
-import io.worxbend.bambu.core.command.CommandOutcome
-import io.worxbend.bambu.core.error.BambuError
-import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent
 import io.worxbend.bambu.core.event.PrinterEvent.HmsRaised
 import io.worxbend.bambu.core.event.PrinterEvent.JobEnded
@@ -19,14 +16,11 @@ import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
-import io.worxbend.bambu.core.session.Approved
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.FreshReport
-import io.worxbend.bambu.core.session.GuardOverrides
 import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionSettings
-import io.worxbend.bambu.core.session.Verdict
 import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.uikit.LogRingSource
 import io.worxbend.bambu.uikit.MotionLevel
@@ -89,18 +83,6 @@ final class Update(
 
   private val leaving = AtomicBoolean(false)
 
-  /** What the printer has not answered yet. Pressing the key again meanwhile sends nothing more. */
-  private val inFlight = AtomicReference(Set.empty[Action])
-
-  /** What is to follow once the printer has done an action. */
-  private val afterwards = AtomicReference(Map.empty[Action, Vector[Action]])
-
-  /** What is in `inFlight`, but was overtaken by a later wish: if it has not gone out yet, it does not go out at all. */
-  private val overtaken = AtomicReference(Set.empty[Action])
-
-  /** What is in `inFlight`, but has not gone out: the printer is asked for its state first. */
-  private val unsent = AtomicReference(Set.empty[Action])
-
   /** What waits for the complete report that the printer was asked for. */
   private val awaiting = AtomicReference(Vector.empty[Result[Unit] => Unit])
 
@@ -120,6 +102,8 @@ final class Update(
     def record(line: String, reply: Reply): Unit                             = ui.commands.update(_.add(CommandLogEntry(clock.now(), line, reply)))
 
   private val limits = settings.limits.getOrElse(Limits.default(session.target.model))
+
+  private val commands = CommandDesk(session, effects, toasts, front, apply)
 
   private val files = FileDesk(
     ui,
@@ -162,7 +146,7 @@ final class Update(
       effects.offload(Effects.safely(session.refresh()))(Msg.Refreshed(_))(apply)
     case Msg.Refreshed(Right(()))          => toasts.info("asked the printer for a complete report")
     case Msg.Refreshed(Left(error))        => toasts.warn(Words.failure(error, "refresh"))
-    case Msg.Intent(wish)                  => want(wish.in(ui.printer.peek))
+    case Msg.Intent(wish)                  => commands.want(wish.in(ui.printer.peek))
     case Msg.Files(wish)                   => files(wish)
     case Msg.Log(wish)                     => logs(wish)
     case Msg.EnterHeat(heater)             => enterHeat(heater)
@@ -174,9 +158,7 @@ final class Update(
     case Msg.Toggle                        => prints.edit(_.toggled)
     case Msg.PrintPicked                   => printPicked()
     case Msg.ChangeWindow(step)            => changeWindow(step)
-    case Msg.Reconsider(action, refreshed) =>
-      val _ = unsent.updateAndGet(_ - action)
-      if !finished(action) then judge(action, Some(refreshed))
+    case Msg.Reconsider(action, refreshed) => commands.refreshed(action, refreshed)
     case Msg.Help                          => open(Overlay.Help(ScrollViewState()))
     case Msg.CycleMotion                   => cycleMotion()
     case Msg.Watched(is)                   => ui.motion.focused.set(is)
@@ -186,7 +168,7 @@ final class Update(
     case Msg.Accept                        => accept()
     case Msg.Dismiss                       => if !prints.dismissed() then close()
     case Msg.Ticked(index)                 => tick(index)
-    case Msg.SendReturned(action, result)  => returned(action, result, isOvertaken = finished(action))
+    case Msg.SendReturned(action, result)  => commands.returned(action, result)
     case Msg.InternalError(error)          =>
       Log.error("tui", Log.stackTrace(error))
       toasts.error(Words.Broken)
@@ -225,7 +207,7 @@ final class Update(
     ui.progress.update(_.next(before, state, at))
     moveOn(before, state)
     ui.hero.set(Derive.heroMode(state, ui.dismissed.peek))
-    ui.refused.set(Wish.Shown.map(_._2).filter(isRefused(_, state)).toSet)
+    ui.refused.set(Wish.Shown.map(_._2).filter(commands.isRefused(_, state)).toSet)
     judgeAge(state)
     prints.refreshed(state)
     if state.freshness.complete && waiting.compareAndSet(true, false) then whenOnline()
@@ -253,15 +235,6 @@ final class Update(
     val known = state.isOnline && state.freshness.complete
     if known || ui.temps.peek.samples.nonEmpty then
       ui.temps.update(_.add(if known then TempHistory.sample(now, state.temperatures) else TempHistory.gap(now)))
-
-  /** Too old a state is no reason: a new one is asked for first. */
-  private def isRefused(wish: Wish, state: PrinterState): Boolean = refusal(wish.in(state).head, state).nonEmpty
-
-  private def refusal(action: Action, state: PrinterState): Option[GuardViolation] =
-    session.guard.evaluate(action.toCommand, state, GuardOverrides()) match
-      case Verdict.Refused(GuardViolation.StaleState(_)) => None
-      case Verdict.Refused(violation)                    => Some(violation)
-      case _                                             => None
 
   // ---- the connection
 
@@ -299,73 +272,6 @@ final class Update(
   private def judgeAge(state: PrinterState): Unit =
     ui.staleness.set(Derive.staleness(state, clock.now(), settings.quietAfter))
 
-  // ---- commands
-
-  /** What the user has asked for. For a heater, the last wish is the one that counts. */
-  private def want(actions: Vector[Action]): Unit =
-    val heaters                = actions.flatMap(_.heaters).toSet
-    def isOver(before: Action) = before.heaters.exists(heaters)
-    val _                      = afterwards.updateAndGet(_.view.mapValues(_.filterNot(isOver)).toMap)
-    // what is wanted again after something else has to go out again, after that
-    val again                  = actions.headOption.filter(overtaken.get -- unsent.get)
-    val _                      = inFlight.updateAndGet(_ -- again)
-    val _                      = overtaken.updateAndGet(_ ++ inFlight.get.filter(isOver) -- actions.headOption)
-    intend(actions)
-
-  /** The first of `actions` now; it brings the others along. */
-  private def intend(actions: Vector[Action]): Unit = actions.headOption.foreach: action =>
-    // also when nothing follows: what an earlier wish has left behind is over
-    val _ = afterwards.updateAndGet(_.updated(action, actions.tail))
-    if inFlight.get.contains(action) then toasts.info(s"${action.name}: still waiting for the printer")
-    else judge(action, refreshed = None)
-
-  private def goOn(done: Action): Unit = intend(afterwards.getAndUpdate(_ - done).getOrElse(done, Vector.empty))
-
-  /** @param refreshed how asking for a complete report went, if that has been tried for this action */
-  private def judge(action: Action, refreshed: Option[Result[Unit]]): Unit =
-    session.guard.evaluate(action.toCommand, session.state, GuardOverrides()) match
-      case Verdict.Allowed(approved)                                          => sendOff(action, approved)
-      case Verdict.NeedsConfirmation(request, confirm)                        =>
-        front.ask(action.name, request, () => sendOff(action, confirm()))
-      case Verdict.Refused(GuardViolation.StaleState(_)) if refreshed.isEmpty => reconsider(action)
-      case Verdict.Refused(violation)                                         =>
-        val why = refreshed.flatMap(_.left.toOption).map(error => s"; ${Words.failure(error, "refresh")}")
-        toasts.warn(Words.refusal(violation, action.name) + why.getOrElse(""))
-
-  private def reconsider(action: Action): Unit =
-    started(action)
-    val _ = unsent.updateAndGet(_ + action)
-    toasts.info(s"${action.name}: asking the printer for its state first")
-    front.fresh(refreshed => apply(Msg.Reconsider(action, refreshed)))
-
-  private def sendOff(action: Action, approved: Approved): Unit =
-    started(action)
-    effects.offload(Effects.safely(session.send(approved)))(Msg.SendReturned(action, _))(apply)
-
-  private def returned(action: Action, result: Result[CommandOutcome], isOvertaken: Boolean): Unit =
-    Update.reply(result).foreach(front.record(CliEcho.line(action), _))
-    tell(action, result, isOvertaken)
-
-  private def tell(action: Action, result: Result[CommandOutcome], isOvertaken: Boolean): Unit = result match
-    // nothing was published: what the user has agreed to is no longer how things are
-    case Left(BambuError.Denied(GuardViolation.StaleState(_), _)) =>
-      if !isOvertaken then judge(action, refreshed = None)
-    case Left(error)                                              => toasts.error(Words.failure(error, action.name))
-    // the printer has confirmed what came after it instead
-    case Right(CommandOutcome.Unconfirmed(_)) if isOvertaken      => ()
-    case Right(CommandOutcome.Unconfirmed(_))                     =>
-      toasts.warn(s"${action.name}: sent, but the printer has not confirmed it")
-    case Right(_)                                                 =>
-      toasts.success(action.done)
-      goOn(action)
-
-  private def started(action: Action): Unit = inFlight.updateAndGet(_ + action): Unit
-
-  /** @return whether something else is wanted by now */
-  private def finished(action: Action): Boolean =
-    inFlight.updateAndGet(_ - action)
-    overtaken.getAndUpdate(_ - action)(action)
-
   // ---- what lies over the screen
 
   private def open(overlay: Overlay): Unit =
@@ -388,12 +294,12 @@ final class Update(
     case Some(Overlay.Print(_))                                    => prints.start()
     case Some(Overlay.Heat(heater, value, _, problem))             => value.peek.foreach: celsius =>
         val action = heater.to(celsius)
-        refusal(action, session.state) match
+        commands.refusal(action, session.state) match
           // the number can still be changed
           case Some(violation) => problem.set(Some(Words.refusal(violation, action.name)))
           case None            =>
             close()
-            want(Vector(action))
+            commands.want(Vector(action))
     case Some(Overlay.Presets(presets, chosen))                    => preheat(presets, chosen.peek)
     case Some(Overlay.Find(typed))                                 => logs.found(typed)
     case _                                                         => ()
@@ -407,7 +313,7 @@ final class Update(
   /** Nobody should type a number that cannot be sent. */
   private def ifControlled(wish: Wish)(next: => Unit): Unit =
     val action = wish.in(ui.printer.peek).head
-    refusal(action, session.state).fold(next)(violation => toasts.warn(Words.refusal(violation, action.name)))
+    commands.refusal(action, session.state).fold(next)(violation => toasts.warn(Words.refusal(violation, action.name)))
 
   private def enterHeat(heater: HeaterId): Unit = ifControlled(Wish.Heat(heater, 0)):
     val target = ui.printer.peek.temperatures.of(heater).target.map(math.round(_).toInt)
@@ -417,7 +323,7 @@ final class Update(
     .lift(index)
     .foreach: (_, preset) =>
       close()
-      want(Wish.Preheat(preset).in(ui.printer.peek))
+      commands.want(Wish.Preheat(preset).in(ui.printer.peek))
 
   private def typed(digit: Int): Unit = ui.overlay.peek match
     case Some(Overlay.Heat(_, value, isFresh, problem)) =>
@@ -539,12 +445,3 @@ object Update:
   extension (error: HmsError)
     private def isUrgent: Boolean =
       !error.isRoutine && (error.severity == HmsSeverity.Fatal || error.severity == HmsSeverity.Serious)
-
-  /** `None` when nothing was sent. */
-  private[state] def reply(result: Result[CommandOutcome]): Option[Reply] = result match
-    case Right(CommandOutcome.DryRun(_))                                  => None
-    case Right(CommandOutcome.Unconfirmed(_))                             => Some(Reply.Unconfirmed)
-    case Right(_)                                                         => Some(Reply.Done)
-    case Left(BambuError.CommandRejected(_, _, _))                        => Some(Reply.Refused)
-    case Left(BambuError.ConnectionLost(_, _) | BambuError.Timeout(_, _)) => Some(Reply.Unconfirmed)
-    case Left(_)                                                          => None

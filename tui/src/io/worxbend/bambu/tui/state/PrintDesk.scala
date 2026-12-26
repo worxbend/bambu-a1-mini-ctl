@@ -189,7 +189,7 @@ final private[state] class PrintDesk(
   private def told(sheet: Signal[PrintSheet], project: ProjectFile, result: Result[CommandOutcome]): Unit =
     val file = sheet.peek.file
     val name = clean(file.remote.name)
-    Update.reply(result).foreach(front.record(CliEcho.line(file, project), _))
+    Reply.of(result).foreach(front.record(CliEcho.line(file, project), _))
     result match
       case Right(CommandOutcome.Unconfirmed(_)) =>
         begun(sheet)

@@ -2468,6 +2468,7 @@ tui/src/io/worxbend/bambu/tui/
     TempHistory.scala  EventLog.scala  ProgressHistory.scala  RawRing.scala   bounded immutable rings
     CommandLog.scala             what was sent and how the printer took it
     LogView.scala  LogDesk.scala the three logs as one list; the part of Update that is about it
+    CommandDesk.scala            the part of Update that sends commands
     PrefsDesk.scala              the part of Update that remembers what the user has changed
     CliEcho.scala                Action -> equivalent `bambu …` line (contract-tested against the picocli tree in `app`)
   theme/                         palette, ramps, glyphs and styles are uikit.{Palette,Glyphs,BambuTheme}
