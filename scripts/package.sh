@@ -52,6 +52,7 @@ tool() { # tool [argument...]: without the settings of whoever builds this
 tool completion bash >"${stage}/completions/bambu.bash"
 tool completion zsh >"${stage}/completions/_bambu"
 bash -n "${stage}/completions/bambu.bash"
+scripts/build-man.py "${stage}/bambu.1"
 install -m 644 LICENSE README.md CHANGELOG.md config.example.conf "${stage}/"
 cp -R THIRD-PARTY-LICENSES "${stage}/"
 

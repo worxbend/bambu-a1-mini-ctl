@@ -39,7 +39,7 @@ make() { # make <version> <kind> <script>: a tarball that holds <script> as bamb
   mkdir -p "${work}/make/${name}/completions" "${site}/v$1"
   printf '#!/bin/sh\n%s\n' "$3" >"${work}/make/${name}/bambu"
   chmod +x "${work}/make/${name}/bambu"
-  touch "${work}/make/${name}/completions/"{bambu.bash,_bambu}
+  touch "${work}/make/${name}/completions/"{bambu.bash,_bambu} "${work}/make/${name}/bambu.1"
   tar -czf "${site}/v$1/${name}.tar.gz" -C "${work}/make" "${name}"
   (cd "${site}/v$1" && sha256sum -- *.tar.gz >checksums.txt)
 }
@@ -70,6 +70,7 @@ run 0 'installed bambu 1.0.0' --from "${old}"
 installed 1.0.0
 [[ -e "${prefix}/share/bash-completion/completions/bambu" ]] || fail "no completion for bash"
 [[ -e "${prefix}/share/zsh/site-functions/_bambu" ]] || fail "no completion for zsh"
+[[ -e "${prefix}/share/man/man1/bambu.1" ]] || fail "no manual page"
 run 0 'installed bambu 1.1.0' --from "${new}"
 installed 1.1.0
 ok "a local tarball, and a newer one over it"
@@ -172,6 +173,7 @@ for package in "${packages[@]}"; do
   grep -qx IDLE "${work}/out" || fail "$(basename "${package}") does not know the demo printer"
   # shellcheck disable=SC1090,SC1091
   (source "${prefix}/share/bash-completion/completions/bambu" && complete -p bambu >/dev/null) || fail "no completion"
+  grep -q '^\.TH BAMBU 1' "${prefix}/share/man/man1/bambu.1" || fail "no manual page"
   diff -r THIRD-PARTY-LICENSES "${home}/THIRD-PARTY-LICENSES" >"${work}/out" 2>&1 || fail "the licences are not all there"
   run 0 'removed' --uninstall
   [[ ! -e "${home}" ]] || fail "it left ${home}"

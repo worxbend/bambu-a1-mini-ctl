@@ -22,8 +22,8 @@ scripts/install.sh --from dist/bambu-a1-mini-ctl_*_jvm.tar.gz
 ```
 
 `package.sh` tries the tool out with the simulated printer, over connections within your computer, before it packs it.
-`install.sh` works without sudo. The files go to `~/.local/lib/bambu-a1-mini-ctl`, with links in `~/.local/bin` and where
-bash and zsh look for completions. It does not replace files that it has not made.
+`install.sh` works without sudo. The files go to `~/.local/lib/bambu-a1-mini-ctl`, with links in `~/.local/bin`, where
+bash and zsh look for completions, and where `man` looks for `man bambu`. It does not replace files that it has not made.
 
 ## Install it as a native binary
 

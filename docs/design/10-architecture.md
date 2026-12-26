@@ -1,5 +1,9 @@
 # 10 — Architecture
 
+> **Reference.** The most exact description there is, and long: look for the section you need. New here? Begin with
+> [the tour of the code](../develop/architecture.md). What is built is v0.1 without `discover`; sections about the
+> camera, moving axes and loading filament describe plans. Never run against a printer.
+
 Design date: 2026-12-25. Inputs: `docs/research/01..05`. Sibling specs: `docs/design/20-cli.md` (command tree, output
 contract), `docs/design/30-tui.md` (screens, motion). This document owns everything below the user interface: build,
 modules, the printer client, the domain model, safety, configuration, simulator, tests, packaging and CI.
@@ -567,7 +571,7 @@ bambu-a1-mini-ctl/
 │   └── src/io/worxbend/bambu/desktop/  JvmMain.scala ImageIoJpegDecoder.scala
 ├── native/                          (no sources)
 ├── scripts/
-│   package.sh  check-licences.py  test-install.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  pty_run.py  capture-snapshots.sh  check-snapshots.sh
+│   package.sh  check-licences.py  test-install.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  pty_run.py  capture-snapshots.sh  check-snapshots.sh  check-examples.py  build-man.py
 │   sim-tls.sh  sim-camera.sh  spike-native.sh  gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt  library-checksums.txt
 ├── docs/
 │   guide/ (for users)  research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
@@ -2949,8 +2953,8 @@ final case class Scenario(
 )
 ```
 
-`cue` is the moment a scenario is about. A one-shot command (`bambu pause --demo=benchy`) advances the clock by it before
-it connects, so that it finds the printer printing; the TUI starts at zero and shows the whole scenario.
+`cue` is the moment a scenario is about. A command and the TUI advance the clock by it before they connect, so that
+`bambu pause --demo=benchy` finds the printer printing.
 
 Steps run one after the other. `SimJob` (name, layers, time per layer, trays, temperatures) knows the steps of a whole
 job: `preparation`, `printing` with a filament change between trays, `Finish`. A scenario with a fault takes the
@@ -3430,8 +3434,8 @@ README (house rule, research 02 §8.5).
 | `bambu` native binary | `native` (image of `app`, entry `io.worxbend.bambu.app.Main`) | `./mill show native.nativeImage` | single file, about 40 MB, no JVM needed; camera pane limited (ADR-13) |
 | `bambu.jar` | `desktop` assembly (entry `io.worxbend.bambu.desktop.JvmMain`) | `./mill desktop.writeAssembly` | about 23 MB; needs Java 25; full camera pane |
 | `bambu` launcher for the jar | `scripts/bambu` | — | runs the `bambu.jar` beside it with `java --enable-native-access=ALL-UNNAMED ${BAMBU_JAVA_OPTS:-}` of `JAVA_HOME` or `PATH`; exit 127 if there is none, or one older than 25 |
-| release tarballs | `scripts/package.sh` | `scripts/package.sh --target linux-amd64` or `linux-arm64` (on that machine), `--jvm` | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `THIRD-PARTY-LICENSES/`, `README.md`, `CHANGELOG.md`, `config.example.conf`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (the same with jar + launcher), a `.sha256` for each; `checksums.txt` joins them in the release. It refuses to pack what contains the path of the build directory, and a library that `THIRD-PARTY-LICENSES/README.md` does not list in that version (`scripts/check-licences.py --jvm` or `--native`), or whose SHA-256 is not the one in `scripts/library-checksums.txt` |
-| installer | `scripts/install.sh` | `scripts/test-install.sh` tries it in a temporary `HOME` | `~/.local/lib/bambu-a1-mini-ctl` and links from `~/.local/bin` and the completion directories (`--prefix`); no sudo, SHA-256 always checked, the tarball's `bambu --version` must run before anything is replaced, files that it did not make are never touched, `--uninstall` |
+| release tarballs | `scripts/package.sh` | `scripts/package.sh --target linux-amd64` or `linux-arm64` (on that machine), `--jvm` | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `THIRD-PARTY-LICENSES/`, `README.md`, `CHANGELOG.md`, `config.example.conf`, the manual page `bambu.1` of `scripts/build-man.py`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (the same with jar + launcher), a `.sha256` for each; `checksums.txt` joins them in the release. It refuses to pack what contains the path of the build directory, and a library that `THIRD-PARTY-LICENSES/README.md` does not list in that version (`scripts/check-licences.py --jvm` or `--native`), or whose SHA-256 is not the one in `scripts/library-checksums.txt` |
+| installer | `scripts/install.sh` | `scripts/test-install.sh` tries it in a temporary `HOME` | `~/.local/lib/bambu-a1-mini-ctl` and links from `~/.local/bin`, `~/.local/share/man/man1` and the completion directories (`--prefix`); no sudo, SHA-256 always checked, the tarball's `bambu --version` must run before anything is replaced, files that it did not make are never touched, `--uninstall` |
 
 Optional later: a JDK 25 AOT cache for the jar (`java -XX:AOTCacheOutput=bambu.aot -jar bambu.jar --version`, about
 150 ms → faster starts, research 05 §A9); Homebrew/AUR packaging.
@@ -3524,7 +3528,7 @@ Same shape for `protocol` (`io/worxbend/bambu/protocol/**`), `config` (`io/worxb
 4. `./mill --no-daemon __.test` (live suites cancel themselves)
 5. `scripts/check-boundaries.sh` (import rules of 3.1, fixture hygiene of 15.2) and `scripts/check-docs.sh`
 6. `scripts/check-snapshots.sh`
-7. `./mill --no-daemon desktop.writeAssembly` → `scripts/smoke-cli.sh --jar dist/bambu.jar --loopback` → `scripts/pty-contract.py --jar dist/bambu.jar` → `scripts/smoke-pty.py`
+7. `./mill --no-daemon desktop.writeAssembly` → `scripts/smoke-cli.sh --jar dist/bambu.jar --loopback` → `scripts/pty-contract.py --jar dist/bambu.jar` → `scripts/check-examples.py --jar dist/bambu.jar` → `scripts/smoke-pty.py`
 8. job `native-smoke`: `./mill --no-daemon show native.nativeImage` → `scripts/smoke-cli.sh --bin <path> --loopback` →
    `scripts/smoke-pty.py` → `scripts/spike-native.sh mqtt` and `ftps`, so a change that breaks TLS, MQTT or FTPS only in
    the native image fails here

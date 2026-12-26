@@ -1,6 +1,9 @@
 # 00 — Contracts: who owns what, the type glossary, retired names
 
-Status: 2026-12-25. One page that settles questions of the form "which document is right?". It defines nothing new;
+> **Reference** for whoever changes the design documents. To change the code begin with
+> [the tour of the code](../develop/architecture.md).
+
+One page that settles questions of the form "which document is right?". It defines nothing new;
 every row points to the place that does. Written during the review pass that reconciled `10-architecture.md`,
 `20-cli.md` and `30-tui.md`.
 
@@ -208,11 +211,18 @@ Listed so nobody discovers them halfway through a task. Each is backlog and need
    except in this file: `PrinterSnapshot|CtlError|CliContext|CliDeps|UiBridge|CorePort|CameraDecoder|assess\(|DoublePress|ConnState|bambu printer |bambu print (start|pause|resume|stop)\b|profiles\.conf|ui\.json|current-profile|--require-ack|--allow-model-mismatch`.
    Lines that state a name does not exist (they contain `There is no` or `needs no`) are exempt.
 2. Every scenario name used in `docs/` is in 10-arch §13.2.
-3. Every `bambu <path>` in a 30-tui code span or mockup is a `path` in `commands.tsv`; in the README, `docs/guide/` and
-   the first page of the website it is one whose scope is `v0.1`.
+3. Every `bambu <path>` in a 30-tui code span or mockup is a `path` in `commands.tsv`; in the README, `docs/guide/`,
+   `docs/develop/` and the first page of the website it is one whose scope is `v0.1`.
 4. No private address, 15-character serial or 8-digit access code literal in `docs/`, fixtures or goldens
    (`<PRINTER_IP>`, `<SERIAL>`, `<ACCESS_CODE>` are the placeholders).
 5. The scala blocks of 10-arch §5 equal the sources under `core/src` (`scripts/extract-contract.py`; `--write` pastes
    the blocks into the sources).
 6. A relative link in these documents, the README and the community files leads to a file, and to a heading if it names
    one.
+7. Every help text finds its place in the manual page (`scripts/build-man.py`), and `groff`, where there is one, has no
+   warnings.
+
+Three more checks hold documents to the program. `KeyReferenceSpec` writes and compares `docs/guide/keys.md`, `HelpSpec`
+the help texts from which the page "All options" and the manual page are made, and `scripts/check-examples.py` runs the
+examples of the README, the guide and the first page of the website with the packaged tool (CI does it after the jar is
+built).

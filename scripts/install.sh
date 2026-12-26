@@ -8,7 +8,7 @@
 #   install.sh --uninstall              removes what this script has installed, and nothing else
 #
 # --prefix <directory> (default ~/.local): the files go to <prefix>/lib/bambu-a1-mini-ctl, and links to them to
-# <prefix>/bin and to where bash and zsh look for completions. Settings and saved printers are never touched.
+# <prefix>/bin and to where bash and zsh look for completions, and man for its pages. Settings and saved printers are never touched.
 set -euo pipefail
 
 app=bambu-a1-mini-ctl
@@ -46,6 +46,7 @@ links=(
   "${prefix}/bin/bambu:bambu"
   "${prefix}/share/bash-completion/completions/bambu:completions/bambu.bash"
   "${prefix}/share/zsh/site-functions/_bambu:completions/_bambu"
+  "${prefix}/share/man/man1/bambu.1:bambu.1"
 )
 
 is_there() { [[ -e "$1" || -L "$1" ]]; }

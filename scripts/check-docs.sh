@@ -63,7 +63,8 @@ mapfile -t built < <(awk -F '\t' '$7 ~ /^v0/ { print $1 }' docs/design/commands.
   awk '{ n = split($NF, last, "|"); $NF = ""; for (i = 1; i <= n; i++) print $0 last[i] }' | sort -u)
 unbuilt_commands() {
   local hit words path
-  grep -noHP '(^|`|\$ ?\(?)\Kbambu [a-z_][a-z_-]*( [a-z][a-z-]*(?![a-z.=/-]))*' README.md docs/guide/*.md site/home.html |
+  grep -noHP '(^|`|\$ ?\(?)\Kbambu [a-z_][a-z_-]*( [a-z][a-z-]*(?![a-z.=/-]))*' \
+    README.md docs/guide/*.md docs/develop/*.md site/home.html |
     while read -r hit; do
       words="${hit#*:*:bambu } "
       for path in "${built[@]}"; do
@@ -108,6 +109,15 @@ for doc in sys.argv[1:]:
             print(f"{doc}: {link}")
 PYTHON
 )"
+
+# Rule 7: every help text finds its place in the manual page, and roff understands it.
+work="$(mktemp -d)"
+trap 'rm -rf "${work}"' EXIT
+if ! problem="$(scripts/build-man.py "${work}/bambu.1" 2>&1)"; then
+  report 'the manual page cannot be made' "${problem}"
+elif command -v groff >/dev/null; then
+  report 'warnings of groff about the manual page' "$(groff -man -ww -z -Tutf8 -Kutf8 "${work}/bambu.1" 2>&1)"
+fi
 
 if [[ "${fail}" -eq 0 ]]; then
   echo "docs ok (${#docs[@]} documents, ${#scenarios[@]} scenarios, ${#paths[@]} command paths)"
