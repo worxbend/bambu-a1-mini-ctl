@@ -1,11 +1,14 @@
 package io.worxbend.bambu.core.threemf
 
 import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
 import java.nio.charset.StandardCharsets.ISO_8859_1
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Base64
+import java.util.zip.CRC32
+import java.util.zip.DeflaterOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -56,6 +59,26 @@ object TinyThreeMf:
   val Picture: Array[Byte] = Base64.getDecoder.decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4nyUMAAPoAX0yBc5MAAAAAElFTkSuQmCC",
   )
+
+  /** A PNG of black pixels, which takes a thousandth of the room that they take in memory. */
+  def picture(width: Int, height: Int): Array[Byte] =
+    val out                                          = ByteArrayOutputStream()
+    def chunk(kind: String, data: Array[Byte]): Unit =
+      val named = kind.getBytes(ISO_8859_1) ++ data
+      val check = CRC32()
+      check.update(named)
+      val sizes = ByteBuffer.allocate(4).putInt(data.length).array
+      out.writeBytes(sizes ++ named ++ ByteBuffer.allocate(4).putInt(check.getValue.toInt).array)
+    val pixels                                       = ByteArrayOutputStream()
+    Using.resource(DeflaterOutputStream(pixels)): deflater =>
+      // one bit for each pixel, and before every row the byte that names its filter
+      val row = new Array[Byte](1 + (width + 7) / 8)
+      (1 to height).foreach(_ => deflater.write(row))
+    out.writeBytes(Picture.take(8))
+    chunk("IHDR", ByteBuffer.allocate(13).putInt(width).putInt(height).put(Array[Byte](1, 0, 0, 0, 0)).array)
+    chunk("IDAT", pixels.toByteArray)
+    chunk("IEND", Array.emptyByteArray)
+    out.toByteArray
 
   /** The example of 20-cli section 8.4.2: plates 1 and 3, the second one with two filaments and two objects. */
   def cubeAndClip(name: String = "cube+clip.gcode.3mf"): Path = file(name)(

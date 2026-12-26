@@ -16,6 +16,8 @@ import io.worxbend.bambu.core.command.FilamentSetting
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WireQuirks
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.files.RemoteName
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.PrinterState
@@ -24,6 +26,7 @@ import io.worxbend.bambu.core.model.SdCard
 import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.Progress
+import io.worxbend.bambu.core.port.RemoteEntry
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.AckWait
 import io.worxbend.bambu.core.session.Approved
@@ -34,9 +37,11 @@ import io.worxbend.bambu.core.threemf.TinyThreeMf
 
 import java.io.ByteArrayInputStream
 import java.io.InputStream
+import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 import scala.concurrent.duration.FiniteDuration
 import scala.util.Using
@@ -298,6 +303,56 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
       val result = bambu.through(Regretted(bambu.printer))("cube.gcode.3mf", "-y")
       assert(result.exit == 130 && bambu.isIdle && bambu.printer.names("/") == seeded + "cube.gcode.3mf", result)
       assert(result.err.contains("the file is on the card"), result)
+
+  /** The same printer, which is out of reach for good after `steps` that were asked of it. */
+  final private class Lost(printer: KeptPrinter, steps: Int) extends SessionProvider:
+    export printer.{connect, target}
+
+    private val done                                                       = AtomicInteger(0)
+    private def step[A](channel: Channel)(result: => Result[A]): Result[A] =
+      if done.getAndIncrement() < steps then result else Left(BambuError.ConnectionLost(channel, "reset"))
+
+    /** Whether the connection was still there at the end. */
+    def isKept: Boolean = done.get <= steps
+
+    override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = printer
+      .open(ctx, wish)
+      .map: opened =>
+        val session = new PrinterSession:
+          export opened.session.{files as _, refresh as _, send as _, *}
+          def files: Result[FileStore]                                                            = step(Channel.Ftps)(opened.session.files.map(Reached(_)))
+          def refresh(): Result[Unit]                                                             = step(Channel.Mqtt)(opened.session.refresh())
+          def send(approved: Approved, dryRun: Boolean, waiting: AckWait): Result[CommandOutcome] =
+            step(Channel.Mqtt)(opened.session.send(approved, dryRun, waiting))
+        OpenSession(session, opened.clock, opened.limits, opened.onlineWithin)
+
+    final private class Reached(real: FileStore) extends FileStore:
+      export real.close
+      def list(dir: RemotePath): Result[Vector[RemoteEntry]]                                        = step(Channel.Ftps)(real.list(dir))
+      def size(path: RemotePath): Result[Option[Long]]                                              = step(Channel.Ftps)(real.size(path))
+      def delete(path: RemotePath): Result[Unit]                                                    = step(Channel.Ftps)(real.delete(path))
+      def makeDirectory(path: RemotePath): Result[Unit]                                             = step(Channel.Ftps)(real.makeDirectory(path))
+      def download(path: RemotePath, to: OutputStream, progress: Progress): Result[Long]            =
+        step(Channel.Ftps)(real.download(path, to, progress))
+      def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] =
+        step(Channel.Ftps)(real.upload(from, length, to, progress))
+
+  Seq("cube.gcode.3mf", "sd:/benchy.gcode.3mf").foreach: source =>
+    test(s"$source: wherever the connection ends before the start, nothing is started and exit is 4"):
+      cube()
+      val results = Iterator
+        .from(0)
+        .map: steps =>
+          Using.resource(KeptPrinter("--demo=idle")): printer =>
+            val bambu  = At(printer)
+            val lost   = Lost(printer, steps)
+            val result = bambu.through(lost)(source, "-y", "--no-ams")
+            withClue(s"after $steps steps: $result"):
+              assert(result.exit == (if lost.isKept then 0 else 4) && bambu.isIdle != lost.isKept)
+            lost.isKept
+        .takeWhile(!_)
+        .size
+      assert(results >= 4, "it takes more steps than that")
 
   // ---- what is refused
 

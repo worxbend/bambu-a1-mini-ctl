@@ -138,3 +138,13 @@ final class InspectSpec extends AnyFunSuite:
     assert(colored(argv*).out.contains("255;106;19"), colored(argv*))
     Seq(bambu(argv*), terminal(argv*), colored((argv :+ "--json")*)).foreach: result =>
       assert(result.exit == 2 && result.err.contains("--thumbnail=FILE.png"), result)
+
+  test("a picture that would fill the memory is not drawn"):
+    val colored = Shell(interactive = true, colors = ColorDepth.TrueColor)
+    Seq(200 -> 100, 20_000 -> 20_000).foreach: (width, height) =>
+      val file   = write(
+        "x.3mf",
+        archive("Metadata/plate_1.gcode" -> gcode().getBytes, "Metadata/plate_1.png" -> picture(width, height)),
+      )
+      val result = colored("inspect", file.toString, "--thumbnail")
+      assert(result.exit == (if width == 200 then 0 else 6), result.err)

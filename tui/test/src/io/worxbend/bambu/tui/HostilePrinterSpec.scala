@@ -5,6 +5,7 @@ import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.log.LogLevel
 import io.worxbend.bambu.core.log.RingSink
 import io.worxbend.bambu.core.model.PrinterTarget
+import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.MqttPort
 import io.worxbend.bambu.core.port.PrinterConnector
 import io.worxbend.bambu.core.port.Result
@@ -12,8 +13,13 @@ import io.worxbend.bambu.core.report.Fixtures
 import io.worxbend.bambu.core.session.ScriptedPort
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.tui.state.ScreenId
+import io.worxbend.bambu.tui.state.Staleness
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.core.Size
+
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.atomic.AtomicReference
 
 import scala.util.Using
 
@@ -57,3 +63,22 @@ final class HostilePrinterSpec extends AnyFunSuite:
         port.say(layer(number))
         rig.showsLatest()
       assert(rig.app.ui.progress.peek.layers.size <= 2000)
+
+  test("a clock that is set back or forward changes what is drawn, and nothing breaks"):
+    val shift                           = AtomicReference(Duration.ZERO)
+    val log                             = RingSink(LogLevel.Error)
+    def shifted(deps: TuiDeps): TuiDeps = deps.copy(clock = new Clock:
+      def now(): Instant   = deps.clock.now().plus(shift.get)
+      def nanoTime(): Long = deps.clock.nanoTime())
+    TuiRig.using(Scenarios.benchy, change = shifted): rig =>
+      Using.resource(Log.attach(log)): _ =>
+        Vector("-PT1H", "PT0S", "P400D", "-P20000D", "PT0S")
+          .map(Duration.parse)
+          .foreach: jump =>
+            shift.set(jump)
+            ScreenId.values.foreach: screen =>
+              rig.pilot.press(screen.key.toString)
+              rig.run(2)
+            assert(rig.session.state.isOnline && rig.pilot.isRunning, jump)
+            assert(rig.app.ui.staleness.peek == Staleness.Fresh, jump)
+        assert(log.content.records.isEmpty, log.content.records)
