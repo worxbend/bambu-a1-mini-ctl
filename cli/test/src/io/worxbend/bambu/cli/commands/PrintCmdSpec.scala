@@ -22,6 +22,8 @@ import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.model.SdCard
 import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.core.port.FileStore
+import io.worxbend.bambu.core.port.Progress
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.AckWait
 import io.worxbend.bambu.core.session.Approved
@@ -31,8 +33,10 @@ import io.worxbend.bambu.core.session.Verdict
 import io.worxbend.bambu.core.threemf.TinyThreeMf
 
 import java.io.ByteArrayInputStream
+import java.io.InputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicBoolean
 
 import scala.concurrent.duration.FiniteDuration
 import scala.util.Using
@@ -260,6 +264,40 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
       def slice(): Unit = put(simple("cube.gcode.3mf", plate(1)(orange, orange.replace("id=\"1\"", "id=\"2\""))))
       val (result, _)   = bambu.answering("y", "y")(slice())("cube.gcode.3mf")
       assert(result.exit == 6 && result.err.contains("was changed meanwhile") && bambu.isUntouched, result)
+
+  /** The same printer, and somebody who presses Ctrl+C when all of the file has arrived. */
+  final private class Regretted(printer: KeptPrinter) extends SessionProvider:
+    export printer.{connect, target}
+
+    override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = printer
+      .open(ctx, wish)
+      .map: opened =>
+        val session = new PrinterSession:
+          export opened.session.{files as _, *}
+          def files: Result[FileStore] = opened.session.files.map(Stored(_, () => ctx.resources.closeAll()))
+        OpenSession(session, opened.clock, opened.limits, opened.onlineWithin)
+
+    final private class Stored(real: FileStore, interrupt: () => Unit) extends FileStore:
+      export real.{close, delete, download, list, makeDirectory}
+
+      private val isStored = AtomicBoolean(false)
+
+      def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] =
+        val result = real.upload(from, length, to, progress)
+        isStored.set(result.isRight)
+        result
+
+      def size(path: RemotePath): Result[Option[Long]] =
+        val result = real.size(path)
+        if isStored.get then interrupt()
+        result
+
+  test("Ctrl+C at the very end of the upload is not too late: nothing is started"):
+    cube()
+    at("idle"): bambu =>
+      val result = bambu.through(Regretted(bambu.printer))("cube.gcode.3mf", "-y")
+      assert(result.exit == 130 && bambu.isIdle && bambu.printer.names("/") == seeded + "cube.gcode.3mf", result)
+      assert(result.err.contains("the file is on the card"), result)
 
   // ---- what is refused
 
@@ -515,6 +553,21 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
       assert(!json(stopped)("waited")("met").bool)
 
   // ---- the rest
+
+  test("a damaged file is named as the user has named it, or not at all"):
+    val gcodeEntry = "Metadata/plate_1.gcode"
+    put(
+      file("secret.gcode.3mf")(
+        gcodeEntry                   -> gcode(),
+        s"$gcodeEntry.md5"           -> "0" * 32,
+        "Metadata/slice_info.config" -> sliceInfo(plate(1)(orange)),
+      ),
+    )
+    at("idle"): bambu =>
+      val named  = bambu("secret.gcode.3mf", "-y")
+      assert(named.exit == 6 && named.err.startsWith("error: secret.gcode.3mf: the G-code of plate 1 is dam"), named)
+      val hidden = bambu("secret.gcode.3mf", "-y", "--redact")
+      assert(hidden.exit == 6 && !hidden.err.contains("secret") && !hidden.err.contains(home.toString), hidden)
 
   test("--redact leaves no name behind"):
     cube("secret.gcode.3mf")

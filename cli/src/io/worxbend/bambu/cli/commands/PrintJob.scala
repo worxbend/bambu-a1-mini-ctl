@@ -69,8 +69,10 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     case Source.Local(path) =>
       for
         local    <- FilesCmd.open(ctx, path)
-        sliced   <- ThreeMf.open(local.path)
-        name     <- request.remoteName.map(Right(_)).getOrElse(RemoteName.of(local.name))
+        sliced   <- ThreeMf.open(local.path).left.map(renamed(_, view.local(local.shown)))
+        name     <- request.remoteName
+                      .map(Right(_))
+                      .getOrElse(RemoteName.of(local.name).left.map(renamed(_, view.local(local.shown))))
         remote   <- remotePath(name)
         look      = if request.upload then Look.Uploaded else if request.preflight then Look.Fetched else Look.Sized
         work      = Work(Some(sliced), remote, Some(local), look)
@@ -94,13 +96,13 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       try
         for
           _      <- transfers.download(path, copy, overwrite = false, verify = true)
-          sliced <- ThreeMf.open(copy).left.map(renamed(_, path))
+          sliced <- ThreeMf.open(copy).left.map(renamed(_, view.name(path)))
         yield Work(Some(sliced.copy(name = path.name)), path, None, Look.Fetched)
       finally Seq(copy, directory).foreach(file => Try(Files.deleteIfExists(file)))
 
-  private def renamed(error: BambuError, path: RemotePath): BambuError = error match
-    case BambuError.FileFailure(_, why, code)  => BambuError.FileFailure(view.name(path), why, code)
-    case BambuError.NotPrintable(_, why, hint) => BambuError.NotPrintable(view.name(path), why, hint)
+  private def renamed(error: BambuError, name: String): BambuError = error match
+    case BambuError.FileFailure(_, why, code)  => BambuError.FileFailure(name, why, code)
+    case BambuError.NotPrintable(_, why, hint) => BambuError.NotPrintable(name, why, hint)
     case other                                 => other
 
   // ---- the steps
@@ -384,7 +386,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       show = () => shown.foreach(show),
       prepare = () => upload(opened, plan.work, file, whilePrinting = false).map(done => moved.set(done)),
       // the question may have been open for minutes
-      stillRight = () => file.stillThere().left.map(renamed(_, plan.work.remote)),
+      stillRight = () => file.stillThere().left.map(renamed(_, view.name(plan.work.remote))),
       rehearsal = transferSteps(plan.work),
     )
     val sent   = Dispatch

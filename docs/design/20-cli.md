@@ -1883,6 +1883,7 @@ about before the session starts and runs at normal speed until it is online; `--
 the time limits of connecting run on the same clock. Whatever a command has open is in `ctx.resources`; Ctrl+C and
 `--timeout` close it, which ends the calls that wait for the printer. An upload is stopped first and what has arrived of
 it is deleted, for at most 4 s; what could not be deleted is named: `⚠ a part of /part.3mf may have stayed on the SD card`.
+From then on nothing is sent any more: an upload that was complete just before is not followed by the start of the print.
 
 `Tier` and the guard metadata of a command are not declared a second time in
 `cli`: `CommandDef.core: Vector[Command]` names the core command(s) it sends and tier/readiness are read from
