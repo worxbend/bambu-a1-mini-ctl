@@ -3,6 +3,7 @@ package io.worxbend.bambu.tui
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
+import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.PrinterConnector
@@ -24,6 +25,7 @@ import java.nio.file.Path
 import java.nio.file.attribute.FileTime
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.DurationInt
 import scala.util.Using
@@ -214,6 +216,23 @@ final class FilesScreenSpec extends AnyFunSuite:
           rig.clock.advance(100.millis)
           !rig.pilot.isRunning
         assert(rig.size("/part.gcode.3mf").isEmpty)
+
+  test("a signal that ends the process stops an upload, removes what has arrived and closes the session"):
+    val atExit = AtomicReference(Vector.empty[AutoCloseable])
+    withFolder: folder =>
+      withCard(
+        Scenarios.idle,
+        change = _.copy(workingDir = folder, closeAtExit = open => atExit.updateAndGet(_ :+ open): Unit),
+      ): rig =>
+        rig.pick("part.gcode.3mf")
+        rig.transfer(rig.pilot.press("enter"): Unit)
+        val ending = Thread.ofVirtual().start(() => atExit.get.foreach(_.close()))
+        rig.pilot.waitUntil("the end", Patience):
+          rig.clock.advance(100.millis)
+          !ending.isAlive
+        assert(rig.size("/part.gcode.3mf").isEmpty && rig.session.state.link == LinkState.Closed)
+        rig.pilot.press("q")
+        assert(rig.pilot.awaitTermination(Patience))
 
   // ---- delete
 

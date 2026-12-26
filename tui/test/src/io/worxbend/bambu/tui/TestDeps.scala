@@ -41,6 +41,7 @@ object TestDeps:
     ticker = ticker,
     clock = clock,
     io = Io,
+    closeAtExit = _ => (),
   )
 
   /** Beside `simulator`, on its time. */

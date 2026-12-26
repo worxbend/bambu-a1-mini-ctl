@@ -447,6 +447,7 @@ final case class TuiDeps(
     ticker: Ticker,
     clock: Clock,                         // core.port.Clock: the time that the printer lives in
     io: java.util.concurrent.Executor,    // core's virtual-thread executor for blocking work (ADR-08)
+    closeAtExit: AutoCloseable => Unit,   // closes it when the process ends, also when a signal ends it
 )
 
 // app: the only place that sees both
@@ -2285,7 +2286,8 @@ UNVERIFIED on hardware (OPEN-QUESTIONS H3); the `84033543` correction covers a w
 were opened through the session and are still open, stop the loop thread, end all subscriptions: readers still get what is
 queued, then `take` returns `None` without waiting. `close` itself waits at most 5 s of real time. `Wiring.run` registers one JVM
 shutdown hook that closes everything in `AppContext.resources`, which every open session is part of, so Ctrl+C on a
-one-shot still sends DISCONNECT. The TUI closes the session in `onStop()`.
+one-shot still sends DISCONNECT. The TUI closes the session in `onStop()`; for a signal
+from outside it hands what it has open to `TuiDeps.closeAtExit`, which is `OpenResources.keep`.
 
 ---
 

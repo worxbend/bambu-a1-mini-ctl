@@ -93,6 +93,7 @@ final class TuiCmd(launcher: TuiLauncher) extends CommandDef:
     ticker = Ticker.System,
     clock = access.clock,
     io = Io,
+    closeAtExit = ctx.resources.keep,
   )
 
 object TuiCmd:

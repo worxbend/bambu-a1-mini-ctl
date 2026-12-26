@@ -2441,8 +2441,8 @@ override def onStart(): Unit =
   session   = SessionLoop.start(deps.connector, target, SessionSettings(SessionMode.LongLived), deps.clock)   // returns at once
   bridge    = RenderBridge(session.events.subscribe(), queue, applyBatch); bridge.start()
   sampler   = deps.ticker.every(1.second)(() => queue.post(update(Msg.Tick)))
-override def onStop(): Unit =                                           // runs on every exit path
-  sampler.close(); cameraStream.foreach(_.close()); session.close()
+  deps.closeAtExit(running)                                             // a signal ends the process without onStop
+override def onStop(): Unit = running.close()                           // sampler, bridge, a running transfer, session
 ```
 
 Properties: ordering of discrete events is preserved; state is latest-wins (the printer sends about one report per

@@ -126,7 +126,9 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     )
     val bridge                             = RenderBridge(session.events.subscribe(), queue, _.foreach(event => update(Msg.Printer(event))))
     val sampler                            = deps.ticker.every(1.second)(() => queue.post(update(Msg.Tick)))
-    running.set(Some(Running(session, update, bridge, sampler)))
+    val running                            = Running(session, update, bridge, sampler)
+    this.running.set(Some(running))
+    deps.closeAtExit(running)
     update.begin(deps.launch.screen)
     bridge.start()
     // on the first frame a JVM can spend longer than the whole picture lasts
@@ -141,10 +143,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
 
   override def onStop(): Unit = running.get.foreach: running =>
     farewell.get.foreach(_.close())
-    running.sampler.close()
-    running.bridge.close()
-    running.update.end()
-    running.session.close()
+    running.close()
 
   def view(using ReactiveScope, Theme): Element =
     given BambuTheme = look
@@ -200,9 +199,18 @@ object BambuTui:
   final private class Running(
       val session: PrinterSession,
       val update: Update,
-      val bridge: RenderBridge,
-      val sampler: AutoCloseable,
-  )
+      bridge: RenderBridge,
+      sampler: AutoCloseable,
+  ) extends AutoCloseable:
+
+    /** Whoever comes second waits, because the process ends as soon as the last one is through. */
+    private lazy val closed: Unit =
+      sampler.close()
+      bridge.close()
+      update.end()
+      session.close()
+
+    def close(): Unit = closed
 
   private def nothingKnown(target: PrinterTarget): PrinterState = PrinterState.empty(
     Identity(target.serial, target.model, name = None, firmware = None, modules = Vector.empty),

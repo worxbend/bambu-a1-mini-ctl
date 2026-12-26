@@ -175,4 +175,6 @@ final case class TuiDeps(
     clock: Clock,
     /** For everything that blocks: one thread per task, never the one that draws. */
     io: Executor,
+    /** Has something closed when the process ends, also when a signal ends it. It must stand being closed twice. */
+    closeAtExit: AutoCloseable => Unit,
 )

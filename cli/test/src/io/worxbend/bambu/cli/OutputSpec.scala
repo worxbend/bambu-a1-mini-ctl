@@ -8,6 +8,7 @@ import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.SessionMode
 
 import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.atomic.AtomicInteger
 
 import scala.concurrent.duration.DurationInt
 
@@ -88,3 +89,13 @@ final class OutputSpec extends AnyFunSuite:
         assert(closed.toArray.toVector == Vector("b", "a"))
       closed.clear()
       resources.using(noting("c"))(_ => assert(closed.toArray.toVector == Vector("c")))
+      resources.keep(noting("d"))
+      assert(closed.toArray.toVector.last == "d")
+
+  test("what is kept is closed at the end of the process and not before"):
+    val resources = OpenResources()
+    val closed    = AtomicInteger(0)
+    resources.keep(() => closed.incrementAndGet(): Unit)
+    assert(closed.get == 0)
+    resources.closeAll()
+    assert(closed.get == 1)

@@ -18,13 +18,17 @@ final class OpenResources:
 
   /** Closes `resource` when `body` is done, or earlier. */
   def using[R <: AutoCloseable, A](resource: R)(body: R => A): A =
-    val _ = open.updateAndGet(_ :+ resource)
-    // `closeAll` may have looked just before
-    if interrupted.get then resource.close()
+    keep(resource)
     try body(resource)
     finally
       val _ = open.updateAndGet(_.filterNot(_ eq resource))
       resource.close()
+
+  /** Until the process ends. */
+  def keep(resource: AutoCloseable): Unit =
+    val _ = open.updateAndGet(_ :+ resource)
+    // `closeAll` may have looked just before
+    if interrupted.get then resource.close()
 
   /** The newest first. */
   def closeAll(): Unit =

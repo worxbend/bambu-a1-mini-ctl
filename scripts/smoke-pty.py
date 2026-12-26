@@ -154,9 +154,11 @@ def logged(start):
 
 
 def terminated(start):
-    with start("tui", "--demo=idle") as run:
-        run.shows("IDLE").process.send_signal(signal.SIGTERM)
-        run.left(143)
+    # Glyphora takes SIGINT for the key Ctrl+C
+    for number, code in (signal.SIGTERM, 143), (signal.SIGINT, 0):
+        with start("tui", "--demo=idle") as run:
+            run.shows("IDLE").process.send_signal(number)
+            run.left(code)
 
 
 CHECKS = {
@@ -166,7 +168,7 @@ CHECKS = {
     "a terminal that changes its size": resized,
     "enter prints a file of the card": printed,
     "the log is searched and saved": logged,
-    "SIGTERM leaves the terminal as it was": terminated,
+    "SIGTERM and SIGINT leave the terminal as it was": terminated,
 }
 
 
