@@ -73,8 +73,9 @@ They can answer in place of the printer, listen, and send whatever they like.
   environment of the process, and its memory. The code is not wiped from memory, so a core dump may hold it. The serial
   number is an argument of `secret-tool`, which other users can see for a moment.
 - **A malicious device that was accepted** can announce an MQTT message of up to 256 MB, for which the MQTT library
-  takes the memory at once. With a small heap that ends the connection. It can also answer so slowly that a connection
-  takes long; Ctrl+C ends it.
+  takes the memory at once, and it can send ever new fields, which are kept until the connection ends. When the memory
+  is used up, that ends the connection or the tool. It can also answer so slowly that a connection takes long; Ctrl+C
+  ends it.
 - **File names that begin with a dash** and come from a shell pattern are options for every program: write
   `bambu files upload -- *.3mf`.
 - **Checksums beside a release** protect against damage, not against somebody who can change the release. Releases are
