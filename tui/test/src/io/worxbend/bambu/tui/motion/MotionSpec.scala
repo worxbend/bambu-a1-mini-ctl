@@ -3,7 +3,6 @@ package io.worxbend.bambu.tui.motion
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.model.GcodeState
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
@@ -128,7 +127,7 @@ final class MotionSpec extends AnyFunSuite, BeforeAndAfterEach:
     test(s"the title half way at ${size.width}x${size.height}"):
       AnimationClock.freezeAt(240.millis)
       val target = SimConnector.target
-      val state  = PrinterState.empty(Identity(target.serial, target.model, None, None, Vector.empty))
+      val state  = PrinterState.unknown(target)
       val ui     = UiState(state, Instant.EPOCH, Motion(MotionLevel.Full), splash = true)
       val app    = new TuiApp:
         override def theme: Theme                     = looks.glyphora

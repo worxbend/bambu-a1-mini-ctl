@@ -2,7 +2,6 @@ package io.worxbend.bambu.tui.state
 
 import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.core.model.HmsError
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrintError
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.SdCard
@@ -17,7 +16,7 @@ import org.scalatest.funsuite.AnyFunSuite
 final class AlertSpec extends AnyFunSuite:
 
   private val target  = SimConnector.target
-  private val unknown = PrinterState.empty(Identity(target.serial, target.model, None, None, Vector.empty))
+  private val unknown = PrinterState.unknown(target)
   private val quiet   = unknown.copy(
     freshness = unknown.freshness.copy(complete = true, lastFullAt = Some(Instant.EPOCH)),
     control = ControlAuth.Open,

@@ -1,6 +1,5 @@
 package io.worxbend.bambu.tui.state
 
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.tui.motion.Motion
@@ -20,7 +19,7 @@ final class PrefsDeskSpec extends AnyFunSuite:
 
   final private class Rig:
     val ui: UiState                    = UiState(
-      PrinterState.empty(Identity(target.serial, target.model, None, None, Vector.empty)),
+      PrinterState.unknown(target),
       Instant.EPOCH,
       Motion(MotionLevel.Full),
     )

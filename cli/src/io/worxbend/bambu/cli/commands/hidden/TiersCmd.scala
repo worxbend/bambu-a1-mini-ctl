@@ -11,7 +11,6 @@ import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandCatalog
 import io.worxbend.bambu.core.command.CommandEncoder
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.sim.SimConnector
@@ -32,7 +31,7 @@ final class TiersCmd(commands: () => Seq[CommandDef]) extends PlainCommand:
   private def table: Result[Rendered] =
     val sending = CommandDef.sending(commands())
     val target  = SimConnector.target
-    val state   = PrinterState.empty(Identity(target.serial, target.model, name = None, firmware = None, Vector.empty))
+    val state   = PrinterState.unknown(target)
     val items   = Results.each(CommandCatalog.examples): command =>
       val meta = CommandCatalog.meta(command)
       CommandEncoder

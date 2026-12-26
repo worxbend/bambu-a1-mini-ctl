@@ -1,8 +1,6 @@
 package io.worxbend.bambu.tui
 
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterState
-import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.tui.chrome.Confirm
@@ -53,7 +51,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     .getOrElse(throw IllegalArgumentException(s"no profile is called '${deps.initial}'"))
   private val look     = BambuTheme.screen(settings.colors, ascii = settings.glyphs == GlyphTier.Ascii)
   private[tui] val ui  = UiState(
-    nothingKnown(target),
+    PrinterState.unknown(target),
     deps.clock.now(),
     Motion(settings.motion, settings.frameCap),
     splash = settings.splash && !deps.launch.noSplash && settings.motion == MotionLevel.Full,
@@ -211,7 +209,3 @@ object BambuTui:
       session.close()
 
     def close(): Unit = closed
-
-  private def nothingKnown(target: PrinterTarget): PrinterState = PrinterState.empty(
-    Identity(target.serial, target.model, name = None, firmware = None, modules = Vector.empty),
-  )

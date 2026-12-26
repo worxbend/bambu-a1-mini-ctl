@@ -9,7 +9,6 @@ import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandEncoder
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.MqttPort
 import io.worxbend.bambu.core.report.Lenient
@@ -86,7 +85,7 @@ object StreamCmd extends CommandDef:
   /** What every client does first, also after a lost link. */
   private def greet(port: MqttPort, requests: Sequencer, recorder: Recorder): Unit =
     val target  = SimConnector.target
-    val unknown = PrinterState.empty(Identity(target.serial, target.model, name = None, firmware = None, Vector.empty))
+    val unknown = PrinterState.unknown(target)
     val _       =
       for
         _ <- port.connect("bambu-sim", keepAlive = 30.seconds, timeout = 5.seconds)

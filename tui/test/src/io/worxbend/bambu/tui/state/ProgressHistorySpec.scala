@@ -53,7 +53,7 @@ object ProgressHistorySpec:
 
   private val nothing: PrinterState =
     val target = SimConnector.target
-    PrinterState.empty(Identity(target.serial, target.model, None, None, Vector.empty))
+    PrinterState.unknown(target)
 
   private def state(
       stage: Int = 0,

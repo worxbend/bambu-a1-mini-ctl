@@ -189,6 +189,10 @@ final case class PrinterState(
   def activeErrors: Vector[HmsError] = hms.filterNot(_.isRoutine)
 
 object PrinterState:
+  /** A printer that has not said anything yet. */
+  def unknown(target: PrinterTarget): PrinterState =
+    empty(Identity(target.serial, target.model, name = None, firmware = None, modules = Vector.empty))
+
   def empty(identity: Identity): PrinterState = PrinterState(
     identity = identity,
     link = LinkState.Disconnected,

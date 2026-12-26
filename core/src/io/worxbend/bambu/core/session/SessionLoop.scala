@@ -19,7 +19,6 @@ import io.worxbend.bambu.core.event.PrinterEvent.PrinterLog
 import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.ControlAuth
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.PrinterTarget
@@ -66,8 +65,7 @@ final private[session] class SessionLoop private (
 ) extends PrinterSession:
   import SessionLoop.*
 
-  private val nothingKnown =
-    PrinterState.empty(Identity(target.serial, target.model, name = None, firmware = None, modules = Vector.empty))
+  private val nothingKnown = PrinterState.unknown(target)
 
   private val hub       = LocalEventHub(nothingKnown, clock)
   private val latest    = AtomicReference(nothingKnown)

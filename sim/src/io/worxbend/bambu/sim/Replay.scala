@@ -2,7 +2,6 @@ package io.worxbend.bambu.sim
 
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.PrinterTarget
@@ -44,9 +43,7 @@ final class Replay(recording: Recording, clock: SimClock) extends PrinterConnect
   /** Everything played so far. Used only by the thread that advances the clock. */
   private val document = ReportDocument()
   private val state    = AtomicReference(
-    PrinterState.empty(
-      Identity(target.serial, target.model, name = None, firmware = None, Vector.empty),
-    ),
+    PrinterState.unknown(target),
   )
   private val version  = AtomicReference(Option.empty[ujson.Obj])
 

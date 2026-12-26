@@ -21,7 +21,6 @@ import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent.CommandSent
 import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
 import io.worxbend.bambu.core.event.Subscription
-import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.report.Redactor
@@ -73,7 +72,7 @@ private[cli] object Dispatch:
     for
       printer         <- ctx.sessions.target(ctx, temperatures)
       (target, quirks) = printer
-      state            = PrinterState.empty(Identity(target.serial, target.model, name = None, firmware = None, Vector.empty))
+      state            = PrinterState.unknown(target)
       action          <- plan(state)
       payloads        <- Results.each(action.commands)(
                            CommandEncoder.encode(_, state, () => ids.getAndIncrement().toString, quirks),
