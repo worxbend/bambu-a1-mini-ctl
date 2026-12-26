@@ -217,7 +217,7 @@ Listed so nobody discovers them halfway through a task. Each is backlog and need
    (`<PRINTER_IP>`, `<SERIAL>`, `<ACCESS_CODE>` are the placeholders).
 5. The scala blocks of 10-arch §5 equal the sources under `core/src` (`scripts/extract-contract.py`; `--write` pastes
    the blocks into the sources).
-6. A relative link in these documents, the README and the community files leads to a file, and to a heading if it names
+6. A relative link in these documents, the README, the changelog, the list of licences and the community files leads to a file, and to a heading if it names
    one.
 7. Every help text finds its place in the manual page (`scripts/build-man.py`), and `groff`, where there is one, has no
    warnings.

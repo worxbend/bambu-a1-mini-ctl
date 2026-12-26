@@ -13,7 +13,7 @@ report() { # report <description> <hits>
   fi
 }
 
-docs=(README.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md CLAUDE.md .github/*.md docs/**/*.md)
+docs=(README.md CHANGELOG.md THIRD-PARTY-LICENSES/README.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md CLAUDE.md .github/*.md docs/**/*.md)
 
 # Rule 1: retired names, above the review log and outside the glossary that lists them.
 retired='PrinterSnapshot|CtlError|CliContext|CliDeps|UiBridge|CorePort|CameraDecoder|assess\(|DoublePress|ConnState'
