@@ -32,6 +32,7 @@ import io.worxbend.bambu.sim.Step
 import io.worxbend.bambu.sim.net.SimServer
 import io.worxbend.bambu.sim.tls.SimTls
 
+import java.io.File
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicReference
@@ -103,6 +104,22 @@ final class LanConnectorSpec extends AnyFunSuite:
         rig.server.simulator.inject(Step.Disconnect(1.second))
         assert(session.awaitState(20.seconds)(!_.isOnline).isRight)
         assert(session.awaitState(20.seconds)(state => state.isOnline && state.freshness.complete).isRight)
+
+  test("sessions leave neither threads nor sockets behind, whenever they end"):
+    withRig(): rig =>
+      def round(n: Int): Unit        = rig.withSession(): session =>
+        // every third one ends while it is still connecting
+        if n % 3 != 0 then assert(session.awaitOnline(20.seconds).isRight)
+        // whoever forgets to close the files leaves it to the session
+        if n % 3 == 1 then assert(session.files.flatMap(_.list(RemotePath.Root)).isRight)
+      def inUse: (Int, Int)          = (Thread.getAllStackTraces.size, File("/proc/self/fd").list.length)
+      assume(File("/proc/self/fd").isDirectory)
+      (1 to 6).foreach(round)
+      val (threads, files)           = inUse
+      (1 to 24).foreach(round)
+      val (threadsAfter, filesAfter) = inUse
+      // the last ones may still be on their way
+      assert(threadsAfter - threads < 12 && filesAfter - files < 12, s"$threads $files, $threadsAfter $filesAfter")
 
   // ---- whom to trust
 
