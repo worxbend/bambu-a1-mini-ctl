@@ -194,6 +194,13 @@ final class PahoMqttSpec extends AnyFunSuite:
       assert(!isLost.get && !mqtt.isConnected)
       assert(connect(mqtt).isLeft, "a closed client stays closed")
 
+  test("a client connects once: a second attempt neither replaces the connection nor makes another"):
+    withBroker: (broker, _) =>
+      Using.resource(client(broker.port)): mqtt =>
+        assert(connect(mqtt) == Right(()))
+        assert(connect(mqtt).isLeft && broker.handshakes.size == 1)
+        assert(mqtt.isConnected && mqtt.subscribe("report", 0) == Right(()))
+
   test("using a client that was never connected is an error value"):
     withBroker: (broker, _) =>
       Using.resource(client(broker.port)): mqtt =>

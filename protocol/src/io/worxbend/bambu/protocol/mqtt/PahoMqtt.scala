@@ -50,6 +50,7 @@ final class PahoMqtt(
   private val onArrival = AtomicReference[(String, Array[Byte]) => Unit]((_, _) => ())
   private val onLoss    = AtomicReference[BambuError => Unit](_ => ())
   private val closed    = AtomicBoolean(false)
+  private val used      = AtomicBoolean(false)
 
   /** How long an operation may take, once `connect` has said so. */
   private val patience = AtomicReference[FiniteDuration](5.seconds)
@@ -60,7 +61,13 @@ final class PahoMqtt(
 
   def isConnected: Boolean = client.get.exists(_.isConnected)
 
+  /** Works once, whatever comes of it: another client in place of the first one would leave that running. */
   def connect(clientId: String, keepAlive: FiniteDuration, timeout: FiniteDuration): Result[Unit] =
+    if closed.get || !used.compareAndSet(false, true) then
+      Left(BambuError.ConnectionLost(Channel.Mqtt, "a new connection is needed for another attempt"))
+    else open(clientId, keepAlive, timeout)
+
+  private def open(clientId: String, keepAlive: FiniteDuration, timeout: FiniteDuration): Result[Unit] =
     patience.set(timeout)
     attempt("connecting to the printer"):
       val paho    = MqttClient(s"ssl://$endpoint", clientId, MemoryPersistence())
