@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -29,6 +30,13 @@ ATTEMPTS = 3
 # what an example calls beside bambu, and what must not happen for real
 STUBS = ("notify-send",)
 MARK = "\x01"
+
+
+def before_noon():
+    """A time zone where it is about ten: a print that ends after midnight is shown with the day, unlike in the guide."""
+    ahead = max(10 - time.gmtime().tm_hour, -12)
+    # the names count the other way
+    return f"Etc/GMT{-ahead:+d}" if ahead else "Etc/GMT"
 
 
 def blocks(page):
@@ -110,6 +118,7 @@ class Runner:
             self.script(programs / stub, "exit 0")
         self.environment = {
             "PATH": f"{programs}:{os.environ['PATH']}", "LANG": "C.UTF-8", "DBUS_SESSION_BUS_ADDRESS": "",
+            "TZ": before_noon(),
             **{name: os.environ[name] for name in ("JAVA_HOME",) if name in os.environ},
         }
 
