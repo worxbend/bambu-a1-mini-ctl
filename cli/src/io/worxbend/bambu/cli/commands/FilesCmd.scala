@@ -23,7 +23,7 @@ import java.nio.file.Path
 object FilesCmd extends CommandDef:
   val name: String                             = "files"
   val summary: String                          = "SD card: ls, upload, download, rm"
-  override val group: Group                    = Group.FilesCamera
+  override val group: Group                    = Group.Files
   override val description: Seq[String]        = Seq("Without a subcommand it lists the top directory of the card.")
   override val formats: Set[OutputFormat]      = Set(OutputFormat.Human, OutputFormat.Json)
   override val subcommands: Seq[CommandDef]    = Seq(FilesLsCmd, FilesUploadCmd, FilesDownloadCmd, FilesRmCmd)

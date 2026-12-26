@@ -24,9 +24,9 @@ private[commands] object FilesDownloadCmd extends CommandDef:
   val summary: String                          = "Copy files from the SD card to this computer"
   override val formats: Set[OutputFormat]      = FilesCmd.formats
   override val examples: Seq[(String, String)] = Seq(
-    "bambu files download /benchy.gcode.3mf"                -> "into the current directory",
-    "bambu files download /a.3mf /b.3mf --to models"        -> "several, into a directory",
-    "bambu files download /benchy.gcode.3mf --to - | tar t" -> "into a pipe",
+    "bambu files download /benchy.gcode.3mf"                    -> "into the current directory",
+    "bambu files download /a.3mf /b.3mf --to models"            -> "several, into a directory",
+    "bambu files download /benchy.gcode.3mf --to - | sha256sum" -> "into a pipe",
   )
 
   def build(spec: SpecBuilder): Invocation =

@@ -23,7 +23,7 @@ HARDWARE
   temp         Show or set nozzle and bed temperature
   light        Toolhead light on, off, flash
 
-FILES & CAMERA
+FILES
   files        SD card: ls, upload, download, rm
 
 ADVANCED

@@ -26,13 +26,13 @@ object Invocation:
 
 /** The headings of the command list in `bambu --help`, in this order. */
 enum Group(val title: String):
-  case GetStarted  extends Group("GET STARTED")
-  case Monitor     extends Group("MONITOR")
-  case Print       extends Group("PRINT")
-  case Hardware    extends Group("HARDWARE")
-  case FilesCamera extends Group("FILES & CAMERA")
-  case Advanced    extends Group("ADVANCED")
-  case Tool        extends Group("TOOL")
+  case GetStarted extends Group("GET STARTED")
+  case Monitor    extends Group("MONITOR")
+  case Print      extends Group("PRINT")
+  case Hardware   extends Group("HARDWARE")
+  case Files      extends Group("FILES")
+  case Advanced   extends Group("ADVANCED")
+  case Tool       extends Group("TOOL")
 
 /** What a command asks for before it changes something, and how it may end. */
 final case class SafetyNotes(facts: Vector[String], exitCodes: Vector[String])
