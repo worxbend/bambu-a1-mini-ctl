@@ -1,0 +1,179 @@
+package io.worxbend.bambu.tui.state
+
+import io.worxbend.bambu.core.event.PrinterEvent
+import io.worxbend.bambu.core.event.PrinterEvent.*
+import io.worxbend.bambu.core.event.Section
+import io.worxbend.bambu.core.model.JobPhase
+import io.worxbend.bambu.core.model.LinkState
+import io.worxbend.bambu.core.model.PrinterState
+import io.worxbend.bambu.core.session.PrinterSession
+import io.worxbend.bambu.core.session.SessionLoop
+import io.worxbend.bambu.core.session.SessionMode
+import io.worxbend.bambu.core.session.SessionSettings
+import io.worxbend.bambu.sim.Scenario
+import io.worxbend.bambu.sim.Scenarios
+import io.worxbend.bambu.sim.SimClock
+import io.worxbend.bambu.sim.SimConnector
+import io.worxbend.bambu.tui.SimTime
+import io.worxbend.tui.dsl.Notifications
+import io.worxbend.tui.widgets.NoticeLevel
+
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+
+import scala.concurrent.duration.DurationInt
+import scala.concurrent.duration.FiniteDuration
+
+import org.scalatest.funsuite.AnyFunSuite
+
+final class UpdateSpec extends AnyFunSuite:
+  import UpdateSpec.*
+
+  test("a report becomes the state on the screen, and the first complete one starts the demo"):
+    withRig(Scenarios.benchy) { rig =>
+      assert(rig.ui.hero.peek == HeroMode.Skeleton)
+      rig.report()
+      assert(rig.ui.printer.peek == rig.session.state && rig.ui.hero.peek == HeroMode.Running)
+      rig.tell(StateUpdated(rig.clock.now(), PrinterState.empty(rig.session.state.identity), Set.empty, full = false))
+      rig.report()
+      assert(rig.starts.get == 1)
+    }
+
+  test("news go to the log in order; a layer takes the place of the one before"):
+    withRig(Scenarios.benchy) { rig =>
+      val at  = rig.clock.now()
+      val job = rig.session.state.job.get
+      rig.tell(JobStarted(at, job), LayerChanged(at, 1, Some(9)), LayerChanged(at, 2, Some(9)))
+      rig.tell(JobEnded(at, job, JobPhase.Finished), LayerChanged(at, 3, None))
+      assert(rig.log == Vector("print started", "layer 2 / 9", "print finished", "layer 3"))
+      assert(rig.ui.endedAt.peek.contains(at))
+      rig.tell(JobStarted(at, job))
+      assert(rig.ui.endedAt.peek.isEmpty)
+    }
+
+  test("a lost connection is told once, however many attempts follow"):
+    withRig(Scenarios.idle) { rig =>
+      val at                   = rig.clock.now()
+      def reconnecting(n: Int) = LinkState.Reconnecting(n, at, "no route to host")
+      rig.tell(LinkChanged(at, LinkState.Online, reconnecting(1)), LinkChanged(at, reconnecting(1), reconnecting(2)))
+      rig.tell(
+        LinkChanged(at, reconnecting(2), LinkState.Syncing),
+        LinkChanged(at, LinkState.Syncing, LinkState.Online),
+      )
+      assert(rig.log == Vector("connection lost: no route to host", "connected"))
+    }
+
+  test("every second takes a sample of the temperatures, and a gap while there is no connection"):
+    withRig(Scenarios.benchy) { rig =>
+      rig.report()
+      rig.pass(1.second)
+      rig.update(Msg.Tick)
+      val sample = rig.ui.temps.peek.samples.last
+      assert(sample.nozzle == rig.session.state.temperatures.nozzle.current && sample.nozzle.exists(_ > 200))
+      rig.session.close()
+      rig.update(Msg.Tick)
+      assert(rig.ui.temps.peek.samples.map(_.nozzle.isDefined) == Vector(true, false))
+      assert(rig.ui.staleness.peek.isInstanceOf[Staleness.Stale])
+    }
+
+  test("the minute changes once a minute"):
+    withRig(Scenarios.idle) { rig =>
+      val before = rig.ui.minute.peek
+      rig.pass(59.seconds)
+      rig.update(Msg.Tick)
+      assert(rig.ui.minute.peek == before)
+      rig.pass(1.second)
+      rig.update(Msg.Tick)
+      assert(rig.ui.minute.peek == before.plusSeconds(60))
+    }
+
+  test("esc takes note of a job that has ended, until the next one"):
+    withRig(Scenarios.firstLayerFail, after = 20.minutes) { rig =>
+      rig.report()
+      assert(rig.ui.hero.peek == HeroMode.Failed)
+      rig.update(Msg.Back)
+      assert(rig.ui.hero.peek == HeroMode.Idle)
+      rig.report()
+      assert(rig.ui.hero.peek == HeroMode.Idle, "the next report must not bring it back")
+      val state = rig.session.state
+      val next  = state.copy(job = state.job.map(_.copy(observedSince = rig.clock.now().plusSeconds(1))))
+      rig.tell(StateUpdated(rig.clock.now(), next, Set(Section.Job), full = false))
+      assert(rig.ui.hero.peek == HeroMode.Failed)
+    }
+
+  test("esc during a job changes nothing"):
+    withRig(Scenarios.benchy) { rig =>
+      rig.report()
+      rig.update(Msg.Back)
+      assert(rig.ui.hero.peek == HeroMode.Running && rig.ui.dismissed.peek.isEmpty)
+    }
+
+  test("the result of a refresh is told; core limits how often there can be one"):
+    withRig(Scenarios.idle) { rig =>
+      rig.update(Msg.Refresh)
+      assert(rig.toasts.get.map(_._1) == Vector(NoticeLevel.Warning), "the session has just asked by itself")
+      rig.pass(10.minutes)
+      rig.update(Msg.Refresh)
+      assert(rig.toasts.get.map(_._1) == Vector(NoticeLevel.Warning, NoticeLevel.Info))
+    }
+
+  test("work runs on io, its result returns to the render thread, and a failure is a result too"):
+    val elsewhere = AtomicReference(Vector.empty[Runnable])
+    val here      = AtomicReference(Vector.empty[() => Unit])
+    val told      = AtomicReference(Vector.empty[Msg])
+    val effects   =
+      Effects(work => elsewhere.updateAndGet(_ :+ work): Unit, result => here.updateAndGet(_ :+ result): Unit)
+    effects.offload[Unit](throw IllegalStateException("broken"))(_ => Msg.Tick)(msg =>
+      told.updateAndGet(_ :+ msg): Unit,
+    )
+    assert(elsewhere.get.size == 1 && here.get.isEmpty)
+    elsewhere.get.foreach(_.run())
+    assert(here.get.size == 1 && told.get.isEmpty)
+    here.get.foreach(_())
+    assert(told.get.collect { case Msg.InternalError(error) => error.getMessage } == Vector("broken"))
+
+  test("a screen that does not exist yet is not opened"):
+    withRig(Scenarios.idle) { rig =>
+      ScreenId.values.filterNot(_.isBuilt).foreach(screen => rig.update(Msg.Navigate(screen)))
+      assert(rig.ui.screen.peek == ScreenId.Dashboard)
+    }
+
+object UpdateSpec:
+
+  final private class Rig(val session: PrinterSession, val clock: SimClock):
+    val ui: UiState                                            = UiState(PrinterState.empty(session.state.identity), clock.now())
+    val starts: AtomicInteger                                  = AtomicInteger(0)
+    val toasts: AtomicReference[Vector[(NoticeLevel, String)]] = AtomicReference(Vector.empty)
+
+    private val notifications = new Notifications:
+      def notify(message: String, level: NoticeLevel, duration: FiniteDuration): Unit =
+        toasts.updateAndGet(_ :+ (level -> message)): Unit
+      def dismissToasts(): Unit                                                       = ()
+      def desktop(title: String, body: String): Unit                                  = ()
+
+    val update: Update =
+      Update(ui, session, clock, 1.minute, Effects(_.run(), _()), notifications, () => starts.incrementAndGet(): Unit)
+
+    def tell(events: PrinterEvent*): Unit = events.foreach(event => update(Msg.Printer(event)))
+
+    /** What the session would say now. */
+    def report(): Unit = tell(StateUpdated(clock.now(), session.state, Set.empty, full = true))
+
+    def pass(time: FiniteDuration): Unit = SimTime.pass(session, clock, time)
+
+    def log: Vector[String] = ui.events.peek.entries.map(_.text)
+
+  /** A printer that has been in `scenario` for `after`, with a session that is online. */
+  private def withRig(scenario: Scenario, after: FiniteDuration)(body: Rig => Unit): Unit =
+    val simulator = SimConnector(scenario, SimClock())
+    simulator.clock.advance(after)
+    val session   =
+      SessionLoop.start(simulator, SimConnector.target, SessionSettings(SessionMode.LongLived), simulator.clock)
+    try
+      SimTime.connect(session, simulator.clock)
+      body(Rig(session, simulator.clock))
+    finally
+      session.close()
+      simulator.close()
+
+  private def withRig(scenario: Scenario)(body: Rig => Unit): Unit = withRig(scenario, scenario.cue)(body)

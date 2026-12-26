@@ -1926,38 +1926,27 @@ Glyphora is signals + a pure `view`, not Elm. We keep an Elm-shaped discipline o
 
 ```scala
 // state/UiState.scala — all fields are created once, as fields (never inside view)
-final class UiState(store: UiStateStore):
-  // navigation
-  val screen: Signal[ScreenId]                    = Signal(ScreenId.Dashboard)
-  val layout: Signal[LayoutClass]                 = Signal(LayoutClass.Wide)
-  // printer
-  val link: Signal[LinkState]                     = Signal(LinkState.Disconnected)
-  val printer: Signal[Option[PrinterState]]       = Signal(None)                  // None until the first StateUpdated
-  val lastReportAt: Signal[Option[Instant]]       = Signal(None)
-  val staleBucket: Signal[StaleBucket]            = Signal(StaleBucket.Fresh)     // Fresh | Aging(5s steps) | Stale
-  val heroMode: Signal[HeroMode]                  = Signal(HeroMode.Skeleton)     // Skeleton|Idle|Preparing|Running|Paused|Finished(summary)|Failed(summary)
-  // eased copies
-  val shownPercent, shownNozzle, shownBed: Signal[Double]
-  // histories (immutable ring snapshots; bounded)
-  val temps: Signal[TempHistory]                  = Signal(TempHistory.empty(7200))
-  val progress: Signal[ProgressHistory]
-  val events: Signal[Vector[UiLogEntry]]          // <= 2000
-  val raw: Signal[RawRing]                        // <= 2000, immutable persistent vector + sequence number
-  val commands: Signal[Vector[CommandLogEntry]]   // <= 200
-  // subsystems
-  val camera: Signal[CameraView]                  // Closed | Opening | Live(image, receivedAt, stats) | Error(text)
-  val files: Signal[FilesView]                    // dir -> Loadable[Listing], selection, preview, transfers
-  val discovery: Signal[Vector[Announcement]]
-  val jogInFlight: Signal[Boolean]                = Signal(false)                 // section 3.7, rule 4
-  // wall clock, coarse on purpose
-  val minute: Signal[LocalTime]                   // changes once a minute
-  // preferences (file-backed)
-  val prefs: Signal[UiPrefs]                      = Signal(store.load())          // saved with store.save on change (debounced, on deps.io)
-  // widget states: ListState, DataTableState[String], TextInputState, LogState, ScrollViewState … one per widget, as fields
-  def dispatch(msg: Msg): Unit                    // render thread only; forwards to Update
+final class UiState(nothingKnown: PrinterState, now: Instant):
+  val screen: Signal[ScreenId]            = Signal(ScreenId.Dashboard)
+  val printer: Signal[PrinterState]       = Signal(nothingKnown)            // link and freshness are part of it
+  val hero: Signal[HeroMode]              = Signal(HeroMode.Skeleton)       // Skeleton|Idle|Preparing|Running|Paused|Finished|Failed
+  val dismissed: Signal[Option[Instant]]  = Signal(None)                    // the ended job that `esc` has put away (its observedSince)
+  val endedAt: Signal[Option[Instant]]    = Signal(None)
+  val staleness: Signal[Staleness]        = Signal(Staleness.Fresh)         // Fresh | Aging(age) | Stale(age), in steps
+  val temps: Signal[TempHistory]          = Signal(TempHistory.Empty)       // 7200 samples, 1 Hz
+  val events: Signal[EventLog]            = Signal(EventLog.Empty)          // <= 2000
+  val minute: Signal[Instant]             = Signal(UiState.minuteOf(now))   // changes once a minute
 ```
 
-`Computed` derivations (fields): `jobView`, `tempView`, `amsView`, `hmsView`, `topAlert`, `verdicts` (a
+These are the signals of the dashboard. The others come with what shows them: eased copies `shownPercent`, `shownNozzle`,
+`shownBed` (M9), `progress: ProgressHistory` (Job), `raw: RawRing` (MQTT, <= 2000), `commands: Vector[CommandLogEntry]`
+(<= 200, M4-07), `camera: CameraView`, `files: FilesView`, `discovery: Vector[Announcement]`, `jogInFlight` (section 3.7,
+rule 4), `prefs: UiPrefs` (saved with `deps.prefs.save`, debounced, on `deps.io`), and the widget states (`ListState`,
+`DataTableState[String]`, `TextInputState`, `LogState`, …), one per widget. The layout class is no signal: `responsive`
+gives it to the view.
+
+`state/Derive.scala` holds the pure functions from a state to what is shown (`heroMode`, `staleness`, `heater`, `step`).
+`Computed` derivations (fields, when a second reader needs them): `topAlert`, `verdicts` (a
 `Map[ActionId, Verdict]` from `session.guard.evaluate(command, state, GuardOverrides())`, recomputed when the state
 changes — this is what dims locked controls and fills the Interlocks panel; the TUI holds no rule of its own). `signal.map(f)` is used inline for trivial projections [R01 section 3].
 
@@ -1971,8 +1960,9 @@ enum Msg:
   case Discovered(announcement: Announcement)
   case FilesListed(dir: String, result: Either[BambuError, Listing])
   case PreviewLoaded(path: String, result: Either[BambuError, PlateSet])
-  case Tick1s(now: Instant)                               // deps.ticker.every(1.second): sampler, stale buckets, minute
-  case Navigate(to: ScreenId); case Back
+  case Tick                                               // deps.ticker.every(1.second): sampler, stale buckets, minute
+  case Navigate(to: ScreenId); case Back                  // Back also puts the report of an ended job away
+  case Refresh; case Refreshed(result: Result[Unit])      // a complete report, asked for by the user
   case Intent(action: Action)                             // user asked for something
   case Confirmed(action: Action, confirm: () => Approved) // a confirm modal said yes; `confirm` came from core's Verdict
   case SendReturned(action: Action, result: Either[BambuError, CommandOutcome])
@@ -1995,7 +1985,7 @@ enum Action:                                              // each maps to one co
 
 | Msg | Effect |
 |---|---|
-| `Printer(StateUpdated(_, s, changed, full))` | `printer.set(Some(s))`; `lastReportAt`; tween `shownPercent/Nozzle/Bed` (A04, A08); recompute `heroMode`; heartbeat burst (A17) |
+| `Printer(StateUpdated(_, s, changed, full))` | `printer.set(s)`; tween `shownPercent/Nozzle/Bed` (A04, A08); recompute `hero`; heartbeat burst (A17) |
 | `Printer(JobEnded(_, job, JobPhase.Finished))` | freeze `JobSummary`, `heroMode = Finished`, run A21, toast, `notifyDesktop`, taskbar state; `JobPhase.Failed` -> A22 |
 | `Printer(HmsRaised(_, e))` / `HmsCleared` | append log entries, A15 on new severity <= 3, toast for severity <= 2 |
 | `Printer(LinkChanged(_, _, to))` | `link.set(to)`; away from `Online` for > 3 s -> A18 + push `ConnectionLost` modal; `Online` again -> pop it, toast "reconnected", discard eased values |
@@ -2003,7 +1993,7 @@ enum Action:                                              // each maps to one co
 | `Printer(CommandFinished(_, cmd, result))` | command log entry, toast (ack ms, or `session.describe(error)`; `Denied(DeveloperModeOff)` -> Developer Mode help), A30; a `Jog` clears `jogInFlight` |
 | `Printer(Lagged(_, n))` | one Log entry "UI fell behind, n events dropped"; state is still current |
 | `Raw(frame)` | append to `raw` unless capture is paused |
-| `Tick1s(now)` | push a temp/progress sample (or a gap when stale); update `staleBucket`, `minute` |
+| `Tick` | push a temperature sample (or a gap without a connection); update `staleness`, `minute` from the clock and from `session.state`, whose age counts messages that changed nothing |
 | `Intent(a)` | `session.guard.evaluate(a.toCommand, session.state, GuardOverrides())` (pure, on this thread): `Allowed(approved)` -> `sendOff(a, approved)`; `NeedsConfirmation(request, confirm)` -> push the modal for `request.style` (`Confirm.scala`), which dispatches `Confirmed(a, confirm)` on accept; `Refused(violation)` -> toast with the violation text + A30 lock flash. A `Jog` intent while `jogInFlight` is dropped |
 | `Confirmed(a, confirm)` | `sendOff(a, confirm())` |
 | `sendOff(a, approved)` | `deps.io.execute(() => { val r = session.send(approved); queue.post(dispatch(SendReturned(a, r))) })`: `send` blocks until the outcome, so it never runs here. The TUI cannot build an `Approved`, so there is no path around the guard |
@@ -2016,7 +2006,7 @@ image decode, CSV export, `CommandRunner.run`) always runs on **`deps.io`** (cor
 back as a `Msg` through `RenderQueue.post` (10-arch §11). It never runs on the render thread and never on Glyphora's
 `Async` worker pool (section 6.2, rule 2). A per-screen `Async.scope()` is still created in the `Navigate` handler and
 closed on leave and in `onStop`, but only to drop results that arrive after the screen was left (`latest(key)` for
-latest-wins); it carries no blocking work. One helper, `state/Effects.scala` `offload[A](work: => A)(done: A => Msg)`,
+latest-wins); it carries no blocking work. One helper, `state/Effects.scala` `offload[A](work: => A)(done: A => Msg)(dispatch: Msg => Unit)`,
 is the only code that touches `deps.io`.
 
 View structure: `Shell.view` = `column(TopBar, AlertStrip, content(screen.get).key("content").fill, KeyBar)`; each
@@ -2039,7 +2029,7 @@ What the TUI adds is `apply` and one more slot:
 
 ```scala
 // tui/state/Update.scala (render thread)
-def applyBatch(batch: Vector[PrinterEvent]): Unit = batch.foreach(e => dispatch(Msg.Printer(e)))
+val applyBatch: Vector[PrinterEvent] => Unit = _.foreach(event => update(Msg.Printer(event)))
 
 // tui/state/CameraSlot.scala: latest-wins hand-off for camera frames, same wake-up discipline as RenderBridge
 final class CameraSlot(queue: RenderQueue, deliver: CameraFrame => Unit):
@@ -2059,7 +2049,7 @@ override def onStart(): Unit =
   val queue = RenderQueue.capture(deps.ticker)                          // capture before handing callbacks out
   session   = SessionLoop.start(deps.connector, target, SessionSettings(SessionMode.LongLived), deps.clock)   // returns at once
   bridge    = RenderBridge(session.events.subscribe(), queue, applyBatch); bridge.start()
-  sampler   = deps.ticker.every(1.second)(() => queue.post(ui.dispatch(Msg.Tick1s(deps.clock.now()))))
+  sampler   = deps.ticker.every(1.second)(() => queue.post(update(Msg.Tick)))
 override def onStop(): Unit =                                           // runs on every exit path
   sampler.close(); cameraStream.foreach(_.close()); session.close()
 ```
@@ -2082,11 +2072,10 @@ tui/src/io/worxbend/bambu/tui/
   Launcher.scala                 implements uikit.TuiLauncher (TuiDeps itself is defined in uikit, 10-arch §3.1)
   RenderBridge.scala  RenderQueue.scala   the bridge of 10-arch §11
   state/
-    UiState.scala  Msg.scala  Update.scala  Effects.scala  CameraSlot.scala
-    Derive.scala                 snapshot -> JobView, TempView, AmsView, HmsView, HeroMode, JobSummary
-    TempHistory.scala  ProgressHistory.scala  RawRing.scala   bounded immutable rings
+    UiState.scala  Msg.scala  Update.scala  Effects.scala  CameraSlot.scala  ScreenId.scala
+    Derive.scala                 snapshot -> HeroMode, Staleness, HeaterPhase, JobStep
+    TempHistory.scala  EventLog.scala  ProgressHistory.scala  RawRing.scala   bounded immutable rings
     CliEcho.scala                Action -> equivalent `bambu …` line (contract-tested against the picocli tree in `app`)
-    Fmt.scala                    Locale.ROOT number, duration, clock, bytes, middle-ellipsis
   theme/
     Palette.scala  Themes.scala  Ramps.scala  Glyphs.scala  ThemeFile.scala  Borders.scala
   motion/
