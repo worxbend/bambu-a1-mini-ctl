@@ -37,7 +37,8 @@ This is an independent project. It is not made or approved by Bambu Lab.
 
 ## Install from source
 
-You need Linux, `git`, `curl`, `python3` and Java 25 as `java`. The build tool comes with the first call of `./mill`.
+You need Linux, `git`, `curl`, `python3` and Java 25 as `java`; if `JAVA_HOME` is set, it must name Java 25, too. The
+build tool comes with the first call of `./mill`.
 
 ```
 git clone https://github.com/worxbend/bambu-a1-mini-ctl

@@ -53,6 +53,20 @@ tool completion zsh >"${stage}/completions/_bambu"
 bash -n "${stage}/completions/bambu.bash"
 install -m 644 LICENSE README.md CHANGELOG.md config.example.conf "${stage}/"
 
+# the directory of the build names a person, as often as not
+python3 - "${PWD}" "${stage}" <<'EOF' || die "it tells where it was built (see above)"
+import pathlib, sys, zipfile
+place, telling = sys.argv[1].encode(), []
+for path in filter(pathlib.Path.is_file, pathlib.Path(sys.argv[2]).rglob("*")):
+    if path.suffix == ".jar":
+        with zipfile.ZipFile(path) as jar:
+            telling += [f"{path.name}: {name}" for name in jar.namelist() if place in jar.read(name)]
+    elif place in path.read_bytes():
+        telling.append(path.name)
+print("\n".join(telling[:10]), file=sys.stderr, end="\n" if telling else "")
+sys.exit(bool(telling))
+EOF
+
 # the same sources give the same archive
 tar --create --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$(git log -1 --format=%ct)" \
   --mode='u=rwX,go=rX' --directory="${work}" "${name}" | gzip -n -9 >"${work}/${name}.tar.gz"

@@ -45,6 +45,8 @@ trait BambuModule extends ScalaModule, ScalafmtModule, ScalafixModule:
     "-Wnonunit-statement",
     "-Wsafe-init",
     "-release:25",
+    // Else the jar tells in which directory it was built.
+    s"-sourceroot:${mill.api.BuildCtx.workspaceRoot}",
   )
 
   trait BambuTests extends ScalaTests, TestModule.ScalaTest, ScalafmtModule, ScalafixModule:

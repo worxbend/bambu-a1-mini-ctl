@@ -2486,10 +2486,10 @@ Lines are joined with `\n` and a trailing `\n`; total payload capped at 4096 byt
 - What both UIs do with files is in `core.files`: `CardFiles` moves whole files (a download gets its name when it is
   complete, an upload is compared by size), `LocalFile` notices when a file has changed since it was shown,
   `RemoteName` makes a name that the card and the printer can cope with, and `PrintFile` is the way of a file from the
-  preflight to the start, with what a user has to be told before it. `CardFiles.stop` ends a transfer from another thread and lets no other begin: the
-  source or the target of the bytes fails. After an upload the store then connects again and deletes what has arrived,
-  and a part that could not be deleted in time is named (Ctrl+C and `--timeout` in the CLI, 4 s; `x` and quitting in the
-  TUI). The rules for the spools are in the guard (8.1 steps 4 and 6).
+  preflight to the start, with what a user has to be told before it. `CardFiles.stop` ends a transfer from another thread
+  and lets no other begin: the source or the target of the bytes fails. After an upload the store then connects again and
+  deletes what has arrived, and a part that could not be deleted in time is named (Ctrl+C and `--timeout` in the CLI,
+  4 s; `x` and quitting in the TUI). The rules for the spools are in the guard (8.1 steps 4 and 6).
 - The CLI puts the questions through `cli.commands.FileConsent` and asks once for all files of a command.
 - The active job's file: any file on the card whose name without `.gcode`, `.3mf` equals `subtask_name` or the last part
   of `gcode_file`, whatever its directory and letter case. While neither names the job for sure, every printable file.
@@ -3407,7 +3407,7 @@ README (house rule, research 02 §8.5).
 | `bambu` native binary | `native` (image of `app`, entry `io.worxbend.bambu.app.Main`) | `./mill show native.nativeImage` | single file, about 40 MB, no JVM needed; camera pane limited (ADR-13) |
 | `bambu.jar` | `desktop` assembly (entry `io.worxbend.bambu.desktop.JvmMain`) | `./mill desktop.writeAssembly` | about 23 MB; needs Java 25; full camera pane |
 | `bambu` launcher for the jar | `scripts/bambu` | — | runs the `bambu.jar` beside it with `java --enable-native-access=ALL-UNNAMED ${BAMBU_JAVA_OPTS:-}` of `JAVA_HOME` or `PATH`; exit 127 if there is none, or one older than 25 |
-| release tarballs | `scripts/package.sh` | `scripts/package.sh --target linux-amd64` or `linux-arm64` (on that machine), `--jvm` | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `README.md`, `CHANGELOG.md`, `config.example.conf`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (the same with jar + launcher), a `.sha256` for each; `checksums.txt` joins them in the release |
+| release tarballs | `scripts/package.sh` | `scripts/package.sh --target linux-amd64` or `linux-arm64` (on that machine), `--jvm` | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `README.md`, `CHANGELOG.md`, `config.example.conf`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (the same with jar + launcher), a `.sha256` for each; `checksums.txt` joins them in the release. It refuses to pack what contains the path of the build directory |
 | installer | `scripts/install.sh` | `scripts/test-install.sh` tries it in a temporary `HOME` | `~/.local/lib/bambu-a1-mini-ctl` and links from `~/.local/bin` and the completion directories (`--prefix`); no sudo, SHA-256 always checked, the tarball's `bambu --version` must run before anything is replaced, files that it did not make are never touched, `--uninstall` |
 
 Optional later: a JDK 25 AOT cache for the jar (`java -XX:AOTCacheOutput=bambu.aot -jar bambu.jar --version`, about
@@ -3574,6 +3574,8 @@ trait BambuModule extends ScalaModule, ScalafmtModule, ScalafixModule:
     "-Wnonunit-statement",
     "-Wsafe-init",
     "-release:25",
+    // Else the jar tells in which directory it was built.
+    s"-sourceroot:${mill.api.BuildCtx.workspaceRoot}",
   )
 
   trait BambuTests extends ScalaTests, TestModule.ScalaTest, ScalafmtModule, ScalafixModule:
