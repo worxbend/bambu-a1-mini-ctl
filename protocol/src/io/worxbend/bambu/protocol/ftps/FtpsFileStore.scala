@@ -281,10 +281,13 @@ final class FtpsFileStore(
 
   private def cleartext(): Option[String] = Using(Socket()): plain =>
     plain.connect(InetSocketAddress(host, port), options.connectTimeout.toMillis.toInt)
-    plain.setSoTimeout(CleartextWithin.toMillis.toInt)
-    val in = plain.getInputStream
+    val in    = plain.getInputStream
+    val until = System.nanoTime() + CleartextWithin.min(options.connectTimeout).toNanos
     Iterator
-      .continually(in.read())
+      .continually:
+        // the limit is for the whole line: whoever sends it letter by letter gets no more time
+        plain.setSoTimeout(((until - System.nanoTime()) / 1_000_000).toInt.max(1))
+        in.read()
       .take(CleartextLength)
       .takeWhile(byte => byte >= 0 && byte != '\n')
       .map(_.toByte)

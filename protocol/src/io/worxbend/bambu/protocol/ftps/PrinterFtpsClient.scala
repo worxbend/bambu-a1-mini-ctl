@@ -1,9 +1,14 @@
 package io.worxbend.bambu.protocol.ftps
 
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.InputStreamReader
+import java.io.Reader
 import java.net.InetAddress
 import java.net.Socket
 import java.nio.charset.StandardCharsets
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import javax.net.SocketFactory
 import javax.net.ssl.SSLContext
@@ -27,7 +32,7 @@ import org.apache.commons.net.ftp.FTPSClient
  * Connect with a `String`: with an `InetAddress` the control session is stored under another host name.
  */
 final private[ftps] class PrinterFtpsClient(tls: SSLContext) extends FTPSClient(true, tls):
-  import PrinterFtpsClient.LongestListing
+  import PrinterFtpsClient.*
 
   /** The data connection opened last. */
   private val data = AtomicReference(Option.empty[Socket])
@@ -45,7 +50,7 @@ final private[ftps] class PrinterFtpsClient(tls: SSLContext) extends FTPSClient(
 
   /** Call once, after `execPROT("P")`, which replaces the socket factory. */
   def installReuse(): Unit =
-    setSocketFactory(PrinterFtpsClient.PortReportingSockets(getRemotePort))
+    setSocketFactory(PortReportingSockets(getRemotePort))
     // PASV may name 0.0.0.0 or another unusable address; the printer is where the control connection goes
     setPassiveNatWorkaroundStrategy(_ => getRemoteAddress.getHostAddress)
 
@@ -74,6 +79,10 @@ final private[ftps] class PrinterFtpsClient(tls: SSLContext) extends FTPSClient(
       case _              => ()
     opened.orNull
 
+  /** Commons Net keeps the whole reply, and a reply may have any number of lines. */
+  protected override def _connectAction_(reader: Reader): Unit =
+    super._connectAction_(InputStreamReader(Bounded(_socket_.getInputStream, LongestTalk), getControlEncoding))
+
   private def controlSession: Option[Array[Byte]] = _socket_ match
     case tls: SSLSocket => Some(tls.getSession.getId)
     case _              => None
@@ -100,6 +109,18 @@ private[ftps] object PrinterFtpsClient:
 
   /** In bytes: more than 40 000 files. */
   private val LongestListing = 4 * 1024 * 1024
+
+  /** In bytes, what a server may say on one control connection: more than 100 000 replies. */
+  private val LongestTalk = 8 * 1024 * 1024
+
+  final private class Bounded(from: InputStream, limit: Long) extends FilterInputStream(from):
+    private val left = AtomicLong(limit)
+
+    /** The only one that a reader of text uses. */
+    override def read(bytes: Array[Byte], offset: Int, length: Int): Int =
+      val count = from.read(bytes, offset, length)
+      if left.addAndGet(-count) < 0 then throw IOException("the answers of the printer have no end")
+      count
 
   /** Unconnected sockets that claim to be connected to `port`. Commons Net uses only the no-argument form. */
   final private class PortReportingSockets(port: Int) extends SocketFactory:

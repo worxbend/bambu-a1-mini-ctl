@@ -38,9 +38,12 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import javax.net.ssl.SSLServerSocket
 
 import scala.concurrent.duration.*
 import scala.jdk.CollectionConverters.CollectionHasAsScala
@@ -354,6 +357,43 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
             catch case _: IOException => ()
       Using.resource(FtpsFileStore("127.0.0.1", server.getLocalPort, tls(), "bblp", Secret.of(Code))): store =>
         assert(store.list(path("/")) == Left(BambuError.Busy(Channel.Ftps, "421 There are too many connections.")))
+
+  test("a server that is no TLS server and sends one letter after the other holds nobody up"):
+    val sent = AtomicInteger(0)
+    Using.resources(
+      ServerSocket(0, 5, InetAddress.getLoopbackAddress),
+      Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().factory()),
+    ): (server, timer) =>
+      val _     = Thread
+        .ofVirtual()
+        .start: () =>
+          // what is no TLS makes the client look a second time
+          Using(server.accept())(client => client.getOutputStream.write("421 no\r\n".getBytes(UTF_8)))
+          val client = server.accept()
+          val _      = timer.scheduleAtFixedRate(
+            () => (client.getOutputStream.write('x'), sent.incrementAndGet()): Unit,
+            0,
+            100,
+            TimeUnit.MILLISECONDS,
+          )
+      val hasty = FtpsOptions(connectTimeout = 1.second)
+      Using.resource(FtpsFileStore("127.0.0.1", server.getLocalPort, tls(), "bblp", Secret.of(Code), hasty)): store =>
+        assert(store.list(path("/")).isLeft && sent.get < 50, sent.get)
+
+  test("answers without an end are a failure and do not fill the memory"):
+    val line = s"220-${"x" * 1000}\r\n".getBytes(UTF_8)
+    SimTls.serverContext().getServerSocketFactory.createServerSocket(0, 5, InetAddress.getLoopbackAddress) match
+      case server: SSLServerSocket => Using.resource(server): server =>
+          val _ = Thread
+            .ofVirtual()
+            .start: () =>
+              val _ = Using(server.accept())(client => (1 to 20_000).foreach(_ => client.getOutputStream.write(line)))
+          Using.resource(FtpsFileStore("127.0.0.1", server.getLocalPort, tls(), "bblp", Secret.of(Code))): store =>
+            store.list(path("/")) match
+              case Left(BambuError.ConnectionLost(Channel.Ftps, why)) =>
+                assert(why == "the answers of the printer have no end")
+              case other                                              => fail(s"$other")
+      case other                   => fail(s"$other")
 
   // ---- the life of the connection
 
