@@ -8,6 +8,7 @@ import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.Rendered
 import io.worxbend.bambu.cli.Safety
 import io.worxbend.bambu.cli.render.CommandResult
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandCatalog
 import io.worxbend.bambu.core.command.CommandEncoder
@@ -151,7 +152,7 @@ final private class Dispatch(ctx: AppContext, opened: OpenSession, waiting: AckW
       case Command.StartProject(file) => Some(file.subtaskName)
       case _                          => session.state.job.map(_.name)
     name
-      .map(AppContext.harmless)
+      .map(PlainText.of(_))
       .filter(_.nonEmpty)
       .filter(_ => ctx.globals.output.redact)
       .fold(request): name =>

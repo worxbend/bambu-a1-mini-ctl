@@ -14,6 +14,7 @@ import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.cli.render.JsonModel
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.log.Log
@@ -175,7 +176,7 @@ object MqttCmd extends PlainCommand:
     if ctx.globals.output.format.contains(OutputFormat.Raw) then
       ujson.write(report, indent = if ctx.outputIsTerminal then 2 else -1)
     else if files.nonEmpty then files.map(Output.marked(ctx, ctx.glyphs.ok, ctx.theme.ok, _)).mkString("\n")
-    else ujson.write(report, indent = 2).linesIterator.map(AppContext.harmless).mkString("\n")
+    else ujson.write(report, indent = 2).linesIterator.map(PlainText.of(_)).mkString("\n")
 
   /** The merged report with the reply about the versions beside it, as `print` and `info`. */
   private def whole(opened: OpenSession, tap: Tap): ujson.Obj =

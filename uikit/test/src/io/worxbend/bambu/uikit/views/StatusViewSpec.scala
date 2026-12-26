@@ -2,6 +2,7 @@ package io.worxbend.bambu.uikit.views
 
 import io.worxbend.bambu.core.Chaos
 import io.worxbend.bambu.core.Golden
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.model.*
@@ -247,4 +248,4 @@ final class StatusViewSpec extends AnyFunSuite:
       Seq(40, 80, 120).foreach: width =>
         val lines = render(state.copy(link = LinkState.Online), width).linesIterator.toVector
         assert(lines.forall(CharWidth.of(_) <= width), lines.mkString("\n"))
-        assert(!lines.exists(_.exists(_.isControl)), lines.mkString("\n"))
+        assert(lines.forall(line => PlainText.of(line) == line), lines.mkString("\n"))

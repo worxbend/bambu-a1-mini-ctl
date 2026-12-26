@@ -1,5 +1,6 @@
 package io.worxbend.bambu.core.session
 
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.command.Axis
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.GcodeClass
@@ -19,8 +20,8 @@ private[session] object ConfirmText:
     case Command.Stop                     => s"Stop ${job(state)}${state.job.fold("")(progress)}?"
     case Command.Resume                   => s"Resume ${job(state)}?"
     case Command.SkipObjects(ids)         => s"Skip ${counted(ids.size, "object")} of ${job(state)}?"
-    case Command.StartProject(file)       => s"Print \"${plain(file.subtaskName)}\", plate ${file.plate}?"
-    case Command.StartGcodeFile(path)     => s"Print \"${plain(path.name)}\"?"
+    case Command.StartProject(file)       => s"Print \"${PlainText.of(file.subtaskName)}\", plate ${file.plate}?"
+    case Command.StartGcodeFile(path)     => s"Print \"${PlainText.of(path.name)}\"?"
     case Command.SetNozzleTemp(celsius)   => s"Set the nozzle to $celsius °C?"
     case Command.SetBedTemp(celsius)      => s"Set the bed to $celsius °C?"
     case Command.SetFan(fan, percent)     =>
@@ -44,7 +45,7 @@ private[session] object ConfirmText:
     val forced     = Option.when(overrides.force):
       ("Forced: the state of the printer may be out of date." +: foreign(command, state)).mkString(" ")
     val unverified = Option.unless(limits.verifiedForModel):
-      s"The limits for ${plain(state.identity.model.label)} are unverified; those of the A1 mini apply."
+      s"The limits for ${PlainText.of(state.identity.model.label)} are unverified; those of the A1 mini apply."
     (effect(command, state, limits) ++ situation(command, state) ++ forced ++ unverified).mkString(" ")
 
   /** In what way a file was made for another printer. */
@@ -53,7 +54,7 @@ private[session] object ConfirmText:
       val model  = PrinterFit
         .model(file.slicedFor, state)
         .map: _ =>
-          s"The file was sliced for ${file.slicedFor.fold("an unknown model")(plain)}, not for this printer."
+          s"The file was sliced for ${file.slicedFor.fold("an unknown model")(PlainText.of(_))}, not for this printer."
       val nozzle = PrinterFit
         .nozzle(file.slicedForNozzles, state)
         .map: _ =>
@@ -119,7 +120,7 @@ private[session] object ConfirmText:
     s"The lines: ${shortened(lines.mkString(" / "))}" +: warnings.flatten
 
   private def shortened(text: String): String =
-    val shown = plain(text)
+    val shown = PlainText.of(text)
     if shown.length <= 200 then s"$shown." else s"${shown.take(200)}… and ${shown.length - 200} more characters."
 
   private def filamentChange(celsius: Int): Vector[String] =
@@ -129,7 +130,7 @@ private[session] object ConfirmText:
   private def situation(command: Command, state: PrinterState): Option[String] = command match
     case Command.Stop | Command.Resume | Command.SkipObjects(_) => None
     case _                                                      =>
-      val label = plain(DefaultCommandGuard.label(state.gcodeState))
+      val label = PlainText.of(DefaultCommandGuard.label(state.gcodeState))
       if state.gcodeState.isBusy then Some(s"A job is active ($label): this can ruin the print.")
       else
         Option.unless(DefaultCommandGuard.isIdle(state.gcodeState))(s"The printer reports $label, not that it is idle.")
@@ -141,10 +142,10 @@ private[session] object ConfirmText:
   def errorIds(state: PrinterState): Set[String] = (state.printError.map(_.id) ++ state.activeErrors.map(_.id)).toSet
 
   private def described(id: String, text: Option[String]): String =
-    text.fold(id)(t => s"${plain(t).stripSuffix(".")} ($id)")
+    text.fold(id)(t => s"${PlainText.of(t).stripSuffix(".")} ($id)")
 
   private def job(state: PrinterState): String =
-    state.job.map(j => plain(j.name)).filter(_.nonEmpty).fold("the job")(n => s"\"$n\"")
+    state.job.map(j => PlainText.of(j.name)).filter(_.nonEmpty).fold("the job")(n => s"\"$n\"")
 
   private def progress(job: Job): String =
     val percent = job.percent.map(p => s"$p %")
@@ -159,13 +160,10 @@ private[session] object ConfirmText:
     val used = file.filaments.wire.zipWithIndex.collect:
       case (global, index) if global >= 0 =>
         val ref      = TrayRef.fromGlobal(global)
-        val material = state.ams.tray(ref).flatMap(_.material).fold("")(m => s" (${plain(m)})")
+        val material = state.ams.tray(ref).flatMap(_.material).fold("")(m => s" (${PlainText.of(m)})")
         s"filament ${index + 1} from ${source(ref)}$material"
     if !file.filaments.useAms || used.isEmpty then "everything from the external spool" else used.mkString(", ")
 
   private def source(tray: TrayRef): String = FilamentMapping.place(tray)
 
   private def counted(n: Int, noun: String): String = if n == 1 then s"1 $noun" else s"$n ${noun}s"
-
-  /** Names come from files and from the printer: nothing in them may control the terminal that shows them. */
-  def plain(text: String): String = text.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)

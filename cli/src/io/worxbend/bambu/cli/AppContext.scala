@@ -1,6 +1,7 @@
 package io.worxbend.bambu.cli
 
 import io.worxbend.bambu.config.AppPaths
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Clock
@@ -113,7 +114,7 @@ final case class AppContext(
 
   /** `text` fit for the terminal: names from files and printers must not control it, and `--ascii` holds. */
   def printable(text: String): String =
-    val shown = AppContext.harmless(text)
+    val shown = PlainText.of(text)
     if ascii then shown.replace("→", glyphs.arrow).replace("·", glyphs.separator).replace("°", glyphs.degree) else shown
 
   /** `at` as the user's calendar and clock show it. */
@@ -144,9 +145,6 @@ final case class AppContext(
                 use(opened)
 
 object AppContext:
-
-  /** `text` without the characters that control a terminal. */
-  def harmless(text: String): String = text.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)
 
   /** The clock of the machine. */
   object SystemClock extends Clock:

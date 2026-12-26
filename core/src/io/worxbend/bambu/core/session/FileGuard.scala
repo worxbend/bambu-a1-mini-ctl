@@ -1,5 +1,6 @@
 package io.worxbend.bambu.core.session
 
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.model.Job
@@ -111,16 +112,16 @@ object FileGuard:
   private def request(operation: FileOperation, state: PrinterState, limits: Limits): Option[ConfirmRequest] =
     operation match
       case FileOperation.Upload(to, _)            => Option.when(!isIdle(state) || limits.confirm == ConfirmPolicy.Always):
-          val label = ConfirmText.plain(DefaultCommandGuard.label(state.gcodeState))
+          val label = PlainText.of(DefaultCommandGuard.label(state.gcodeState))
           val title = to match
-            case Vector(path) => s"Upload \"${ConfirmText.plain(path.name)}\"?"
+            case Vector(path) => s"Upload \"${PlainText.of(path.name)}\"?"
             case _            => s"Upload ${to.size} files?"
           val what  =
             if isIdle(state) then "What has the same name on the card is replaced."
             else s"A job is active ($label): the transfer slows the printer down and can disturb the print."
           ConfirmRequest(title, what, ConfirmStyle.YesNo)
       case FileOperation.WriteTest(path)          =>
-        val title = s"Store a 1-byte file on the SD card (${ConfirmText.plain(path.value)}) and delete it again?"
+        val title = s"Store a 1-byte file on the SD card (${PlainText.of(path.value)}) and delete it again?"
         Some(ConfirmRequest(title, "", ConfirmStyle.YesNo))
       case FileOperation.Delete(Vector(), _)      => None
       case FileOperation.Delete(paths, byPattern) =>
@@ -128,7 +129,7 @@ object FileGuard:
         val style = if byPattern || count > FewFiles then ConfirmStyle.TypedWord(count.toString) else ConfirmStyle.YesNo
         val more  = if count > NamesShown then s" and ${count - NamesShown} more" else ""
         val title = paths match
-          case Vector(path) => s"Delete ${ConfirmText.plain(path.value)}?"
+          case Vector(path) => s"Delete ${PlainText.of(path.value)}?"
           case _            =>
-            s"Delete these $count files? ${paths.take(NamesShown).map(path => ConfirmText.plain(path.value)).mkString(", ")}$more."
+            s"Delete these $count files? ${paths.take(NamesShown).map(path => PlainText.of(path.value)).mkString(", ")}$more."
         Some(ConfirmRequest(title, "This cannot be undone.", style))

@@ -1,5 +1,6 @@
 package io.worxbend.bambu.tui.state
 
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.model.LinkState
@@ -10,8 +11,7 @@ import scala.concurrent.duration.FiniteDuration
 /** Errors in the one line that a toast or the event log has for them. */
 object Words:
 
-  /** Names come from files and from the printer: nothing in them may mislead the reader or control the terminal. */
-  def clean(name: String): String = name.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)
+  def clean(name: String): String = PlainText.of(name)
 
   /** @param what what was tried, such as "pause" */
   def failure(error: BambuError, what: String): String = error match

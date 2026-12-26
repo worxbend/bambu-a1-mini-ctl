@@ -1,5 +1,6 @@
 package io.worxbend.bambu.core.log
 
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.report.Redactor
@@ -75,6 +76,4 @@ object Log:
   private def change(update: Setup => Setup): Unit =
     val _ = setup.updateAndGet(update(_))
 
-  private def printable(text: String): String = text.stripTrailing
-    .filter(c => c == '\n' || c == '\t' || !(c.isControl || Character.getType(c) == Character.FORMAT))
-    .replace("\n", "\n    ")
+  private def printable(text: String): String = PlainText.of(text.stripTrailing, kept = "\n\t").replace("\n", "\n    ")

@@ -1,5 +1,6 @@
 package io.worxbend.bambu.uikit.views
 
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.Heater
@@ -57,7 +58,7 @@ object StatusView:
 
   /** The most important facts on one line of text, for logs and pipes. Names the problems only by their codes. */
   def line(state: PrinterState, now: ZonedDateTime)(using BambuTheme): String =
-    Lines(state, "", now, MaxWidth).summary.map(_.content).mkString.filterNot(_.isControl)
+    PlainText.of(Lines(state, "", now, MaxWidth).summary.map(_.content).mkString)
 
   /** A piece of a line that is never broken. */
   private type Cell = Vector[Span]
@@ -117,7 +118,7 @@ object StatusView:
     private def header: Vector[Element] =
       val (symbol, style, word) = headline
       val start                 = Vector(Span(s"$symbol $word", theme.strong(style)))
-      val title                 = job.map(_.name).filter(_ => state.freshness.complete)
+      val title                 = job.map(job => PlainText.of(job.name)).filter(_ => state.freshness.complete)
       val facts                 = identity
       // the least important facts leave first; the job name is cut only when none is left to leave
       val fitting               = facts.indices.reverse
@@ -136,7 +137,7 @@ object StatusView:
     private def headline: (String, Style, String) =
       val word = state.gcodeState match
         case GcodeState.Unknown("")  => "UNKNOWN"
-        case GcodeState.Unknown(raw) => raw
+        case GcodeState.Unknown(raw) => PlainText.of(raw)
         case known                   => known.toString.toUpperCase(Locale.ROOT)
       state.link match
         case LinkState.Online if state.freshness.complete                    =>
@@ -163,7 +164,7 @@ object StatusView:
         signal.map(dbm => bars(dbm) :+ Span(s" $dbm dBm", muted)),
       ).flatten
 
-    private def plain(words: String): Cell = Vector(Span(words, muted))
+    private def plain(words: String): Cell = Vector(Span(PlainText.of(words), muted))
 
     private def bars(dbm: Int): Cell =
       val lit   = Vector(-80, -70, -60).count(dbm >= _) + 1
@@ -328,7 +329,8 @@ object StatusView:
       val label = Span(s"${slot(tray.ref)}  ", muted)
       if !tray.loaded then Vector(label, Span("empty", muted))
       else
-        val material = Span(tray.material.getOrElse(glyphs.unknown).padTo(4, ' '), if full then bold else text)
+        val material =
+          Span(tray.material.fold(glyphs.unknown)(PlainText.of(_)).padTo(4, ' '), if full then bold else text)
         val color    = tray.color.toVector.flatMap(color => Span("  ", text) +: Swatch(color))
         val left     = Vector(Span("  ", text), tray.remainPercent.fold(unknown)(percent => Span(s"$percent %", text)))
         val known    = Vector(label, material) ++ color
