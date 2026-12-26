@@ -7,6 +7,7 @@ import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.Step
 import io.worxbend.bambu.uikit.BambuTheme
+import io.worxbend.bambu.uikit.TemperaturePreset
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.core.BufferExport
 import io.worxbend.tui.core.CharWidth
@@ -33,6 +34,13 @@ object SnapshotMain:
   private val Text       = """<text ([^>]*)textLength="\d+"([^>]*)>([^<]*)</text>""".r
   private val Entity     = "&[^;]+;".r
 
+  /** Those of `config.example.conf`: what somebody without settings sees. */
+  private val Presets = Map(
+    "pla"  -> TemperaturePreset(220, 60),
+    "petg" -> TemperaturePreset(250, 70),
+    "tpu"  -> TemperaturePreset(230, 35),
+  )
+
   def main(args: Array[String]): Unit = args match
     case Array(folder) => drawAll(Files.createDirectories(Path.of(folder).toAbsolutePath))
     case _             => throw IllegalArgumentException("usage: SnapshotMain <directory>")
@@ -40,7 +48,7 @@ object SnapshotMain:
   private def drawAll(folder: Path): Unit =
     def draw(name: String, title: String, scenario: Scenario, size: Size = Wide, after: Option[FiniteDuration] = None)(
         act: TuiRig => Unit,
-    ): Unit = TuiRig.using(scenario, size, after): rig =>
+    ): Unit = TuiRig.using(scenario, size, after, change = withPresets): rig =>
       act(rig)
       save(folder, name, s"$title (simulated printer)", rig)
 
@@ -66,6 +74,8 @@ object SnapshotMain:
       rig.passUntil("The build plate is empty")
     drawLog(folder)
     drawWholeJob(folder)
+
+  private def withPresets(deps: TuiDeps): TuiDeps = deps.copy(settings = deps.settings.copy(presets = Presets))
 
   private def hour(rig: TuiRig): Unit =
     rig.run(60, step = 10.seconds)
