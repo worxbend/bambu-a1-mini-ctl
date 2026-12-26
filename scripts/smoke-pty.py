@@ -130,7 +130,8 @@ def printed(start):
     """The file is unzipped and its picture decoded, which a native image could fail at."""
     right = "\x1b[C"
     with start("tui", "--demo=idle", "--no-splash", "--screen=files") as run:
-        run.shows("benchy.gcode.3mf", "bracket.3mf")
+        # the files can be listed before the first report is there, and nothing starts without one
+        run.shows("IDLE", "benchy.gcode.3mf", "bracket.3mf")
         run.type("\r").shows("choose a spool for filament 1", "The build plate is empty")
         run.type(right).shows("choose a spool for filament 3").type("\r" + right).shows("things to make sure of")
         # enter leads to what is still to be ticked
