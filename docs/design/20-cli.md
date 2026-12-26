@@ -1901,6 +1901,7 @@ cli/src/io/worxbend/bambu/cli/
   render/           JsonModel.scala  CommandResult.scala
   commands/         VersionCmd  HelpCmd  HelpTopics  TuiCmd  StatusCmd  PauseCmd  ResumeCmd  StopCmd  AckOpts  Action  ActionCommand  Dispatch  JobControl  SpeedCmd  LightCmd  TempCmd  ...
   commands/doctor/  Finding  PrinterChecks  FileChecks  DoctorReport
+  commands/print/   Plan  Choices  PrintReport  PrintWait
   commands/hidden/  ProbeCmd  ProjectCmd  TiersCmd
 ```
 picocli types do not leave the `cli` package; commands hand immutable request values to core [R2 §3.2].
