@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.AccessDeniedException
 import java.nio.file.FileSystemException
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
@@ -45,6 +46,12 @@ private[config] object AtomicFile:
         channel.force(true)
       Files.move(temporary, target, ATOMIC_MOVE, REPLACE_EXISTING): Unit
     finally Files.deleteIfExists(temporary): Unit
+
+  /**
+   * Whether there is surely nothing. What is there and out of reach, as behind a broken link, is not missing: to go on
+   * without it could mean without the limits of the user.
+   */
+  def isMissing(path: Path): Boolean = Files.notExists(path, NOFOLLOW_LINKS)
 
   /** `None` when there is no such file. */
   def read(path: Path): Result[Option[String]] = attempt(path, "cannot read"):

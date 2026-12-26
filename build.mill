@@ -77,18 +77,20 @@ object protocol extends BambuModule:
   def moduleDeps = Seq(core)
   def mvnDeps    = Seq(Deps.paho, Deps.commonsNet, Deps.commonsIo)
   object test extends BambuTests:
-    def moduleDeps = super.moduleDeps ++ Seq(sim)
+    def moduleDeps = super.moduleDeps ++ Seq(sim, core.test)
 
 /** XDG paths, HOCON decoding, printer profiles, credential resolution. */
 object config extends BambuModule:
   def moduleDeps = Seq(core)
   def mvnDeps    = Seq(Deps.typesafeConfig)
-  object test extends BambuTests
+  object test extends BambuTests:
+    def moduleDeps = super.moduleDeps ++ Seq(core.test)
 
 /** Fake printer: scripted/replayed reports, in-memory ports, loopback TLS broker + FTPS + camera. */
 object sim extends BambuModule:
   def moduleDeps = Seq(core)
-  object test extends BambuTests
+  object test extends BambuTests:
+    def moduleDeps = super.moduleDeps ++ Seq(core.test)
 
 /** Glyphora theme and view components shared by CLI print mode and the TUI. */
 object uikit extends BambuModule:

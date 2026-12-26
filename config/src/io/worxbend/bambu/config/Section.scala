@@ -38,8 +38,9 @@ final private[config] class Section(root: Config, at: Option[String]):
     throw ConfigException.BadValue(root.getValue(full(path)).origin, full(path), message)
 
   def duration(path: String): FiniteDuration =
-    val length = FiniteDuration(root.getDuration(full(path), NANOSECONDS), NANOSECONDS).toCoarsest
-    if length > Duration.Zero then length else bad(path, "must be longer than zero")
+    val length = root.getDuration(full(path), NANOSECONDS)
+    // the smallest number of all is one that `FiniteDuration` refuses
+    if length > 0 then FiniteDuration(length, NANOSECONDS).toCoarsest else bad(path, "must be longer than zero")
 
   def durationUpTo(path: String, limit: FiniteDuration): FiniteDuration =
     val length = duration(path)
@@ -55,7 +56,7 @@ final private[config] class Section(root: Config, at: Option[String]):
 
   def positive(path: String): Double =
     val value = root.getDouble(full(path))
-    if value > 0 then value else bad(path, "must be greater than zero")
+    if value > 0 && value.isFinite then value else bad(path, "must be a number greater than zero")
 
   /** Path below this section and value of everything that is not a section itself. */
   def leaves: Vector[(String, ConfigValue)] = own.entrySet.asScala.toVector.map(entry => entry.getKey -> entry.getValue)

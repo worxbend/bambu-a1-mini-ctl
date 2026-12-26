@@ -82,7 +82,7 @@ final class Credentials(
     accept(name, value).map(ResolvedCode(_, origin(name)))
 
   private def fromFile(path: Path): Result[ResolvedCode] =
-    if !Files.exists(path) then Left(BambuError.SecretUnavailable(path.toString, "no such file"))
+    if AtomicFile.isMissing(path) then Left(BambuError.SecretUnavailable(path.toString, "no such file"))
     else
       for
         exposed <- checkPrivate(path, allowInsecure)
@@ -166,18 +166,19 @@ final class CredentialsFile(paths: AppPaths):
 
   /** Succeeds as well when there was nothing to remove. */
   def remove(profile: String): Result[Unit] =
-    if Files.exists(file) then change(_.withoutPath(s"profiles.${ConfigUtil.joinPath(profile)}")) else Right(())
+    if AtomicFile.isMissing(file) then Right(())
+    else change(_.withoutPath(s"profiles.${ConfigUtil.joinPath(profile)}"))
 
   /** Whether it could be used, if there is one. */
   def check(allowInsecure: Boolean): Result[Unit] =
-    if !Files.exists(file) then Right(())
+    if AtomicFile.isMissing(file) then Right(())
     else Credentials.checkPrivate(file, allowInsecure).flatMap(_ => parse()).map(_ => ())
 
   private[config] def read(
       profile: String,
       allowInsecure: Boolean,
   ): Result[Option[(Secret, Option[BambuError.InsecurePermissions])]] =
-    if !Files.exists(file) then Right(None)
+    if AtomicFile.isMissing(file) then Right(None)
     else
       for
         exposed <- Credentials.checkPrivate(file, allowInsecure)

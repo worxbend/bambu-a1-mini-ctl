@@ -356,7 +356,7 @@ object Profiles:
       .map((name, section) => Profile.decode(name, section, ProfileOrigin.ConfigFile))
 
   private def profileFiles(dir: Path): Result[Vector[Path]] =
-    if !Files.isDirectory(dir) then Right(Vector.empty)
+    if AtomicFile.isMissing(dir) then Right(Vector.empty)
     else
       AtomicFile.attempt(dir, "cannot read"):
         Using.resource(Files.list(dir)): files =>

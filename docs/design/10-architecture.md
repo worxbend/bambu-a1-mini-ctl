@@ -3064,6 +3064,9 @@ with `PosixFilePermissions` `rw-------` at creation time; on load, group/other b
 
 ### 14.2 Precedence
 
+A file that is there and cannot be read, also behind a broken link, is an error and not a missing one: the limits of the
+user may be in it. The project file is no concern in a directory that the user may not search.
+
 Settings: command-line flag → environment variable → `./.bambu.conf` → `config.conf` → `reference.conf` (bundled
 defaults, `parseResources`). Implemented as `flags.withFallback(env).withFallback(project).withFallback(user)
 .withFallback(reference).resolve()` (without the process environment: `${VAR}` sees config keys only) and decoded by
@@ -3610,18 +3613,20 @@ object protocol extends BambuModule:
   def moduleDeps = Seq(core)
   def mvnDeps    = Seq(Deps.paho, Deps.commonsNet, Deps.commonsIo)
   object test extends BambuTests:
-    def moduleDeps = super.moduleDeps ++ Seq(sim)
+    def moduleDeps = super.moduleDeps ++ Seq(sim, core.test)
 
 /** XDG paths, HOCON decoding, printer profiles, credential resolution. */
 object config extends BambuModule:
   def moduleDeps = Seq(core)
   def mvnDeps    = Seq(Deps.typesafeConfig)
-  object test extends BambuTests
+  object test extends BambuTests:
+    def moduleDeps = super.moduleDeps ++ Seq(core.test)
 
 /** Fake printer: scripted/replayed reports, in-memory ports, loopback TLS broker + FTPS + camera. */
 object sim extends BambuModule:
   def moduleDeps = Seq(core)
-  object test extends BambuTests
+  object test extends BambuTests:
+    def moduleDeps = super.moduleDeps ++ Seq(core.test)
 
 /** Glyphora theme and view components shared by CLI print mode and the TUI. */
 object uikit extends BambuModule:

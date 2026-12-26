@@ -74,7 +74,9 @@ object ConfigLoader:
   ): Result[LoadedConfig] =
     for
       _       <- checkNamedFile(paths)
-      project <- parseFile(paths.projectFile, includes = false)
+      project <-
+        if canLookAround(paths.projectFile) then parseFile(paths.projectFile, includes = false)
+        else Right(ConfigFactory.empty)
       _       <- checkProject(project, paths.projectFile)
       user    <- parseFile(paths.configFile, includes = true)
       layers   = overlay(flags.toVector.map((key, value) => (key, value, CommandLine)))
@@ -127,6 +129,9 @@ object ConfigLoader:
     if paths.configFile == usual || Files.exists(paths.configFile) then Right(())
     else Left(BambuError.ConfigInvalid(paths.configFile.toString, "no such file"))
 
+  /** Whoever starts the tool in a directory that is gone or belongs to somebody else has no project file. */
+  private def canLookAround(projectFile: Path): Boolean = Files.isExecutable(projectFile.toAbsolutePath.getParent)
+
   private def environment(env: Map[String, String]): Vector[(String, String, String)] =
     val direct = Vector(
       EnvNames.Output   -> "output.format",
@@ -142,7 +147,7 @@ object ConfigLoader:
     case (config, (key, value, origin)) => config.withValue(key, ConfigValueFactory.fromAnyRef(value, origin))
 
   private[config] def parseFile(path: Path, includes: Boolean): Result[Config] =
-    if !Files.exists(path) then Right(ConfigFactory.empty)
+    if AtomicFile.isMissing(path) then Right(ConfigFactory.empty)
     else
       val options = ConfigParseOptions.defaults.setSyntax(ConfigSyntax.CONF).setAllowMissing(false)
       parsing(path):
@@ -232,6 +237,8 @@ object ConfigLoader:
       case IncludeNotAllowed                         => Left(BambuError.ConfigInvalid(path.toString, "'include' is not allowed in this file"))
       case e: ConfigException                        =>
         Left(invalid(e, path, "syntax error (check quotes, braces and commas around this line)"))
+      // the library calls itself for every level, and the file may be somebody else's
+      case _: StackOverflowError                     => Left(BambuError.ConfigInvalid(path.toString, "nested too deeply"))
 
   /** For the typed getters, whose messages name the key and the expected type. */
   private[config] def decoding[A](path: Path)(body: => A): Result[A] =
