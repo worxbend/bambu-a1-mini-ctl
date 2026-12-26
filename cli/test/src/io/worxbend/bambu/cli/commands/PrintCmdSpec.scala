@@ -39,6 +39,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -495,6 +496,7 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
       assert(other.exit == 6 && other.err.contains("/bracket.3mf: has 932 bytes, but bracket.3mf has"), other)
       val kept   = bambu("bracket.3mf", "--keep-existing", "-y")
       assert(kept.exit == 6 && kept.err.contains("exists already") && bambu.isUntouched, kept)
+      assert(bambu("bracket.3mf", "--keep-existing", "--dry-run").err.contains("exists already"))
       assert(bambu("bracket.3mf", "--dry-run").out.contains("replaces the existing file"))
       assert(Shell(home = home, sessions = bambu.printer)("files", "upload", "cube.gcode.3mf").exit == 0)
       val done   = json(bambu("cube.gcode.3mf", "--no-upload", "-y", "--json"))
@@ -539,6 +541,49 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
           result,
         )
         assert(bambu.isIdle)
+
+  /** The same printer, where `event` happens right after a file was fetched from the card. */
+  final private class Fetched(printer: KeptPrinter)(event: => Unit) extends SessionProvider:
+    export printer.{connect, target}
+
+    override def open(ctx: AppContext, wish: SessionWish): Result[OpenSession] = printer
+      .open(ctx, wish)
+      .map: opened =>
+        val session = new PrinterSession:
+          export opened.session.{files as _, *}
+          def files: Result[FileStore] = opened.session.files.map: real =>
+            new FileStore:
+              export real.{download as _, *}
+              def download(path: RemotePath, to: OutputStream, progress: Progress): Result[Long] =
+                val result = real.download(path, to, progress)
+                event
+                result
+        OpenSession(session, opened.clock, opened.limits, opened.onlineWithin)
+
+  test("a file on the card that is replaced right after it was fetched is not started"):
+    cube()
+    put(simple("new.gcode.3mf", plate(1)(s"$orange<!-- more -->", objects)))
+    at("idle"): bambu =>
+      store(bambu.printer, "cube.gcode.3mf", "/cube.gcode.3mf")
+      val swapped = Fetched(bambu.printer)(store(bambu.printer, "new.gcode.3mf", "/cube.gcode.3mf"))
+      val result  = bambu.through(swapped)("sd:/cube.gcode.3mf", "-y")
+      assert(result.exit == 6 && result.err.contains("was changed meanwhile") && bambu.isIdle, result)
+
+  test("--no-upload compares the card with the local file that it has looked into, not with a later one"):
+    cube()
+    put(simple("new.gcode.3mf", plate(1)(s"$orange<!-- more -->", objects)))
+    at("idle"): bambu =>
+      store(bambu.printer, "cube.gcode.3mf", "/cube.gcode.3mf")
+      // another file takes its place, and the one that is being read stays as it was
+      def slice(): Unit =
+        val _ = Files.move(home.resolve("new.gcode.3mf"), home.resolve("cube.gcode.3mf"), REPLACE_EXISTING)
+      val result        = bambu.through(Fetched(bambu.printer)(slice()))("cube.gcode.3mf", "--no-upload", "-y")
+      assert(result.exit == 6 && result.err.contains("was changed meanwhile") && bambu.isIdle, result)
+
+  test("a file on the card is not even fetched when nothing can be started"):
+    Using.resource(KeptPrinter("--demo=benchy")): printer =>
+      val result = At(printer).through(Lost(printer, 0))("sd:/benchy.gcode.3mf", "-y")
+      assert(result.exit == 6 && result.err.contains("while the printer is RUNNING"), result)
 
   test("the summary says what was not checked"):
     cube()

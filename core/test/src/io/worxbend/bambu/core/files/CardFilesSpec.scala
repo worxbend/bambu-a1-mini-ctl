@@ -80,9 +80,48 @@ final class CardFilesSpec extends AnyFunSuite:
   test("stopping when nothing runs has nothing to name"):
     assert(CardFiles(Card(lostAfter = 9), SimClock()).stop(1.second).isEmpty)
 
+  private def withLocal[A](use: LocalFile => A): A =
+    val path = Files.createTempFile("bambu", ".3mf")
+    try
+      Files.write(path, Content)
+      use(LocalFile.open(path, "part.3mf").fold(error => fail(error.message), identity))
+    finally Files.delete(path)
+
+  test("an upload of which the card tells another size is a failure"):
+    for (told, words) <- Seq(Some(3999L) -> "3999 bytes on the card instead of 4000", None -> "nothing on the card") do
+      val result = withLocal(CardFiles(Careless(told, Content), SimClock()).upload(_, Part, keep = false))
+      assert(result.left.exists(_.message.contains(words)), result)
+
+  test("a download of which not everything has come is a failure, unless nobody wants to know"):
+    def receive(verify: Boolean) = CardFiles(Careless(Some(4000), Content.init), SimClock())
+      .receive(Part, OutputStream.nullOutputStream, verify, "part.3mf")
+    assert(receive(verify = true).left.exists(_.message.contains("3999 bytes have come instead of 4000")))
+    assert(receive(verify = false).exists(moved => moved.bytes == 3999 && !moved.verified))
+
+  test("a file on the card is the same only when every byte is, and there are no more and no fewer"):
+    def isSame(onCard: Array[Byte]) =
+      withLocal(CardFiles(Careless(Some(onCard.length.toLong), onCard), SimClock()).isSame(Part, _))
+    assert(isSame(Content) == Right(true))
+    for other <- Seq(Content.init, Content :+ 0.toByte, Content.updated(3999, 0.toByte), Array.empty[Byte]) do
+      assert(isSame(other) == Right(false), other.length)
+
 object CardFilesSpec:
   private val Content = Array.tabulate(4000)(_.toByte)
   private val Part    = RemotePath.parse("/part.3mf").fold(why => throw IllegalArgumentException(why), identity)
+
+  /** Takes everything, tells `size` of it, and gives `content`. */
+  final private class Careless(size: Option[Long], content: Array[Byte]) extends FileStore:
+    def size(path: RemotePath): Result[Option[Long]]                                              = Right(size)
+    def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] =
+      val _ = from.readAllBytes()
+      Right(())
+    def download(path: RemotePath, to: OutputStream, progress: Progress): Result[Long]            =
+      to.write(content)
+      Right(content.length.toLong)
+    def list(dir: RemotePath): Result[Vector[RemoteEntry]]                                        = Right(Vector.empty)
+    def delete(path: RemotePath): Result[Unit]                                                    = Right(())
+    def makeDirectory(path: RemotePath): Result[Unit]                                             = Right(())
+    def close(): Unit                                                                             = ()
 
   /**
    * One file at most, sent in pieces of 1000 bytes.
