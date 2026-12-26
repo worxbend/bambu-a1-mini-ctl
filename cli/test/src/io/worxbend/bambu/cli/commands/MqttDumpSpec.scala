@@ -203,10 +203,11 @@ final class MqttDumpSpec extends AnyFunSuite, TempHome:
 
   test("options that make no sense together"):
     Seq(
-      Seq("--duration", "1m")              -> "needs --record",
-      Seq("--save", "a", "--record", "a")  -> "the same file",
-      Seq("--no-redact", "--redact-names") -> "contradicts",
-      Seq("--duration", "soon")            -> "is not a duration",
+      Seq("--duration", "1m")                                                  -> "needs --record",
+      Seq("--save", "a", "--record", "a")                                      -> "the same file",
+      Seq("--save", "a", "--record", "./a", "--overwrite", "--duration", "1s") -> "the same file",
+      Seq("--no-redact", "--redact-names")                                     -> "contradicts",
+      Seq("--duration", "soon")                                                -> "is not a duration",
     ).foreach: (options, reason) =>
       val result = demo(Seq("mqtt", "dump") ++ options*)
       assert(result.exit == 2 && result.err.contains(reason), result)

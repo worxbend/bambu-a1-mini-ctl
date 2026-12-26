@@ -60,12 +60,13 @@ private[commands] object MqttDumpCmd extends CommandDef:
     ctx =>
       val isStrict                             = ctx.globals.output.redact
       val redaction                            = Redaction(identifiers = !open.value, names = nameless.value || isStrict)
+      def file(path: Path)                     = ctx.workingDir.resolve(path).normalize
       def usage(message: String, hint: String) = Left(BambuError.WrongUsage(message, Some(hint)))
       if open.value && redaction.names then
         usage("--no-redact contradicts --redact and --redact-names", "leave out one of them")
       else if duration.value.isDefined && record.value.isEmpty then
         usage("--duration needs --record", "without it, 'bambu mqtt dump' ends by itself")
-      else if save.value.isDefined && save.value == record.value then
+      else if save.value.isDefined && save.value.map(file) == record.value.map(file) then
         usage("--save and --record name the same file", "a report and a recording are two files")
       else dump(ctx, redaction, Wanted(save.value, record.value, duration.value, overwrite.value))
 
