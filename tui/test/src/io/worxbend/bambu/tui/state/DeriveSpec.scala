@@ -1,6 +1,7 @@
 package io.worxbend.bambu.tui.state
 
 import io.worxbend.bambu.core.model.Freshness
+import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.Heater
 import io.worxbend.bambu.core.model.Identity
 import io.worxbend.bambu.core.model.LinkState
@@ -27,21 +28,29 @@ final class DeriveSpec extends AnyFunSuite:
     assert(Derive.heater(Heater(None, Some(220))) == HeaterPhase.Unknown)
 
   test("age counts in steps, and without a connection everything is stale"):
-    val identity                                                                 = Identity(
+    val identity = Identity(
       SimConnector.target.serial,
       SimConnector.target.model,
       name = None,
       firmware = None,
       modules = Vector.empty,
     )
-    def aged(age: FiniteDuration, link: LinkState = LinkState.Online): Staleness =
+    def aged(
+        age: FiniteDuration,
+        link: LinkState = LinkState.Online,
+        doing: GcodeState = GcodeState.Running,
+    ): Staleness =
       val heard = Some(now.minusMillis(age.toMillis))
-      val state =
-        PrinterState.empty(identity).copy(link = link, freshness = Freshness(complete = true, heard, heard, 1))
+      val state = PrinterState
+        .empty(identity)
+        .copy(link = link, gcodeState = doing, freshness = Freshness(complete = true, heard, heard, 1))
       Derive.staleness(state, now, quietAfter = 60.seconds)
     assert(aged(4.seconds) == Staleness.Fresh)
     assert(aged(13.seconds) == Staleness.Aging(10.seconds))
     assert(aged(150.seconds) == Staleness.Stale(2.minutes))
+    assert(aged(80.seconds) == Staleness.Aging(1.minute), "the session has just asked it to go on")
+    assert(aged(80.seconds, doing = GcodeState.Idle) == Staleness.Fresh, "it has nothing to say")
+    assert(aged(150.seconds, doing = GcodeState.Idle) == Staleness.Stale(2.minutes))
     assert(aged(1.second, LinkState.Closed) == Staleness.Stale(0.seconds))
     assert(Derive.staleness(PrinterState.empty(identity), now, 60.seconds) == Staleness.Fresh)
 

@@ -228,9 +228,10 @@ Border vocabulary:
 
 ### 1.5 Typography
 
-- Hero percent uses CUSTOM `BigDigits` (5-row and 3-row block fonts, digits `0-9`, `%`, `:`, `.`), because Glyphora's
-  `bigText` has one fixed font and no size control [R01 gap 21]. State words (`READY`, `DONE!`, `FAILED`) use
-  `bigText` when the width allows and letter-spaced bold text otherwise.
+- Hero percent and state words (`READY`, `DONE!`, `FAILED`) use CUSTOM `BlockText`: one font of digits and the letters of
+  those words, five rows high at `Wide` and three rows (half blocks) at `Compact`, coloured along a ramp. Glyphora's
+  `bigText` has one fixed font and no size control [R01 gap 21]. ASCII has no half blocks: there the small size is plain
+  bold text, letter-spaced for words.
 - Numbers: `String.format(Locale.ROOT, …)`, never the `f""` interpolator [R01 section 7]. Temperatures one decimal on
   detail screens, integers in compact layouts. Durations as `1h 12m`, under one hour `42m`, under one minute `50s`.
   Clock 24 h by default.
@@ -428,6 +429,14 @@ alerts, camera thumbnail, recent events.
 ╰──────────────────────────────────────────────╯╰──────────────────────────────╯
  ? help  : cmd  p pause  X stop  v speed  L light  q quit                       
 ```
+
+**As built for v0.1** (golden frames `tui/test/resources/golden/dashboard-*.txt`; the camera is backlog, so its column is
+free): at `Wide` the left part holds Job (13 rows), Nozzle and Bed side by side, and Filament (10 rows); the right part
+(38 columns) holds Motion beside Job and Events below it, so that one seam runs through the screen. What a taller
+terminal adds, the job with its build view and the temperatures share. The tabs of screens that do not exist yet are
+faint. The layer bar is left out: with the percent, the hero bar, the layer count and the build view it said the same a
+fifth time. The sparkline has the scale of the gauge above it, a bright crest and a darker body. A sentence such as the
+text of an error wraps, in the job panel and in the events.
 
 | Element | Source field(s) | Notes |
 |---|---|---|
@@ -1847,10 +1856,11 @@ Rules that keep it there:
 
 ```scala
 // tui/src/io/worxbend/bambu/tui/BambuTui.scala
+// the complete picture; captured output, splash, keymap and themes follow with their roadmap tasks
 final class BambuTui(deps: TuiDeps) extends TuiApp:
   override def config: RunnerConfig =
     val base = RunnerConfig.Default                       // no tickRate on purpose (section 5.1)
-      .withOnTaskError(err => ui.dispatch(Msg.InternalError(err)))     // surface queued-task failures as a toast + log
+      .withOnTaskError(err => dispatch(Msg.InternalError(err)))     // surface queued-task failures as a toast + log
       .withCaptureStdio(CaptureStdio.Console(ui.strayOutput))          // stray stdout/stderr never paints over the UI
       .withOnFrameTiming(ui.frameStats.record)
     if deps.settings.mouse then base.withMouseCapture else base
@@ -1862,7 +1872,7 @@ final class BambuTui(deps: TuiDeps) extends TuiApp:
   override def onStop(): Unit = …
   override def onResize(size: Size): Unit = ui.dispatch(Msg.Resized(size))
   override def onTerminalFocus(focused: Boolean): Unit = ui.dispatch(Msg.Focus(focused))
-  def view(using ReactiveScope, Theme): Element = Shell.view(ui, deps)
+  def view(using ReactiveScope, Theme): Element = Shell.view(ui, target.profile, deps.settings.zone, activeBindings)
 ```
 
 picocli owns `main` (`TuiApp.main` is final and ignores args [R01 0.3]); the `tui` subcommand builds `TuiDeps` and calls
@@ -2090,8 +2100,9 @@ tui/src/io/worxbend/bambu/tui/
     Confirm.scala                one modal per core ConfirmStyle: YesNo, TypedWord(word), Checklist(items)
     Splash.scala  FrameHud.scala
   widgets/                       pure: (data, elapsed) -> Widget or Element; no ports, no signals written
-    BigDigits.scala  HeroBar.scala  BuildView.scala  TempGauge.scala  TempSpark.scala  TimeChart.scala
-    FanGlyph.scala  SpeedDial.scala  WifiBars.scala  SpoolCard.scala  Stepper.scala  StageTrack.scala
+    BlockText.scala  Bars.scala (HeroBar, ThinBar, TempGauge, TempSpark)  BuildView.scala  TimeChart.scala
+    Card.scala (the panel)  Paint.scala (lines, bars)  Bits.scala (Wi-Fi bars, speeds, job steps, checks)
+    FanGlyph.scala  SpoolCard.scala (with the colour patch)  Stepper.scala
     JogPad.scala  CameraPane.scala  BrailleImage.scala  RemoteFileTable.scala  JsonView.scala  Swatch.scala
   screens/
     DashboardScreen.scala  JobScreen.scala  TempsScreen.scala  FilamentScreen.scala  FilesScreen.scala
@@ -2110,7 +2121,7 @@ Custom components and what Glyphora already gives:
 | Component | Built from (Glyphora) | Why custom | Upstream? |
 |---|---|---|---|
 | `HeroBar` | `Widget` drawing eighth blocks; colours from `ColorRamp` | `progressBar`/`gauge` have no moving highlight over the filled part and no per-cell ramp + shimmer | yes: `progressBar(...).shimmer` |
-| `BigDigits` | `Widget` | `bigText` has one font/size [R01 gap 21] | maybe (font parameter) |
+| `BlockText` | `Widget` | `bigText` has one font/size [R01 gap 21] | maybe (font parameter) |
 | `BuildView` | `Widget`; optional `RgbaImage` thumbnail | nothing comparable | no (domain-specific) |
 | `TempGauge` | `Widget` (fill, target marker, range ticks), or `widget(LineGauge(...))` for the compact one-row form — `LineGauge` has no DSL factory [R01 5.4] | no gauge with a target marker; no heat glow | yes: `lineGauge` factory + marker; "metric card" |
 | `TempSpark` | `Sparkline.ofReadings(Seq[Option[Long]], max, absentSymbol)` + `.styleFor` | scale doubles x10, pin `max`, gaps when stale [R01 gap 9] | helper only |
@@ -2147,7 +2158,8 @@ Custom components and what Glyphora already gives:
 ### 6.7 Responsive breakpoints
 
 Glyphora's width bands: `XSmall` < 60, `Small` 60-79, `Medium` 80-119, `Large` >= 120 [G `Responsive.scala:14-41`]. We
-add height and derive one `LayoutClass` in `Update` on `Resized` (also readable in `responsive { size => … }`):
+add height and derive one `LayoutClass` in `responsive { size => … }`. `Standard` is backlog: v0.1 draws such a terminal
+like `Compact`, whose panels grow.
 
 | LayoutClass | Condition | Behaviour |
 |---|---|---|

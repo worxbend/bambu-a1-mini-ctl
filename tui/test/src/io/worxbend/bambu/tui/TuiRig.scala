@@ -1,0 +1,78 @@
+package io.worxbend.bambu.tui
+
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.model.PrinterTarget
+import io.worxbend.bambu.core.port.MqttPort
+import io.worxbend.bambu.core.port.PrinterConnector
+import io.worxbend.bambu.core.port.Result
+import io.worxbend.bambu.core.session.PrinterSession
+import io.worxbend.bambu.sim.Scenario
+import io.worxbend.bambu.sim.Scenarios
+import io.worxbend.bambu.sim.SimClock
+import io.worxbend.bambu.sim.SimConnector
+import io.worxbend.bambu.uikit.ManualTicker
+import io.worxbend.bambu.uikit.TuiDeps
+import io.worxbend.tui.core.Size
+import io.worxbend.tui.testsupport.Pilot
+
+import scala.concurrent.duration.Duration
+import scala.concurrent.duration.DurationInt
+import scala.concurrent.duration.FiniteDuration
+
+/** The whole TUI beside a simulated printer, on time that only the test moves. */
+final class TuiRig private (val pilot: Pilot, app: BambuTui, val clock: SimClock, val ticker: ManualTicker):
+
+  def session: PrinterSession = app.session.get
+
+  /** Lets `seconds` go by, one at a time, as the ticker of the TUI sees them; each takes `step` at the printer. */
+  def run(seconds: Int, step: FiniteDuration = 1.second): Unit =
+    (1 to seconds).foreach: _ =>
+      SimTime.pass(session, clock, step)
+      ticker.advance(1.second)
+      // the tick has taken its sample before time goes on
+      pilot.readOnRenderThread(())
+    showsLatest()
+
+  /** What the session knows has reached the screen. */
+  def showsLatest(): Unit =
+    // a message that changes nothing makes the state younger, but is no event
+    pilot.waitUntil("the latest state", Patience)(app.shown == session.state.copy(freshness = app.shown.freshness))
+    val _ = pilot.settle()
+
+object TuiRig:
+
+  /** With a printer that has been in `scenario` for `after`, by default until its cue. */
+  def using[A](
+      scenario: Scenario,
+      size: Size = Size(120, 36),
+      after: Option[FiniteDuration] = None,
+      change: TuiDeps => TuiDeps = identity,
+  )(body: TuiRig => A): A = start(scenario, size, after.getOrElse(scenario.cue), change): (pilot, app, clock, ticker) =>
+    pilot.settle()
+    val rig = TuiRig(pilot, app, clock, ticker)
+    SimTime.connect(rig.session, clock)
+    rig.showsLatest()
+    body(rig)
+
+  /** Simulated time stands still, so no report arrives. */
+  def unconnected[A](scenario: Scenario)(body: Pilot => A): A =
+    start(scenario, Size(120, 36), Duration.Zero, identity)((pilot, _, _, _) => body(pilot))
+
+  /** With a printer that ends every attempt to connect with `error`. */
+  def refused[A](error: BambuError)(body: Pilot => A): A =
+    val refusing = (deps: TuiDeps) =>
+      deps.copy(connector = new PrinterConnector:
+        export deps.connector.{camera, discovery, files}
+        def mqtt(target: PrinterTarget): Result[MqttPort] = Left(error))
+    start(Scenarios.idle, Size(120, 36), Duration.Zero, refusing)((pilot, _, _, _) => body(pilot))
+
+  private def start[A](scenario: Scenario, size: Size, after: FiniteDuration, change: TuiDeps => TuiDeps)(
+      body: (Pilot, BambuTui, SimClock, ManualTicker) => A,
+  ): A =
+    val clock     = SimClock()
+    val ticker    = ManualTicker()
+    val simulator = SimConnector(scenario, clock)
+    clock.advance(after)
+    val app       = BambuTui(change(TestDeps(simulator, clock, ticker)))
+    try Pilot.using(size)(app.runWith(_))(body(_, app, clock, ticker))
+    finally simulator.close()

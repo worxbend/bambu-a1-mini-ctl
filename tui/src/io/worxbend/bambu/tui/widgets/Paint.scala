@@ -1,0 +1,94 @@
+package io.worxbend.bambu.tui.widgets
+
+import io.worxbend.bambu.uikit.BambuTheme
+import io.worxbend.tui.core.Buffer
+import io.worxbend.tui.core.CharWidth
+import io.worxbend.tui.core.Rect
+import io.worxbend.tui.core.Span
+import io.worxbend.tui.core.Style
+import io.worxbend.tui.core.Widget
+import io.worxbend.tui.dsl.*
+import io.worxbend.tui.widgets.ColorRamp
+
+/** What the panels are put together from. A cell is a piece of a line that keeps its place. */
+type Spans = Vector[Span]
+
+extension (spans: Spans) def cells: Int = spans.map(_.width).sum
+
+object Paint:
+
+  def plain(text: String)(using theme: BambuTheme): Span  = Span(text, theme.text)
+  def muted(text: String)(using theme: BambuTheme): Span  = Span(text, theme.muted)
+  def faint(text: String)(using theme: BambuTheme): Span  = Span(text, theme.faint)
+  def strong(text: String)(using theme: BambuTheme): Span = Span(text, theme.strong(theme.text))
+
+  /** Facts of one line with dots between them. */
+  def dotted(facts: Spans*)(using theme: BambuTheme): Spans = facts
+    .filter(_.nonEmpty)
+    .reduceOption((left, right) => (left :+ faint(s" ${theme.glyphs.separator} ")) ++ right)
+    .getOrElse(Vector.empty)
+
+  /** One line with `left` at its start and `right` at its end. Where there is no room for both, `right` stays whole. */
+  def split(left: Spans, right: Spans): Element = widget(Split(left, right)).length(1)
+
+  def start(spans: Spans): Element = Element.line(spans*).length(1)
+
+  def middle(spans: Spans): Element = Element.line(spans*).centered.length(1)
+
+  def blank: Element = spacer(1)
+
+  /** `text` on at most `lines` lines of `width` cells; what does not fit is cut off and marked. */
+  def wrapped(text: String, width: Int, lines: Int)(using theme: BambuTheme): Vector[String] =
+    val mark = theme.glyphs.ellipsis
+    val all  = text
+      .split("\\s+")
+      .filter(_.nonEmpty)
+      .foldLeft(Vector("")): (done, word) =>
+        val last = done.last
+        if last.isEmpty then done.init :+ word
+        else if CharWidth.of(last) + 1 + CharWidth.of(word) <= width then done.init :+ s"$last $word"
+        else done :+ word
+    val fits = all.take(lines).map(CharWidth.substringByWidth(_, width.max(0)))
+    if all.sizeIs <= lines && fits == all then all
+    else fits.init :+ CharWidth.substringByWidth(fits.last, (width - CharWidth.of(mark)).max(0)) + mark
+
+  /** Draws `spans` into at most `width` cells and returns where it ended. */
+  def put(buffer: Buffer, x: Int, y: Int, spans: Spans, width: Int): Int = spans.foldLeft(x): (at, span) =>
+    val room = x + width - at
+    if room <= 0 then at else at + buffer.setSpan(at, y, span, room)
+
+  /**
+   * One row that is full up to `fraction` of its width, to an eighth of a cell.
+   *
+   * @param color
+   *   of the cell at a fraction of the whole width
+   */
+  def bar(buffer: Buffer, x: Int, y: Int, width: Int, fraction: Double, color: Double => Style, track: String)(using
+      theme: BambuTheme,
+  ): Unit =
+    val parts  = theme.glyphs.eighths
+    val filled = math.round(fraction.max(0).min(1) * width * parts.size).toInt
+    (0 until width).foreach: cell =>
+      val part = (filled - cell * parts.size).max(0).min(parts.size)
+      if part > 0 then buffer.setString(x + cell, y, parts(part - 1), color((cell + 0.5) / width))
+      else buffer.setString(x + cell, y, track, theme.faint)
+
+  /** `color` where the terminal shows hues at all. */
+  def ramp(ramp: ColorRamp)(using theme: BambuTheme): Double => Style = theme.on(ramp, _)
+
+/** See [[Paint.split]]. */
+final case class Split(left: Spans, right: Spans) extends Widget:
+  def render(area: Rect, buffer: Buffer): Unit = if !area.isEmpty then
+    val taken = right.cells.min(area.width)
+    val room  = if taken == 0 then area.width else area.width - taken - 1
+    val _     = Paint.put(buffer, area.x, area.y, left, room.max(0))
+    val _     = Paint.put(buffer, area.right - taken, area.y, right, taken)
+
+/** A sentence in the middle, on as many lines as the area has. */
+final case class Sentence(text: String, style: Style)(using theme: BambuTheme) extends Widget:
+  def render(area: Rect, buffer: Buffer): Unit = if !area.isEmpty then
+    Paint
+      .wrapped(text, area.width, area.height)
+      .zipWithIndex
+      .foreach: (line, row) =>
+        buffer.setString(area.x + (area.width - CharWidth.of(line)) / 2, area.y + row, line, style)

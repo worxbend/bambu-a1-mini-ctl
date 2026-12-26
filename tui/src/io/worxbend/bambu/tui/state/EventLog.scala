@@ -79,11 +79,11 @@ object EventLog:
   private def filament(activity: AmsActivity): Option[String] = activity match
     case AmsActivity.RfidIdentifying      => Some("reading the filament tag")
     case AmsActivity.FilamentChange(step) => step match
-        case FilamentStep.HeatingNozzle    => Some("filament: heating the nozzle")
-        case FilamentStep.Cutting          => Some("filament: cutting")
-        case FilamentStep.PullingBack      => Some("filament: pulling back")
-        case FilamentStep.PushingNew       => Some("filament: pushing the new one")
-        case FilamentStep.Purging          => Some("filament: purging")
-        case FilamentStep.CheckingPosition => Some("filament: checking the position")
+        case FilamentStep.HeatingNozzle    => Some("heating the nozzle")
+        case FilamentStep.Cutting          => Some("cutting the filament")
+        case FilamentStep.PullingBack      => Some("pulling the filament back")
+        case FilamentStep.PushingNew       => Some("pushing the new filament in")
+        case FilamentStep.Purging          => Some("purging the nozzle")
+        case FilamentStep.CheckingPosition => Some("checking the position")
         case FilamentStep.Other(_)         => None
     case _                                => None

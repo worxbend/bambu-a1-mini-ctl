@@ -47,7 +47,7 @@ object Derive:
 
   private val Tolerance = 2.0
 
-  /** Reports come about once a second while something happens. */
+  /** Reports come about once a second while something happens. An idle printer has nothing to say. */
   private val Aging = 5.seconds
 
   /** @param dismissed the start of the job whose end the user has taken note of */
@@ -68,9 +68,12 @@ object Derive:
   /** @param quietAfter how long a printer with nothing to say may be silent */
   def staleness(state: PrinterState, now: Instant, quietAfter: FiniteDuration): Staleness =
     state.freshness.age(now) match
-      case Some(age) if !state.isOnline || age >= quietAfter => Staleness.Stale(coarse(age))
-      case Some(age) if age >= Aging                         => Staleness.Aging(coarse(age))
-      case _                                                 => Staleness.Fresh
+      case Some(age) if !state.isOnline || age >= quietAfter + Answer => Staleness.Stale(coarse(age))
+      case Some(age) if state.gcodeState.isBusy && age >= Aging       => Staleness.Aging(coarse(age))
+      case _                                                          => Staleness.Fresh
+
+  /** The session asks a printer that has fallen silent to go on; this is the time for an answer. */
+  private val Answer = 30.seconds
 
   private def coarse(age: FiniteDuration): FiniteDuration =
     val step = if age < 1.minute then Aging else 1.minute
