@@ -138,6 +138,8 @@ private[session] object ConfirmText:
     state.printError.map(error => described(error.id, error.text)).toVector ++
       state.activeErrors.map(error => described(error.id, error.text))
 
+  def errorIds(state: PrinterState): Set[String] = (state.printError.map(_.id) ++ state.activeErrors.map(_.id)).toSet
+
   private def described(id: String, text: Option[String]): String =
     text.fold(id)(t => s"${plain(t).stripSuffix(".")} ($id)")
 

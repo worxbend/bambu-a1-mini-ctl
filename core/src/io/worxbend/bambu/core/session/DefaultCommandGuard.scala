@@ -67,7 +67,16 @@ final class DefaultCommandGuard private[session] (
       val isPartial  = !overrides.force && !current.freshness.complete
       refusal(command, current, overrides, checkAge = false)
         .orElse(Option.when(isPartial)(stale(current)))
-        .orElse(Option.when(mustAskNow && !(hasAsked && isSameJob(approved.basedOn, current)))(stale(current)))
+        .orElse(Option.when(mustAskNow && !(hasAsked && isSameQuestion(approved, current)))(stale(current)))
+
+  /** Whether an answer given earlier covers what would be asked now. */
+  private def isSameQuestion(approved: Approved, now: PrinterState): Boolean =
+    val before      = approved.basedOn
+    val knowsErrors = approved.command match
+      case Command.Resume => ConfirmText.errorIds(now).subsetOf(ConfirmText.errorIds(before))
+      case _              => true
+    isSameJob(before, now) && knowsErrors &&
+    ConfirmText.checklist(approved.command, now) == ConfirmText.checklist(approved.command, before)
 
   /** `observedSince` is set once, when a job is first seen. */
   private def isSameJob(before: PrinterState, now: PrinterState): Boolean =

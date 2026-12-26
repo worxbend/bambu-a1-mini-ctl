@@ -2291,8 +2291,9 @@ returns the violation as `Left(Denied(…))`. A confirmation can stay open for m
 state its caller passes, so an approval alone proves too little: a `Home` confirmed while idle must not go out after a
 job has started. A command that was allowed without a question and would need one now is a `StaleState`; the caller
 re-evaluates. So is one whose question was answered about another job than the one that is there now: a `stop` typed for
-the job that has just ended must not end the next. The age is left out because an idle printer may be silent for longer
-than it takes to type a word; `freshness.complete == false` still refuses.
+the job that has just ended must not end the next. The same goes for a `resume` when an error has come up that the
+question did not name, and for a print whose guessed trays hold something else by now. The age is left out because an
+idle printer may be silent for longer than it takes to type a word; `freshness.complete == false` still refuses.
 
 `evaluate(command, state, overrides)` runs these checks in order and stops at the first refusal:
 

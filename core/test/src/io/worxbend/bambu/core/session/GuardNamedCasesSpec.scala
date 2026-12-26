@@ -72,6 +72,26 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
     subtaskId = None,
   )
 
+  /** An AMS lite with the same filament in the first three slots. */
+  private def holding(material: String): PrinterState =
+    def tray(slot: Int) = Tray(
+      TrayRef.Slot(0, slot),
+      loaded = true,
+      material = Some(material),
+      brand = None,
+      color = None,
+      extraColors = Vector.empty,
+      filamentId = None,
+      remainPercent = None,
+      nozzleTempMin = None,
+      nozzleTempMax = None,
+      rfidTagged = false,
+      pressureAdvanceK = None,
+    )
+    ready().copy(ams =
+      Ams.empty.copy(units = Vector(AmsUnit(0, AmsKind.Lite, None, None, None, Vector.tabulate(3)(tray)))),
+    )
+
   // ---- what may happen without a human
 
   test("pause needs neither a terminal nor a flag"):
@@ -172,25 +192,7 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
 
   test("a print whose mapping was guessed or that skips levelling is a checklist"):
     val guessed = CommandSamples.project.copy(mappingGuessed = true)
-    val tray    = Tray(
-      TrayRef.Slot(0, 2),
-      loaded = true,
-      material = Some("PETG"),
-      brand = None,
-      color = None,
-      extraColors = Vector.empty,
-      filamentId = None,
-      remainPercent = None,
-      nozzleTempMin = None,
-      nozzleTempMax = None,
-      rfidTagged = false,
-      pressureAdvanceK = None,
-    )
-    val state   = ready().copy(ams =
-      Ams.empty.copy(units =
-        Vector(AmsUnit(0, AmsKind.Lite, None, None, None, Vector.tabulate(3)(i => tray.copy(ref = TrayRef.Slot(0, i))))),
-      ),
-    )
+    val state   = holding("PETG")
     assert(
       asked(evaluate(Command.StartProject(guessed), state)).style == ConfirmStyle.Checklist(
         Vector("The filament sources were guessed: filament 1 from slot 1 (PETG), filament 3 from slot 3 (PETG)"),
@@ -338,6 +340,28 @@ final class GuardNamedCasesSpec extends AnyFunSuite:
     assert(guard_.recheck(home, ready(GcodeState.Idle)).isEmpty)
     // nobody was asked
     assert(recheck(Command.Pause, printing(600, 2)).isEmpty)
+
+  test("the answer about one error is no answer about another that has come up meanwhile"):
+    val guard_                                                  = guard()
+    val runout                                                  = PrintError(0x03008004L, Some("Filament ran out."))
+    val jam                                                     = PrintError(0x03008014L, Some("The nozzle is clogged."))
+    val fault                                                   = HmsError(0x03000300L, 0x00010001L, Some("The bed is not heating."))
+    def paused(error: Option[PrintError], faults: HmsError*)    =
+      ready(GcodeState.Pause).copy(job = Some(job("benchy")), printError = error, hms = faults.toVector)
+    def recheck(overrides: GuardOverrides, later: PrinterState) =
+      guard_.recheck(approved(guard_.evaluate(Command.Resume, paused(Some(runout)), overrides)), later)
+    for overrides <- everyOverride do
+      assert(recheck(overrides, paused(Some(runout))).isEmpty)
+      assert(recheck(overrides, paused(None)).isEmpty, "one that is gone was agreed to")
+      for later <- Vector(paused(Some(jam)), paused(Some(runout), fault)) do
+        assert(recheck(overrides, later).exists(_.isInstanceOf[GuardViolation.StaleState]), overrides)
+
+  test("the answer about guessed filament sources is no answer about other filaments"):
+    val guard_  = guard()
+    val guessed = Command.StartProject(CommandSamples.project.copy(mappingGuessed = true))
+    val answer  = approved(guard_.evaluate(guessed, holding("PLA"), GuardOverrides()))
+    assert(guard_.recheck(answer, holding("PLA")).isEmpty)
+    assert(guard_.recheck(answer, holding("PETG")).exists(_.isInstanceOf[GuardViolation.StaleState]))
 
   test("overrides stay attached to the approval"):
     val paused = GuardOverrides(allowWhilePrinting = true)
