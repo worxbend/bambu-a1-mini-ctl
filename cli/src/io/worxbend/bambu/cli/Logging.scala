@@ -26,7 +26,7 @@ private[cli] object Logging:
         loaded  <- config
         logging <- logging
         // nobody needs to know tomorrow what a simulated printer did, unless he says so
-        if !isSimulated(ctx) || loaded.origin("logging.level") != ConfigLoader.Default
+        if !ctx.globals.isSimulated || loaded.origin("logging.level") != ConfigLoader.Default
       yield FileSink(ctx.user.paths.logFile, levelOf(logging.level), logging.maxSizeBytes, logging.keep)
     val sinks   = (screen(ctx).toVector ++ file).map(Log.attach)
     try body
@@ -44,8 +44,6 @@ private[cli] object Logging:
           case 2 => LogLevel.Debug
           case _ => LogLevel.Trace,
       )
-
-  private def isSimulated(ctx: AppContext): Boolean = ctx.globals.demo.isDefined || ctx.globals.replay.isDefined
 
   private def levelOf(name: String): LogLevel = LogLevel.values.find(_.label == name).getOrElse(LogLevel.Info)
 

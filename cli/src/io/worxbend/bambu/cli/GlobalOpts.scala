@@ -90,7 +90,9 @@ final case class GlobalOpts(
     config: Option[Path] = None,
     demo: Option[DemoOpts] = None,
     replay: Option[Path] = None,
-)
+):
+  /** Whether a simulated printer or a recording takes the place of a real one. */
+  def isSimulated: Boolean = demo.isDefined || replay.isDefined
 
 object GlobalOpts:
 

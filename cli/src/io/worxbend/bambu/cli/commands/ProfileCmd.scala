@@ -96,7 +96,7 @@ object ProfileCmd extends PlainCommand:
   private[commands] def changing(ctx: AppContext)(change: => Result[Rendered]): Result[Rendered] =
     val option =
       if ctx.globals.confirm.dryRun then Some("--dry-run")
-      else if ctx.globals.demo.isDefined || ctx.globals.replay.isDefined then Some("a simulated printer")
+      else if ctx.globals.isSimulated then Some("a simulated printer")
       else None
     option.fold(change)(what => Left(BambuError.WrongUsage(s"this changes your settings; it does not work with $what")))
 

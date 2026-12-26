@@ -6,6 +6,7 @@ import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.PrinterContact
 import io.worxbend.bambu.cli.Rendered
+import io.worxbend.bambu.cli.commands.doctor.DoctorReport
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Group
 import io.worxbend.bambu.cli.dsl.Invocation
@@ -84,7 +85,7 @@ object SetupCmd extends CommandDef:
       Dialog.tell(ctx, "")
       done(ctx, s"Saved as '$name'. Commands use this printer from now on.")
       ProfileCmd.outranked(ctx, name).foreach(Output.print(ctx, _))
-      Dialog.show(ctx, "" +: DoctorCmd.matrix(ctx, DoctorCmd.capabilities(Some(ready.state)))*)
+      Dialog.show(ctx, "" +: DoctorReport.matrix(ctx, DoctorReport.capabilities(Some(ready.state)))*)
       Dialog.tell(ctx, "" +: "Next:" +: SetupTexts.Next*)
       Rendered.Done()
 
