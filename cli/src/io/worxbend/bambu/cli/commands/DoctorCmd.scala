@@ -156,13 +156,14 @@ object DoctorCmd extends CommandDef:
   // ---- the way to the printer
 
   private def examine(ctx: AppContext, wanted: Wanted): Result[Rendered] =
-    val isSimulated = ctx.globals.demo.isDefined || ctx.globals.replay.isDefined
-    val found       = if isSimulated then simulated(ctx, wanted) else real(ctx, wanted)
+    val found = if isSimulated(ctx) then simulated(ctx, wanted) else real(ctx, wanted)
     // whatever has failed then is no news
     if ctx.resources.isInterrupted then Left(BambuError.ConfirmationDeclined)
     else
       val missing = wanted.ids.filterNot(id => found.findings.exists(_.id == id))
       Right(report(ctx, found.copy(findings = found.findings ++ missing.map(skipped("not checked")))))
+
+  private def isSimulated(ctx: AppContext): Boolean = ctx.globals.demo.isDefined || ctx.globals.replay.isDefined
 
   private def simulated(ctx: AppContext, wanted: Wanted): Examined =
     Examined(None, Vector("config", "code", "tcp-mqtt", "tls").map(skipped("a simulated printer has none"))).and(
@@ -561,8 +562,8 @@ object DoctorCmd extends CommandDef:
         Span("bambu doctor", theme.strong(theme.text)),
         Span(
           clean(
-            name.fold(s"${dot}simulated printer")(name =>
-              s"${dot}profile $name${found.profile.fold("")(p => s"$dot${p.host}")}",
+            dot + found.profile.fold(if isSimulated(ctx) then "simulated printer" else "no printer")(profile =>
+              s"profile ${profile.name}$dot${profile.host}",
             ),
           ),
           theme.muted,

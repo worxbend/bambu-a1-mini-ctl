@@ -91,6 +91,11 @@ final class DoctorSpec extends AnyFunSuite, TempHome:
       assert(statuses(report).values.toSet == Set("ok"))
       assert(json(report)("printer").str == "mini")
 
+  test("without a printer it says so, and a simulated one is called that"):
+    val none = Shell(home = home)("doctor")
+    assert(none.exit == 3 && none.out.startsWith("bambu doctor · no printer\n"), none)
+    assert(Shell(home = home)("doctor", "--demo=idle").out.startsWith("bambu doctor · simulated printer\n"))
+
   test("--verbose has the facts that the open questions about real printers ask for"):
     withPrinter(): printer =>
       val result = doctor(printer)("--verbose")
