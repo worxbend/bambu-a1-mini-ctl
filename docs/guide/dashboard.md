@@ -27,7 +27,7 @@ From heating to the end, within half a minute.
 Everything at a glance: progress, layers and time left, both heaters with their last ten minutes, the spools and what has
 happened. Key `1`.
 
-![The dashboard at 31 percent, layer 70 of 225, nozzle at 220 and bed at 60 degrees, with five spools](../assets/dashboard.svg)
+![The dashboard at 31 percent, layer 70 of 225, nozzle at 220 and bed at 60 degrees, with four spools](../assets/dashboard.svg)
 
 ## Job
 

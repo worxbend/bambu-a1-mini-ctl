@@ -63,8 +63,8 @@ dry run · nothing sent
 
 More: [all screens](docs/guide/dashboard.md) and their [keys](docs/guide/keys.md), [watching](docs/guide/watching.md),
 [controlling](docs/guide/controlling.md), [files and printing](docs/guide/printing.md),
-[scripts](docs/guide/scripting.md), [settings](docs/guide/configuration.md). Every example there is run by a check, so it
-does what it says.
+[scripts](docs/guide/scripting.md), [settings](docs/guide/configuration.md). A check runs the examples that show output,
+so they are what the tool prints.
 
 ## State
 

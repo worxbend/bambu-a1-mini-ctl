@@ -93,6 +93,8 @@ $ echo $?
 6
 ```
 
+Exit code 6 also means that a file or the output could not be written, for example because the disk is full.
+
 After exit code 4, do not simply repeat a command that changes something. It may have worked although the answer was lost.
 
 ## Agreeing in advance

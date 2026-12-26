@@ -1,8 +1,8 @@
 # Using it with your printer
 
 **This tool has never been connected to a real printer.** It is built from research into the protocol and tested only
-with its own simulated printer. If you connect it to yours, you are among the first to try. Begin with `bambu doctor`,
-which only reads, and stay beside the printer for everything else.
+with its own simulated printer. If you connect it to yours, you are among the first to try. `bambu setup`
+and `bambu doctor` change nothing on it. Stay beside the printer for everything else.
 
 If you do, [a report](https://github.com/worxbend/bambu-a1-mini-ctl/issues/new?template=printer.yml) of what worked
 would help a lot. Which firmware versions work will be written here; today none is known to work.

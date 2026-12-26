@@ -20,6 +20,7 @@ tool is installed. Add `--demo` to try a command with a simulated printer.
 | `bambu files` | `ls`, `upload`, `download` and `rm` on the SD card | [Files and printing](printing.md#the-sd-card) |
 | `bambu config` | shows and checks the settings | [Settings](configuration.md) |
 | `bambu completion` | makes the completions for bash and zsh | |
+| `bambu version` | what to name in a bug report | [Report a bug](troubleshooting.md#report-a-bug) |
 | `bambu mqtt` | the printer's own messages, for a bug report | [Report a bug](troubleshooting.md#report-a-bug) |
 | `bambu sim serve` | runs the simulated printer as a server on this computer, for tests | [The simulator](../develop/simulator.md) |
 

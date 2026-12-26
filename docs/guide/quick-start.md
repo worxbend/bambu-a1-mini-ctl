@@ -54,5 +54,5 @@ It works with your own sliced files as well. [Files and printing](printing.md) e
 
 ## With a real printer
 
-This tool has never been connected to one. Read [Using it with your printer](printer.md) first; it begins with a
-command that only reads.
+This tool has never been connected to one. Read [Using it with your printer](printer.md) first; it begins with
+steps that change nothing on the printer.
