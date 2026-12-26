@@ -2731,6 +2731,12 @@ Ordered by how much they would simplify this app. Until upstreamed, each has the
     effect completion and frame counts need real time; section 6.9).
 12. Per-screen key scopes with shadowing (today a screen cannot reuse a global key and a prefix collision throws;
     section 6.8), and prompts that honour "stdout is not a terminal" by using `/dev/tty` (20-cli §3.3).
+13. `InputDecoder`: when the 50 ms after an `ESC` are over, look once whether the rest is there already. JLine hands
+    each character from one thread to another, and on a computer without a free core that takes longer: an arrow key then
+    is `esc` and two characters, so it closes the print sheet, and what is left of `←` is `D`, the key that asks whether to
+    delete a file (3 of 8 runs with 60 arrows on one core for four dashboards, none with `GLYPHORA_ESCAPE_DELAY=1000`).
+    `JLine3Backend.create` takes no delay, and a longer one would hold up every `esc`. Until then: that variable, which
+    `scripts/pty_run.py` sets and the README names.
 
 This list is the TUI lane's view; `docs/OPEN-QUESTIONS.md` D1 holds the related owner decision (publish a newer
 Glyphora or stay on 0.20.0) and `docs/ROADMAP.md` lists the upstream items as optional tasks.

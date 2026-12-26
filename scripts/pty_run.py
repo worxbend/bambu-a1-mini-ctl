@@ -140,6 +140,8 @@ def attempt(check, tool, kind):
         # never the user's own settings or keyring
         env |= {f"XDG_{kind}_HOME": f"{home}/{kind.lower()}" for kind in ("CONFIG", "STATE", "DATA", "CACHE")}
         env["DBUS_SESSION_BUS_ADDRESS"] = ""
+        # on a busy machine Glyphora takes an arrow for esc after 50 ms (30-tui section 7); that is not what is checked
+        env["GLYPHORA_ESCAPE_DELAY"] = "1000"
 
         def start(*arguments, extra=None, **options):
             return kind([*tool, *arguments], env | (extra or {}), **options)

@@ -147,6 +147,9 @@ These rules cannot replace a look at the printer. Never let it print or heat una
 It fits into 40x10 and looks best from 120x36 on, in a terminal with 24-bit colours. With `--ascii` it does without
 Unicode symbols, with `--motion=off` without animations. The same pictures as text are in [docs/assets](docs/assets).
 
+If arrow keys sometimes act like `esc` while the computer is busy, for example slicing, set `GLYPHORA_ESCAPE_DELAY=200`
+(milliseconds; 50 by default).
+
 Not in the first version: camera, moving the axes, loading filament, finding printers in the network.
 
 ## Settings
