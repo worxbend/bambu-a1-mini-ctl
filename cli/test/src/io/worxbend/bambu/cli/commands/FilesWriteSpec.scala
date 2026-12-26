@@ -150,8 +150,11 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
    *
    * @param isReachable
    *   whether the printer is there after that
+   * @param isPressed
+   *   whether that happens; if not, the connection ends there
    */
-  final private class Interrupted(printer: KeptPrinter, isReachable: Boolean) extends SessionProvider:
+  final private class Interrupted(printer: KeptPrinter, isReachable: Boolean, isPressed: Boolean = true)
+      extends SessionProvider:
     export printer.{connect, target}
 
     private val hook = AtomicReference(Option.empty[Thread])
@@ -186,11 +189,15 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
         val half = from.readNBytes(length.toInt / 2)
         real
           .upload(ByteArrayInputStream(half), half.length, to, (_, _) => ())
-          .map: _ =>
+          .flatMap: _ =>
             isLost.set(!isReachable)
-            val pressing = Thread.ofVirtual().start(() => interrupt())
-            hook.set(Some(pressing))
-            while pressing.isAlive do progress(half.length, Some(length))
+            if isPressed then Right(press(length, progress))
+            else Left(BambuError.ConnectionLost(Channel.Ftps, "reset"))
+
+      private def press(length: Long, progress: Progress): Unit =
+        val pressing = Thread.ofVirtual().start(() => interrupt())
+        hook.set(Some(pressing))
+        while pressing.isAlive do progress(length / 2, Some(length))
 
   test("Ctrl+C during an upload leaves nothing on the card, or says what may be there"):
     val file = "cube.gcode.3mf"
@@ -201,6 +208,18 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
         assert(clean.exit == 130 && !clean.err.contains("SD card") && bambu.printer.names("/") == seeded, clean)
         val left  = Interrupted(bambu.printer, isReachable = false).run(argv*)
         assert(left.exit == 130 && bambu.printer.names("/") == seeded + file, left)
+        assert(left.err.contains(s"⚠ a part of /$file may have stayed on the SD card"), left)
+        assert(left.err.contains(s"› remove it: bambu files rm /$file"), left)
+
+  test("an upload that fails leaves nothing on the card, or says what may be there"):
+    val file = "cube.gcode.3mf"
+    val _    = Files.write(home.resolve(file), Files.readAllBytes(TinyThreeMf.simple(file)))
+    for argv <- Seq(Seq("files", "upload", file), Seq("print", file, "--no-ams", "-y")) do
+      at("idle"): bambu =>
+        val clean = Interrupted(bambu.printer, isReachable = true, isPressed = false).run(argv*)
+        assert(clean.exit == 4 && !clean.err.contains("SD card") && bambu.printer.names("/") == seeded, clean)
+        val left  = Interrupted(bambu.printer, isReachable = false, isPressed = false).run(argv*)
+        assert(left.exit == 4 && bambu.printer.names("/") == seeded + file, left)
         assert(left.err.contains(s"⚠ a part of /$file may have stayed on the SD card"), left)
         assert(left.err.contains(s"› remove it: bambu files rm /$file"), left)
 

@@ -2491,7 +2491,7 @@ Lines are joined with `\n` and a trailing `\n`; total payload capped at 4096 byt
   preflight to the start, with what a user has to be told before it. `CardFiles.stop` ends a transfer from another thread
   and lets no other begin: the source or the target of the bytes fails. After an upload the store then connects again and
   deletes what has arrived, and a part that could not be deleted in time is named (Ctrl+C and `--timeout` in the CLI,
-  4 s; `x` and quitting in the TUI). The rules for the spools are in the guard (8.1 steps 4 and 6).
+  4 s; `x` and quitting in the TUI). So is the part of an upload that has failed (`CardFiles.leftover`). The rules for the spools are in the guard (8.1 steps 4 and 6).
 - The CLI puts the questions through `cli.commands.FileConsent` and asks once for all files of a command.
 - The active job's file: any file on the card whose name without `.gcode`, `.3mf` equals `subtask_name` or the last part
   of `gcode_file`, whatever its directory and letter case. While neither names the job for sure, every printable file.

@@ -41,6 +41,7 @@ final class CardFiles(files: FileStore, clock: Clock):
 
   private val running   = AtomicReference(Option.empty[Upload])
   private val isStopped = AtomicBoolean(false)
+  private val remains   = AtomicReference(Option.empty[RemotePath])
 
   /**
    * `to` gets its name only when the file is complete.
@@ -129,6 +130,12 @@ final class CardFiles(files: FileStore, clock: Clock):
       val isClean = Try(upload.isClean.get(patience.toMillis, TimeUnit.MILLISECONDS)).getOrElse(false)
       Option.unless(isClean)(upload.to)
 
+  /**
+   * The file of which a part may have stayed on the card since the last upload, because that has failed. When it was
+   * stopped instead, only [[stop]] tells.
+   */
+  def leftover: Option[RemotePath] = remains.get
+
   /** What the card has under this name, with the date that the listing gives, if it gives one. */
   def find(path: RemotePath): Result[Option[RemoteEntry]] = files
     .size(path)
@@ -161,15 +168,18 @@ final class CardFiles(files: FileStore, clock: Clock):
   private def stoppable(to: RemotePath)(send: Upload => Result[Unit]): Result[Unit] =
     val upload = Upload(to)
     running.set(Some(upload))
+    remains.set(None)
     try
       val result = send(upload)
       if result.isLeft && isStopped.get then
         val _ = upload.isClean.complete(!upload.hasBegun.get || isRemoved(to))
         Left(Stopped(to, "upload"))
-      else result
+      else
+        if result.isLeft && upload.hasBegun.get && !isRemoved(to) then remains.set(Some(to))
+        result
     finally
       running.set(None)
-      // whatever else has happened, nobody has to wait for it, and the store has cleaned up as well as it could
+      // whatever else has happened, nobody has to wait for it
       val _ = upload.isClean.complete(true)
 
   private def sent(upload: Upload, from: InputStream, length: Long, progress: Progress): Result[Unit] =

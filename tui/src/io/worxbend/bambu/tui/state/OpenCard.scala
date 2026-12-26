@@ -20,11 +20,15 @@ import scala.util.Using
 final class OpenCard(session: PrinterSession, clock: Clock) extends CardAccess:
   private val open    = AtomicReference(Option.empty[CardFiles])
   private val stopped = AtomicBoolean(false)
+  private val remains = AtomicReference(Option.empty[RemotePath])
 
   /** Held for as long as anything is done. */
   private val busy = ReentrantLock()
 
   def isStopped: Boolean = stopped.get
+
+  /** The file of which a part may have stayed on the card since the last errand, an upload that has failed. */
+  def leftover: Option[RemotePath] = remains.get
 
   def apply[A](use: CardFiles => Result[A]): Result[A] = session.files.flatMap: files =>
     Using.resource(files): files =>
@@ -33,6 +37,7 @@ final class OpenCard(session: PrinterSession, clock: Clock) extends CardAccess:
       busy.lock()
       try if stopped.get then Left(BambuError.FileFailure("the SD card", "nothing more is done", None)) else use(card)
       finally
+        remains.set(card.leftover)
         open.set(None)
         busy.unlock()
 

@@ -69,20 +69,31 @@ private[cli] object Transfers:
   /** Less than the time that `--timeout` leaves a command to put things in order. */
   private val TidyWithin = 4.seconds
 
-  /** Ctrl+C and `--timeout` stop an upload of `use` and have its remains removed, or name the file. */
+  /**
+   * Ctrl+C and `--timeout` stop an upload of `use` and have its remains removed. When they cannot be removed, also after
+   * a failure, the file is named.
+   */
   def tidy[A](ctx: AppContext, card: CardFiles)(use: CardFiles => A): A =
     val isOver              = AtomicBoolean(false)
     val stop: AutoCloseable = () =>
       // closed at the end of `use`, too, and the next one may want the same card
-      (if isOver.get then None else card.stop(TidyWithin))
-        .foreach: path =>
-          val view = FilesView(ctx)
-          if ctx.globals.output.isForPeople then
-            Output.print(ctx, Note.Warning(s"a part of ${view.name(path)} may have stayed on the SD card"))
-            Output.print(ctx, Note.Hint(s"remove it: bambu files rm ${view.name(path)}"))
+      (if isOver.get then None else card.stop(TidyWithin)).foreach(remains(ctx, _))
     ctx.resources.using(stop): _ =>
-      try use(card)
+      try
+        val result = use(card)
+        card.leftover.foreach(remains(ctx, _))
+        result
       finally isOver.set(true)
+
+  private def remains(ctx: AppContext, path: RemotePath): Unit =
+    val view = FilesView(ctx)
+    if ctx.showsProgress then ctx.err.print(EmptyLine)
+    if ctx.globals.output.isForPeople then
+      Output.print(ctx, Note.Warning(s"a part of ${view.name(path)} may have stayed on the SD card"))
+      Output.print(ctx, Note.Hint(s"remove it: bambu files rm ${view.name(path)}"))
+
+  /** Takes away what is on the line where the progress is shown. */
+  private val EmptyLine = "\r\u001b[K"
 
   /** One line on the terminal that is written over and over. */
   final private class Display(ctx: AppContext, clock: Clock, kind: TransferKind, name: String):
@@ -103,7 +114,7 @@ private[cli] object Transfers:
     def clear(): Unit = if drawn.get.isDefined then write("")
 
     private def write(line: String): Unit =
-      ctx.err.print(s"\r\u001b[K$line")
+      ctx.err.print(EmptyLine + line)
       ctx.err.flush()
 
   /** Runs `action` with the file connection of `session`. */

@@ -1,6 +1,12 @@
 package io.worxbend.bambu.tui
 
 import io.worxbend.bambu.core.command.RemotePath
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.error.Channel
+import io.worxbend.bambu.core.model.PrinterTarget
+import io.worxbend.bambu.core.port.FileStore
+import io.worxbend.bambu.core.port.PrinterConnector
+import io.worxbend.bambu.core.port.Progress
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
@@ -10,12 +16,14 @@ import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.core.Size
 
 import java.io.ByteArrayInputStream
+import java.io.InputStream
 import java.net.URI
 import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.FileTime
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicBoolean
 
 import scala.concurrent.duration.DurationInt
 import scala.util.Using
@@ -168,6 +176,16 @@ final class FilesScreenSpec extends AnyFunSuite:
         rig.passUntil("stopped: part.gcode.3mf")
         assert(rig.size("/part.gcode.3mf").isEmpty && !rig.pilot.screenText.contains("may have stayed"))
 
+  test("an upload that fails names what may have stayed on the card"):
+    def breaking(deps: TuiDeps): TuiDeps = deps.copy(connector = new PrinterConnector:
+      export deps.connector.{camera, discovery, mqtt}
+      def files(target: PrinterTarget): Result[FileStore] = deps.connector.files(target).map(Breaking(_)))
+    withFolder: folder =>
+      withCard(Scenarios.idle, change = deps => breaking(deps.copy(workingDir = folder))): rig =>
+        rig.pick("part.gcode.3mf")
+        rig.pilot.press("enter")
+        rig.passUntil("a part of /part.gcode.3mf may have stayed on the card")
+
   test("during a job an upload asks first, and n sends nothing"):
     withFolder: folder =>
       withCard(Scenarios.benchy, change = _.copy(workingDir = folder)): rig =>
@@ -244,7 +262,7 @@ object FilesScreenSpec:
       rig.pilot.press("u")
       rig.pilot.waitUntil("the files of this computer", Patience)(rig.pilot.screenText.contains(file))
 
-    private def onCard[A](use: io.worxbend.bambu.core.port.FileStore => Result[A]): A = rig.simulator
+    private def onCard[A](use: FileStore => Result[A]): A = rig.simulator
       .files(SimConnector.target)
       .flatMap(files => Using.resource(files)(use))
       .fold(error => throw AssertionError(error.message), identity)
@@ -261,6 +279,21 @@ object FilesScreenSpec:
       rig.transfer(written.start())
       SimTime.pass(rig.session, rig.clock, 1.second)
       written.join()
+
+  /** Its connection ends in the middle of every upload. */
+  final private class Breaking(real: FileStore) extends FileStore:
+    export real.{close, download, list, makeDirectory}
+
+    private val isLost                               = AtomicBoolean(false)
+    private def reachable[A](result: => Result[A])   =
+      if isLost.get then Left(BambuError.ConnectionLost(Channel.Ftps, "reset")) else result
+    def size(path: RemotePath): Result[Option[Long]] = reachable(real.size(path))
+    def delete(path: RemotePath): Result[Unit]       = reachable(real.delete(path))
+
+    def upload(from: InputStream, length: Long, to: RemotePath, progress: Progress): Result[Unit] =
+      val _ = from.readNBytes(1000)
+      isLost.set(true)
+      reachable(Right(()))
 
   private def pathOf(path: String): RemotePath =
     RemotePath.parse(path).fold(why => throw IllegalArgumentException(why), identity)

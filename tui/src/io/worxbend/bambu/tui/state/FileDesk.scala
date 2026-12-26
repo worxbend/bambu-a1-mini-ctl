@@ -178,7 +178,10 @@ final private[state] class FileDesk(
       // to look into a file moves nothing from here to there
       if local.isEmpty then ui.transfers.update(_.filterNot(_.id == id))
       if kind == TransferKind.Upload then ui.files.update(_.forgotten(path))
-      if card.isStopped && result.isLeft then toasts.info(s"stopped: ${clean(path.name)}") else ended(result)
+      if card.isStopped && result.isLeft then toasts.info(s"stopped: ${clean(path.name)}")
+      else
+        card.leftover.foreach(path => toasts.warn(remains(path)))
+        ended(result)
       settled()
 
   /** `work` when there is no other connection for files. */
