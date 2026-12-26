@@ -71,3 +71,14 @@ final class DeriveSpec extends AnyFunSuite:
     val full                                     =
       (1 to TempHistory.Capacity + 5).foldLeft(TempHistory.Empty)((all, second) => all.add(at(second, Some(second))))
     assert(full.samples.size == TempHistory.Capacity && full.samples.head.nozzle.current.contains(6.0))
+
+  test("a heater at rest adds a sample every ten seconds, and the chart has no gap"):
+    def at(seconds: Int, nozzle: Double) =
+      TempSample(now.plusSeconds(seconds), Heater(Some(nozzle), None), Heater(None, None))
+    val rest                             = (0 to 65).foldLeft(TempHistory.Empty)((all, second) => all.add(at(second, 25)))
+    assert(rest.samples.map(_.at) == (0 +: (1 to 61 by 10)).map(now.plusSeconds(_)))
+    assert(rest.readings(now.plusSeconds(65), 60.seconds, 60)(_.nozzle.current).drop(5).forall(_.contains(25.0)))
+    val warmer                           = rest.add(at(66, 26))
+    assert(warmer.samples.last == at(66, 26) && warmer.rate(_.nozzle.current).exists(_ < 0.05))
+    // the clock of the computer was set back
+    assert(warmer.add(at(-3600, 26)).samples.last == at(-3600, 26))

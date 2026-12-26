@@ -18,7 +18,16 @@ final case class TempSample(at: Instant, nozzle: Heater, bed: Heater):
 final case class TempHistory(samples: Vector[TempSample]):
   import TempHistory.*
 
-  def add(sample: TempSample): TempHistory = TempHistory((samples :+ sample).takeRight(Capacity))
+  /**
+   * Leaves out what says the same as the two samples before, for a while: at rest there is nothing new to draw. Two are
+   * what a rate takes.
+   */
+  def add(sample: TempSample): TempHistory =
+    if samples.sizeIs >= 2 && samples.takeRight(2).forall(isRepeated(_, sample)) then this
+    else TempHistory((samples :+ sample).takeRight(Capacity))
+
+  private def isRepeated(before: TempSample, next: TempSample): Boolean = next.copy(at = before.at) == before &&
+    java.time.Duration.between(samples.last.at, next.at).abs.toNanos < Rest.toNanos
 
   /** The samples of the last `span` before `end`. */
   def since(end: Instant, span: FiniteDuration): Vector[TempSample] =
@@ -58,6 +67,9 @@ object TempHistory:
   val Windows: Vector[FiniteDuration] = Vector(10.minutes, 30.minutes, 2.hours)
 
   private val RateSpan = 30.seconds
+
+  /** The longest time without a sample. Shorter than [[Hold]], so that it is no gap. */
+  private val Rest = 10.seconds
 
   /** Two hours at one sample a second. */
   val Capacity = 7200

@@ -2174,7 +2174,7 @@ frame per second. The share of a core in a real terminal has not been measured.
 | Situation | Frames | Target cost |
 |---|---|---|
 | Idle printer, focused, motion full | 12 frames per 8 s (A24) + 1 per minute (clock) + 1 per report | < 0.5 % of one core |
-| Idle printer, unfocused or motion off | 1 per changed report (idle printers go quiet [R03 3]) + 1 per minute; on Dashboard and Temps 1 per second for the sampler, which mostly changes no cell | about 0 |
+| Idle printer, unfocused or motion off | 1 per changed report (idle printers go quiet [R03 3]) + 1 per minute; on Dashboard and Temps 1 per 10 s for the sampler: a sample that says the same as the one before is left out for so long | about 0 |
 | Printing, dashboard, motion full | 20 fps (A05 dominates) | view + paint <= 4 ms per frame at 120x36, i.e. <= 8 % of one core; aim for <= 3 % |
 | Printing, motion reduced | about 1 fps (reports) + 4 fps fans | < 1 % |
 | Printing, unfocused | 1 fps (reports) | < 0.5 % |
@@ -2186,7 +2186,7 @@ Rules that keep it there:
 2. A clock tick re-evaluates `view`; keep that cheap with `memo(deps*)(subtree)` around every panel that does not
    animate (AMS strip, events, tables, charts), so only animated leaves rebuild.
 3. Animated widgets are leaves that draw into their own rect; never animate layout (no size tweens of panels).
-4. Charts and the camera are data-driven only. The 2 h chart re-renders once per second at most (sampler), the camera
+4. Charts and the camera are data-driven only. The 2 h chart re-renders once per second at most (sampler), at rest every 10 s, the camera
    once per frame received.
 5. Slow things request slow intervals (`elapsedEvery(250.millis)`, `1.second`); the ticker runs at the shortest interval
    on screen, so one 50 ms shimmer makes everything on that frame tick at 50 ms — therefore the shimmer exists only on
@@ -2676,7 +2676,7 @@ by the `slow` soak below. Tests never wait for a toast to disappear; they assert
 | Bridge | `RenderBridge` + `CameraSlot` | flood 100 000 events from 4 threads against a slow consumer: no exception on producers, order preserved for discrete events, memory bounded, final state delivered, `Lagged` surfaced; a refused callback is offered again |
 | Screens (golden frames) | each screen x {120x36, 80x24} x scenario fixture | `Pilot.using(Size(120, 36))(b => app.runWith(b, clock.reading))` with the simulator as connector, motion `off`, theme `molten`, glyphs `unicode`; `SimClock.advance`, `pilot.waitUntil(...)`, `pilot.assertGolden("dashboard-running-120")`; styled goldens (`assertGoldenStyled`) for one frame per theme |
 | Flows | pause: one `p` sends `Pause` once, no modal, with no second key; stop confirm (typing `sto` + enter does nothing, `stop` sends once); preflight (Start disabled until the box is ticked); jog: unfocused `h` sends nothing, locked jog in `PAUSE` flashes and sends nothing, unhomed axis refuses, 20 rapid `l` presses with a silent simulator send exactly one `Jog`; connection lost -> modal -> recover; monitor-only banner; access code never present in `screenText` | `Pilot.press/typeText/waitForIdle`, `ManualTicker.advance` for time-outs |
-| Frame budget (`slow`) | `FrameBudgetSpec`: a tick paints one frame on Dashboard and Temps and none on the other screens; printing with motion off or unfocused: at most 2 frames per second; heating up with motion full: more than that, and at most cap x seconds + 10 % in 20 s; `MotionSpec`: nothing at all is painted while no tick comes | real time, `HeadlessBackend`, the Flight Recorder event `FrameDrawn`; tagged `slow` (`./mill tui.test.slow`), not in the default run but in `nightly.yml`; ceiling 10 ms for the median frame to catch regressions, not to benchmark |
+| Frame budget (`slow`) | `FrameBudgetSpec`: beside an idle printer a tick paints nothing, but for a sample every 10 s on Dashboard and Temps; printing with motion off or unfocused: at most 2 frames per second; heating up with motion full: more than that, and at most cap x seconds + 10 % in 20 s; `MotionSpec`: nothing at all is painted while no tick comes | real time, `HeadlessBackend`, the Flight Recorder event `FrameDrawn`; tagged `slow` (`./mill tui.test.slow`), not in the default run but in `nightly.yml`; ceiling 10 ms for the median frame to catch regressions, not to benchmark |
 | Responsive | resize sweep 200x60 -> 30x8 in steps: never throws, never overflows (every frame line width == terminal width), `TooSmall` text appears below 40x10 | `pilot.resize` |
 | Accessibility | no state by colour alone | render key frames at `GLYPHORA_COLOR_DEPTH=mono` goldens and assert state words/glyphs are present; `pilot.a11yReport(app)` where available |
 | Docs | README screenshots | `SnapshotMain` in test sources draws every screen, the compact dashboard, a pause, the question before a stop and the preflight with the simulator to `docs/assets/*.svg` + `.txt` via `BufferExport.svg` [G `core/BufferExport.scala:50`]; `scripts/check-snapshots.sh` fails CI on drift (airgradient pattern [R02 2.6]) |

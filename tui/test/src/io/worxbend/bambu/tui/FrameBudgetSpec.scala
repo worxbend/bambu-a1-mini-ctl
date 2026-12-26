@@ -27,7 +27,7 @@ import org.scalatest.funsuite.AnyFunSuite
 final class FrameBudgetSpec extends AnyFunSuite:
   import FrameBudgetSpec.*
 
-  test("a tick paints once where temperatures are drawn over time, and nothing elsewhere", Slow):
+  test("beside an idle printer a tick paints nothing, but for a sample now and then", Slow):
     watching(Scenarios.idle, MotionLevel.Off): rig =>
       ScreenId.values.foreach: screen =>
         rig.pilot.press(screen.key.toString)
@@ -36,8 +36,8 @@ final class FrameBudgetSpec extends AnyFunSuite:
         rig.ticker.advance(1.second)
         Thread.sleep(500)
         val frames = painted(rig, seconds = 3)(rig.ticker.advance(1.second))
-        val drawn  = screen == ScreenId.Dashboard || screen == ScreenId.Temps
-        assert(frames.size <= (if drawn then 3 else 0), s"$screen")
+        // nothing has changed the temperatures, and a sample that says the same is due every ten seconds
+        assert(frames.size <= (if screen == ScreenId.Dashboard || screen == ScreenId.Temps then 1 else 0), s"$screen")
 
   test("without motion a printing printer is painted once for what it says and once for the tick", Slow):
     watching(Scenarios.benchy, MotionLevel.Off): rig =>
