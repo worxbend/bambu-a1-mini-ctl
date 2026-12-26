@@ -14,13 +14,14 @@ accept the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Build and run
 
-You need Linux, `git`, `curl` and `python3`. The build tool, `./mill`, fetches itself and the Java it needs.
+You need Linux, `git`, `curl` and `python3`. The build tool, `./mill`, fetches itself and the Java it needs. To start the
+finished jar, as some of the checks do, you need Java 25 as `java`, too.
 
 ```
 ./mill __.compile
 ./mill __.test
 ./mill app.run tui --demo                    # the dashboard with a simulated printer
-./mill app.run status --demo=runout          # any command; --demo=? lists the situations
+./mill app.run status --demo=runout          # any command, here with an empty spool
 ./mill core.test.testOnly '*ReportDocumentSpec'    # one test class
 ```
 
@@ -44,8 +45,8 @@ scripts/check-snapshots.sh                      # to draw the pictures anew: scr
 ```
 
 - A fixed bug has a test that failed before.
-- The [website](https://worxbend.github.io/bambu-a1-mini-ctl/) is made of `docs/guide/`, `docs/develop/` and `site/`. To see a change:
-  `pip install -r site/requirements.txt` in a Python environment of its own, `scripts/build-site.py`,
+- The [website](https://worxbend.github.io/bambu-a1-mini-ctl/) is made of `docs/guide/`, `docs/develop/` and `site/`. To
+  see a change: `pip install -r site/requirements.txt` in a Python environment of its own, `scripts/build-site.py`,
   `scripts/check-site.py`, then `python3 -m http.server --bind 127.0.0.1 --directory dist/site`.
 - Tests do not sleep; they move a simulated clock (`SimClock`, `ManualTicker`).
 - What people read is held by golden files. `BAMBU_GOLDEN_UPDATE=1 ./mill __.test` writes those of the command line
@@ -54,6 +55,7 @@ scripts/check-snapshots.sh                      # to draw the pictures anew: scr
 - An example in the guide that begins with `$ ` shows its output, and `scripts/check-examples.py` compares it. A line
   `...` stands for lines that are left out.
 - One topic is one small commit. The subject says in plain words what is different now.
+- What a user notices gets a line in [CHANGELOG.md](CHANGELOG.md).
 
 ## Where things are
 
@@ -81,6 +83,7 @@ scripts/check-snapshots.sh                      # to draw the pictures anew: scr
 | know where to look in the code | [A tour of the code](docs/develop/architecture.md) |
 | add a command, a screen, a scenario or a fixture | [Adding things](docs/develop/extending.md) |
 | know what stands in for the printer | [The simulated printer](docs/develop/simulator.md) |
+| take a new version of a library or a tool | [New versions](docs/develop/updating.md) |
 | know how a release is made | [Releasing](docs/develop/release.md) |
 
 The design documents are long; look for the section that you need. [docs/README.md](docs/README.md) says which document

@@ -50,8 +50,8 @@ Codes for errors and stages come from the research. If it is not known what an A
 Reports of a printer are in `core/test/resources/fixtures`. [Its README](../../core/test/resources/fixtures/README.md)
 says where each comes from.
 
-1. Take only what is redacted: `bambu mqtt dump --record FILE` does it by default. Then read the file yourself. Serial number,
-   access code, address, network name, account and job names must be gone.
+1. Take only what is redacted: `bambu mqtt dump --record FILE --redact-names` does it. Then read the file yourself.
+   Serial number, access code, address, network name, account and job names must be gone.
 2. Put a single report into `reports/`, a recording into `streams/`. `StreamReplaySpec` replays every recording there.
 3. Write its origin and licence into the README of the fixtures.
 4. `scripts/check-boundaries.sh` looks for forgotten secrets. It knows only the common shapes.

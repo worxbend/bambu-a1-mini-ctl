@@ -15,8 +15,9 @@ $ bambu status --demo=idle --field state
 IDLE
 ```
 
-A wrong name, such as `--demo=?`, makes the tool list the scenarios. A single command joins at the moment that a scenario is about; for `benchy`
-that is half an hour into the print. The dashboard begins there as well. Every command starts a new printer, so nothing
+The scenarios are `benchy`, `idle`, `runout`, `first-layer-fail`, `flaky-wifi`, `monitor-only` and `legacy-firmware`; a
+wrong name lists them, too. A command joins at the moment that a scenario is about; for `benchy` that is half an hour
+into the print. The dashboard begins there as well. Every command starts a new printer, so nothing
 is left of the last one.
 
 `bambu sim serve` runs the same printer as a server on 127.0.0.1, with TLS, MQTT and FTPS, and lives until `Ctrl+C`. It

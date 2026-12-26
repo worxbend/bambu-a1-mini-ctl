@@ -30,22 +30,18 @@
 - [A tour of the code](develop/architecture.md)
 - [Adding things](develop/extending.md): a command, a screen, a scenario, a fixture
 - [The simulated printer](develop/simulator.md)
+- [New versions](develop/updating.md) of a library, a tool or an action
 - [Releasing](develop/release.md)
 
 That is enough for most changes. Everything below is the reference behind it: `design/` says exactly how things are and
 why, and also describes parts that are not built; `research/` is what was found out before the first line of code.
-
-## How it is designed
-
-`bambu` controls a Bambu Lab A1 mini over the local network, without the cloud. Everything of v0.1 that needs no printer
-is built (`git log --oneline` names the tasks, `ROADMAP.md` what is left), and nothing has been run against a printer.
 
 ## Reading order
 
 **To work on the roadmap** (about one hour):
 
 1. [`../CLAUDE.md`](../CLAUDE.md) — rules of the repository in about 100 lines.
-2. [`ROADMAP.md`](ROADMAP.md) — what to do next, task by task, with acceptance commands and hardware gates.
+2. [`ROADMAP.md`](ROADMAP.md) — what is built, what is left, and which steps wait for a real printer.
 3. [`design/00-contracts.md`](design/00-contracts.md) — which document owns what, the type glossary, retired names.
 4. The sections of `design/10-architecture.md` that your task's milestone names (map in its §18).
 
@@ -59,7 +55,7 @@ by number (`[R1]`..`[R5]`, or "research 03 §4.13").
 | File | What it is | Read it when |
 |---|---|---|
 | [`ROADMAP.md`](ROADMAP.md) | Milestones M0..M10 and backlog; every task with id, files, acceptance command, dependencies, parallel lanes; owner-run hardware gates G1..G6; frozen v0.1 scope | before every task |
-| [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) | Owner decisions D1..D17 with recommended defaults; printer facts H1..H14 with read-only checks; gated write checks W1..W7 | owner: now; implementers: when a default matters |
+| [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) | Owner decisions D1..D17 with recommended defaults; printer facts H1..H14 with read-only checks; gated write checks W1..W7 | a default matters, or to answer one |
 | [`design/00-contracts.md`](design/00-contracts.md) | Ownership table, type glossary (type → module → defining section), retired names, decisions of the review pass, known gaps | first; whenever two documents seem to disagree |
 | [`design/10-architecture.md`](design/10-architecture.md) | Modules and boundaries, ADRs, the **compiled** domain model and contracts (§5), report pipeline, session, safety rules (§8), error model and exit codes, TLS/FTPS/camera/discovery services, event bus, simulator (§13), configuration (§14), testing, packaging and CI, ready-to-paste build files (§17) | the reference for every type, rule, key and file name |
 | [`design/20-cli.md`](design/20-cli.md) | The command contract: global options, output formats, prompts, exit-code examples, every command with flags, wire mapping and mock output, picocli implementation notes, completion, CLI tests | implementing or changing any command |
@@ -85,8 +81,8 @@ One owner per topic (full table in `design/00-contracts.md` §1):
 - order of work and scope → `ROADMAP.md`
 - protocol facts → `research/03`, `research/04`
 
-The design documents 10, 20 and 30 each end with a **"Review resolutions"** section listing what the adversarial review of
-2026-12-25 changed in them.
+The design documents 10, 20 and 30 each end with a section **"Review resolutions"**: what was changed before the
+first code was written. It is history.
 
 ## Conventions used across the documents
 

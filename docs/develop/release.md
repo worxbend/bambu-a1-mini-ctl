@@ -21,6 +21,8 @@ scripts/test-install.sh dist/bambu-a1-mini-ctl_*_jvm.tar.gz
 3. Say in the README what is true now: which printer and firmware it was tried with.
 4. Push that to `main`, and wait until the checks have passed.
 5. Push a tag with a `v` and this version.
+6. When the release is there, put the section of `CHANGELOG.md` into its text. GitHub fills in little more than
+   a link to the commits.
 
 The tag starts [release.yml](../../.github/workflows/release.yml):
 

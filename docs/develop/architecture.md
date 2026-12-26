@@ -94,5 +94,6 @@ Tests do not sleep: they move its clock.
 
 - [Adding things](extending.md): a command, a screen, a scenario, a fixture
 - [The simulated printer](simulator.md)
+- [New versions of libraries and tools](updating.md)
 - [Releasing](release.md)
 - [CONTRIBUTING](../../CONTRIBUTING.md): building, checks, rules
