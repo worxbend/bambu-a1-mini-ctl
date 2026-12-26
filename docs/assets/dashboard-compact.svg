@@ -369,26 +369,26 @@
   <rect x="711" y="483" width="9" height="21" fill="#14110f"/>
   </g>
   <g>
-    <text x="0" y="16" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> ◆</text>
+    <text x="0" y="16" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> ◆</text>
     <text x="27" y="16" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">demo</text>
-    <text x="63" y="16" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> │</text>
-    <text x="90" y="16" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#14110f" xml:space="preserve" font-weight="bold"> 1 Dash</text>
-    <text x="162" y="16" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> 2  3  5  8</text>
-    <text x="531" y="16" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> │</text>
+    <text x="63" y="16" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> │</text>
+    <text x="90" y="16" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#14110f" xml:space="preserve" font-weight="bold"> 1 Dash</text>
+    <text x="162" y="16" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> 2  3  5  8</text>
+    <text x="531" y="16" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> │</text>
     <text x="558" y="16" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#b7be44" xml:space="preserve">▂▄▆█</text>
     <text x="603" y="16" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve" font-weight="bold">● LIVE</text>
     <text x="666" y="16" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">12:40</text>
     <text x="0" y="37" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">╭─</text>
-    <text x="18" y="37" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Job</text>
-    <text x="63" y="37" textLength="549" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">────────────────────────────────────────────────────────────</text>
+    <text x="18" y="37" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Job</text>
+    <text x="63" y="37" textLength="540" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">────────────────────────────────────────────────────────────</text>
     <text x="612" y="37" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold">▶ RUNNING</text>
     <text x="693" y="37" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve"> ─╮</text>
     <text x="0" y="58" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="18" y="58" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">benchy</text>
     <text x="414" y="58" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">plate 1</text>
-    <text x="477" y="58" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> ·</text>
+    <text x="477" y="58" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> ·</text>
     <text x="504" y="58" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">local</text>
-    <text x="549" y="58" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> ·</text>
+    <text x="549" y="58" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> ·</text>
     <text x="576" y="58" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Standard 100 %</text>
     <text x="711" y="58" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="79" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
@@ -401,14 +401,14 @@
     <text x="63" y="100" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffb650" xml:space="preserve">█</text>
     <text x="90" y="100" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">▀</text>
     <text x="108" y="100" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">█</text>
-    <text x="144" y="100" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Layer</text>
+    <text x="144" y="100" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Layer</text>
     <text x="198" y="100" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">70</text>
     <text x="216" y="100" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> / 225</text>
     <text x="468" y="100" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">1h 18m</text>
     <text x="522" y="100" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> left</text>
-    <text x="567" y="100" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> ·</text>
-    <text x="594" y="100" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">done</text>
-    <text x="639" y="100" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">≈ 13:58</text>
+    <text x="567" y="100" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> ·</text>
+    <text x="594" y="100" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">done</text>
+    <text x="639" y="100" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">≈ 13:58</text>
     <text x="711" y="100" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="27" y="121" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff9341" xml:space="preserve">▀</text>
@@ -446,51 +446,51 @@
     <text x="72" y="142" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffbf53" xml:space="preserve">▀</text>
     <text x="90" y="142" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">▀</text>
     <text x="108" y="142" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">▀</text>
-    <text x="144" y="142" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">●</text>
-    <text x="162" y="142" textLength="441" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">printing</text>
-    <text x="603" y="142" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">elapsed</text>
-    <text x="675" y="142" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">35m</text>
+    <text x="144" y="142" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">●</text>
+    <text x="162" y="142" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">printing</text>
+    <text x="603" y="142" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">elapsed</text>
+    <text x="675" y="142" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">35m</text>
     <text x="711" y="142" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="163" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="711" y="163" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="184" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
-    <text x="18" y="184" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
+    <text x="18" y="184" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
     <text x="36" y="184" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">heat</text>
-    <text x="99" y="184" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
+    <text x="99" y="184" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
     <text x="117" y="184" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">level</text>
-    <text x="189" y="184" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">▶</text>
+    <text x="189" y="184" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">▶</text>
     <text x="207" y="184" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold">print</text>
     <text x="279" y="184" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">○ cool</text>
     <text x="711" y="184" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="205" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">╰──────────────────────────────────────────────────────────────────────────────╯</text>
     <text x="0" y="226" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">╭─</text>
-    <text x="18" y="226" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Nozzle</text>
-    <text x="90" y="226" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">────</text>
+    <text x="18" y="226" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Nozzle</text>
+    <text x="90" y="226" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">────</text>
     <text x="135" y="226" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">● holding</text>
     <text x="216" y="226" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve"> ─╮╭─</text>
-    <text x="261" y="226" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Bed</text>
-    <text x="306" y="226" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">───────</text>
+    <text x="261" y="226" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Bed</text>
+    <text x="306" y="226" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">───────</text>
     <text x="378" y="226" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">● holding</text>
     <text x="459" y="226" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve"> ─╮╭─</text>
-    <text x="504" y="226" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Motion</text>
+    <text x="504" y="226" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Motion</text>
     <text x="576" y="226" textLength="144" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">───────────────╮</text>
     <text x="0" y="247" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="18" y="247" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ff8e3f" xml:space="preserve" font-weight="bold">220.2</text>
     <text x="63" y="247" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> °C</text>
-    <text x="153" y="247" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">→</text>
+    <text x="153" y="247" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">→</text>
     <text x="171" y="247" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">220</text>
     <text x="198" y="247" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> °C</text>
     <text x="234" y="247" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
     <text x="261" y="247" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9ec98c" xml:space="preserve" font-weight="bold">60.0</text>
     <text x="297" y="247" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> °C</text>
-    <text x="405" y="247" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">→</text>
+    <text x="405" y="247" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">→</text>
     <text x="423" y="247" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">60</text>
     <text x="441" y="247" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> °C</text>
     <text x="477" y="247" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
-    <text x="504" y="247" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> 1</text>
-    <text x="531" y="247" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#1c1917" xml:space="preserve" font-weight="bold"> 2</text>
-    <text x="558" y="247" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> 3  4</text>
-    <text x="612" y="247" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">  Standard</text>
+    <text x="504" y="247" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> 1</text>
+    <text x="531" y="247" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#1c1917" xml:space="preserve" font-weight="bold"> 2</text>
+    <text x="558" y="247" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> 3  4</text>
+    <text x="612" y="247" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">  Standard</text>
     <text x="711" y="247" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="268" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="18" y="268" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">▕</text>
@@ -531,12 +531,12 @@
     <text x="405" y="268" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">┃</text>
     <text x="414" y="268" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">     ▏</text>
     <text x="477" y="268" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
-    <text x="504" y="268" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Fan</text>
+    <text x="504" y="268" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Fan</text>
     <text x="540" y="268" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">◴</text>
-    <text x="549" y="268" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> 100%</text>
-    <text x="621" y="268" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">HB</text>
+    <text x="549" y="268" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> 100%</text>
+    <text x="621" y="268" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">HB</text>
     <text x="648" y="268" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">◴</text>
-    <text x="657" y="268" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> 100%</text>
+    <text x="657" y="268" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> 100%</text>
     <text x="711" y="268" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="289" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="18" y="289" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">0</text>
@@ -547,10 +547,10 @@
     <text x="405" y="289" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">↑ 60</text>
     <text x="450" y="289" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">80</text>
     <text x="477" y="289" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
-    <text x="504" y="289" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Light</text>
+    <text x="504" y="289" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Light</text>
     <text x="558" y="289" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">○</text>
     <text x="567" y="289" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> off</text>
-    <text x="666" y="289" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">SD</text>
+    <text x="666" y="289" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">SD</text>
     <text x="693" y="289" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
     <text x="711" y="289" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
@@ -570,21 +570,21 @@
     <text x="441" y="310" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#9fc88b" xml:space="preserve">▆▆</text>
     <text x="459" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#9ec98c" xml:space="preserve">▆</text>
     <text x="477" y="310" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
-    <text x="504" y="310" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Homed X</text>
+    <text x="504" y="310" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Homed X</text>
     <text x="576" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
-    <text x="594" y="310" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Y</text>
+    <text x="594" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Y</text>
     <text x="612" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
-    <text x="630" y="310" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Z</text>
+    <text x="630" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">Z</text>
     <text x="648" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
     <text x="711" y="310" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="331" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">╰─────────────────────────╯╰─────────────────────────╯╰────────────────────────╯</text>
     <text x="0" y="352" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">╭─</text>
-    <text x="18" y="352" textLength="189" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Filament · AMS Lite</text>
-    <text x="207" y="352" textLength="108" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">───────────</text>
-    <text x="315" y="352" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">in use</text>
+    <text x="18" y="352" textLength="180" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Filament · AMS Lite</text>
+    <text x="207" y="352" textLength="99" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">───────────</text>
+    <text x="315" y="352" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">in use</text>
     <text x="378" y="352" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">A1</text>
     <text x="396" y="352" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve"> ─╮╭─</text>
-    <text x="441" y="352" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Events</text>
+    <text x="441" y="352" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold"> Events</text>
     <text x="513" y="352" textLength="207" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">──────────────────────╮</text>
     <text x="0" y="373" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="18" y="373" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold">A1 ↑</text>
@@ -593,9 +593,9 @@
     <text x="261" y="373" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">A4</text>
     <text x="342" y="373" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">EXT</text>
     <text x="414" y="373" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
-    <text x="441" y="373" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">12:39</text>
-    <text x="495" y="373" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">●</text>
-    <text x="513" y="373" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">layer 70 / 225</text>
+    <text x="441" y="373" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">12:39</text>
+    <text x="495" y="373" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve">●</text>
+    <text x="513" y="373" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve">layer 70 / 225</text>
     <text x="711" y="373" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="394" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="18" y="394" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#ff6a13" xml:space="preserve">████</text>
@@ -615,7 +615,7 @@
     <text x="414" y="415" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
     <text x="711" y="415" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="436" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
-    <text x="9" y="436" textLength="405" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> 82 %     64 %     100 %    100 %</text>
+    <text x="9" y="436" textLength="297" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve"> 82 %     64 %     100 %    100 %</text>
     <text x="414" y="436" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
     <text x="711" y="436" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="457" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
@@ -627,20 +627,20 @@
     <text x="711" y="457" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="478" textLength="720" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">╰─────────────────────────────────────────────╯╰───────────────────────────────╯</text>
     <text x="0" y="499" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> p</text>
-    <text x="18" y="499" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> pause</text>
+    <text x="18" y="499" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> pause</text>
     <text x="81" y="499" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> X</text>
-    <text x="99" y="499" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> stop</text>
+    <text x="99" y="499" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> stop</text>
     <text x="153" y="499" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> v</text>
-    <text x="171" y="499" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> speed</text>
+    <text x="171" y="499" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> speed</text>
     <text x="234" y="499" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> L</text>
-    <text x="252" y="499" textLength="63" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> light</text>
+    <text x="252" y="499" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> light</text>
     <text x="315" y="499" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> ^R</text>
-    <text x="342" y="499" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> refresh</text>
+    <text x="342" y="499" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> refresh</text>
     <text x="423" y="499" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> ?</text>
-    <text x="441" y="499" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> help</text>
+    <text x="441" y="499" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> help</text>
     <text x="495" y="499" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#ff8a3d" xml:space="preserve" font-weight="bold"> q</text>
-    <text x="513" y="499" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> quit</text>
-    <text x="666" y="499" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">dev</text>
+    <text x="513" y="499" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> quit</text>
+    <text x="666" y="499" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve">dev</text>
     <text x="702" y="499" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve">✔</text>
   </g>
 </svg>

@@ -9,6 +9,7 @@ import io.worxbend.bambu.sim.Step
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.core.BufferExport
+import io.worxbend.tui.core.CharWidth
 import io.worxbend.tui.core.ExportOptions
 import io.worxbend.tui.core.Size
 
@@ -17,6 +18,7 @@ import java.nio.file.Path
 
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
+import scala.util.matching.Regex
 
 /**
  * Draws the pictures of `docs/assets`: every screen beside a simulated printer, on simulated time, so that the same
@@ -25,6 +27,10 @@ import scala.concurrent.duration.FiniteDuration
 object SnapshotMain:
   private val Wide    = Size(120, 36)
   private val Compact = Size(80, 24)
+
+  private val CellWidth = 9
+  private val Text      = """<text ([^>]*)textLength="\d+"([^>]*)>([^<]*)</text>""".r
+  private val Entity    = "&[^;]+;".r
 
   def main(args: Array[String]): Unit = args match
     case Array(folder) => drawAll(Files.createDirectories(Path.of(folder).toAbsolutePath))
@@ -84,10 +90,24 @@ object SnapshotMain:
     val palette = BambuTheme.screen(rig.app.deps.settings.colors, ascii = false).palette
     val options = ExportOptions(
       // makes the type 15 px high, and so its letters as wide as the cells: not every viewer stretches them
+      cellWidth = CellWidth,
       cellHeight = 21,
       foreground = palette.text,
       background = palette.bgBase,
       title = title,
     )
-    Files.writeString(folder.resolve(s"$name.svg"), BufferExport.svg(rig.pilot.lastFrame, options))
+    Files.writeString(folder.resolve(s"$name.svg"), unstretched(BufferExport.svg(rig.pilot.lastFrame, options)))
     Files.writeString(folder.resolve(s"$name.txt"), rig.pilot.screenLines.map(_.stripTrailing + "\n").mkString): Unit
+
+  /**
+   * Glyphora 0.20.0 leaves out the blanks after a text but gives it the width that it had with them, and a browser
+   * stretches the letters over it. Newer sources of Glyphora do this right.
+   */
+  private[tui] def unstretched(svg: String): String = Text.replaceAllIn(
+    svg,
+    found =>
+      val width = CharWidth.of(Entity.replaceAllIn(found.group(3), "x")) * CellWidth
+      Regex.quoteReplacement(
+        s"""<text ${found.group(1)}textLength="$width"${found.group(2)}>${found.group(3)}</text>""",
+      ),
+  )

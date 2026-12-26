@@ -2717,7 +2717,8 @@ shown on demand; `--demo=benchy --record demo.cast` produces an asciicast for th
 Ordered by how much they would simplify this app. Until upstreamed, each has the local implementation named in 6.5.
 
 1. Publish a 0.21.x / 0.22 release to Maven Central (we design against 0.20.0; `ImageIoLoader`, `framework.`-prefixed
-   keymap ids and `KeyBinding.unhinted` are not in it) [R01 0.1].
+   keymap ids and `KeyBinding.unhinted` are not in it) [R01 0.1]. It would also end the stretched letters in the pictures
+   of `BufferExport.svg`, which `SnapshotMain.unstretched` corrects until then.
 2. Stream bridge: `RenderThread.mailbox[A]` / `Signal.fedBy` (our `RenderBridge` and `CameraSlot`).
 3. Global reduced-motion switch and frame cap honoured by all built-in animated widgets and effects (our `Motion`).
 4. Camera path: kitty in-place image replacement, sixel protocol, pure-Scala baseline JPEG decoder.
