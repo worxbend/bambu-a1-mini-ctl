@@ -26,3 +26,12 @@ final class PlainTextSpec extends AnyFunSuite:
     Chaos.times(500): chaos =>
       val plain = PlainText.of(chaos.text(80))
       assert(PlainText.of(plain) == plain && String(plain.getBytes("UTF-8"), "UTF-8") == plain)
+
+  test("a JSON document keeps its meaning, and nothing in it controls the terminal"):
+    val odd =
+      ujson.Obj("na\u009bme" -> "Würfel \u202e\u2028\u007f\u001b 😀 \udb40\udc41", "list" -> ujson.Arr(1, ujson.Null))
+    Seq(-1, 2).foreach: indent =>
+      val shown = PlainText.json(odd, indent)
+      assert(PlainText.of(shown, kept = "\n") == shown && ujson.read(shown) == odd)
+      assert(shown.contains("Würfel \\u202e") && shown.contains("😀") && shown.contains("\\udb40\\udc41"))
+    assert(PlainText.json(ujson.Obj("a" -> "é")) == """{"a":"é"}""")

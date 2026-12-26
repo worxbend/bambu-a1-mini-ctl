@@ -165,8 +165,11 @@ A command lists the formats it supports; an unsupported one is exit 2.
 ### 3.2 JSON conventions
 
 - `--field PATH` reads a value of the document: `job.layer.current`, `filament.ams.0.slots.1.type` (positions in a list
-  count from 0). One value per line in the order of the options: text without quotes and control characters, an unknown value as `null`, an
-  object as compact JSON. With `-o json` text keeps its quotes. A path that the document does not have is exit 2.
+  count from 0). One value per line in the order of the options: text without quotes and control characters (on a terminal
+  also without characters that cannot be seen), an unknown value as `null`, an object as compact JSON. With `-o json`
+  text keeps its quotes. A path that the document does not have is exit 2.
+- In every JSON output a control character or one that cannot be seen is written as `\u202e`: the same text for a script,
+  and harmless on a terminal.
 - Top-level object, never a bare array: `{"schemaVersion":1,"kind":"<Kind>", ...}`. Lists use `"items":[...]`.
 - camelCase keys; units in the key name (`remainingSeconds`, `wifiSignalDbm`, `diameterMm`, `usedGrams`).
 - Timestamps RFC 3339 with offset. Durations in seconds. Temperatures °C as numbers.

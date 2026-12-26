@@ -55,6 +55,20 @@ final class OutputSpec extends AnyFunSuite:
     val odd = Rendered.Document(ujson.Obj("name" -> "a\n\u001b[2Jb"), _ => "")
     assert(shell()(_ => Right(odd))("show", "--field", "name").out == "a[2Jb\n")
 
+  test("what cannot be seen stays in a bare value for a script, but not on a screen"):
+    val odd                         = Rendered.Document(ujson.Obj("name" -> "👩\u200d🔧 \u202e"), _ => "")
+    def field(interactive: Boolean) = shell(interactive = interactive)(_ => Right(odd))("show", "--field", "name").out
+    assert(field(interactive = false) == "👩\u200d🔧 \u202e\n")
+    assert(field(interactive = true) == "👩🔧 \n")
+
+  test("JSON cannot control the terminal, either"):
+    val name = "a\u009b2J\u202eb"
+    val odd  = shell()(_ => Right(Rendered.Document(ujson.Obj("name" -> name), _ => "")))
+    Seq(odd("show", "--json"), odd("show", "--json", "--field", "name")).foreach: result =>
+      assert(!result.out.exists("\u009b\u202e".contains(_)) && result.out.contains("\\u009b2J"), result)
+    val bad  = shell()(_ => Left(BambuError.FileFailure(name, "is odd", None)))("show", "-o", "json")
+    assert(!bad.err.exists("\u009b\u202e".contains(_)) && ujson.read(bad.err)("message").str.contains(name))
+
   test("an unknown field is a usage error, and nothing is printed"):
     Seq("job.nmae", "slots.1", "slots.x", "job.name.first", "").foreach: path =>
       val result = bambu("show", "--field", "job.name", "--field", path)

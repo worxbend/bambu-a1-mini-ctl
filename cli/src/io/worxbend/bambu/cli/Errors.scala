@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli
 import io.worxbend.bambu.cli.render.FilesView
 import io.worxbend.bambu.cli.render.JsonModel
 import io.worxbend.bambu.core.AppInfo
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
 import io.worxbend.bambu.core.error.GuardViolation
@@ -57,7 +58,7 @@ object Errors:
     val report = describe(FilesView(ctx).nameless(error), ctx.globals.connection.printer)
     val clean  = redacted(ctx)
     ctx.globals.output.format match
-      case Some(OutputFormat.Json | OutputFormat.Ndjson) => ctx.err.println(clean(ujson.write(report.json)))
+      case Some(OutputFormat.Json | OutputFormat.Ndjson) => ctx.err.println(clean(PlainText.json(report.json)))
       case _                                             => print(ctx, clean(report.message), report.context.map(clean), report.hints.map(clean))
     Log.offScreen(Log.info("cli", s"${report.code}: ${report.message}"))
     trace(ctx, error)

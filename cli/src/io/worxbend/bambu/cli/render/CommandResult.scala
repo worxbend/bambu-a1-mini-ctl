@@ -5,6 +5,7 @@ import io.worxbend.bambu.cli.Note
 import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.Rendered
 import io.worxbend.bambu.cli.commands.Action
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.command.AckMode
 import io.worxbend.bambu.core.command.CommandCatalog
 import io.worxbend.bambu.core.command.CommandOutcome
@@ -80,7 +81,7 @@ final private[cli] class CommandResult(ctx: AppContext, action: Action, target: 
     json(payloads, None, Seen(None, None), state, isDryRun = true),
     ctx =>
       val messages = payloads.flatMap: payload =>
-        Vector(s"would publish  $topic  qos ${payload.qos}", ujson.write(shown(payload)))
+        Vector(s"would publish  $topic  qos ${payload.qos}", PlainText.json(shown(payload)))
       val lines    = checks.map(ctx.printable) ++ messages
       (s"dry run ${ctx.glyphs.separator} nothing sent" +: lines.map(line => s"  $line")).mkString("\n"),
   )

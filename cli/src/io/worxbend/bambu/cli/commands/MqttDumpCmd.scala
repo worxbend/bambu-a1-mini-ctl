@@ -131,7 +131,7 @@ private[commands] object MqttDumpCmd extends CommandDef:
       _     <- PrinterContact.identified(opened)
       _     <- recorded.fold(Right(()))(record(ctx, opened, _, wanted.duration))
       report = redacted(redaction, whole(opened, tap))
-      _     <- saved.fold(Right(()))(_.write(ujson.write(report, indent = 2) + "\n"))
+      _     <- saved.fold(Right(()))(_.write(PlainText.json(report, indent = 2) + "\n"))
     yield
       val took  = (opened.clock.nanoTime() - begin).nanos
       val files = Vector(
@@ -151,9 +151,9 @@ private[commands] object MqttDumpCmd extends CommandDef:
 
   private def human(files: Vector[String], report: ujson.Obj)(ctx: AppContext): String =
     if ctx.globals.output.format.contains(OutputFormat.Raw) then
-      ujson.write(report, indent = if ctx.outputIsTerminal then 2 else -1)
+      PlainText.json(report, indent = if ctx.outputIsTerminal then 2 else -1)
     else if files.nonEmpty then files.map(Output.marked(ctx, ctx.glyphs.ok, ctx.theme.ok, _)).mkString("\n")
-    else ujson.write(report, indent = 2).linesIterator.map(PlainText.of(_)).mkString("\n")
+    else PlainText.json(report, indent = 2)
 
   /** The merged report with the reply about the versions beside it, as `print` and `info`. */
   private def whole(opened: OpenSession, tap: Tap): ujson.Obj =

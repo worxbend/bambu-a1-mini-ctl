@@ -1,5 +1,6 @@
 package io.worxbend.bambu.cli
 
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.Results
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.ErrorKind
@@ -84,7 +85,8 @@ object Output:
       val options = ctx.globals.output
       val text    = options.format match
         case _ if options.fields.nonEmpty => fields(ctx, json)
-        case Some(OutputFormat.Json)      => Right(ujson.write(json, indent = if ctx.outputIsTerminal then 2 else -1) + "\n")
+        case Some(OutputFormat.Json)      =>
+          Right(PlainText.json(json, indent = if ctx.outputIsTerminal then 2 else -1) + "\n")
         case Some(OutputFormat.Ndjson)    => Right(line(json))
         case _                            => Right(Option(human(ctx)).filter(_.nonEmpty).fold("")(_ + "\n"))
       text.map: text =>
@@ -120,7 +122,7 @@ object Output:
   def draw(ctx: AppContext, view: View): String = Console.render(view, ctx.width, ctx.colors, ctx.theme.glyphora)
 
   /** One document on a line of its own. */
-  def line(json: ujson.Value): String = ujson.write(json) + "\n"
+  def line(json: ujson.Value): String = PlainText.json(json) + "\n"
 
   /** The values of `--field`, one per line: bare as `cut` or a shell variable wants them, or as JSON with `-o json`. */
   def fields(ctx: AppContext, json: ujson.Value): Result[String] =
@@ -131,8 +133,9 @@ object Output:
           .toRight(unknownField(path))
           .map:
             // a line break in a file name would look like one more value
-            case ujson.Str(text) if !asJson => text.filterNot(_.isControl)
-            case other                      => ujson.write(other)
+            case ujson.Str(text) if !asJson =>
+              if ctx.outputIsTerminal then PlainText.of(text) else text.filterNot(_.isControl)
+            case other                      => PlainText.json(other)
       .map(_.map(_ + "\n").mkString)
 
   private def unknownField(path: String): BambuError =

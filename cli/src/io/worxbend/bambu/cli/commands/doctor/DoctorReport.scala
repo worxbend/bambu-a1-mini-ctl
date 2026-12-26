@@ -6,6 +6,7 @@ import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.Output
 import io.worxbend.bambu.cli.Rendered
 import io.worxbend.bambu.cli.render.JsonModel
+import io.worxbend.bambu.core.PlainText
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.core.model.PrinterState
@@ -51,7 +52,7 @@ private[commands] object DoctorReport:
     case ujson.Str(text)                    => text
     case ujson.Arr(items) if items.nonEmpty => items.map(plain(ctx, _)).mkString(", ")
     case ujson.Null | ujson.Arr(_)          => ctx.glyphs.unknown
-    case other                              => ujson.write(other)
+    case other                              => PlainText.json(other)
 
   def of(ctx: AppContext, found: Examined): Rendered =
     val clean                          = Errors.redacted(ctx)
