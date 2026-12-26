@@ -3,6 +3,7 @@ package io.worxbend.bambu.cli.commands
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.Errors
 import io.worxbend.bambu.cli.PrinterAccess
+import io.worxbend.bambu.cli.RememberedUi
 import io.worxbend.bambu.cli.SessionWish
 import io.worxbend.bambu.cli.dsl.CommandDef
 import io.worxbend.bambu.cli.dsl.Conv
@@ -11,6 +12,7 @@ import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.SpecBuilder
 import io.worxbend.bambu.cli.render.JsonModel
 import io.worxbend.bambu.config.Settings
+import io.worxbend.bambu.config.StateStore
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.log.RingSink
 import io.worxbend.bambu.core.session.Io
@@ -87,7 +89,7 @@ final class TuiCmd(launcher: TuiLauncher) extends CommandDef:
     workingDir = ctx.workingDir,
     jpeg = ctx.jpeg,
     log = log,
-    prefs = UiStateStore.inMemory(),
+    prefs = if access.isRemembered then RememberedUi(StateStore(ctx.user.paths.stateFile)) else UiStateStore.inMemory(),
     ticker = Ticker.System,
     clock = access.clock,
     io = Io,

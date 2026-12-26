@@ -2264,7 +2264,7 @@ maps the names earlier drafts of this document used to the real ones.
 | Command line `:` and the palette's CLI verbs | `deps.runner: Option[uikit.CommandRunner]` (`run(argv): Result(exitCode, out, err)`, `complete(argv, word)`), implemented in `cli`, wired in `app` | on `deps.io` |
 | Timers | `deps.ticker: uikit.Ticker` (`every`, `after`) and `deps.clock: core.port.Clock` | the 1 s sampler, debounce, bursts; tests inject `ManualTicker` and a fixed clock |
 | Blocking work | `deps.io: java.util.concurrent.Executor` = core's virtual-thread executor `core.session.Io` (threads `bambu-io-N`) | every call marked blocking above |
-| Preferences | `deps.prefs: uikit.UiStateStore` (`load(): UiPrefs`, `save(prefs)`), stored in `state.json` under `ui` by `config` | theme, motion, glyphs, last screen, camera renderer |
+| Preferences | `deps.prefs: uikit.UiStateStore` (`load(): UiPrefs`, `save(prefs)`), stored in `state.json` under `ui` by `cli.RememberedUi` over `config.StateStore` | v0.1: the motion level (`M`) and the last screen, saved when the user changes them (`state/PrefsDesk.scala`: one write at a time, on `deps.io`, and once more on the way out if need be). `--screen` wins over the last screen and is not remembered, and neither is `--motion`. With `--demo`, `--replay` or a printer without a profile nothing is remembered. Later: theme, glyphs, camera renderer |
 | Tool log | `deps.log: uikit.LogRingSource` | Settings → Diagnostics, Log screen |
 | Errors | `core.error.BambuError` (`message`, `hint`, `kind`) | toasts and modals print `session.describe(error)` |
 
@@ -2312,7 +2312,7 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
 
 These are the signals of the dashboard. The others come with what shows them: `raw: RawRing` (MQTT, <= 2000),
 `camera: CameraView`, `files: FilesView`, `discovery: Vector[Announcement]`, `jogInFlight` (section 3.7,
-rule 4), `prefs: UiPrefs` (saved with `deps.prefs.save`, debounced, on `deps.io`), and the widget states (`ListState`,
+rule 4), and the widget states (`ListState`,
 `DataTableState[String]`, `TextInputState`, `LogState`, …), one per widget. The layout class is no signal: `responsive`
 gives it to the view.
 
@@ -2345,7 +2345,6 @@ enum Msg:
   case Accept; case Dismiss                               // yes to the open question / close whatever lies over the screen
   case Ticked(index: Int)                                 // a box of the open checklist
   case SendReturned(action: Action, result: Either[BambuError, CommandOutcome])
-  case PrefsChanged(change: UiPrefs => UiPrefs)
   case Resized(size: Size); case Watched(is: Boolean)      // whether the terminal has the focus
   case CycleMotion; case SplashBegins; case SplashSkipped
   case SwitchProfile(name: String); case Demo(control: DemoControl)
@@ -2463,6 +2462,7 @@ tui/src/io/worxbend/bambu/tui/
     TempHistory.scala  EventLog.scala  ProgressHistory.scala  RawRing.scala   bounded immutable rings
     CommandLog.scala             what was sent and how the printer took it
     LogView.scala  LogDesk.scala the three logs as one list; the part of Update that is about it
+    PrefsDesk.scala              the part of Update that remembers what the user has changed
     CliEcho.scala                Action -> equivalent `bambu …` line (contract-tested against the picocli tree in `app`)
   theme/                         palette, ramps, glyphs and styles are uikit.{Palette,Glyphs,BambuTheme}
     ThemeFile.scala  Borders.scala

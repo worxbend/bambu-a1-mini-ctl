@@ -783,7 +783,9 @@ injected `TuiLauncher.launch(deps)`, which runs `BambuTui(deps).run()`
 (picocli owns `main`; `TuiApp.main` is final and ignores args [R1 §0.3]). `Left(RunnerError)` → message on
 stderr, exit 1; no tty → `error: the dashboard needs a terminal` + `› use 'bambu status --watch'`, exit 2.
 The options win over `BAMBU_MOTION` and `ui.*` of `config.conf`; `--mouse` and `--theme` are only `ui.mouse` and
-`ui.theme` so far. The splash comes only with `--motion full`; what moves at which level: 30-tui §5.
+`ui.theme` so far. Without `--screen` it opens on the screen that was open last, and the motion level that `M` has set
+holds until an option or the variable says otherwise (`state.json`; not with `--demo`, `--replay` or a printer without
+a profile, which leave no trace). The splash comes only with `--motion full`; what moves at which level: 30-tui §5.
 Honours `--demo` and `--replay`. Later: more names for `--screen` (filament, camera, control, mqtt, settings), and
 `--record`, which maps to `RunnerConfig.recording` (asciicast) [R1 §2].
 **Exit:** 0 on quit; R otherwise. In TUI mode stderr is redirected to the log file [R5 §A8].
@@ -1891,7 +1893,7 @@ Source layout (one file per top-level command; `docs/ROADMAP.md` names the files
 ```
 cli/src/io/worxbend/bambu/cli/
   Cli.scala  AppContext.scala  GlobalOpts.scala  OutputFormat.scala  ExitCodes.scala  Errors.scala  Output.scala  Tty.scala  Confirm.scala  Safety.scala
-  SessionProvider.scala  SimulatedSessions.scala  LanSessions.scala  PrinterContact.scala  OpenResources.scala  StateFeed.scala
+  SessionProvider.scala  SimulatedSessions.scala  LanSessions.scala  PrinterContact.scala  OpenResources.scala  StateFeed.scala  RememberedUi.scala
   dsl/              CommandDsl.scala  SpecBuilder.scala  Converters.scala
   help/             HelpText.scala
   render/           JsonModel.scala  CommandResult.scala

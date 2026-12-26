@@ -186,6 +186,7 @@ final class LanSessionsSpec extends AnyFunSuite, TempHome:
     // the same printer at another address is still the same printer
     val moved   = plan(context(GlobalOpts(connection = ConnectionOpts(host = Some("printer.example")))))
     assert(moved.pins.load("mini") == Right(Some(key)))
+    assert(moved.isStored && !made.isStored, "nor is anything else remembered of another printer")
 
   test("without an access code there is no connection"):
     profile("mini", 8883)

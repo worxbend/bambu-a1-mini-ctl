@@ -58,7 +58,7 @@ final class LanSessions(
     LanConnector(TlsContexts(plan.pins, anchors = anchors), _ => plan.route)
 
   private[cli] def access(ctx: AppContext, plan: Plan, code: Secret): PrinterAccess =
-    PrinterAccess(connector(plan), plan.profile.target(code), plan.settings, ctx.clock)
+    PrinterAccess(connector(plan), plan.profile.target(code), plan.settings, ctx.clock, isRemembered = plan.isStored)
 
   def target(ctx: AppContext, temperatures: Option[TemperaturePath]): Result[(PrinterTarget, WireQuirks)] =
     plan(ctx, SessionMode.OneShot, temperatures).map: plan =>
@@ -73,6 +73,7 @@ object LanSessions:
       limits: Limits,
       pins: PinStore,
       ftps: FtpsOptions = FtpsOptions(),
+      isStored: Boolean = false,
   ):
     def route: LanRoute = LanRoute(
       mqttPort = profile.ports.mqtt,
@@ -134,6 +135,7 @@ object LanSessions:
           idleClose = link.ftps.idleClose,
           noopKeepalive = link.ftps.noopKeepalive,
         ),
+        isStored,
       )
 
   /** The keys in `state.json`. */

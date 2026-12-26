@@ -28,6 +28,8 @@ import io.worxbend.bambu.sim.Step
 import io.worxbend.bambu.tui.SimTime
 import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.uikit.MotionLevel
+import io.worxbend.bambu.uikit.UiPrefs
+import io.worxbend.bambu.uikit.UiStateStore
 import io.worxbend.tui.dsl.Notifications
 import io.worxbend.tui.widgets.NoticeLevel
 
@@ -164,6 +166,30 @@ final class UpdateSpec extends AnyFunSuite:
       assert(rig.ui.tool.peek.size == 1000 && rig.ui.tool.peek.last.text == "1500")
     }
 
+  test("what the user changes is remembered, and nothing else is"):
+    withRig(Scenarios.idle) { rig =>
+      rig.update.begin(Some("files"))
+      rig.update(Msg.Tick)
+      assert(rig.ui.screen.peek == ScreenId.Files && rig.prefs.load() == UiPrefs(), "that was for this start only")
+      rig.update(Msg.Navigate(ScreenId.Job))
+      assert(rig.prefs.load() == UiPrefs(lastScreen = Some("job")))
+      rig.update(Msg.Back)
+      rig.update(Msg.CycleMotion)
+      assert(rig.prefs.load() == UiPrefs(lastScreen = Some("dashboard"), motion = Some(rig.ui.motion.level.peek)))
+    }
+
+  test("it opens on the screen that was open last, unless another one is asked for"):
+    withRig(Scenarios.idle) { rig =>
+      rig.prefs.save(UiPrefs(lastScreen = Some("temps")))
+      rig.update.begin(None)
+      assert(rig.ui.screen.peek == ScreenId.Temps)
+      rig.update.begin(Some("log"))
+      assert(rig.ui.screen.peek == ScreenId.Log)
+      rig.prefs.save(UiPrefs(lastScreen = Some("a screen of a later version")))
+      rig.update.begin(None)
+      assert(rig.ui.screen.peek == ScreenId.Log, "as it was")
+    }
+
   test("the command log has what was sent and how the printer took it, and nothing else"):
     withRig(Scenarios.benchy) { rig =>
       def returned(action: Action, result: Result[CommandOutcome]): Unit = rig.update(Msg.SendReturned(action, result))
@@ -271,6 +297,7 @@ object UpdateSpec:
     val clock: SimClock                                        = simulator.clock
     val toolLog: RingSink                                      = RingSink()
     val ui: UiState                                            = UiState(PrinterState.empty(session.state.identity), clock.now(), Motion(MotionLevel.Off))
+    val prefs: UiStateStore                                    = UiStateStore.inMemory()
     val starts: AtomicInteger                                  = AtomicInteger(0)
     val left: AtomicReference[Vector[FiniteDuration]]          = AtomicReference(Vector.empty)
     val toasts: AtomicReference[Vector[(NoticeLevel, String)]] = AtomicReference(Vector.empty)
@@ -298,6 +325,7 @@ object UpdateSpec:
       () => toolLog.content,
       ZoneOffset.UTC,
       isSimulated = false,
+      prefs,
       wait => left.updateAndGet(_ :+ wait): Unit,
       () => starts.incrementAndGet(): Unit,
     )

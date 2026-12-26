@@ -3673,7 +3673,7 @@ object app extends BambuModule:
   def mainClass  = Some("io.worxbend.bambu.app.Main")
   def forkArgs   = Seq("--enable-native-access=ALL-UNNAMED")
   object test extends BambuTests:
-    def moduleDeps = super.moduleDeps ++ Seq(sim)
+    def moduleDeps = super.moduleDeps ++ Seq(sim, tui.test)
 
 /** JVM-only extras (`javax.imageio` JPEG decoding for the camera pane) and the jar entry point (`JvmMain`).
   * Kept out of `app` because any reachable `javax.imageio` call crashes a native image at run time.

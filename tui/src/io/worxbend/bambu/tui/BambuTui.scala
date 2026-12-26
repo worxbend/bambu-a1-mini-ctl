@@ -24,7 +24,6 @@ import io.worxbend.bambu.tui.state.Layer
 import io.worxbend.bambu.tui.state.LayoutClass
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
-import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.bambu.tui.state.UiState
 import io.worxbend.bambu.tui.state.Update
 import io.worxbend.bambu.uikit.BambuTheme
@@ -114,13 +113,14 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
       deps.log,
       settings.zone,
       isSimulated = deps.launch.demo.isDefined,
+      deps.prefs,
       leave,
       online,
     )
     val bridge                             = RenderBridge(session.events.subscribe(), queue, _.foreach(event => update(Msg.Printer(event))))
     val sampler                            = deps.ticker.every(1.second)(() => queue.post(update(Msg.Tick)))
     running.set(Some(Running(session, update, bridge, sampler)))
-    deps.launch.screen.flatMap(ScreenId.named).foreach(screen => update(Msg.Navigate(screen)))
+    update.begin(deps.launch.screen)
     bridge.start()
     // on the first frame a JVM can spend longer than the whole picture lasts
     if ui.title.peek < 1 then queue.postLast(update(Msg.SplashBegins))

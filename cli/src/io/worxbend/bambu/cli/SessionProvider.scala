@@ -50,6 +50,8 @@ trait SessionProvider:
  *   the time that the printer lives in
  * @param whenOnline
  *   to be called once a session is ready for use
+ * @param isRemembered
+ *   whether something may be remembered for the next time, which is so for a stored printer
  * @param alsoClose
  *   to be called after the last session was closed
  */
@@ -59,6 +61,7 @@ final class PrinterAccess(
     val settings: SessionSettings,
     val clock: Clock,
     val whenOnline: () => Unit = () => (),
+    val isRemembered: Boolean = false,
     alsoClose: () => Unit = () => (),
 ) extends AutoCloseable:
 

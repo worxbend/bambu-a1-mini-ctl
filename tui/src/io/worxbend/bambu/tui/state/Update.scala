@@ -30,6 +30,7 @@ import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.uikit.LogRingSource
 import io.worxbend.bambu.uikit.MotionLevel
 import io.worxbend.bambu.uikit.TemperaturePreset
+import io.worxbend.bambu.uikit.UiStateStore
 import io.worxbend.tui.core.Easing
 import io.worxbend.tui.dsl.Notifications
 import io.worxbend.tui.dsl.Signal
@@ -59,6 +60,8 @@ import scala.util.Using
  *   the time zone to write times in
  * @param isSimulated
  *   whether the printer is
+ * @param remembered
+ *   the preferences that outlive this run
  * @param leave
  *   ends the TUI after so long
  * @param whenOnline
@@ -77,6 +80,7 @@ final class Update(
     toolLog: LogRingSource,
     zone: ZoneId,
     isSimulated: Boolean,
+    remembered: UiStateStore,
     leave: FiniteDuration => Unit,
     whenOnline: () => Unit = () => (),
 ):
@@ -120,8 +124,16 @@ final class Update(
 
   private val logs = LogDesk(ui, toolLog, clock, zone, isSimulated, effects, toasts, home, front)
 
+  private val prefs = PrefsDesk(ui, remembered, effects)
+
+  /** Before the first message: the screen that this start is for, or else the one that was open last. */
+  def begin(wanted: Option[String]): Unit =
+    wanted.orElse(remembered.load().lastScreen).flatMap(ScreenId.named).foreach(show)
+    prefs.begin()
+
   def apply(msg: Msg): Unit =
     act(msg)
+    prefs.notice()
     // nothing that has to be known or answered waits for a picture
     if ui.title.peek < 1 && (ui.overlay.peek.nonEmpty || ui.outage.peek.nonEmpty || isAlarming) then ui.title.jump(1)
 
@@ -432,7 +444,9 @@ final class Update(
   // ---- the way out
 
   /** Before the session is closed. */
-  def end(): Unit = files.close()
+  def end(): Unit =
+    prefs.end()
+    files.close()
 
   /** The print does not need the TUI, but a transfer does. */
   private def quit(): Unit = files.beforeLeaving(left) match
