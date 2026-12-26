@@ -76,7 +76,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size, inD
 
   private def word: String = state.gcodeState match
     case GcodeState.Unknown("")  => "UNKNOWN"
-    case GcodeState.Unknown(raw) => raw
+    case GcodeState.Unknown(raw) => Fmt.ellipsis(Words.clean(raw), 20, glyphs.ellipsis)
     case GcodeState.Prepare      => "PREPARING"
     case GcodeState.Pause        => "PAUSED"
     case known                   => known.toString.toUpperCase(Locale.ROOT)
@@ -118,7 +118,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size, inD
     )
     Card("Job", stateWord)(
       heading(job, about(job)),
-      start(Vector(muted(job.file.fold("")(Fmt.ellipsis(_, room.width, glyphs.ellipsis))))),
+      start(Vector(muted(job.file.fold("")(file => Fmt.ellipsis(Words.clean(file), room.width, glyphs.ellipsis))))),
       blank,
       row(
         column((digits +: blank +: ending.map(start))*).length(Digits),
@@ -169,7 +169,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size, inD
   private def heading(job: Job, right: Spans): Element = split(Vector(name(job, room.width - right.cells - 2)), right)
 
   /** Without its middle if it is too long: both ends tell files apart. */
-  private def name(job: Job, width: Int): Span = strong(Fmt.ellipsis(job.name, width, glyphs.ellipsis))
+  private def name(job: Job, width: Int): Span = strong(Fmt.ellipsis(Words.clean(job.name), width, glyphs.ellipsis))
 
   /** `63 %` as large as there is room and as the symbols allow. */
   private def percent(job: Job, size: BlockText.Size): Element =
@@ -244,6 +244,8 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size, inD
       if state.control == ControlAuth.SignatureRequired then
         Vector(muted("start a job at the printer or in the slicer"))
       else Vector(muted("start a job with "), Span("bambu print FILE", theme.accent))
+    val nothing = Vector(plain("nothing is printing"))
+    val facts   = dotted(nothing +: degrees*)
     state.gcodeState match
       case GcodeState.Idle | GcodeState.Finish | GcodeState.Failed => poster(
           Frame.Normal,
@@ -251,7 +253,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size, inD
           "READY",
           theme.on(theme.palette.progress, _),
         )(
-          dotted(Vector(plain("nothing is printing")) +: degrees*),
+          if facts.cells <= room.width then facts else nothing,
           start,
         )()
       // it is starting, or in a state that nobody knows: that is not to be ready

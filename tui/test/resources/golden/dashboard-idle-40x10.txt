@@ -1,0 +1,10 @@
+ ◆ demo             │ ▂▄▆█ ● IDLE 12:01
+╭─ Job ───────────────────────── IDLE ─╮
+│                                      │
+│         nothing is printing          │
+│  start a job with bambu print FILE   │
+╰──────────────────────────────────────╯
+ nozzle 26.2                   bed 25.5
+
+
+ p pause  X stop  ? help  q quit  dev ✔

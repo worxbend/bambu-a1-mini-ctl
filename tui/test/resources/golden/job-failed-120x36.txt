@@ -16,7 +16,7 @@
 ┃ plate according to the actual status. You can also select "Resume" to resume…  ┃│                                    │
 ┃                                                                                ┃│                                    │
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛│                                    │
-╭─ Layers ───────────────────────────────────────────────────────────────────────╮│ ver before the dashboard was opene │
+╭─ Layers ───────────────────────────────────────────────────────────────────────╮│    over before this was opened     │
 │                                                                                ││                                    │
 │                                                                                ││                                    │
 │                                                                                ││                                    │
@@ -24,7 +24,7 @@
 │                                                                                ││                                    │
 │                                                                                ││                                    │
 │                                                                                ││                                    │
-│                      over before the dashboard was opened                      │╰────────────────────────────────────╯
+│                          over before this was opened                           │╰────────────────────────────────────╯
 │                                                                                │╭─ Options ────────────── read only ─╮
 │                                                                                ││ Timelapse                    off ○ │
 │                                                                                ││ Recording                    off ○ │

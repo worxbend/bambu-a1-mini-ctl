@@ -3,6 +3,7 @@ package io.worxbend.bambu.tui.chrome
 import io.worxbend.bambu.core.model.ControlAuth
 import io.worxbend.bambu.tui.state.UiState
 import io.worxbend.bambu.tui.state.Wish
+import io.worxbend.bambu.tui.state.Words
 import io.worxbend.bambu.tui.widgets.Paint.*
 import io.worxbend.bambu.tui.widgets.Spans
 import io.worxbend.bambu.tui.widgets.Split
@@ -29,7 +30,7 @@ object KeyBar:
       case ControlAuth.Unknown           => Vector.empty
     val facts = Vector[Spans](
       Vector(muted(state.identity.model.label.stripPrefix("Bambu Lab "))),
-      state.identity.firmware.map(version => muted(s"fw $version")).toVector,
+      state.identity.firmware.map(version => muted(s"fw ${Words.clean(version)}")).toVector,
       mode,
     )
     widget: (area, buffer) =>

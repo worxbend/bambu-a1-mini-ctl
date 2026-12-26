@@ -68,7 +68,7 @@ object JobScreen:
     private def nothing: String = mode match
       case HeroMode.Skeleton => glyphs.ellipsis
       case HeroMode.Idle     => "no job"
-      case _                 => "over before the dashboard was opened"
+      case _                 => "over before this was opened"
 
     // ---- layers
 

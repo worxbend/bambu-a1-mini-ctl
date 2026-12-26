@@ -12,13 +12,13 @@
 │                                                ││  1  Silent    ───          │
 │                                                ││  2  Standard  ━━━━━━       │
 │                                                ││  3  Sport     ─────────    │
-│      over before the dashboard was opened      ││  4  Ludicrous ──────────── │
+│          over before this was opened           ││  4  Ludicrous ──────────── │
 │                                                │╰────────────────────────────╯
 │                                                │╭─ Options ────── read only ─╮
 ╰────────────────────────────────────────────────╯│ Timelapse            off ○ │
 ╭─ Layers ───────────────────────────────────────╮│ Recording            off ○ │
 │                                                ││ Step loss recovery    on ● │
-│      over before the dashboard was opened      ││ Filament auto-refill  on ● │
+│          over before this was opened           ││ Filament auto-refill  on ● │
 │                                                ││ Sounds               off ○ │
 ╰────────────────────────────────────────────────╯╰────────────────────────────╯
  p pause  X stop  v speed  L light  ^R refresh  ? help  q quit            dev ✔

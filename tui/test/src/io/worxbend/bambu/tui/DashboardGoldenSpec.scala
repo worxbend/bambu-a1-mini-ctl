@@ -20,7 +20,7 @@ final class DashboardGoldenSpec extends AnyFunSuite:
   import DashboardGoldenSpec.*
 
   golden("benchy", Scenarios.benchy, sizes = Seq(Wide, Compact, Size(160, 50), Size(40, 10)))
-  golden("idle", Scenarios.idle, run = 8)
+  golden("idle", Scenarios.idle, sizes = Seq(Wide, Compact, Size(40, 10)), run = 8)
   golden("preparing", Scenarios.benchy, after = Some(1.minute), run = 9)
   golden("paused", Scenarios.runout, sizes = Seq(Wide, Compact, Size(80, 23), Size(60, 24)))
   golden("failed", Scenarios.firstLayerFail, after = Some(8.minutes), run = 30)
@@ -40,6 +40,16 @@ final class DashboardGoldenSpec extends AnyFunSuite:
       rig.run(3)
       assert(rig.pilot.screenText.contains("start a job at the printer"), rig.pilot.screenText)
       assert(!rig.pilot.screenText.contains("bambu print"))
+
+  test("a name from the printer cannot turn the line around that it is in"):
+    TuiRig.using(Scenarios.idle, Compact): rig =>
+      rig.simulator.inject(Step.Start(Scenarios.BenchyJob.copy(name = "part\u202e\u200b\u001b[31m")))
+      rig.run(8)
+      Seq("1", "2", "3", "8").foreach: screen =>
+        rig.pilot.press(screen).settle()
+        val odd =
+          rig.pilot.screenText.filter(c => c != '\n' && (c.isControl || Character.getType(c) == Character.FORMAT))
+        assert(odd.isEmpty, s"on screen $screen")
 
   test("the background of an alert goes from edge to edge"):
     TuiRig.using(Scenarios.monitorOnly, Compact): rig =>

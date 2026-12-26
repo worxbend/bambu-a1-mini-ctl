@@ -2,6 +2,7 @@ package io.worxbend.bambu.tui.widgets
 
 import io.worxbend.bambu.core.model.Rgba
 import io.worxbend.bambu.core.model.Tray
+import io.worxbend.bambu.tui.state.Words
 import io.worxbend.bambu.tui.widgets.Paint.*
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.tui.core.Buffer
@@ -40,7 +41,7 @@ object SpoolCard:
     )
 
   private def material(tray: Tray)(using theme: BambuTheme): Span =
-    if tray.loaded then strong(tray.material.getOrElse(theme.glyphs.unknown)) else faint("empty")
+    if tray.loaded then strong(tray.material.fold(theme.glyphs.unknown)(Words.clean)) else faint("empty")
 
   private def left(tray: Tray)(using theme: BambuTheme): Span =
     if !tray.loaded then faint("") else tray.remainPercent.fold(faint(theme.glyphs.unknown))(left => plain(s"$left %"))

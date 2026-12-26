@@ -33,7 +33,10 @@ object Paint:
 
   def start(spans: Spans)(using BambuTheme): Element = split(spans, Vector.empty)
 
-  def middle(spans: Spans): Element = Element.line(spans*).centered.length(1)
+  def middle(spans: Spans)(using BambuTheme): Element = widget: (area, buffer) =>
+    val shown = fitted(spans, area.width)
+    put(buffer, area.x + (area.width - shown.cells) / 2, area.y, shown, area.width): Unit
+  .length(1)
 
   def blank: Element = spacer(1)
 
