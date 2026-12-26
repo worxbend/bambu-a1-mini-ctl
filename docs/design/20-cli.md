@@ -1890,7 +1890,7 @@ From then on nothing is sent any more: an upload that was complete just before i
 `cli`: `CommandDef.core: Vector[Command]` names the core command(s) it sends and tier/readiness are read from
 `CommandCatalog`.
 
-Source layout (one file per top-level command; `docs/ROADMAP.md` names the files still to come):
+Source layout (one file per top-level command, and one per subcommand where a command has long ones, such as `FilesUploadCmd`; `docs/ROADMAP.md` names the files still to come):
 
 ```
 cli/src/io/worxbend/bambu/cli/

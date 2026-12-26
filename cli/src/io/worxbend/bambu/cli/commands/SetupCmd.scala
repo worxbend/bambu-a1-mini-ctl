@@ -223,11 +223,11 @@ object SetupCmd extends CommandDef:
   @tailrec
   private def keep(ctx: AppContext, profile: Profile, code: ResolvedCode): Result[Profile] =
     Dialog.tell(ctx, SetupTexts.storage(ctx.user.paths.credentialsFile.toString)*)
-    ProfileCmd.askWhere(ctx, ProfileCmd.AnyStore) match
+    CodeStorage.askWhere(ctx, CodeStorage.AnyStore) match
       case Left(error)   => Left(error)
       case Right(source) =>
         val chosen = profile.copy(accessCode = source, origin = ProfileOrigin.OwnFile)
-        ProfileCmd.keep(ctx, chosen, code) match
+        CodeStorage.keep(ctx, chosen, code) match
           case Right(())                                         => Right(chosen)
           case Left(error) if source == AccessCodeSource.Keyring =>
             problem(ctx, error)
@@ -242,7 +242,7 @@ object SetupCmd extends CommandDef:
   private def problem(ctx: AppContext, error: BambuError): Unit =
     val report  = Errors.describe(error)
     val message = error match
-      case _: BambuError.AuthRejected => ProfileCmd.WrongCode
+      case _: BambuError.AuthRejected => CodeStorage.WrongCode
       case _                          => Errors.redacted(ctx)(report.message)
     Dialog.show(ctx, Output.marked(ctx, ctx.glyphs.failed, ctx.theme.error, message))
     Dialog.tell(ctx, report.context.map(line => s"  ${Errors.redacted(ctx)(line)}")*)
