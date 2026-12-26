@@ -200,8 +200,10 @@ figcaption .motion { margin: 0 0 0 auto; }
 
 .docs { display: grid; gap: 1.5rem 3rem; padding-top: 1rem; }
 .docs > * { min-width: 0; }
-.menu { display: flex; flex-wrap: wrap; gap: .1rem .3rem; margin-inline: -.6rem; font-size: .95rem; }
-.menu a { padding: .3rem .6rem; color: var(--text); text-decoration: none; border-radius: 3px; }
+.menu { display: grid; gap: .4rem; margin-inline: -.6rem; font-size: .95rem; }
+.menu div { display: flex; flex-wrap: wrap; align-items: baseline; }
+.menu p { width: 100%; margin: 0; padding-inline: .6rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.menu a { padding: .2rem .6rem; color: var(--text); text-decoration: none; border-radius: 3px; }
 .menu a:hover { text-decoration: underline; }
 .menu [aria-current] { background: var(--surface); color: var(--link); font-weight: 650; box-shadow: inset 0 0 0 1px var(--line); }
 .contents { display: none; font-size: .9rem; }
@@ -220,7 +222,7 @@ figcaption .motion { margin: 0 0 0 auto; }
 table { width: 100%; border-collapse: collapse; font-size: .97rem; line-height: 1.5; }
 th, td { padding: .5rem .9rem .5rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 th { color: var(--muted); font-weight: 600; }
-.whole { white-space: nowrap; }
+.whole, td:first-child code { white-space: nowrap; }
 
 /* help texts are 100 characters wide */
 .docs .wide { max-width: 57rem; }
@@ -234,6 +236,7 @@ th { color: var(--muted); font-weight: 600; }
 .overview, .lost, .screens { padding-top: 1.5rem; }
 .overview ul { max-width: 46rem; padding: 0; list-style: none; }
 .overview li { padding-block: .8rem; margin: 0; border-top: 1px dashed var(--line); }
+.overview h2 { margin-top: 2.5rem; }
 .overview li a { font: 700 1.05rem/1.5 var(--mono); }
 .overview li span { display: block; }
 .screens > p, .screens > .table, .screens > pre, .screens > .code { max-width: 46rem; }
@@ -247,7 +250,8 @@ th { color: var(--muted); font-weight: 600; }
   .hero { grid-template-columns: 1.15fr 1fr; }
   .split { grid-template-columns: 1fr 1.1fr; }
   .docs { grid-template-columns: 11.5rem minmax(0, 1fr); }
-  .menu { flex-direction: column; flex-wrap: nowrap; align-self: start; position: sticky; top: 1.5rem; }
+  .menu { gap: 1.1rem; align-self: start; position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; }
+  .menu div { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 }
 
 @media (min-width: 76rem) {

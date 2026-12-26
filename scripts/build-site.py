@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the website from site/, docs/guide/, docs/assets/ and the help texts of the tool.
+"""Builds the website from site/, docs/guide/, docs/develop/, docs/assets/ and the help texts of the tool.
 
 Usage: scripts/build-site.py [<directory>]        default: dist/site
 Needs: pip install -r site/requirements.txt
@@ -19,27 +19,54 @@ SITE = "https://worxbend.github.io/bambu-a1-mini-ctl/"
 SOURCES = "https://github.com/worxbend/bambu-a1-mini-ctl"
 HELP = ROOT / "cli/test/resources/fixtures/golden/help"
 
-# Markdown file, address, name in the menu, description. In the order of the menu.
-GUIDES = [
-    ("docs/guide/quick-start.md", "docs/quick-start/", "Quick start",
-     "Build bambu and look at everything with a simulated printer, in a few minutes."),
-    ("docs/guide/install.md", "docs/install/", "Installing",
-     "Install bambu on Linux, with Java or as a native binary, and remove it again."),
-    ("docs/guide/printer.md", "docs/printer/", "Your printer",
-     "First steps with a Bambu Lab A1 mini, and what LAN Only Mode and Developer Mode cost."),
-    ("docs/guide/commands.md", "docs/commands/", "Commands",
-     "What the commands of bambu do, and how to use them in scripts."),
-    (None, "docs/reference/", "All options",
-     "The help of every bambu command, with all options and exit codes."),
-    ("docs/guide/configuration.md", "docs/configuration/", "Settings",
-     "The settings file of bambu, environment variables, several printers and the access code."),
-    ("docs/guide/safety.md", "docs/safety/", "Safety",
-     "When bambu asks, what it always refuses, and what it cannot know."),
-    ("docs/guide/troubleshooting.md", "docs/troubleshooting/", "Troubleshooting",
-     "What to do when bambu cannot reach the printer, or the printer refuses."),
-    ("docs/guide/architecture.md", "docs/architecture/", "How it works",
-     "How bambu is built: one core with the safety checks, two faces, and a simulated printer."),
-]
+# By heading of the menu: Markdown file, address, name in the menu, description. In the order of the menu.
+MENU = {
+    "Start": [
+        ("docs/guide/quick-start.md", "docs/quick-start/", "Quick start",
+         "Build bambu and look at everything with a simulated printer, in a few minutes."),
+        ("docs/guide/install.md", "docs/install/", "Installing",
+         "Install bambu on Linux, with Java or as a native binary, and remove it again."),
+        ("docs/guide/printer.md", "docs/printer/", "Your printer",
+         "The first connection to a Bambu Lab A1 mini, and what LAN Only Mode and Developer Mode cost."),
+    ],
+    "Use": [
+        ("docs/guide/watching.md", "docs/watching/", "Watching",
+         "See what the printer does: once, or line by line while it prints."),
+        ("docs/guide/controlling.md", "docs/controlling/", "Controlling",
+         "Pause, stop, speed, temperatures and light, and what bambu asks before."),
+        ("docs/guide/printing.md", "docs/printing/", "Files and printing",
+         "Look into a sliced file, choose spools, upload it and start it; files on the SD card."),
+        ("docs/guide/scripting.md", "docs/scripting/", "Scripts",
+         "JSON, single values, exit codes, and scripts to copy."),
+    ],
+    "Look up": [
+        ("docs/guide/commands.md", "docs/commands/", "Commands",
+         "All commands of bambu in one table, and the options that go with every one."),
+        (None, "docs/reference/", "All options",
+         "The help of every bambu command, with all options and exit codes."),
+        ("docs/guide/keys.md", "docs/keys/", "Keys",
+         "Every key of the dashboard, screen by screen."),
+        ("docs/guide/configuration.md", "docs/configuration/", "Settings",
+         "The settings file of bambu, environment variables, several printers and the access code."),
+        ("docs/guide/safety.md", "docs/safety/", "Safety",
+         "When bambu asks, what it always refuses, and what it cannot know."),
+        ("docs/guide/troubleshooting.md", "docs/troubleshooting/", "Troubleshooting",
+         "What to do when bambu cannot reach the printer, or the printer refuses."),
+    ],
+    "Look inside": [
+        ("docs/guide/architecture.md", "docs/architecture/", "How it works",
+         "How bambu is built: one core with the safety checks, two faces, and a simulated printer."),
+        ("docs/develop/architecture.md", "docs/develop/", "Tour of the code",
+         "The modules of bambu, the way of a report and of a command, threads and tests."),
+        ("docs/develop/simulator.md", "docs/develop/simulator/", "The simulator",
+         "The simulated printer behind --demo and behind the tests."),
+        ("docs/develop/extending.md", "docs/develop/extending/", "Adding things",
+         "How to add a command, a screen, a scenario or a fixture to bambu."),
+        ("docs/develop/release.md", "docs/develop/release/", "Releasing",
+         "How a release of bambu will be made."),
+    ],
+}
+GUIDES = [guide for guides in MENU.values() for guide in guides]
 SCREENS = ("docs/guide/dashboard.md", "screens/", "Screens",
            "Pictures of every screen of the bambu dashboard, and which terminal it needs.")
 ADDRESSES = {source: address for source, address, _, _ in [*GUIDES, SCREENS] if source}
@@ -51,7 +78,7 @@ REFERENCE = {
                "profile-set-code", "profile-trust", "profile-remove"],
     "Watch": ["tui", "status"],
     "Print": ["print", "inspect", "pause", "resume", "stop", "speed"],
-    "Heat and light": ["temp", "temp-set", "temp-off", "light"],
+    "Heat and light": ["temp", "temp-show", "temp-set", "temp-off", "light"],
     "Files": ["files", "files-ls", "files-upload", "files-download", "files-rm"],
     "The tool itself": ["config", "config-path", "config-view", "config-validate", "completion", "version", "help"],
     "For bug reports and tests": ["mqtt", "mqtt-dump", "mqtt-pushall", "sim", "sim-serve"],
@@ -92,6 +119,8 @@ class Page:
         self.anchors = set()
         text = (ROOT / source).read_text(encoding="utf-8")
         text = re.sub(r"<!-- site: include (\S+) -->", self.included, text)
+        # notes for whoever edits the file
+        text = re.sub(r"<!--.*?-->\n?", "", text, flags=re.S)
         parser = MarkdownIt("commonmark", {"html": False}).enable("table")
         self.tokens = parser.parse(text)
         self.title = self.tokens[1].content
@@ -204,8 +233,10 @@ def documentation(address, content, contents, source):
     """The frame of a page of the documentation: menu, text, headings, neighbours."""
     root = "../" * address.count("/")
     menu = "\n".join(
-        f'<a href="{root}{other}"{" aria-current=" + chr(34) + "page" + chr(34) if other == address else ""}>{name}</a>'
-        for _, other, name, _ in GUIDES)
+        f"<div><p>{group}</p>\n" + "\n".join(
+            f'<a href="{root}{other}"{" aria-current=" + chr(34) + "page" + chr(34) if other == address else ""}>'
+            f"{name}</a>" for _, other, name, _ in guides) + "\n</div>"
+        for group, guides in MENU.items())
     here = next(index for index, guide in enumerate(GUIDES) if guide[1] == address)
     before = GUIDES[here - 1] if here else None
     after = GUIDES[here + 1] if here + 1 < len(GUIDES) else None
@@ -232,14 +263,16 @@ def documentation(address, content, contents, source):
 
 
 def overview():
-    entries = "\n".join(f'<li><a href="../{address}">{name}</a> <span>{html.escape(description)}</span></li>'
-                        for _, address, name, description in GUIDES)
+    entries = "\n".join(
+        f"<h2>{group}</h2>\n<ul>\n" + "\n".join(
+            f'<li><a href="../{address}">{name}</a> <span>{html.escape(description)}</span></li>'
+            for _, address, name, description in guides) + "\n</ul>"
+        for group, guides in MENU.items())
     return f"""<main id="main" class="overview">
 <h1>Documentation</h1>
-<ul>
 {entries}
-</ul>
-<p>How the tool is designed, and what is known about the protocol of the printer, is described
+<p>Pictures are on the page <a href="../screens/">Screens</a>. Every design decision, and what is known about the
+protocol of the printer, is
 <a href="{SOURCES}/blob/main/docs/README.md">in the repository</a>.</p>
 </main>"""
 

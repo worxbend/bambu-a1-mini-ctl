@@ -6,6 +6,7 @@ on:
     paths:
       - site/**
       - docs/guide/**
+      - docs/develop/**
       - docs/assets/**
       - config.example.conf
       - cli/test/resources/fixtures/golden/help/**
