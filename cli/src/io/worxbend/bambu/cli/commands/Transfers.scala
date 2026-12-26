@@ -43,6 +43,9 @@ final private[cli] class Transfers(ctx: AppContext, clock: Clock, files: FileSto
   def upload(from: LocalFile, to: RemotePath, keep: Boolean): Result[Moved] =
     shown(TransferKind.Upload, from.name)(card.upload(from, to, keep, _))
 
+  def isSame(path: RemotePath, local: LocalFile): Result[Boolean] =
+    shown(TransferKind.Download, path.name)(card.isSame(path, local, _))
+
   def isDirectory(path: RemotePath): Result[Boolean] = card.isDirectory(path)
 
   private def shown[A](kind: TransferKind, name: String)(move: Progress => Result[A]): Result[A] =

@@ -13,6 +13,7 @@ import io.worxbend.bambu.cli.TempHome
 import io.worxbend.bambu.core.command.Command
 import io.worxbend.bambu.core.command.CommandOutcome
 import io.worxbend.bambu.core.command.FilamentSetting
+import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.command.TemperaturePath
 import io.worxbend.bambu.core.command.WireQuirks
 import io.worxbend.bambu.core.files.RemoteName
@@ -29,6 +30,7 @@ import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.Verdict
 import io.worxbend.bambu.core.threemf.TinyThreeMf
 
+import java.io.ByteArrayInputStream
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -408,6 +410,58 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
       assert(Shell(home = home, sessions = bambu.printer)("files", "upload", "cube.gcode.3mf").exit == 0)
       val done   = json(bambu("cube.gcode.3mf", "--no-upload", "-y", "--json"))
       assert(done("upload")("skipped").bool && bambu.state.gcodeState.isBusy)
+
+  /** Puts the file of the working directory on the card, behind the back of the command under test. */
+  private def store(printer: KeptPrinter, local: String, remote: String): Unit =
+    val content = Files.readAllBytes(home.resolve(local))
+    val path    = RemotePath.parse(remote).toOption.get
+    val _       = printer.files.upload(ByteArrayInputStream(content), content.length, path, (_, _) => ()).toOption.get
+
+  test("--no-upload is not content with a file of the same size"):
+    cube()
+    val other = Files.readAllBytes(home.resolve("cube.gcode.3mf"))
+    // the time of the first entry, which nobody looks at
+    other(10) = (other(10) ^ 1).toByte
+    val _     = Files.write(home.resolve("other.gcode.3mf"), other)
+    at("idle"): bambu =>
+      store(bambu.printer, "other.gcode.3mf", "/cube.gcode.3mf")
+      Seq("-y", "--dry-run").foreach: option =>
+        val result = bambu("cube.gcode.3mf", "--no-upload", option)
+        assert(
+          result.exit == 6 && result.err.contains("/cube.gcode.3mf: is not the same file as cube.gcode.3mf"),
+          result,
+        )
+      assert(bambu.isIdle)
+      val hasty = bambu("cube.gcode.3mf", "--no-upload", "--no-preflight", "-y")
+      assert(hasty.exit == 0 && hasty.err.contains("not checked: the content"), hasty)
+
+  test("a file on the card that is replaced while the question is open is not started"):
+    cube()
+    val argvs = Seq(Seq("sd:/cube.gcode.3mf"), Seq("cube.gcode.3mf", "--no-upload"))
+    // the second one has the same size
+    for argv <- argvs; filament <- Seq(s"$orange<!-- more -->", orange) do
+      at("idle"): bambu =>
+        store(bambu.printer, "cube.gcode.3mf", "/cube.gcode.3mf")
+        put(simple("new.gcode.3mf", plate(1)(filament, objects)))
+        def swap(): Unit = store(bambu.printer, "new.gcode.3mf", "/cube.gcode.3mf")
+        val (result, _)  = bambu.answering("y", "y")(swap())(argv*)
+        assert(
+          result.exit == 6 && result.err.contains("/cube.gcode.3mf: was changed meanwhile; look at it again"),
+          result,
+        )
+        assert(bambu.isIdle)
+
+  test("the summary says what was not checked"):
+    cube()
+    at("idle"): bambu =>
+      val local = bambu("cube.gcode.3mf", "--dry-run")
+      assert(
+        local.out.contains("Not checked") && local.out.contains("the G-code: the file has no checksum for it"),
+        local,
+      )
+      val card  = bambu("sd:/benchy.gcode.3mf", "--dry-run", "--ams-map", "1,2,3")
+      assert(card.out.contains("Not checked") && !card.out.contains("no checksum"), card)
+      assert(card.out.contains("only its size and date are compared again"), card)
 
   test("the name on the card is one that the card and the printer can take"):
     Seq(

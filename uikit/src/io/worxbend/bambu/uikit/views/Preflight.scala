@@ -24,6 +24,8 @@ import java.util.Locale
  *   what the printer will be asked for
  * @param transfer
  *   what happens to the file on the card: `/benchy.gcode.3mf · 2.0 MB · replaces the existing file`
+ * @param unchecked
+ *   what nobody can be sure of, as `PrintFile.unchecked` says it
  */
 final case class Preflight(
     name: String,
@@ -32,6 +34,7 @@ final case class Preflight(
     project: ProjectFile,
     transfer: Vector[String],
     warnings: Vector[String],
+    unchecked: Vector[String],
 )
 
 object Preflight:
@@ -90,6 +93,9 @@ object Preflight:
       Vector("Options" -> separated(options(project).map(plain))) ++
       Option.when(skipped.nonEmpty)("Left out" -> separated(skipped)) ++
       Vector("File" -> separated(transfer.map(plain))) ++
+      unchecked.zipWithIndex.map: (text, index) =>
+        (if index == 0 then "Not checked" else "") -> Vector(Vector(Span(text, theme.muted)))
+      ++
       warnings.map(text =>
         "Warning" -> Vector(Vector(Span(s"${theme.glyphs.warning} ", theme.warning), Span(text, theme.text))),
       )

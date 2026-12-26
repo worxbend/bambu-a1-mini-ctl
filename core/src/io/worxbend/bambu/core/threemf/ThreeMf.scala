@@ -132,11 +132,10 @@ object ThreeMf:
         warnings = sliced.fold(Vector.empty)(_.warnings),
       ) -> header
 
-  private def undamaged(archive: Archive, index: Int, gcode: String, md5: String): Either[String, Unit] =
-    archive
-      .md5(gcode, GcodeLimit)
-      .filterOrElse(_.equalsIgnoreCase(md5), s"the G-code of plate $index is damaged: it does not have its checksum")
-      .map(_ => ())
+  private def undamaged(archive: Archive, index: Int, gcode: String, md5: String): Either[String, Unit] = archive
+    .md5(gcode, GcodeLimit)
+    .filterOrElse(_.equalsIgnoreCase(md5), s"the G-code of plate $index is damaged: it does not have its checksum")
+    .map(_ => ())
 
   /** The G-code names the program; the other source calls every one of them "slicer". */
   private def slicer(info: SliceInfo, headers: Vector[GcodeHeader]): Slicer =

@@ -24,7 +24,7 @@ Options:
       --remote-name <NAME>           Name on the card, if not that of the file.
       --remote-dir <DIR>             Directory on the card (/).
       --keep-existing                Fail instead of replacing a file on the card.
-      --no-upload                    The file is on the card already; only its size is compared.
+      --no-upload                    The file is on the card already; it is fetched and compared.
       --no-preflight                 No summary. A file on the card is not looked into then, which
                                        needs --force.
       --upload-while-printing        During a job, upload the file and stop there.

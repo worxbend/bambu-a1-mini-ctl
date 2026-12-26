@@ -64,6 +64,7 @@ final class PreflightSpec extends AnyFunSuite:
     project = project,
     transfer = Vector("/hook.3mf", "2.0 MB"),
     warnings = Vector("something " * 20),
+    unchecked = Vector("the G-code: the file has no checksum for it"),
   )
 
   private val state = PrinterState

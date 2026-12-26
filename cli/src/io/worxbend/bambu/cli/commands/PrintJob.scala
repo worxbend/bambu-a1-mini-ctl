@@ -25,12 +25,14 @@ import io.worxbend.bambu.core.files.CardFiles
 import io.worxbend.bambu.core.files.CardFiles.Moved
 import io.worxbend.bambu.core.files.LocalFile
 import io.worxbend.bambu.core.files.PrintFile
+import io.worxbend.bambu.core.files.PrintFile.Look
 import io.worxbend.bambu.core.files.RemoteName
 import io.worxbend.bambu.core.model.Ams
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.core.port.FileStore
+import io.worxbend.bambu.core.port.RemoteEntry
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.report.Redactor
 import io.worxbend.bambu.core.session.FileOperation
@@ -70,13 +72,14 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
         sliced   <- ThreeMf.open(local.path)
         name     <- request.remoteName.map(Right(_)).getOrElse(RemoteName.of(local.name))
         remote   <- remotePath(name)
-        work      = Work(Some(sliced), remote, Some(local))
+        look      = if request.upload then Look.Uploaded else if request.preflight then Look.Fetched else Look.Sized
+        work      = Work(Some(sliced), remote, Some(local), look)
         rendered <- if options.offline then offline(work) else online(remote, _ => Right(work))
       yield rendered
     case Source.Card(path)  =>
       if !RemoteName.isPrintable(path.name) then
         Left(BambuError.NotPrintable(view.name(path), "is not a .3mf", Some("only sliced 3MF files can be printed")))
-      else if options.offline then offline(Work(None, path, None))
+      else if options.offline then offline(Work(None, path, None, Look.Unseen))
       else online(path, fromCard(_, path))
 
   private def remotePath(name: String): Result[RemotePath] =
@@ -84,7 +87,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
 
   /** Looks into a file on the card by fetching it. The copy does not stay. */
   private def fromCard(transfers: Transfers, path: RemotePath): Result[Work] =
-    if !request.preflight then Right(Work(None, path, None))
+    if !request.preflight then Right(Work(None, path, None, Look.Unseen))
     else
       val directory = Files.createTempDirectory("bambu-print")
       val copy      = directory.resolve("print.3mf")
@@ -92,7 +95,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
         for
           _      <- transfers.download(path, copy, overwrite = false, verify = true)
           sliced <- ThreeMf.open(copy).left.map(renamed(_, path))
-        yield Work(Some(sliced.copy(name = path.name)), path, None)
+        yield Work(Some(sliced.copy(name = path.name)), path, None, Look.Fetched)
       finally Seq(copy, directory).foreach(file => Try(Files.deleteIfExists(file)))
 
   private def renamed(error: BambuError, path: RemotePath): BambuError = error match
@@ -111,8 +114,10 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
         _                <- permitted(opened, Command.StartGcodeFile(remote))
         (work, existing) <- connected(opened): (transfers, files) =>
                               for
+                                // before it is fetched, so that a change from then on is noticed
+                                before   <- CardFiles(files, opened.clock).find(remote)
                                 work     <- look(transfers)
-                                existing <- onCard(files, work)
+                                existing <- onCard(transfers, before, work)
                               yield work -> existing
         rendered         <- prepared(opened, work, existing)
       yield rendered
@@ -121,7 +126,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   private def connected[A](opened: OpenSession)(use: (Transfers, FileStore) => Result[A]): Result[A] =
     Transfers.using(ctx, opened.session.files)(files => use(Transfers(ctx, opened.clock, files), files))
 
-  private def prepared(opened: OpenSession, work: Work, existing: Option[Long]): Result[Rendered] =
+  private def prepared(opened: OpenSession, work: Work, existing: Option[RemoteEntry]): Result[Rendered] =
     for
       chosen   <- choosePlate(work)
       plate     = chosen.plate
@@ -306,18 +311,21 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
 
   // ---- the card
 
-  /** How large the file of that name on the card is, if there is one. */
-  private def onCard(files: FileStore, work: Work): Result[Option[Long]] =
+  /** The file of that name on the card, if it is one that the rest can go on with. */
+  private def onCard(transfers: Transfers, found: Option[RemoteEntry], work: Work): Result[Option[RemoteEntry]] =
     def refused(why: String) = Left(BambuError.FileFailure(view.name(work.remote), why, None))
-    files
-      .size(work.remote)
-      .flatMap: found =>
-        (work.local, found) match
-          case (Some(_), Some(_)) if request.keepExisting                         => refused("exists already, and --keep-existing is given")
-          case (Some(local), Some(size)) if !request.upload && size != local.size =>
-            refused(s"has $size bytes, but ${view.local(local.shown)} has ${local.size}")
-          case (local, None) if local.isEmpty || !request.upload                  => refused("is not on the card")
-          case _                                                                  => Right(found)
+    (work.local, found) match
+      case (Some(_), Some(_)) if request.keepExisting                                => refused("exists already, and --keep-existing is given")
+      case (Some(local), Some(entry)) if !request.upload && entry.size != local.size =>
+        refused(s"has ${entry.size} bytes, but ${view.local(local.shown)} has ${local.size}")
+      case (Some(local), Some(_)) if work.look == Look.Fetched                       =>
+        for
+          same <- transfers.isSame(work.remote, local)
+          _    <- if same then Right(()) else refused(s"is not the same file as ${view.local(local.shown)}")
+          _    <- local.unchanged.left.map(hideLocal(work, _))
+        yield found
+      case (local, None) if local.isEmpty || !request.upload                         => refused("is not on the card")
+      case _                                                                         => Right(found)
 
   private def toUpload(work: Work): Option[LocalFile] = work.local.filter(_ => request.upload)
 
@@ -325,15 +333,16 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   private def transferSteps(work: Work): Vector[String] = toUpload(work).toVector.map: local =>
     s"would send  DELE, STOR, SIZE ${view.name(work.remote)}  (${view.local(local.shown)}, ${Fmt.bytes(local.size)})"
 
-  private def upload(opened: OpenSession, work: Work, whilePrinting: Boolean): Result[Option[Moved]] =
-    val local = toUpload(work)
-    val card  = new CardAccess:
+  /** The way of the file from here on. */
+  private def printFile(opened: OpenSession, work: Work, existing: Option[RemoteEntry]): PrintFile =
+    val card = new CardAccess:
       def apply[A](use: CardFiles => Result[A]): Result[A] =
         Transfers.using(ctx, opened.session.files)(files => use(CardFiles(files, opened.clock)))
+    PrintFile(opened.session, opened.limits, card)(work.remote, toUpload(work), existing, request.keepExisting)
+
+  private def upload(opened: OpenSession, work: Work, file: PrintFile, whilePrinting: Boolean): Result[Option[Moved]] =
     Transfers
-      .shown(ctx, opened.clock, TransferKind.Upload, local.fold("")(_.name)): progress =>
-        PrintFile(opened.session, opened.limits, card)(work.remote, local, request.keepExisting)
-          .upload(whilePrinting, progress)
+      .shown(ctx, opened.clock, TransferKind.Upload, work.local.fold("")(_.name))(file.upload(whilePrinting, _))
       .left
       .map(hideLocal(work, _))
 
@@ -347,7 +356,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       opened: OpenSession,
       work: Work,
       chosen: Chosen,
-      existing: Option[Long],
+      existing: Option[RemoteEntry],
   ): Result[Rendered] =
     val plan = Plan(work, chosen, NoFilament, project(work, chosen.plate, NoFilament), existing)
     val note = s"a job is active, so the print was not started; later: ${again(work)}"
@@ -361,7 +370,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
         else
           for
             _     <- FileConsent.ask(ctx, "print", question.map(ask => ask.copy(title = hidden(work, ask.title))))
-            moved <- upload(opened, work, whilePrinting = true)
+            moved <- upload(opened, work, printFile(opened, work, existing), whilePrinting = true)
           yield result(plan, moved, None, None, panel = None, Vector(note))
 
   // ---- the start
@@ -369,10 +378,13 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   private def start(opened: OpenSession, plan: Plan): Result[Rendered] =
     val moved  = AtomicReference(Option.empty[Moved])
     val before = opened.session.state
+    val file   = printFile(opened, plan.work, plan.onCard)
     val shown  = Option.when(request.preflight)(panel(plan, before))
     val stages = Action.Stages(
       show = () => shown.foreach(show),
-      prepare = () => upload(opened, plan.work, whilePrinting = false).map(done => moved.set(done)),
+      prepare = () => upload(opened, plan.work, file, whilePrinting = false).map(done => moved.set(done)),
+      // the question may have been open for minutes
+      stillRight = () => file.stillThere().left.map(renamed(_, plan.work.remote)),
       rehearsal = transferSteps(plan.work),
     )
     val sent   = Dispatch
@@ -398,7 +410,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       case Some(local) if request.upload =>
         Vector(s"${ctx.glyphs.arrow} $name", Fmt.bytes(local.size)) ++ plan.onCard
           .map(_ => "replaces the existing file")
-      case _                             => Vector(name) ++ plan.onCard.map(Fmt.bytes) :+ "on the card already"
+      case _                             => Vector(name) ++ plan.onCard.map(entry => Fmt.bytes(entry.size)) :+ "on the card already"
     val redact   = ctx.globals.output.redact
     val plate    = if redact then plan.plate.copy(objects = plan.plate.objects.map(_.copy(name = ""))) else plan.plate
     val facts    = Preflight(
@@ -408,14 +420,16 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       project = plan.project,
       transfer = transfer,
       warnings = warnings(plan, state),
+      unchecked = unchecked(plan),
     )
     val width    = ctx.width.min(Preflight.MaxWidth)
     Output.draw(ctx.copy(width = width), Preflight(facts, state, width, ctx.printable)(using ctx.theme))
 
+  private def unchecked(plan: Plan): Vector[String] = PrintFile.unchecked(plan.work.look, plan.plate)
+
   private def warnings(plan: Plan, state: PrinterState): Vector[String] =
     val single = plan.plate.filaments.size > 1 && !plan.mapping.useAms
     plan.chosen.notes ++
-      Option.when(plan.work.sliced.isEmpty)("nobody has looked into this file") ++
       Option.when(single)(s"all ${plan.plate.filaments.size} filaments come from the external spool") ++
       plan.plate.warnings.distinct.map(text => s"slicer: $text") ++
       state.printError.map(error => s"the printer reports ${error.text.getOrElse(error.id)}") ++
@@ -497,7 +511,8 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     val (command, said, more) = sent match
       case Some(Rendered.Document(json, human, notes, _, _)) => (json, human, notes)
       case _                                                 => (ujson.Null, (_: AppContext) => "", Vector.empty)
-    val unseen                = Option.unless(request.preflight)(plan.chosen.notes).toVector.flatten
+    val doubts                = unchecked(plan).map(what => s"not checked: $what")
+    val unseen                = Option.unless(request.preflight)(plan.chosen.notes ++ doubts).toVector.flatten
     val source                = plan.work.local.fold(s"sd:${view.name(plan.work.remote)}")(local => view.local(local.shown))
     val json                  = ujson.Obj(
       "schemaVersion" -> 1,
@@ -514,7 +529,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       ),
       "guessed"       -> plan.mapping.isGuessed,
       "upload"        -> ujson.Obj(
-        "bytes"    -> JsonModel.optional(plan.work.local.map(_.size).orElse(plan.onCard))(size =>
+        "bytes"    -> JsonModel.optional(plan.work.local.map(_.size).orElse(plan.onCard.map(_.size)))(size =>
           ujson.Num(size.toDouble),
         ),
         "seconds"  -> JsonModel.number(moved.map(_.took.toMillis / 1000.0)),
@@ -523,7 +538,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       ),
       "command"       -> command,
       "waited"        -> JsonModel.optional(waited)(_.json),
-      "warnings"      -> ujson.Arr.from(plan.chosen.notes ++ plan.plate.warnings.distinct ++ notes),
+      "warnings"      -> ujson.Arr.from(plan.chosen.notes ++ plan.plate.warnings.distinct ++ doubts ++ notes),
     )
     Rendered.Document(
       json,
@@ -582,18 +597,20 @@ private object PrintJob:
    *   what is in it; `None` when nobody has looked
    * @param local
    *   the file on this computer, if that is where it comes from
+   * @param look
+   *   what is known about the one on the card
    */
-  final private case class Work(sliced: Option[ThreeMf], remote: RemotePath, local: Option[LocalFile])
+  final private case class Work(sliced: Option[ThreeMf], remote: RemotePath, local: Option[LocalFile], look: Look)
 
   final private case class Chosen(plate: PlateInfo, notes: Vector[String])
 
-  /** @param onCard the size of what has that name on the card now */
+  /** @param onCard what had that name on the card when it was looked at */
   final private case class Plan(
       work: Work,
       chosen: Chosen,
       mapping: FilamentMapping,
       project: ProjectFile,
-      onCard: Option[Long],
+      onCard: Option[RemoteEntry],
   ):
     def plate: PlateInfo = chosen.plate
 

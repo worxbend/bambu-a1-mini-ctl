@@ -1087,7 +1087,7 @@ bambu print <FILE | sd:/REMOTE> [--plate N] [--ams-map MAP | --no-ams] [--bed-ty
 | `--remote-name` | file name | sanitised local name | Name on the card; must end `.gcode.3mf` or `.3mf`. The name of the local file is cut to 60 characters before its ending, with `_` for what a FAT card does not take and for `%` and `#`, which mean something in a URL. |
 | `--remote-dir` | remote dir | `/` | Upload directory. |
 | `--keep-existing` | flag | off | Fail (exit 6) instead of replacing a same-named remote file. Default is delete-then-store [R4 §1.3]. |
-| `--no-upload` | flag | off | The file is already at the remote path: `SIZE` must be that of the local file, which the checks are about. |
+| `--no-upload` | flag | off | The file is already at the remote path. It must have the size of the local file, which the checks are about, and is then fetched and compared byte by byte; with `--no-preflight` only the size is compared, and a warning says so. |
 | `--no-preflight` | flag | off | No summary. An `sd:` file is not fetched either, so `--plate` and `--ams-map` or `--no-ams` must say what is in it, and `core` refuses it without `--force`: nobody knows which printer it is for. The checks of `core` always stay. |
 | `--upload-while-printing` | flag | off | During a job: upload after a question, say how to start the file later, and stop there (exit 0, `command` is `null`). Without it a job is exit 6 before anything is uploaded [R4 §1.3]. |
 | `--wait[=WHEN]` | enum | off; bare = `finished` | After the start: `started` waits for `RUNNING`; `finished` for `FINISH`. A print that ends any other way is exit 8; `--deadline <DURATION>` bounds the wait, exit 124. The session reconnects meanwhile. The print goes on whatever ends the wait. |
@@ -1111,7 +1111,10 @@ Flow [R4 §4.4]:
    nozzle is refused (`model_mismatch`, `nozzle_mismatch`) unless the global `--force` is given, which makes the confirmation typed (`force`).
 5. **Upload** over FTPS: `DELE` (ignore 550) → `STOR` → accept 226 or 426 → `SIZE` must equal the local size
    [R4 §1.3, §1.7]. Progress on stderr. A local file that has changed since step 1 is refused.
-6. **Start**: a slot that no longer holds what the summary said ends the command. Else publish `project_file` with
+6. **Start**: a slot that no longer holds what the summary said ends the command, and so does a file on the card whose
+   size or listed date is not what it was when it was fetched (`sd:`, `--no-upload`; `core.files.PrintFile`). The
+   listing has minutes at best, and there is no checksum command that is known to work on the A1 [R4 §1.2]; the
+   summary says so under `Not checked`, as it does for a 3MF without a checksum of its G-code. Else publish `project_file` with
    `url: "file:///sdcard/<path>"`, `subtask_name` = name without
    extension, ids `"0"`, `md5: ""`, `layer_inspect: false` (no lidar) [R3 §6.5, R4 §4.4].
 7. **Observe**: `gcode_state` becomes `PREPARE` or `RUNNING` (60 s). A job of another name is a warning.

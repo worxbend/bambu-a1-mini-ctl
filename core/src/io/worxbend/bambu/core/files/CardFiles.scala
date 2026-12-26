@@ -5,6 +5,7 @@ import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.Progress
+import io.worxbend.bambu.core.port.RemoteEntry
 import io.worxbend.bambu.core.port.Result
 
 import java.io.IOException
@@ -15,6 +16,8 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
+import java.util.Arrays
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.DurationLong
@@ -104,6 +107,22 @@ final class CardFiles(files: FileStore, clock: Clock):
           Left(BambuError.FileFailure(to.value, s"$stored on the card instead of ${from.size} bytes", None))
     yield from.size -> true
 
+  /** What the card has under this name, with the date that the listing gives, if it gives one. */
+  def find(path: RemotePath): Result[Option[RemoteEntry]] = files
+    .size(path)
+    .map(_.map: size =>
+      files
+        .list(path.parent)
+        .toOption
+        .flatMap(_.find(entry => !entry.directory && entry.path.value.equalsIgnoreCase(path.value)))
+        .fold(RemoteEntry(path, directory = false, size, modified = None))(_.copy(path = path, size = size)))
+
+  /** Fetches the file from the card and compares every byte of it: the protocol has no checksum that is known to work. */
+  def isSame(path: RemotePath, local: LocalFile, progress: Progress = Unwatched): Result[Boolean] =
+    read(local): expected =>
+      val comparing = Comparing(expected)
+      receive(path, comparing, verify = true, path.value, progress).map(_ => comparing.isSame)
+
   /** Whether the card has a directory of that name. */
   def isDirectory(path: RemotePath): Result[Boolean] =
     if path.name.isEmpty then Right(true)
@@ -152,6 +171,18 @@ object CardFiles:
     catch case error: IOException => Left(BambuError.FileFailure(path.toString, reason(error), None))
 
   private def reason(error: IOException): String = s"cannot be written (${error.getClass.getSimpleName})"
+
+  /** Keeps nothing of what is written, only whether it is what `expected` holds, all of it. */
+  final private class Comparing(expected: InputStream) extends OutputStream:
+    private val equal = AtomicBoolean(true)
+
+    /** To be asked when all has been written. */
+    def isSame: Boolean = equal.get && expected.read() < 0
+
+    def write(byte: Int): Unit                                           = write(Array(byte.toByte), 0, 1)
+    override def write(bytes: Array[Byte], from: Int, length: Int): Unit = if equal.get then
+      val wanted = expected.readNBytes(length)
+      if !Arrays.equals(wanted, 0, wanted.length, bytes, from, from + length) then equal.set(false)
 
   /** Remembers why it could not be written: the transfer knows only that it has failed. */
   final private class Watched(to: OutputStream) extends OutputStream:

@@ -126,7 +126,7 @@ object PrintCmd extends CommandDef:
       spec.option("--remote-name")("<NAME>", Conv(RemoteName.typed), "Name on the card, if not that of the file.")
     val directory = spec.option("--remote-dir")("<DIR>", FilesCmd.Remote, "Directory on the card (/).")
     val keep      = spec.flag("--keep-existing")("Fail instead of replacing a file on the card.")
-    val noUpload  = spec.flag("--no-upload")("The file is on the card already; only its size is compared.")
+    val noUpload  = spec.flag("--no-upload")("The file is on the card already; it is fetched and compared.")
     val blind     = spec.flag("--no-preflight")(
       "No summary. A file on the card is not looked into then, which needs --force.",
     )
