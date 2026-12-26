@@ -81,7 +81,7 @@ without a keyring there are `--access-code-file` and `--access-code-stdin`.
 | `BAMBU_ACCESS_CODE_FILE` | `--access-code-file` |
 | `BAMBU_ACCESS_CODE` | the code itself; other programs of yours can read it |
 | `BAMBU_OUTPUT`, `BAMBU_TIMEOUT`, `BAMBU_REDACT`, `BAMBU_ASCII`, `BAMBU_NO_INPUT` | `-o`, `--timeout`, `--redact`, `--ascii`, `--no-input` |
-| `BAMBU_THEME`, `BAMBU_MOTION` | the settings `ui.theme` and `ui.motion` |
+| `BAMBU_MOTION` | the setting `ui.motion` |
 | `BAMBU_DEMO` | `--demo` |
 | `NO_COLOR` | `--no-color` |
 
