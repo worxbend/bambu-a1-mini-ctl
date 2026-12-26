@@ -32,7 +32,7 @@ object ConnectionLost:
       def sentence(text: String, most: Int, style: Style): Vector[Element] =
         Paint.wrapped(text, width - 4, most).map(line => middle(Vector(Span(line, style))))
       val printer                                                          = middle(
-        dotted(Vector(strong(profile)), Vector(muted(state.identity.model.label.stripPrefix("Bambu Lab ")))),
+        dotted(Vector(strong(profile)), Vector(muted(state.identity.model.shortLabel))),
       )
       val lasting                                                          = outage.map(outage => middle(Vector(muted(s"no connection for ${Fmt.exact(outage.lasting)}"))))
       val cause                                                            = outage.toVector.flatMap(outage => sentence(outage.cause, 2, theme.text))

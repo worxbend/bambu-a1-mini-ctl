@@ -68,7 +68,9 @@ object Preflight:
   private def rows(facts: Preflight, state: PrinterState)(using theme: BambuTheme): Vector[(String, Vector[Cell])] =
     import facts.*
     val number    = if plates == 1 then s"${plate.index} (the only one)" else s"${plate.index} (one of $plates)"
-    val model     = plate.printerModelId.map(id => judged(label(id), PrinterFit.model(plate.printerModelId, state).isEmpty))
+    val model     = plate.printerModelId.map(id =>
+      judged(PrinterModel.fromCode(id).labelWithCode, PrinterFit.model(plate.printerModelId, state).isEmpty),
+    )
     val nozzle    = Option.when(plate.nozzleDiameters.nonEmpty):
       val sizes = plate.nozzleDiameters.distinct.mkString(" and ")
       judged(s"$sizes mm", PrinterFit.nozzle(plate.nozzleDiameters, state).isEmpty)
@@ -108,11 +110,6 @@ object Preflight:
       switch("timelapse", project.timelapse),
       s"bed type ${project.bedType.toString.toLowerCase(Locale.ROOT)}",
     )
-
-  /** `A1 mini (N1)` */
-  private def label(code: String): String = PrinterModel.fromCode(code) match
-    case PrinterModel.Other(other) => other
-    case known                     => s"${known.label.stripPrefix("Bambu Lab ")} (${known.code})"
 
   private def judged(text: String, fits: Boolean)(using theme: BambuTheme): Cell =
     val verdict = if fits then Span(s" ${theme.glyphs.ok}", theme.ok) else Span(s" ${theme.glyphs.failed}", theme.error)

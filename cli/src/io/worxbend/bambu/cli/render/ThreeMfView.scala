@@ -102,7 +102,10 @@ final private[cli] class ThreeMfView(ctx: AppContext, file: ThreeMf):
 
   private def heading: String =
     val slicer  = Vector(file.slicer.client, file.slicer.version).flatten.mkString(" ")
-    val models  = file.plates.map(_.printerModelId).distinct.map(_.fold("an unknown printer")(model))
+    val models  = file.plates
+      .map(_.printerModelId)
+      .distinct
+      .map(_.fold("an unknown printer")(PrinterModel.fromCode(_).labelWithCode))
     val nozzles = file.plates.flatMap(_.nozzleDiameters).distinct.sorted
     val facts   = Vector(
       Some(name(file.name)),
@@ -154,7 +157,7 @@ final private[cli] class ThreeMfView(ctx: AppContext, file: ThreeMf):
           (Span("    ", theme.text) +: FilamentLine.use(proposal.filament)(using theme)) ++
             (Span(s"  ${glyphs.arrow}  ", theme.muted) +: from)
       verdict.map(label ++ _) ++ sources
-    (Vector(Span(s"On $printer (${model(state.identity.model.code)}, $nozzle):", theme.text)) +: lines)
+    (Vector(Span(s"On $printer (${state.identity.model.labelWithCode}, $nozzle):", theme.text)) +: lines)
       .map(cell => line(clean(cell)))
       .mkString("\n")
 
@@ -188,11 +191,6 @@ private[cli] object ThreeMfView:
 
   private val Titles  = Vector("PLATE", "TIME", "WEIGHT", "LAYERS", "FILAMENTS", "OBJECTS", "SUPPORT", "SKIPPABLE")
   private val Numbers = Set("OBJECTS")
-
-  /** `A1 mini (N1)` */
-  def model(code: String): String = PrinterModel.fromCode(code) match
-    case PrinterModel.Other(other) => other
-    case known                     => s"${known.label.stripPrefix("Bambu Lab ")} (${known.code})"
 
   /** One filament and the spool for it, if there is one. */
   def mapping(filament: FilamentUse, source: Option[FilamentSource]): ujson.Obj = ujson.Obj(

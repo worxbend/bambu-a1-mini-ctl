@@ -304,7 +304,7 @@ object Errors:
   /** `N1 (A1 mini)` */
   private def model(code: String): String = PrinterModel.fromCode(code) match
     case PrinterModel.Other(other) => other
-    case known                     => s"$code (${known.label.stripPrefix("Bambu Lab ")})"
+    case known                     => s"$code (${known.shortLabel})"
 
   /** `SetNozzleTemp` is "set nozzle temp"; a name as on the wire or in the shell stays as it is. */
   private def words(command: String): String =

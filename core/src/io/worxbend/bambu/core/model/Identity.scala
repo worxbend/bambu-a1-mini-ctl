@@ -32,6 +32,14 @@ enum PrinterModel(val code: String, val label: String):
   case A1                 extends PrinterModel("N2S", "Bambu Lab A1")
   case Other(raw: String) extends PrinterModel(raw, raw)
 
+  /** `A1 mini`: nobody needs to be told who makes it. */
+  def shortLabel: String = label.stripPrefix("Bambu Lab ")
+
+  /** `A1 mini (N1)`: with what a sliced file calls it. */
+  def labelWithCode: String = this match
+    case Other(raw) => raw
+    case known      => s"${known.shortLabel} (${known.code})"
+
   /** Neither has a chamber sensor, an auxiliary or chamber fan, or an Ethernet port, whatever the report says. */
   def isA1Family: Boolean = this == A1Mini || this == A1
 

@@ -116,7 +116,7 @@ object Preflight:
     private def model: Spans =
       val fits = PrinterFit.model(plate.printerModelId, state).isEmpty
       judged(
-        plate.printerModelId.fold("unknown printer")(PrinterModel.fromCode(_).label.stripPrefix("Bambu Lab ")),
+        plate.printerModelId.fold("unknown printer")(PrinterModel.fromCode(_).shortLabel),
         fits,
       )
 

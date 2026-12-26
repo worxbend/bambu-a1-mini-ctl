@@ -25,7 +25,7 @@ object Splash:
     import theme.glyphs
     // keeps the frames coming at the pace that the nozzle needs
     val _     = ui.motion.clock(50.millis)
-    val model = ui.printer.get.identity.model.label.stripPrefix("Bambu Lab ")
+    val model = ui.printer.get.identity.model.shortLabel
     val name  = Wordmark(ui.title.now)
     column(
       spacer,

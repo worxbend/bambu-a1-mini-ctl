@@ -29,7 +29,7 @@ object KeyBar:
       case ControlAuth.SignatureRequired => Vector(Span(s"${theme.glyphs.warning} read-only", theme.warning))
       case ControlAuth.Unknown           => Vector.empty
     val facts = Vector[Spans](
-      Vector(muted(state.identity.model.label.stripPrefix("Bambu Lab "))),
+      Vector(muted(state.identity.model.shortLabel)),
       state.identity.firmware.map(version => muted(s"fw ${Words.clean(version)}")).toVector,
       mode,
     )

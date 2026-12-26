@@ -8,7 +8,6 @@ import io.worxbend.bambu.config.LearnedPin
 import io.worxbend.bambu.config.Profile
 import io.worxbend.bambu.config.ProfileOrigin
 import io.worxbend.bambu.config.ProfileWriter
-import io.worxbend.bambu.core.model.PrinterModel
 import io.worxbend.bambu.core.model.TrustPolicy
 import io.worxbend.bambu.core.report.Redactor
 import io.worxbend.tui.core.Span
@@ -46,7 +45,7 @@ final private[cli] class ProfileView(ctx: AppContext):
 
   private def summary(profile: Profile): Vector[(String, ujson.Value)] = Vector(
     "name"       -> profile.name,
-    "model"      -> model(profile.model),
+    "model"      -> profile.model.shortLabel,
     "modelCode"  -> profile.model.code,
     "host"       -> host(profile),
     "serial"     -> (if redact then profile.serial.redacted else profile.serial.value),
@@ -61,7 +60,7 @@ final private[cli] class ProfileView(ctx: AppContext):
       val rows   = profiles.map: profile =>
         Vector(
           profile.name,
-          model(profile.model),
+          profile.model.shortLabel,
           host(profile),
           profile.serial.redacted,
           mode(profile.trust),
@@ -96,7 +95,7 @@ final private[cli] class ProfileView(ctx: AppContext):
     val rows   = Vector(
       "Profile"     -> (if current then s"${profile.name} (commands use this one)" else profile.name),
       "Name"        -> profile.displayName.getOrElse(""),
-      "Model"       -> s"${model(profile.model)} (${profile.model.code})",
+      "Model"       -> s"${profile.model.shortLabel} (${profile.model.code})",
       "Host"        -> host(profile),
       "Serial"      -> serial,
       "Access code" -> code,
@@ -110,8 +109,6 @@ final private[cli] class ProfileView(ctx: AppContext):
       .map: (label, text) =>
         Output.line(ctx, Vector(Span(label.padTo(width, ' '), theme.muted), Span(ctx.printable(text), theme.text)))
       .mkString("\n")
-
-  private def model(model: PrinterModel): String = model.label.stripPrefix("Bambu Lab ")
 
   private def host(profile: Profile): String = if redact then Redactor.HostPlaceholder else profile.host
 

@@ -135,7 +135,7 @@ object CommandEncoder:
       case Command.Cooldown               => gcode("M104 S0\nM140 S0\n")
       case Command.SetFan(fan, percent)   =>
         if fan != Fan.Part && state.identity.model.isA1Family then
-          val model = state.identity.model.label.stripPrefix("Bambu Lab ")
+          val model = state.identity.model.shortLabel
           cannot(s"the $model has no ${if fan == Fan.Aux then "auxiliary" else "chamber"} fan")
         else gcode(s"M106 P${fan.gcodeIndex} S${pwm(percent)}\n")
       case Command.Home(axes)             =>

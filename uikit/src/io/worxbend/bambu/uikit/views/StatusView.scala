@@ -155,7 +155,7 @@ object StatusView:
 
     /** Name, model, firmware and signal, most important first. */
     private def identity: Vector[Cell] =
-      val model  = state.identity.model.label.stripPrefix("Bambu Lab ")
+      val model  = state.identity.model.shortLabel
       val signal = state.network.wifiSignalDbm.filter(_ => state.isOnline)
       Vector(
         Some(plain(name)),

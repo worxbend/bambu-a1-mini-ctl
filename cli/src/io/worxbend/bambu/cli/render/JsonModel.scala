@@ -103,7 +103,7 @@ final private class StatusDocument(state: PrinterState, target: PrinterTarget, n
     val identity   = state.identity
     ujson.Obj(
       "profile"   -> target.profile,
-      "model"     -> identity.model.label.stripPrefix("Bambu Lab "),
+      "model"     -> identity.model.shortLabel,
       "modelCode" -> identity.model.code,
       "serial"    -> (if redact then identity.serial.redacted else identity.serial.value),
       "host"      -> (if redact then Redactor.HostPlaceholder else target.host),

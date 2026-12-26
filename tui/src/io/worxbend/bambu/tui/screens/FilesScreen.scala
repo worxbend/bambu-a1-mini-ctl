@@ -124,7 +124,7 @@ object FilesScreen:
 
     private def fit(plate: PlateInfo): Spans =
       val fits  = PrinterFit.model(plate.printerModelId, state).isEmpty
-      val model = plate.printerModelId.fold("unknown printer")(PrinterModel.fromCode(_).label.stripPrefix("Bambu Lab "))
+      val model = plate.printerModelId.fold("unknown printer")(PrinterModel.fromCode(_).shortLabel)
       Vector(plain(s"$model "), if fits then Span(glyphs.ok, theme.ok) else Span(glyphs.failed, theme.error))
 
     // ---- the chosen entry
