@@ -58,8 +58,10 @@ final class RenderBridgeSpec extends AnyFunSuite:
 
   test("a wake-up that the render thread refuses is offered again"):
     withBridge { rig =>
-      val release = rig.block()
-      while Try(rig.owner.execute(())).isSuccess do ()
+      val release  = rig.block()
+      val ran      = AtomicInteger(0)
+      val accepted =
+        Iterator.continually(Try(rig.owner.execute(ran.incrementAndGet(): Unit))).takeWhile(_.isSuccess).size
       intercept[RejectedExecutionException](rig.owner.execute(()))
 
       rig.hub.publish(LayerChanged(rig.clock.now(), 1, None))
@@ -68,7 +70,7 @@ final class RenderBridgeSpec extends AnyFunSuite:
       assert(rig.ticker.pending == 1, "there is still no room")
 
       release.countDown()
-      rig.pilot.waitUntil("room", Patience)(Try(rig.owner.execute(())).isSuccess)
+      rig.pilot.waitUntil("room", Patience)(ran.get == accepted)
       assert(!rig.seen.get.exists(_.isInstanceOf[LayerChanged]))
       rig.ticker.advance(RenderQueue.RetryAfter)
       rig.pilot.waitUntil("the event", Patience)(rig.seen.get.exists(_.isInstanceOf[LayerChanged]))
