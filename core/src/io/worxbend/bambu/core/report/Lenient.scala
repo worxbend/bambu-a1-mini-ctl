@@ -5,6 +5,7 @@ import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 
+import scala.annotation.tailrec
 import scala.util.Try
 import scala.util.matching.Regex
 
@@ -17,15 +18,43 @@ object Lenient:
   /** A decimal number, then an optional unit such as `dBm` or `%`. */
   private val Quantity: Regex = raw"\s*([+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)\s*[^\d\s.,+-]*\s*".r
 
+  /** No number is written longer. Without a limit a text of digits and blanks keeps the readers busy for minutes. */
+  private val LongestNumber = 64
+
+  /** A complete report of a real printer has some 20 kB and 6 levels. */
+  private val LargestMessage = 4 * 1024 * 1024
+  private val DeepestLevel   = 64
+
   /**
    * Decodes one MQTT payload. Falls back to ISO-8859-1 because some firmware puts file names in the report that are
    * not UTF-8. `Left` says why the payload is not a JSON object.
    */
-  def parse(bytes: Array[Byte]): Either[String, ujson.Obj] = Try(ujson.read(decode(bytes))).toEither.left
-    .map(error => s"not JSON: ${rootMessage(error)}")
-    .flatMap:
-      case obj: ujson.Obj => Right(obj)
-      case other          => Left(s"expected a JSON object, got ${kindOf(other)}")
+  def parse(bytes: Array[Byte]): Either[String, ujson.Obj] =
+    if bytes.length > LargestMessage then Left(s"larger than $LargestMessage bytes")
+    else
+      val text = decode(bytes)
+      if isDeep(text) then Left(s"nested deeper than $DeepestLevel levels")
+      else
+        Try(ujson.read(text)).toEither.left
+          .map(error => s"not JSON: ${rootMessage(error)}")
+          .flatMap:
+            case obj: ujson.Obj => Right(obj)
+            case other          => Left(s"expected a JSON object, got ${kindOf(other)}")
+
+  /** Whoever walks through the tree goes one call deeper with every level, so a deep one would exhaust the stack. */
+  private def isDeep(text: String): Boolean =
+    @tailrec def go(at: Int, level: Int, inString: Boolean): Boolean =
+      if level > DeepestLevel then true
+      else if at >= text.length then false
+      else
+        text.charAt(at) match
+          case '\\' if inString => go(at + 2, level, inString)
+          case '"'              => go(at + 1, level, !inString)
+          case _ if inString    => go(at + 1, level, inString)
+          case '{' | '['        => go(at + 1, level + 1, inString)
+          case '}' | ']'        => go(at + 1, level - 1, inString)
+          case _                => go(at + 1, level, inString)
+    go(0, 0, inString = false)
 
   /** `ujson` wraps the parser's error in one that only holds the path to it. */
   private def rootMessage(error: Throwable): String = Iterator
@@ -84,9 +113,12 @@ object Lenient:
     case other           => long(other)
 
   private def decimal(value: ujson.Value): Option[BigDecimal] = value match
-    case ujson.Num(n)                => Option.when(n.isFinite)(BigDecimal(n))
-    case ujson.Str(Quantity(number)) => Try(BigDecimal(number)).toOption.flatMap(bounded)
-    case _                           => None
+    case ujson.Num(n)                                    => Option.when(n.isFinite)(BigDecimal(n))
+    case ujson.Str(text) if text.length <= LongestNumber =>
+      text match
+        case Quantity(number) => Try(BigDecimal(number)).toOption.flatMap(bounded)
+        case _                => None
+    case _                                               => None
 
   /** `None` outside the range of a `Double`: writing out the digits of `1e-999999999` would take all memory. */
   private def bounded(number: BigDecimal): Option[BigDecimal] =

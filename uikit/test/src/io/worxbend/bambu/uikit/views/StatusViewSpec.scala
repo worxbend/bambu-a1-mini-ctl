@@ -1,5 +1,6 @@
 package io.worxbend.bambu.uikit.views
 
+import io.worxbend.bambu.core.Chaos
 import io.worxbend.bambu.core.Golden
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.error.Channel
@@ -235,3 +236,15 @@ final class StatusViewSpec extends AnyFunSuite:
       assert(lines.forall(CharWidth.of(_) <= width), s"${state.gcodeState} at $width:\n${lines.mkString("\n")}")
       assert(lines.head.nonEmpty)
     assert(render(long, 60).contains("…"))
+
+  // ---- a printer that sends nonsense
+
+  test("whatever a report says can be shown, within the width and without control characters"):
+    val payload = Fixtures.json(Fixtures.read("a1-full.json").render())
+    Chaos.times(200): chaos =>
+      val print = chaos.brokenFields(ujson.Obj(payload("print").obj), oneIn = 5)
+      val state = Fixtures.replay(idle, Seq(payload, ujson.Obj("print" -> print))).last
+      Seq(40, 80, 120).foreach: width =>
+        val lines = render(state.copy(link = LinkState.Online), width).linesIterator.toVector
+        assert(lines.forall(CharWidth.of(_) <= width), lines.mkString("\n"))
+        assert(!lines.exists(_.exists(_.isControl)), lines.mkString("\n"))

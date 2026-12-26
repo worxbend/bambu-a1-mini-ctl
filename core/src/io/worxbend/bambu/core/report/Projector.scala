@@ -16,6 +16,9 @@ object Projector:
 
   private val Unsigned32 = 0xffffffffL
 
+  /** Far more than any printer has at a time. Every one of them is compared with those of the report before. */
+  private val MostFaults = 100
+
   /** Of `home_flag`. */
   private val WiredNetworkBit = 1L << 18
 
@@ -84,7 +87,7 @@ object Projector:
         ),
         sdCard = homeFlags.map(_.sdCard).orElse(print.at("sdcard").flatMap(bool).map(legacySdCard)),
         nozzle = Nozzle(diameterMm = print.at("nozzle_diameter").flatMap(double), kind = print.text("nozzle_type")),
-        hms = print.items("hms").flatMap(hmsError(_, previous.identity.model)),
+        hms = print.items("hms").take(MostFaults).flatMap(hmsError(_, previous.identity.model)),
         printError = print
           .at("print_error")
           .flatMap(long)

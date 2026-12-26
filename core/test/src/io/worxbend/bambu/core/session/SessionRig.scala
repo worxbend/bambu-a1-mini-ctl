@@ -15,6 +15,7 @@ import io.worxbend.bambu.sim.SimClock
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.SimProcess
 
+import java.nio.charset.StandardCharsets.UTF_8
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -192,8 +193,8 @@ final class ScriptedPort(
     closes.incrementAndGet()
     connected.set(false)
 
-  def say(payload: ujson.Value): Unit =
-    arrival.get()(SimConnector.target.serial.reportTopic, ujson.writeToByteArray(payload))
+  def say(payload: ujson.Value): Unit = say(ujson.write(payload).getBytes(UTF_8))
+  def say(bytes: Array[Byte]): Unit   = arrival.get()(SimConnector.target.serial.reportTopic, bytes)
 
   def lose(error: BambuError): Unit =
     connected.set(false)

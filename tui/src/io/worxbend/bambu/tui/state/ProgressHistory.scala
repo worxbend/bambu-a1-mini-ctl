@@ -71,7 +71,9 @@ final case class ProgressHistory(
         // the reports of several layers can come as one; nobody knows then which of them took longer
         val passed = layer - open.layer
         val each   = if passed > 0 then open.upTo(at) / passed.toLong else Duration.Zero
-        val done   = (open.layer until layer).map(LayerTime(_, each)).drop(if open.isWhole then 0 else 1)
+        // a report may name any number, and only the newest are kept
+        val first  = (if open.isWhole then open.layer else open.layer + 1).max(layer - MostLayers)
+        val done   = (first until layer).map(LayerTime(_, each))
         copy(
           layers = (layers ++ done).takeRight(MostLayers),
           current = Some(Current(layer, Duration.Zero, at, isPrinting, isWhole = passed > 0)),

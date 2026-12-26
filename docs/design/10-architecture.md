@@ -1885,7 +1885,9 @@ All of this is `core.report`, pure and synchronous, called only from the session
 ### 6.1 Decoding
 
 - `Lenient.parse(bytes)`: UTF-8; on malformed input retry as ISO-8859-1 (some firmware emits non-UTF-8 file names,
-  research 03 §1). A payload that is not a JSON object is logged at debug and dropped; it never ends the session.
+  research 03 §1). A payload that is not a JSON object is logged at debug and dropped; it never ends the session. So is
+  one of more than 4 MiB or nested deeper than 64 levels, which would exhaust the stack. At most 100 entries of `hms`
+  are read.
 - `Lenient` accessors, used by every extractor: `int`, `long`, `double`, `bool`, `str`, `hexLong`. Each accepts a JSON
   number **or** a numeric string, trims units (`"-48dBm"`), rejects non-finite doubles, returns `Option`, never throws.
 

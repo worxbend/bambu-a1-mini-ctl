@@ -13,6 +13,7 @@ import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.sim.SimQuirks
 
+import java.nio.charset.StandardCharsets.UTF_8
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
@@ -197,6 +198,15 @@ final class SessionConnectSpec extends AnyFunSuite:
       rig.settle()
       assert(rig.session.state == before)
       assert(events.all().collect { case PrinterLog(_, line) => line } == Vector("[AMS] hello"))
+
+  test("a message made to exhaust the stack does not end the session"):
+    val port = ScriptedPort()
+    Using.resource(ScriptedRig(LongLived, port)): rig =>
+      rig.settle()
+      port.say(("{\"deep\":" + "[" * 200_000 + "]" * 200_000 + "}").getBytes(UTF_8))
+      port.say(ujson.Obj("print" -> ujson.Obj("command" -> "push_status", "msg" -> 1, "wifi_signal" -> "-50dBm")))
+      rig.settle()
+      assert(rig.session.state.isOnline && rig.session.state.network.wifiSignalDbm.contains(-50))
 
   test("the freshness of the state counts every message, also one that changes nothing"):
     val port = ScriptedPort()
