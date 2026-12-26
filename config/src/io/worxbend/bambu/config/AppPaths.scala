@@ -1,6 +1,7 @@
 package io.worxbend.bambu.config
 
 import io.worxbend.bambu.config.EnvNames.nonEmpty
+import io.worxbend.bambu.core.AppInfo
 
 import java.nio.file.Path
 
@@ -22,7 +23,6 @@ final case class AppPaths(
   def historyFile: Path     = dataDir.resolve("history.jsonl")
 
 object AppPaths:
-  val DirectoryName = "bambu-a1-mini-ctl"
 
   /**
    * `configFile` is `--config`; it and `BAMBU_CONFIG` move only `config.conf`, relative to `workingDir` like any path
@@ -34,7 +34,7 @@ object AppPaths:
       .map(Path.of(_))
       .filter(_.isAbsolute)
       .getOrElse(home.resolve(fallback))
-      .resolve(DirectoryName)
+      .resolve(AppInfo.DirName)
     val configDir                                      = base(EnvNames.XdgConfigHome, ".config")
     AppPaths(
       configFile = configFile

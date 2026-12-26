@@ -1,6 +1,7 @@
 package io.worxbend.bambu.config
 
 import io.worxbend.bambu.config.EnvNames.nonEmpty
+import io.worxbend.bambu.core.AppInfo
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.Secret
 import io.worxbend.bambu.core.model.Serial
@@ -20,7 +21,7 @@ final class SecretTool(env: Map[String, String], timeout: FiniteDuration):
     else failed(done)
 
   def store(serial: Serial, code: Secret): Result[Unit] =
-    val label = s"--label=${AppPaths.DirectoryName} ${serial.value}"
+    val label = s"--label=${AppInfo.DirName} ${serial.value}"
     run(Vector("store", label) ++ item(serial), Some(code)).flatMap: done =>
       if done.status == 0 then Right(()) else failed(done)
 
@@ -28,7 +29,7 @@ final class SecretTool(env: Map[String, String], timeout: FiniteDuration):
   def clear(serial: Serial): Result[Unit] = run(Vector("clear") ++ item(serial)).flatMap: done =>
     if done.status == 0 || done.complaint.isBlank then Right(()) else failed(done)
 
-  private def item(serial: Serial) = Vector("service", AppPaths.DirectoryName, "serial", serial.value)
+  private def item(serial: Serial) = Vector("service", AppInfo.DirName, "serial", serial.value)
 
   private def run(arguments: Vector[String], stdin: Option[Secret] = None): Result[HelperProcess.Finished] =
     if env.nonEmpty(EnvNames.SessionBus).isEmpty then
