@@ -1,7 +1,18 @@
 # The dashboard
 
 `bambu tui` opens it, `bambu tui --demo` beside a simulated printer. `?` shows the keys, `q` quits; a print goes on when
-the dashboard is closed.
+the dashboard is closed. [Keys](keys.md) lists all of them.
+
+| Key | What it does |
+|---|---|
+| `1` `2` `3` `5` `8` | open a screen |
+| `p`, `X` | pause or resume, stop |
+| `v`, `L` | next faster speed, light |
+| `n`, `b`, `c` on Temps | nozzle, bed, both heaters off |
+| `enter`, `u`, `d`, `D` on Files | print, upload, download, delete |
+
+Below its keys, `?` also shows what you have done from here, written as commands. So the dashboard teaches the command
+line.
 
 All pictures show the simulated printer. The same pictures as text are in [docs/assets](../assets).
 

@@ -7,7 +7,7 @@
 command line tool for people and scripts, and a live dashboard.
 
 [Website](https://worxbend.github.io/bambu-a1-mini-ctl/) ·
-[Quick start](docs/guide/quick-start.md) · [Commands](docs/guide/commands.md) ·
+[Quick start](docs/guide/quick-start.md) · [Commands](docs/guide/commands.md) · [In scripts](docs/guide/scripting.md) ·
 [All screens](docs/guide/dashboard.md) · [Troubleshooting](docs/guide/troubleshooting.md)
 
 ![A whole print on the dashboard, from heating to the end, within half a minute](docs/assets/whole-job.svg)
@@ -48,16 +48,23 @@ $ bambu status --demo
   Nozzle   220.0 / 220 °C                 Bed      60.3 / 60 °C
   Fans     part 100 % · heatbreak 100 %   Light    off
 
+  Filament ▸ slot 1  PLA   #FF6A13  PLA Basic  82 %
+             slot 2  PLA   #0A2989  64 %     slot 3  PLA   #FFFFFF  100 %
+             slot 4  PETG  #2F2F2F  100 %
 $ bambu status --demo --field job.percent
 22
 $ bambu stop --demo --yes --dry-run
 dry run · nothing sent
   guard  dev-mode ✔  fresh ✔  job-active ✔ (RUNNING)
   would ask  Stop "benchy" at 22 % (layer 50/225)?
+  would publish  device/03SIM0000000000/request  qos 1
+  {"print":{"sequence_id":"40002","command":"stop","param":""}}
 ```
 
-More pictures: [the dashboard](docs/guide/dashboard.md). More about the [commands](docs/guide/commands.md) and the
-[settings](docs/guide/configuration.md).
+More: [all screens](docs/guide/dashboard.md) and their [keys](docs/guide/keys.md), [watching](docs/guide/watching.md),
+[controlling](docs/guide/controlling.md), [files and printing](docs/guide/printing.md),
+[scripts](docs/guide/scripting.md), [settings](docs/guide/configuration.md). Every example there is run by a check, so it
+does what it says.
 
 ## State
 

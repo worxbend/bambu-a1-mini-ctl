@@ -7,17 +7,61 @@ which only reads, and stay beside the printer for everything else.
 If you do, [a report](https://github.com/worxbend/bambu-a1-mini-ctl/issues/new?template=printer.yml) of what worked
 would help a lot. Which firmware versions work will be written here; today none is known to work.
 
-## First steps
+## First connection
+
+You need three things from the screen of the printer. The names may differ a little with the firmware.
+
+| What | Where |
+|---|---|
+| the address, four numbers with dots | Settings > WLAN |
+| the serial number; that of an A1 mini begins with 030 | Settings > Device |
+| the access code; some firmware shows it only in LAN Only Mode | Settings > WLAN |
 
 ```
-bambu setup           # asks for address, serial number and access code, and saves them; changes nothing on the printer
+bambu setup
+```
+
+1. It asks for the address and the serial number, and connects.
+2. It looks at the **certificate** of the printer. If Bambu Lab has signed it for this serial number, all is well. If
+   that cannot be checked, it shows the key and asks whether you trust it. Say yes only in a network where nobody else
+   could answer in place of your printer. From then on it accepts only this key.
+3. It asks for the access code and logs in. You do not see the code while you type.
+4. It says whether the printer takes commands. If not, you can go on and only watch.
+5. It asks for a name, and where to keep the access code: in the keyring of your desktop, or in a file that only you can
+   read.
+
+Nothing on the printer changes, and nothing is saved before the end. `Ctrl+C` ends it at any time. The access code is
+never taken from the command line, and never shown or logged.
+
+Then look around, without changing anything:
+
+```
 bambu doctor          # checks the connection and says what the printer allows
 bambu status
 bambu tui
 ```
 
-The screen of the printer shows all three. The access code goes to the keyring of your desktop, or to a file that only
-you can read if you choose that. It is never taken from the command line, and never shown or logged.
+`bambu doctor` goes through everything, one thing after the other. This is what it says of the simulated printer:
+
+```
+$ bambu doctor --demo
+bambu doctor · simulated printer
+
+  ○ settings        a simulated printer has none
+...
+  ✔ login           the printer accepts the access code
+  ✔ printer         Bambu Lab A1 mini, firmware 01.08.01.00, the expected serial number
+  ✔ status report   complete after 0.2 s
+  ✔ developer mode  on: the printer takes commands
+  ✔ sd card         in place
+  ✔ health          Wi-Fi -52 dBm, no messages
+
+  everything is fine
+...
+```
+
+The address can change when your router gives out new ones. Most routers can give the printer always the same one. For a
+new address, change `host` in the file of the printer, which `bambu config path --all` helps to find.
 
 ## Developer Mode, and what it costs
 

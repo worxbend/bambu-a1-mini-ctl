@@ -3,29 +3,48 @@
 **You want to use the tool?** These short pages are for you. They are also on the
 [website](https://worxbend.github.io/bambu-a1-mini-ctl/docs/), together with the help of every command.
 
+**Start**
+
 - [Quick start](guide/quick-start.md): build it and look around, without a printer
 - [Installing](guide/install.md): with Java or as a native binary, removing it
-- [Using it with your printer](guide/printer.md): first steps, Developer Mode and what it costs
-- [Commands](guide/commands.md): what there is, and how to use it in scripts
+- [Your printer](guide/printer.md): the first connection, Developer Mode and what it costs
+
+**Use**
+
+- [Watching](guide/watching.md): one look, or staying connected
+- [Controlling](guide/controlling.md): pause, stop, speed, heat, light
+- [Files and printing](guide/printing.md): the SD card, sliced files, choosing spools
+- [The dashboard](guide/dashboard.md): pictures of all screens, terminals
+- [Scripts](guide/scripting.md): JSON, exit codes, examples to copy
+
+**Look up**
+
+- [Commands](guide/commands.md) and [keys](guide/keys.md)
 - [Settings](guide/configuration.md): the settings file, several printers, the access code
 - [Safety](guide/safety.md): what asks, what is refused
 - [When something does not work](guide/troubleshooting.md)
 - [How it works](guide/architecture.md): the parts of the program in a few minutes
-- [The dashboard](guide/dashboard.md): pictures of all screens, terminals
 
-To change the tool, begin with [CONTRIBUTING.md](../CONTRIBUTING.md). Everything below is about how it is designed.
+**You want to change the tool?** Begin with [CONTRIBUTING.md](../CONTRIBUTING.md), then:
+
+- [A tour of the code](develop/architecture.md)
+- [Adding things](develop/extending.md): a command, a screen, a scenario, a fixture
+- [The simulated printer](develop/simulator.md)
+- [Releasing](develop/release.md)
+
+That is enough for most changes. Everything below is the reference behind it: `design/` says exactly how things are and
+why, and also describes parts that are not built; `research/` is what was found out before the first line of code.
 
 ## How it is designed
 
-Planning package for `bambu-a1-mini-ctl`: a local-network (no cloud) control tool for the Bambu Lab A1 mini with a
-picocli CLI and an animated Glyphora TUI. Everything of v0.1 that needs no printer is built (`git log --oneline` names
-the tasks, `ROADMAP.md` what is left), and nothing has been run against a printer.
+`bambu` controls a Bambu Lab A1 mini over the local network, without the cloud. Everything of v0.1 that needs no printer
+is built (`git log --oneline` names the tasks, `ROADMAP.md` what is left), and nothing has been run against a printer.
 
 ## Reading order
 
-**To start implementing** (about one hour):
+**To work on the roadmap** (about one hour):
 
-1. [`../CLAUDE.md`](../CLAUDE.md) — rules of the repository in under 80 lines.
+1. [`../CLAUDE.md`](../CLAUDE.md) — rules of the repository in about 100 lines.
 2. [`ROADMAP.md`](ROADMAP.md) — what to do next, task by task, with acceptance commands and hardware gates.
 3. [`design/00-contracts.md`](design/00-contracts.md) — which document owns what, the type glossary, retired names.
 4. The sections of `design/10-architecture.md` that your task's milestone names (map in its §18).
@@ -52,7 +71,7 @@ by number (`[R1]`..`[R5]`, or "research 03 §4.13").
 | [`research/03-protocol-mqtt.md`](research/03-protocol-mqtt.md) | Bambu LAN MQTT: connection, report fields, every command payload, Developer Mode / Authorization Control, failure modes | anything that reads or sends MQTT |
 | [`research/04-protocol-files-camera-discovery.md`](research/04-protocol-files-camera-discovery.md) | FTPS on 990 (incl. the TLS session-reuse problem), camera on 6000, SSDP discovery, 3MF layout, TLS trust, access-code storage | files, print start, camera, discovery, trust |
 | [`research/05-jvm-stack-picocli-prior-art.md`](research/05-jvm-stack-picocli-prior-art.md) | JVM library choices with versions, picocli programmatic API and native-image notes, prior-art CLIs and their UX | CLI plumbing, dependency questions |
-| [`guide/`](guide) | For users, and the source of the website: `scripts/build-site.py` makes its pages of them, `site/` holds the rest | something changes for users |
+| [`guide/`](guide), [`develop/`](develop) | For users and for people who change the code, and the source of the website: `scripts/build-site.py` makes its pages of them, `site/` holds the rest. `guide/keys.md` is written by `KeyReferenceSpec` | something changes for them |
 | [`assets/`](assets) | Pictures of the TUI beside the simulated printer, as SVG and text, and a whole print as an animated SVG; drawn by `scripts/capture-snapshots.sh`, never by hand | the README and the guide show them; after any change to a screen |
 | `hardware-log.md` | Does not exist yet. Created at gate G1: what the real printer did, with placeholders only | after each gate |
 

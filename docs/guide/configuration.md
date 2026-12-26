@@ -20,6 +20,18 @@ presets {
 }
 ```
 
+To see whether a setting has arrived:
+
+```
+$ mkdir -p ~/.config/bambu-a1-mini-ctl
+$ echo 'safety.nozzle-soft-max = 250' >~/.config/bambu-a1-mini-ctl/config.conf
+$ bambu config view | grep nozzle-soft-max
+safety.nozzle-soft-max             = 250
+$ rm ~/.config/bambu-a1-mini-ctl/config.conf
+```
+
+`--demo` stands for a printer with the default limits: your `safety` settings and your printers do not count for it.
+
 ## Which value counts
 
 The first of these that names it:

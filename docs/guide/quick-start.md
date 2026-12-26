@@ -23,8 +23,8 @@ shortcut for this terminal only; [Installing](install.md) has the lasting way.
 bambu tui --demo
 ```
 
-You join a print that is half an hour old. The numbers in the top line change the screen, `p` pauses, `X` asks whether to stop, `?` shows
-all keys and `q` quits. Other situations are `--demo=idle`, `--demo=runout` for an empty spool, and
+You join a print that is half an hour old. The numbers in the top line change the screen, `p` pauses, `X` asks whether to
+stop, `?` shows the [keys](keys.md) and `q` quits. Other situations are `--demo=idle`, `--demo=runout` for an empty spool, and
 [a few more](dashboard.md#other-simulated-situations).
 
 ## Try some commands
@@ -40,15 +40,17 @@ bambu temp set --nozzle 320 --demo       # refused: above the limit
 
 Every command begins with a new simulated printer, so a pause in one is not seen by the next. In the dashboard it lasts.
 
-## Your own sliced file
+## Print something
 
-`bambu inspect` reads a sliced 3MF file and needs no printer at all. A dry run of `print` compares it with the simulated
-one:
+The simulated card holds a sliced file. Look into it, and see what a print of it would do:
 
 ```
-bambu inspect part.gcode.3mf
-bambu print part.gcode.3mf --demo=idle --dry-run
+bambu files download /benchy.gcode.3mf --demo
+bambu inspect benchy.gcode.3mf
+bambu print benchy.gcode.3mf --demo=idle --dry-run --ams-map 1=1,2=2,3=3
 ```
+
+It works with your own sliced files as well. [Files and printing](printing.md) explains the last line.
 
 ## With a real printer
 

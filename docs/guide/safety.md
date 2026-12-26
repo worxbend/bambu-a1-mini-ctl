@@ -37,8 +37,9 @@ have been tested only with a simulated printer.
 - Control while Developer Mode is off. The printer would refuse it as well.
 - Deleting or replacing the file that is being printed.
 
-No option changes that. Your settings can add questions, but not take one away. `--force` lifts only two things, and wants the typed word `force` for them: a file that was
-sliced for another model, nozzle or filament, and a status that is out of date.
+No option changes that. Your settings can add questions, but not take one away. `--force` lifts only two things, and
+wants the typed word `force` for them: a file that was sliced for another model, nozzle or filament, and a status that is
+out of date.
 
 ## In scripts
 

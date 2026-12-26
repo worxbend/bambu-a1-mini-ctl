@@ -3,6 +3,9 @@
 Begin with `bambu doctor`. It only reads, checks one thing after the other, and says at the first problem what to do.
 `bambu doctor --verbose` shows the facts behind every check.
 
+Look for a part of the message on this page. `…` stands for names and numbers. Since the tool has only met a simulated
+printer so far, a real one may well do something that is not here; please [report it](#report-a-bug).
+
 ## The connection
 
 | It says | Try |
@@ -22,8 +25,21 @@ Begin with `bambu doctor`. It only reads, checks one thing after the other, and 
 | `cannot … while the printer is …` | The command does not fit what the printer is doing. `bambu status` shows that. |
 | `needs confirmation and no terminal is available` | A script has to agree with `--yes`. |
 | `was sent but the printer did not confirm it` | It may have worked. Look at the printer or at `bambu status` before you repeat it. |
-| `does not say which spool to take` | Several spools fit. Name them with `--ams-map`, or choose them in the dashboard. |
+| `is above the limit of …` | Nozzle and bed have a highest temperature that no option lifts. Your own settings may have lowered it. |
+| `the last status of the printer is … old` | The connection hangs. The tool does not act on what may no longer be true. Try again, and see `bambu doctor`. |
+
+## Files and printing
+
+| It says | Try |
+|---|---|
+| `is not sliced` | Export the sliced plate in Bambu Studio or OrcaSlicer; a project file is not enough. [Files and printing](printing.md) |
 | `file was sliced for …` | Slice it again for your model and nozzle. |
+| `does not say which spool to take` | Several spools fit. Name them with `--ams-map`, or choose them in the dashboard. |
+| `needs a spool that is not there` | No spool in the AMS lite is of this material. Load one, or use `--no-ams` for the external spool. |
+| `no usable SD card` | The printer reports no card, or one it cannot use. Files go to the card only. |
+| `belongs to the running job` | The file that is being printed can be neither replaced nor deleted. |
+| `exists already` | A download does not replace files, unless you say `--overwrite`. |
+| `(FTP 550)` | Mostly there is no such file on the card; `bambu files ls` shows the names. |
 
 ## This computer
 
@@ -33,6 +49,10 @@ Begin with `bambu doctor`. It only reads, checks one thing after the other, and 
 | the keyring is not available | Install `secret-tool`, or keep the code in a file: `bambu profile set-code --store file` |
 | the settings cannot be used | `bambu config validate` names the file and the line |
 | symbols, colours or keys are odd | [Which terminal](dashboard.md#which-terminal) |
+| `needs a terminal` | The dashboard cannot run in a pipe or from cron. `bambu status` can. |
+| a script stops with exit code 7 | A command had to ask, and nobody was there. [Agreeing in advance](scripting.md#agreeing-in-advance) |
+| `.bambu.conf` is refused | The file in this directory belongs to somebody else, or sets what such a file may not set. [Which value counts](configuration.md#which-value-counts) |
+| bash or zsh does not complete `bambu` | `bambu completion --help` says where the file belongs. zsh finds it only in a directory of its `fpath`. |
 
 ## Report a bug
 

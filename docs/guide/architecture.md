@@ -65,7 +65,8 @@ GraalVM turns it into a native binary that starts at once.
 
 ## Read more
 
-- [CONTRIBUTING](../../CONTRIBUTING.md): the modules, building, testing, adding a command
+- [A tour of the code](../develop/architecture.md): modules, threads, and where to look
+- [CONTRIBUTING](../../CONTRIBUTING.md): building, checks, rules
 - [Architecture](../design/10-architecture.md): every type, rule and decision, with reasons
 - [The MQTT protocol](../research/03-protocol-mqtt.md) and [files, camera and discovery](../research/04-protocol-files-camera-discovery.md):
   what is known, and where from

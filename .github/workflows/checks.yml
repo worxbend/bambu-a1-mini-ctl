@@ -83,6 +83,7 @@ jobs:
           export PATH="${JAVA_HOME_25_X64}/bin:${PATH}"
           scripts/smoke-cli.sh --jar dist/bambu.jar --loopback
           python3 scripts/pty-contract.py --jar dist/bambu.jar
+          python3 scripts/check-examples.py --jar dist/bambu.jar
           python3 -m venv "${RUNNER_TEMP}/python"
           "${RUNNER_TEMP}/python/bin/pip" install --quiet --require-hashes -r scripts/requirements.txt
           "${RUNNER_TEMP}/python/bin/python" scripts/smoke-pty.py --jar dist/bambu.jar
