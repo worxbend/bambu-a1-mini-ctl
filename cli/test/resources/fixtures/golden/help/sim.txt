@@ -1,0 +1,11 @@
+Usage: bambu sim [OPTIONS] <command>
+
+Simulated printer for tests over the network
+
+Options:
+  -h, --help   Show this help.
+
+Commands:
+  serve  Run a simulated printer on 127.0.0.1
+
+Global options such as --json and --demo: 'bambu help options'

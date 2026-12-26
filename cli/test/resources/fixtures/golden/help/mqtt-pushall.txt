@@ -1,0 +1,18 @@
+Usage: bambu mqtt pushall [OPTIONS]
+
+Make the printer report everything once
+
+Every connection begins with this request, so it is sent once. A printer reports to all who listen,
+so other programs get the full report as well.
+
+Options:
+  -h, --help   Show this help.
+
+Examples:
+  bambu mqtt pushall             ask and wait for the report
+  bambu mqtt pushall --dry-run   the request itself
+
+Safety: never asks · works without Developer Mode · any state
+Exit codes: 0 ok · 4 no connection to the printer · 6 refused · see 'bambu help exit-codes'
+
+Global options such as --json and --demo: 'bambu help options'

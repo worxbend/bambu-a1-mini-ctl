@@ -1,6 +1,7 @@
 {
   "ignoredFiles": [
     "docs/assets/*",
+    "site/*",
     "**/resources/**"
   ]
 }

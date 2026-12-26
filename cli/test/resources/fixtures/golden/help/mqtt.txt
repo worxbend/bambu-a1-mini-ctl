@@ -1,0 +1,12 @@
+Usage: bambu mqtt [OPTIONS] <command>
+
+The printer's own messages, for bug reports
+
+Options:
+  -h, --help   Show this help.
+
+Commands:
+  dump     Everything the printer reports, redacted for sharing
+  pushall  Make the printer report everything once
+
+Global options such as --json and --demo: 'bambu help options'

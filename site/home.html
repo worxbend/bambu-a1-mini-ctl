@@ -1,0 +1,132 @@
+<main id="main" class="home">
+  <div class="hero">
+    <div>
+      <svg class="wordmark" viewBox="0 0 50 14" aria-hidden="true" shape-rendering="crispEdges">
+        <linearGradient id="molten"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ffc857"/></linearGradient>
+        <path fill="url(#molten)" d="M0 0h6v2h-6zM12 0h4v2h-4zM20 0h2v2h-2zM28 0h2v2h-2zM32 0h6v2h-6zM42 0h2v2h-2zM48 0h2v2h-2zM0 2h2v2h-2zM6 2h2v2h-2zM10 2h2v2h-2zM16 2h2v2h-2zM20 2h4v2h-4zM26 2h4v2h-4zM32 2h2v2h-2zM38 2h2v2h-2zM42 2h2v2h-2zM48 2h2v2h-2zM0 4h2v2h-2zM6 4h2v2h-2zM10 4h2v2h-2zM16 4h2v2h-2zM20 4h2v2h-2zM24 4h2v2h-2zM28 4h2v2h-2zM32 4h2v2h-2zM38 4h2v2h-2zM42 4h2v2h-2zM48 4h2v2h-2zM0 6h6v2h-6zM10 6h8v2h-8zM20 6h2v2h-2zM28 6h2v2h-2zM32 6h6v2h-6zM42 6h2v2h-2zM48 6h2v2h-2zM0 8h2v2h-2zM6 8h2v2h-2zM10 8h2v2h-2zM16 8h2v2h-2zM20 8h2v2h-2zM28 8h2v2h-2zM32 8h2v2h-2zM38 8h2v2h-2zM42 8h2v2h-2zM48 8h2v2h-2zM0 10h2v2h-2zM6 10h2v2h-2zM10 10h2v2h-2zM16 10h2v2h-2zM20 10h2v2h-2zM28 10h2v2h-2zM32 10h2v2h-2zM38 10h2v2h-2zM42 10h2v2h-2zM48 10h2v2h-2zM0 12h6v2h-6zM10 12h2v2h-2zM16 12h2v2h-2zM20 12h2v2h-2zM28 12h2v2h-2zM32 12h6v2h-6zM44 12h4v2h-4z"/>
+      </svg>
+      <h1>Watch and control a Bambu Lab A1 mini from the terminal</h1>
+      <p class="lead">A command line tool for people and scripts, and a live dashboard. It talks to the printer over your
+        own network, without a cloud and without an account.</p>
+      <p class="actions">
+        <a class="button" href="#try">Try it without a printer</a>
+        <a href="${root}docs/">Read the documentation</a>
+      </p>
+    </div>
+    <section class="panel" aria-labelledby="state">
+      <h2 id="state">State</h2>
+      <p class="corner warn"><span aria-hidden="true">▲</span> simulator only</p>
+      <ul class="checks">
+        <li class="no"><strong>It has never been connected to a real printer.</strong> If you try, you are among the
+          first.</li>
+        <li class="yes">Every push is tested with the simulated printer that is part of it. All pictures here show that
+          one.</li>
+        <li class="no">There is no release yet: you build it from source.</li>
+        <li class="no">Tested on Linux with x86-64 only. ARM64, macOS and Windows are untested.</li>
+      </ul>
+    </section>
+  </div>
+
+  <figure class="show">
+    <picture>
+      <source media="(max-width: 600px)" srcset="${root}assets/dashboard-compact.svg" width="720" height="504">
+      <img src="${root}assets/whole-job.svg" width="1080" height="756"
+        alt="The dashboard: progress, layers, temperatures and spools during a simulated print, from heating to the end">
+    </picture>
+    <figcaption>The dashboard beside the simulated printer. <a href="${root}screens/">All screens</a></figcaption>
+  </figure>
+
+  <section aria-labelledby="does">
+    <h2 id="does">What you can do</h2>
+    <dl class="commands">
+      <div><dt><code>bambu tui</code></dt>
+        <dd>Follow a print live: progress, layers, temperatures, spools, messages. Pause, stop, heat and print from
+          there, too.</dd></div>
+      <div><dt><code>bambu status</code></dt>
+        <dd>See the same once, as text, as JSON, or only the value you need.</dd></div>
+      <div><dt><code>bambu print part.gcode.3mf</code></dt>
+        <dd>Look into a sliced file, compare it with the printer, choose the spools, upload it and start it.</dd></div>
+      <div><dt><code>bambu pause</code></dt>
+        <dd>Pause, resume or stop a print, and change its speed.</dd></div>
+      <div><dt><code>bambu temp set --bed 60</code></dt>
+        <dd>Heat the nozzle and the bed, let them cool down, and switch the light.</dd></div>
+      <div><dt><code>bambu files ls</code></dt>
+        <dd>List, upload, download and delete files on the SD card.</dd></div>
+    </dl>
+    <p>Not built: camera, moving the axes, loading filament, finding printers in the network. Other models than the A1
+      mini are not supported. <a href="${root}docs/commands/">All commands</a></p>
+  </section>
+
+  <section class="split" aria-labelledby="scripts">
+    <div>
+      <h2 id="scripts">It fits into scripts</h2>
+      <p>Data goes to standard output and nothing else does. One value needs no parser. The exit code says what went wrong:
+        no connection, refused, or a question that nobody was there to answer.</p>
+      <p><a href="${root}docs/commands/#in-scripts">Using it in scripts</a></p>
+    </div>
+    <pre tabindex="0"><code>$$ bambu status --demo --field job.percent
+22
+$$ bambu status --demo --field job.layer.current
+50
+$$ bambu temp set --nozzle 320 --demo
+error: nozzle target 320 is above the limit of 300
+$$ echo $$?
+6</code></pre>
+  </section>
+
+  <section class="split" aria-labelledby="safety">
+    <div>
+      <h2 id="safety">It asks before it does harm</h2>
+      <p>A printer is hot and moves. Every command is compared with what the printer is doing before it is sent, and again
+        right after you have answered.</p>
+      <ul>
+        <li><code>stop</code> wants the word <code>stop</code>, because a stopped print cannot go on.</li>
+        <li><code>print</code> asks whether the plate is empty. No sensor can tell.</li>
+        <li><code>pause</code> never asks. You need it when something goes wrong.</li>
+        <li><code>--dry-run</code> shows the checks and the message, and sends nothing.</li>
+      </ul>
+      <p>None of this replaces a look at the printer. Never let it print or heat unattended because of this tool.</p>
+      <p><a href="${root}docs/safety/">All safety rules</a></p>
+    </div>
+    <div class="gauges">
+      <div class="panel">
+        <h3>Nozzle</h3>
+        <div class="gauge nozzle" aria-hidden="true"><i></i><b></b></div>
+        <p>Asks above 280 °C. Refuses above 300 °C, whatever the options.</p>
+      </div>
+      <div class="panel">
+        <h3>Bed</h3>
+        <div class="gauge bed" aria-hidden="true"><i></i><b></b></div>
+        <p>Asks above 70 °C. Refuses above 80 °C, whatever the options.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="split" aria-labelledby="try">
+    <div>
+      <h2 id="try">Try it without a printer</h2>
+      <p>You need Linux, <code>git</code>, <code>curl</code> and Java 25. The first build fetches its tools and takes a few
+        minutes. Nothing is installed.</p>
+      <p><code>--demo</code> stands for a simulated printer: nothing is sent over the network, and nothing is saved. In the
+        dashboard, <kbd>?</kbd> shows the keys and <kbd>q</kbd> quits.</p>
+      <p><a href="${root}docs/quick-start/">Quick start</a> · <a href="${root}docs/install/">Installing</a></p>
+    </div>
+    <pre tabindex="0" data-copy><code>git clone https://github.com/worxbend/bambu-a1-mini-ctl
+cd bambu-a1-mini-ctl
+./mill desktop.writeAssembly
+java -jar dist/bambu.jar tui --demo</code></pre>
+  </section>
+
+  <section class="split" aria-labelledby="printer">
+    <div>
+      <h2 id="printer">With your printer</h2>
+      <p>Watching and the light should work with any A1 mini in your network. For everything else the printer must be in
+        <strong>Developer Mode</strong>. That needs LAN Only Mode, so the phone app no longer works, and whoever is in your
+        network and knows the access code controls the printer.</p>
+      <p><a href="${root}docs/printer/">First steps, and what Developer Mode costs</a></p>
+    </div>
+    <pre tabindex="0" data-copy><code>bambu setup     <span># asks for what it needs</span>
+bambu doctor    <span># only reads</span>
+bambu tui</code></pre>
+  </section>
+</main>

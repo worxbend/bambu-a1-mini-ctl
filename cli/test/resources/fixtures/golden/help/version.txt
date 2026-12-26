@@ -1,0 +1,8 @@
+Usage: bambu version [OPTIONS]
+
+Version and build details
+
+Options:
+  -h, --help   Show this help.
+
+Global options such as --json and --demo: 'bambu help options'

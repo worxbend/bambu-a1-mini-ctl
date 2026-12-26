@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>$title</title>
+  <meta name="description" content="$description">
+  <meta name="color-scheme" content="dark light">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="$title">
+  <meta property="og:description" content="$description">
+  <meta property="og:url" content="$url">
+  <meta property="og:image" content="${site}card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The dashboard of bambu in a terminal, during a simulated print">
+  <meta name="twitter:card" content="summary_large_image">
+  $robots
+  <link rel="icon" href="${root}favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="${root}style.css">
+  <script src="${root}site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+  <header class="top">
+    <a class="name" href="$root"><span aria-hidden="true">◆</span> bambu</a>
+    <nav aria-label="Site">
+      $tabs
+      <a href="https://github.com/worxbend/bambu-a1-mini-ctl">GitHub</a>
+    </nav>
+  </header>
+  $body
+  <footer>
+    <p>An independent project, not made or approved by Bambu Lab.</p>
+    <p>
+      <a href="https://github.com/worxbend/bambu-a1-mini-ctl/blob/main/LICENSE">MIT licence</a>
+      <a href="https://github.com/worxbend/bambu-a1-mini-ctl/issues">Issues</a>
+      <a href="https://github.com/worxbend/bambu-a1-mini-ctl/blob/main/CONTRIBUTING.md">Contributing</a>
+      <a href="https://github.com/worxbend/bambu-a1-mini-ctl/blob/main/SECURITY.md">Security</a>
+    </p>
+  </footer>
+</body>
+</html>

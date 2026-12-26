@@ -1,0 +1,265 @@
+/* The colours of the dashboard (uikit, Palette.molten). What shows a terminal stays dark in both schemes. */
+:root {
+  color-scheme: dark light;
+  --base: #14110f;
+  --surface: #1c1917;
+  --line: #3b332c;
+  --text: #ede6dd;
+  --muted: #b3a79d;
+  --link: #ff9d5c;
+  --focus: #ffc857;
+  --ok: #4bd37b;
+  --warn: #ffb020;
+  --mono: ui-monospace, "JetBrains Mono", "Fira Code", "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --sans: system-ui, -apple-system, "Segoe UI", "Noto Sans", "Liberation Sans", sans-serif;
+  --gap: clamp(1rem, 4vw, 2.5rem);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --base: #eeecea;
+    --surface: #f8f7f6;
+    --line: #c3bbb3;
+    --text: #1f1a16;
+    --muted: #5e554e;
+    --link: #9c3a00;
+    --focus: #9c3a00;
+    --ok: #17713a;
+    --warn: #7f5200;
+  }
+}
+
+*, ::before, ::after { box-sizing: border-box; }
+
+html { scroll-padding-top: 1.5rem; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--base);
+  color: var(--text);
+  font: 1.0625rem/1.6 var(--sans);
+  overflow-wrap: break-word;
+}
+
+h1, h2, h3 { font-family: var(--mono); line-height: 1.2; text-wrap: balance; }
+h1 { margin: 0 0 1rem; font-size: clamp(1.6rem, 1.15rem + 2vw, 2.5rem); letter-spacing: -.03em; }
+h2 { margin: 2.75rem 0 .75rem; font-size: 1.4rem; letter-spacing: -.02em; }
+h3 { margin: 2rem 0 .6rem; font-size: 1.05rem; }
+p, ul, ol { margin: 0 0 1rem; }
+ul, ol { padding-left: 1.3rem; }
+li { margin-bottom: .35rem; }
+strong { font-weight: 650; }
+
+a { color: var(--link); text-underline-offset: .2em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+
+code, kbd, pre { font-family: var(--mono); font-variant-ligatures: none; }
+code, kbd { font-size: .9em; }
+kbd { padding: 0 .35em; border: 1px solid var(--line); border-radius: 3px; }
+
+/* ---- frame of every page ---- */
+
+.skip { position: absolute; left: var(--gap); top: -4rem; z-index: 1; padding: .5rem 1rem; background: var(--base); }
+.skip:focus { top: .5rem; }
+
+.top, .home, .docs, .screens, .overview, .lost { max-width: 80rem; margin-inline: auto; padding-inline: var(--gap); }
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1.5rem;
+  padding-block: 1rem;
+  font-family: var(--mono);
+  font-size: .95rem;
+}
+.top a { color: var(--text); text-decoration: none; padding: .3rem .6rem; }
+.top a:hover { text-decoration: underline; }
+.top nav { display: flex; gap: .25rem; margin-inline: -.6rem; }
+.top .name { font-weight: 700; padding-left: 0; }
+.top .name span { color: var(--link); }
+.top .here { background: #ff8a3d; color: #14110f; font-weight: 700; }
+
+footer {
+  width: calc(100% - 2 * var(--gap));
+  max-width: calc(80rem - 2 * var(--gap));
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 2rem;
+  margin-top: 4rem;
+  padding-block: 1.5rem 2rem;
+  border-top: 1px dashed var(--line);
+  color: var(--muted);
+  font-size: .95rem;
+}
+footer p { margin: 0 0 .5rem; }
+footer a { margin-right: 1rem; color: inherit; }
+
+/* ---- a box with its title in the border, as on the dashboard ---- */
+
+.panel { position: relative; margin-top: .75rem; padding: 1.4rem 1.2rem .6rem; border: 1px solid var(--line); border-radius: 5px; }
+.panel > h2, .panel > h3, .corner {
+  position: absolute;
+  top: -.75em;
+  margin: 0;
+  padding-inline: .5em;
+  background: var(--base);
+  font: 700 1rem/1.5 var(--mono);
+}
+.panel > h2, .panel > h3 { left: .7em; }
+.corner { right: .7em; }
+.warn { color: var(--warn); }
+
+.checks { padding: 0; list-style: none; }
+.checks li { position: relative; padding-left: 1.7rem; margin-bottom: .6rem; }
+.checks li::before { position: absolute; left: 0; font-family: var(--mono); font-weight: 700; }
+.checks .yes::before { content: "✔" / "yes: "; color: var(--ok); }
+.checks .no::before { content: "○" / "not yet: "; color: var(--warn); }
+
+/* ---- terminal output ---- */
+
+pre {
+  margin: 0 0 1.25rem;
+  padding: 1rem 1.1rem;
+  overflow-x: auto;
+  background: #14110f;
+  color: #ede6dd;
+  border: 1px solid #3b332c;
+  border-radius: 5px;
+  font-size: .875rem;
+  line-height: 1.55;
+}
+pre code { font-size: inherit; }
+pre span { color: #b3a79d; }
+.code { position: relative; margin: .9rem 0 1.25rem; }
+.code pre { margin: 0; padding-top: 1.35rem; }
+.split > .code { margin-top: .4rem; }
+
+button {
+  padding: .3rem .7rem;
+  background: none;
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 4px;
+  font: .85rem/1.4 var(--mono);
+  cursor: pointer;
+}
+button:hover { border-color: var(--link); color: var(--link); }
+/* in the border, like the corner of a box */
+.copy { position: absolute; top: -.8rem; right: .8rem; background: var(--base); }
+
+/* ---- pictures of the dashboard ---- */
+
+figure { margin: 0 0 1.5rem; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid #3b332c; border-radius: 5px; background: #14110f; }
+figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: .75rem; color: var(--muted); }
+.motion { margin-top: .75rem; }
+figcaption .motion { margin: 0 0 0 auto; }
+/* a still picture stands there on a small screen */
+@media (max-width: 600px) { .show .motion { display: none; } }
+
+/* ---- first page ---- */
+
+.hero { display: grid; gap: 2.5rem clamp(2rem, 6vw, 5rem); align-items: center; padding-block: clamp(1.5rem, 4vw, 3.5rem) 2.5rem; }
+.wordmark { display: block; width: min(100%, 25rem); margin-bottom: 1.75rem; }
+.lead { max-width: 36rem; font-size: 1.2rem; line-height: 1.5; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; margin: 1.75rem 0 0; }
+.button {
+  padding: .65rem 1.1rem;
+  background: #ff8a3d;
+  color: #14110f;
+  border-radius: 4px;
+  font: 700 1rem/1.4 var(--mono);
+  text-decoration: none;
+}
+.button:hover { background: #ffc857; }
+.home > section { margin-top: clamp(3.5rem, 8vw, 6rem); }
+.home > section h2:first-child { margin-top: 0; font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.9rem); }
+
+.commands { margin: 1.5rem 0; }
+.commands div { padding-block: .85rem; border-top: 1px dashed var(--line); }
+.commands dt { font-weight: 700; color: var(--link); }
+.commands dd { margin: 0; }
+
+.split { display: grid; gap: 1.5rem clamp(2rem, 5vw, 4rem); align-items: start; }
+.split > * { min-width: 0; }
+.split p { max-width: 38rem; }
+
+.gauges { display: grid; gap: 1.5rem; }
+.gauge { position: relative; height: 1.6rem; margin-bottom: .75rem; background: linear-gradient(90deg, #5fa8ff, #3ec9c0 25%, #ffc857 55%, #ff8a3d 78%, #ff4d2e); }
+/* the part that asks is hatched, and a mark ends the scale */
+.gauge i { position: absolute; inset: 0 0 0 auto; background: repeating-linear-gradient(-45deg, #14110f 0 4px, transparent 4px 9px); }
+.gauge b { position: absolute; inset: -.35rem 0 -.35rem auto; width: 3px; background: var(--text); }
+.nozzle i { width: calc(100% * 20 / 300); }
+.bed i { width: calc(100% * 10 / 80); }
+
+/* ---- documentation ---- */
+
+.docs { display: grid; gap: 1.5rem 3rem; padding-top: 1rem; }
+.docs > * { min-width: 0; }
+.menu { display: flex; flex-wrap: wrap; gap: .1rem .3rem; margin-inline: -.6rem; font-size: .95rem; }
+.menu a { padding: .3rem .6rem; color: var(--text); text-decoration: none; border-radius: 3px; }
+.menu a:hover { text-decoration: underline; }
+.menu [aria-current] { background: var(--surface); color: var(--link); font-weight: 650; box-shadow: inset 0 0 0 1px var(--line); }
+.contents { display: none; font-size: .9rem; }
+.contents h2 { margin: 0 0 .6rem; font-size: .9rem; letter-spacing: 0; color: var(--muted); }
+.contents ul { padding: 0; list-style: none; }
+.contents a { color: var(--muted); text-decoration: none; }
+.contents a:hover { color: var(--link); text-decoration: underline; }
+
+.docs main { max-width: 46rem; }
+.docs main h2 { padding-top: 1.25rem; border-top: 1px dashed var(--line); }
+.anchor { color: var(--muted); font-weight: 400; text-decoration: none; opacity: 0; }
+:hover > .anchor, .anchor:focus-visible { opacity: 1; }
+@media (hover: none) { .anchor { display: none; } }
+
+.table { margin-bottom: 1.25rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .97rem; line-height: 1.5; }
+th, td { padding: .5rem .9rem .5rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { color: var(--muted); font-weight: 600; }
+.whole { white-space: nowrap; }
+
+/* help texts are 100 characters wide */
+.docs .wide { max-width: 57rem; }
+.index { columns: 9rem; padding: 0; list-style: none; font-size: .95rem; }
+
+.edit { margin-top: 3rem; font-size: .95rem; }
+.ways { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+.ways small { display: block; color: var(--muted); }
+.ways .after { margin-left: auto; text-align: right; }
+
+.overview, .lost, .screens { padding-top: 1.5rem; }
+.overview ul { max-width: 46rem; padding: 0; list-style: none; }
+.overview li { padding-block: .8rem; margin: 0; border-top: 1px dashed var(--line); }
+.overview li a { font: 700 1.05rem/1.5 var(--mono); }
+.overview li span { display: block; }
+.screens > p, .screens > .table, .screens > pre, .screens > .code { max-width: 46rem; }
+.screens figure { max-width: 67.5rem; }
+
+@media (min-width: 48rem) {
+  .commands div { display: grid; grid-template-columns: 19rem 1fr; gap: 2rem; }
+}
+
+@media (min-width: 60rem) {
+  .hero { grid-template-columns: 1.15fr 1fr; }
+  .split { grid-template-columns: 1fr 1.1fr; }
+  .docs { grid-template-columns: 11.5rem minmax(0, 1fr); }
+  .menu { flex-direction: column; flex-wrap: nowrap; align-self: start; position: sticky; top: 1.5rem; }
+}
+
+@media (min-width: 76rem) {
+  .docs { grid-template-columns: 11.5rem minmax(0, 1fr) 13rem; }
+  .docs .wide { grid-column: 2 / -1; }
+  .contents { display: block; align-self: start; position: sticky; top: 1.5rem; max-height: calc(100vh - 3rem); overflow-y: auto; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+@media print {
+  .top, .menu, .contents, .ways, button { display: none; }
+}

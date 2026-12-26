@@ -43,6 +43,9 @@ scripts/check-snapshots.sh                      # to draw the pictures anew: scr
 ```
 
 - A fixed bug has a test that failed before.
+- The [website](https://worxbend.github.io/bambu-a1-mini-ctl/) is made of `docs/guide/` and `site/`. To see a change:
+  `pip install -r site/requirements.txt` in a Python environment of its own, `scripts/build-site.py`,
+  `scripts/check-site.py`, then `python3 -m http.server --bind 127.0.0.1 --directory dist/site`.
 - Tests do not sleep; they move a simulated clock (`SimClock`, `ManualTicker`).
 - What people read is held by golden files. `BAMBU_GOLDEN_UPDATE=1 ./mill __.test` writes those of the command line
   anew, `GLYPHORA_GOLDEN_UPDATE=$PWD/tui/test/resources ./mill tui.test` those of the dashboard; run `./mill shutdown`

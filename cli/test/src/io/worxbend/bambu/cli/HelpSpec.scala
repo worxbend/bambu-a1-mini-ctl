@@ -24,7 +24,9 @@ final class HelpSpec extends AnyFunSuite:
     check("help", bambu)("help", "--help")
     check("setup", bambu)("setup", "--help")
     check("doctor", bambu)("doctor", "--help")
-    check("mqtt-dump", bambu)("mqtt", "dump", "--help")
+    Seq("mqtt", "sim", "version").foreach(command => check(command, bambu)(command, "--help"))
+    Seq("dump", "pushall").foreach(command => check(s"mqtt-$command", bambu)("mqtt", command, "--help"))
+    check("sim-serve", bambu)("sim", "serve", "--help")
     check("tui", bambu)("tui", "--help")
     check("status", bambu)("status", "--help")
     Seq("pause", "resume", "stop", "speed", "light", "temp", "print", "inspect", "config", "completion").foreach(

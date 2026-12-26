@@ -1,0 +1,23 @@
+Usage: bambu sim serve [OPTIONS]
+
+Run a simulated printer on 127.0.0.1
+
+It speaks the real protocol on free ports of this machine, and never on another address. It prints
+a profile to connect with and runs until Ctrl+C. To look around without a network, use --demo
+instead.
+
+Options:
+  -h, --help                Show this help.
+      --scenario <NAME>     What the printer goes through (default: benchy).
+      --dev-mode <on|off>   Whether the printer accepts control commands (default: as the scenario
+                              has it).
+      --port-file <FILE>    Write the ports here once the printer can be reached, as mqtt=PORT and
+                              ftps=PORT. The file goes when the printer does.
+      --speed <N>           Run N times as fast as real time.
+
+Examples:
+  bambu sim serve                       a printer half an hour into a job
+  bambu sim serve --dev-mode off -v     one that refuses control, showing what its clients do
+  bambu sim serve --port-file ports &   for a script, which waits until the file is there
+
+Global options such as --json and --demo: 'bambu help options'

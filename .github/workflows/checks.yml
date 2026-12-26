@@ -51,6 +51,14 @@ jobs:
       - name: Docs consistency
         run: scripts/check-docs.sh
 
+      # pages.yml publishes it; here a broken link shows in a pull request, too
+      - name: Website
+        run: |
+          python3 -m venv "${RUNNER_TEMP}/site"
+          "${RUNNER_TEMP}/site/bin/pip" install --quiet --require-hashes -r site/requirements.txt
+          "${RUNNER_TEMP}/site/bin/python" scripts/build-site.py
+          python3 scripts/check-site.py
+
       - name: Check formatting
         run: ./mill --no-daemon mill.scalalib.scalafmt/checkFormatAll
 
