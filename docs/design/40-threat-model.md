@@ -36,7 +36,7 @@ They can answer in place of the printer, listen, and send whatever they like.
 | Every entry of a 3MF file has a size limit, entities in its XML are refused, and damage is an answer, never a crash. | `ThreeMfSpec` |
 | What it says about printer and nozzle is checked by the same guard as everything else. | `GuardMatrixSpec`, `PrintCmdSpec` |
 | A file name is never read as a list of options (`@list`). | `CliSpec` |
-| `.bambu.conf` in a directory from elsewhere cannot choose the address of a printer, agree to anything, give up a check, or let a simulated printer answer in place of the real one. One that belongs to another user, as in `/tmp`, is refused. | `SettingsSpec`, `HostileFilesSpec` |
+| `.bambu.conf` in a directory from elsewhere cannot choose the address of a printer, agree to anything, give up a check, let a simulated printer answer in place of the real one, or name a file that is written. One that belongs to another user, as in `/tmp`, is refused. | `SettingsSpec`, `HostileFilesSpec` |
 
 ## Other users of the same computer
 

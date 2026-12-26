@@ -210,7 +210,8 @@ object ConfigLoader:
 
   /**
    * The user may give up a check, show more than usual or play with a simulated printer. A cloned repository may not do
-   * that for the user: `bambu stop` would report success while the real printer goes on.
+   * that for the user: `bambu stop` would report success while the real printer goes on. Nor may it name a file to
+   * write: the picture in its own 3MF would replace the start-up file of the shell.
    */
   private val LooseningOptions = Set(
     "while-printing",
@@ -223,6 +224,10 @@ object ConfigLoader:
     "demo",
     "replay",
     "dry-run",
+    "thumbnail",
+    "save",
+    "record",
+    "port-file",
   )
 
   /** Whether `defaults { }` may hold a value for the long option of this name. */
