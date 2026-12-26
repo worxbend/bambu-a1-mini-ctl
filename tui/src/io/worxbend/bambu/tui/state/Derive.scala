@@ -15,7 +15,7 @@ import scala.concurrent.duration.FiniteDuration
 
 /** What the largest panel of the dashboard is about. */
 enum HeroMode:
-  /** Nothing is known yet. */
+  /** There has been no complete report yet. */
   case Skeleton
   case Idle, Preparing, Running, Paused, Finished, Failed
 
@@ -49,9 +49,12 @@ object Derive:
   /** Reports come about once a second while something happens. An idle printer has nothing to say. */
   private val Aging = 5.seconds
 
+  /** After a loss the last known state is still there while the first report of the next connection is on its way. */
+  def hasBeenSeen(state: PrinterState): Boolean = state.freshness.lastFullAt.isDefined
+
   /** @param dismissed the start of the job whose end the user has taken note of */
   def heroMode(state: PrinterState, dismissed: Option[Instant]): HeroMode =
-    if !state.freshness.complete then HeroMode.Skeleton
+    if !hasBeenSeen(state) then HeroMode.Skeleton
     else
       state.job
         .filter(_ => state.gcodeState != GcodeState.Idle)

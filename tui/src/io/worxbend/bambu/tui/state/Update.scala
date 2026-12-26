@@ -125,6 +125,7 @@ final class Update(
     val state = session.state
     ui.minute.set(UiState.minuteOf(now))
     judgeAge(state)
+    catchUp(now, state.link)
     count(now)
     val known = state.isOnline && state.freshness.complete
     if known || ui.temps.peek.samples.nonEmpty then
@@ -152,6 +153,12 @@ final class Update(
         ui.outage.set(None)
       case _                                   => ()
 
+  /** A flood of events may have pushed out the one about the connection. */
+  private def catchUp(now: Instant, link: LinkState): Unit = link match
+    case LinkState.Online if ui.outage.peek.nonEmpty                                     => this.link(now, link)
+    case LinkState.Reconnecting(_, _, _) | LinkState.Failed(_) if ui.outage.peek.isEmpty => this.link(now, link)
+    case _                                                                               => ()
+
   /** The seconds of an outage, and the word about it once it is a long one. */
   private def count(now: Instant): Unit = ui.outage.peek.foreach: before =>
     def until(time: Instant, from: Instant): FiniteDuration = (time.getEpochSecond - from.getEpochSecond).max(0).seconds
@@ -160,7 +167,7 @@ final class Update(
       case _                                  => None
     val outage                                              = before.copy(lasting = until(now, before.since), retryIn = retryIn)
     ui.outage.set(Some(outage))
-    if outage.isLong && !before.isLong && ui.printer.peek.freshness.complete then open(Overlay.ConnectionLost)
+    if outage.isLong && !before.isLong && Derive.hasBeenSeen(ui.printer.peek) then open(Overlay.ConnectionLost)
 
   private def judgeAge(state: PrinterState): Unit =
     ui.staleness.set(Derive.staleness(state, clock.now(), settings.quietAfter))
@@ -175,6 +182,9 @@ final class Update(
   private def judge(action: Action, refreshed: Option[Result[Unit]]): Unit =
     session.guard.evaluate(action.toCommand, session.state, GuardOverrides()) match
       case Verdict.Allowed(approved)                                          => sendOff(action, approved)
+      case Verdict.NeedsConfirmation(_, _) if isAsking                        =>
+        // it would take the keys that are meant for the question on the screen
+        toasts.info(s"${action.name}: press the key again after this question")
       case Verdict.NeedsConfirmation(request, confirm)                        =>
         open(Overlay.Question(action, request, confirm, Answer(request.style)))
       case Verdict.Refused(GuardViolation.StaleState(_)) if refreshed.isEmpty => reconsider(action)
@@ -182,8 +192,13 @@ final class Update(
         val why = refreshed.flatMap(_.left.toOption).map(error => s"; ${Words.failure(error, "refresh")}")
         toasts.warn(Words.refusal(violation, action.name) + why.getOrElse(""))
 
+  private def isAsking: Boolean = ui.overlay.peek.exists:
+    case Overlay.Question(_, _, _, _) => true
+    case _                            => false
+
   private def reconsider(action: Action): Unit =
     started(action)
+    toasts.info(s"${action.name}: asking the printer for its state first")
     effects.offload(safely(session.freshReport(settings.firstReportTimeout)))(Msg.Reconsider(action, _))(apply)
 
   private def sendOff(action: Action, approved: Approved): Unit =

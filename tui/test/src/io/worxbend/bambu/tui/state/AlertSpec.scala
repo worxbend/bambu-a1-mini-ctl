@@ -19,7 +19,7 @@ final class AlertSpec extends AnyFunSuite:
   private val target  = SimConnector.target
   private val unknown = PrinterState.empty(Identity(target.serial, target.model, None, None, Vector.empty))
   private val quiet   = unknown.copy(
-    freshness = unknown.freshness.copy(complete = true),
+    freshness = unknown.freshness.copy(complete = true, lastFullAt = Some(Instant.EPOCH)),
     control = ControlAuth.Open,
     sdCard = Some(SdCard.Normal),
   )

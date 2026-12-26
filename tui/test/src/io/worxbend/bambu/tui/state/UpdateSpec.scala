@@ -148,6 +148,42 @@ final class UpdateSpec extends AnyFunSuite:
       assert(rig.ui.commands.peek.entries.size == CommandLog.Capacity)
     }
 
+  test("what a flood has pushed out about the connection is made up for at the next tick"):
+    withRig(Scenarios.benchy) { rig =>
+      rig.report()
+      val at = rig.clock.now()
+      rig.tell(LinkChanged(at, LinkState.Online, LinkState.Reconnecting(1, at, "no route to host")))
+      assert(rig.ui.outage.peek.nonEmpty)
+      // the session is online, and nothing has said so
+      rig.update(Msg.Tick)
+      assert(rig.ui.outage.peek.isEmpty)
+      rig.session.close()
+      rig.tell(LinkChanged(at, LinkState.Online, LinkState.Closed))
+      rig.update(Msg.Tick)
+      assert(rig.ui.outage.peek.isEmpty, "whoever closes it knows")
+    }
+
+  test("a question does not push another one aside"):
+    withRig(Scenarios.runout) { rig =>
+      rig.report()
+      rig.update(Msg.Intent(Wish.Stop))
+      val open = rig.ui.overlay.peek
+      assert(open.exists { case Overlay.Question(Action.Stop, _, _, _) => true; case _ => false })
+      // the answer to a key that was pressed before
+      rig.update(Msg.Reconsider(Action.Resume, Right(())))
+      assert(rig.ui.overlay.peek == open)
+      assert(rig.toasts.get.last == (NoticeLevel.Info -> "resume: press the key again after this question"))
+    }
+
+  test("a new connection keeps the last known state on the screen until the report is complete"):
+    withRig(Scenarios.benchy) { rig =>
+      rig.report()
+      val state   = rig.session.state
+      val syncing = state.copy(link = LinkState.Syncing, freshness = state.freshness.copy(complete = false))
+      rig.tell(StateUpdated(rig.clock.now(), syncing, Set.empty, full = false))
+      assert(rig.ui.hero.peek == HeroMode.Running)
+    }
+
   test("esc during a job changes nothing"):
     withRig(Scenarios.benchy) { rig =>
       rig.report()

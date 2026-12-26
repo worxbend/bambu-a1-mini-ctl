@@ -55,7 +55,7 @@ object Alert:
       Some(staleness).collect { case Staleness.Stale(age) => Alert.Silent(age) },
       state.sdCard.filter(card => card == SdCard.Abnormal || card == SdCard.ReadOnly).map(Alert.Storage(_)),
     )
-    if state.freshness.complete then candidates.flatten.headOption else None
+    if Derive.hasBeenSeen(state) then candidates.flatten.headOption else None
 
   private def fault(state: PrinterState): Option[Alert] =
     val errors = state.printError.toVector.map(error => (0, error.text.getOrElse("the print has a problem"), error.id))
