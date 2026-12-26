@@ -140,6 +140,7 @@ object Cli:
       .setCaseInsensitiveEnumValuesAllowed(true)
       .setOverwrittenOptionsAllowed(true)
       .setUseSimplifiedAtFiles(true)
+      .setAllowSubcommandsAsOptionParameters(true)
       .setParameterExceptionHandler((error, _) => usageError(ctx, error))
       .setExecutionExceptionHandler((error, _, parsed) => crash(ctx, error, parsed))
     HelpText.install(line, commands, ctx.width, ctx.glyphs.separator, banner(ctx))

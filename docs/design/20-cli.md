@@ -2001,6 +2001,7 @@ cmd.setCaseInsensitiveEnumValuesAllowed(true)
 cmd.setPosixClusteredShortOptionsAllowed(true)  // -yq
 cmd.setExpandAtFiles(true); cmd.setUseSimplifiedAtFiles(true)   // bambu print @benchy.args, one arg per line, # comments
 cmd.setOverwrittenOptionsAllowed(true)          // last one wins, friendlier with shell aliases
+cmd.setAllowSubcommandsAsOptionParameters(true) // bambu -p sim status; a preprocessor keeps the command after a bare --demo
 cmd.setUsageHelpAutoWidth(true)
 cmd.setColorScheme(ColorSchemes.forMode(colorMode))
 cmd.setDefaultValueProvider(ConfigDefaultProvider(...))

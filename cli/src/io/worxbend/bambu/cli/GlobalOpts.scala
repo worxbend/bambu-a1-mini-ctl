@@ -14,7 +14,10 @@ import java.util.Locale
 
 import scala.concurrent.duration.FiniteDuration
 import scala.jdk.CollectionConverters.ListHasAsScala
+import scala.jdk.CollectionConverters.SetHasAsScala
 
+import picocli.CommandLine.IParameterPreprocessor
+import picocli.CommandLine.Model.ArgSpec
 import picocli.CommandLine.Model.CommandSpec
 import picocli.CommandLine.Model.OptionSpec
 import picocli.CommandLine.ParameterException
@@ -162,6 +165,22 @@ object GlobalOpts:
 
   private def lowerCase(value: Any): String = value.toString.toLowerCase(Locale.ROOT)
 
+  /** The names of commands are allowed as values of options, but what follows a bare `--demo` is a command. */
+  private object BareBeforeCommand extends IParameterPreprocessor:
+    def preprocess(
+        args: java.util.Stack[String],
+        command: CommandSpec,
+        option: ArgSpec,
+        info: java.util.Map[String, Object],
+    ): Boolean =
+      // it is `=` in `--demo=idle`
+      val isSeparate = info.get("separator") == " "
+      val next       = Option.when(isSeparate && !args.isEmpty)(args.peek).filter(_.nonEmpty)
+      // commands may be abbreviated
+      if next.exists(word => command.subcommands.keySet.asScala.exists(_.startsWith(word))) then
+        val _ = args.push(Scenarios.default.name)
+      false
+
   private object Options:
     import Section.*
 
@@ -248,6 +267,7 @@ object GlobalOpts:
             s"Use a simulated printer (default scenario: ${Scenarios.default.name}).",
           )
           .arity("0..1")
+          .preprocessor(BareBeforeCommand)
           .fallbackValue(Scenarios.default.name),
       _.last.toString,
       text =>

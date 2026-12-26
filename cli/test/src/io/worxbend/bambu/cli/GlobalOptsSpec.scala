@@ -47,6 +47,13 @@ final class GlobalOptsSpec extends AnyFunSuite:
   private def output(opts: OutputOpts): GlobalOpts         = GlobalOpts(output = opts)
   private def confirm(opts: ConfirmOpts): GlobalOpts       = GlobalOpts(confirm = opts)
 
+  test("a printer may have the name of a command, before the command and after it"):
+    for argv <- Vector("-p sim status", "--printer status status", "status -p sim") do
+      val result = Shell()(argv.split(' ')*)
+      assert(result.exit == 3 && result.err.startsWith("error: no printer"), s"$argv: $result")
+    // the scenario is optional, and what follows is not taken for one
+    for argv <- Vector("--demo status", "--demo stat") do assert(Shell()(argv.split(' ')*).exit == 0, argv)
+
   /** Every spelling of every option, and what it alone leads to. */
   private val cases: Vector[(Seq[String], GlobalOpts)] = Vector(
     Seq("-p", "mini")                         -> connection(ConnectionOpts(printer = Some("mini"))),
