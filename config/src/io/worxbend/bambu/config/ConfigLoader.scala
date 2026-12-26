@@ -208,7 +208,10 @@ object ConfigLoader:
   private val CommandLineOnly   =
     Set("yes", "force", "unsafe", "while-paused", "allow-insecure-permissions", "overwrite", "no-redact")
 
-  /** The user may give up a check or show more than usual, a cloned repository may not do that for the user. */
+  /**
+   * The user may give up a check, show more than usual or play with a simulated printer. A cloned repository may not do
+   * that for the user: `bambu stop` would report success while the real printer goes on.
+   */
   private val LooseningOptions = Set(
     "while-printing",
     "upload-while-printing",
@@ -217,6 +220,9 @@ object ConfigLoader:
     "write-test",
     "store",
     "reveal-serial",
+    "demo",
+    "replay",
+    "dry-run",
   )
 
   /** Whether `defaults { }` may hold a value for the long option of this name. */
