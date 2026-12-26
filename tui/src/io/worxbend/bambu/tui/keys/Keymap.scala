@@ -1,8 +1,11 @@
 package io.worxbend.bambu.tui.keys
 
 import io.worxbend.bambu.tui.chrome.Confirm
+import io.worxbend.bambu.tui.chrome.HeatEntry
 import io.worxbend.bambu.tui.chrome.Help
+import io.worxbend.bambu.tui.chrome.Presets
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
+import io.worxbend.bambu.tui.state.HeaterId
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
@@ -40,10 +43,22 @@ object Keymap:
       "g"                            -> built.map(_.letter).mkString("then ", " ", ""),
     )
 
-  private val Together: Vector[(Vector[String], String)] =
-    Vector(Vector("v", "V") -> "speed up, down", Vector(",", ".") -> "screens before, after")
+  private val Together: Vector[(Vector[String], String)] = Vector(
+    Vector("[", "]") -> "less, more history",
+    Vector("v", "V") -> "speed up, down",
+    Vector(",", ".") -> "screens before, after",
+  )
 
   private def spelled(key: KeyBinding): String = key.triggers.map(_.spelling).mkString(" or ")
+
+  private def temps(send: Msg => Unit): Vector[KeyBinding] = Vector(
+    binding("n", "nozzle")(send(Msg.EnterHeat(HeaterId.Nozzle))),
+    binding("b", "bed")(send(Msg.EnterHeat(HeaterId.Bed))),
+    binding("P", "preset")(send(Msg.ChoosePreset)),
+    binding("c", "cool")(send(Msg.Intent(Wish.CoolDown))),
+    binding("[", "shorter history")(send(Msg.ChangeWindow(-1))).hidden,
+    binding("]", "longer history")(send(Msg.ChangeWindow(1))).hidden,
+  )
 
   private def screens(send: Msg => Unit, which: Vector[ScreenId]): Vector[KeyBinding] = which.map: screen =>
     binding(Seq(screen.key.toString, s"g ${screen.letter}"), screen.title)(send(Msg.Navigate(screen))).hidden
@@ -64,22 +79,26 @@ object Keymap:
   )
 
   /** What `screen` adds to the global keys. */
-  def screen(screen: ScreenId): Vector[KeyBinding] = screen match
-    case ScreenId.Dashboard | ScreenId.Job | ScreenId.Temps | ScreenId.Files | ScreenId.Log => Vector.empty
+  def screen(screen: ScreenId, send: Msg => Unit = _ => ()): Vector[KeyBinding] = screen match
+    case ScreenId.Temps                                                    => temps(send)
+    case ScreenId.Dashboard | ScreenId.Job | ScreenId.Files | ScreenId.Log => Vector.empty
 
   /** What works while `overlay` is open. */
   def overlay(overlay: Overlay, send: Msg => Unit): Vector[KeyBinding] = overlay match
     case Overlay.ConnectionLost             => ConnectionLost.keys(send)
     case Overlay.Help                       => Help.keys(send)
+    case Overlay.Heat(_, _, _, _)           => HeatEntry.keys(send)
+    case Overlay.Presets(_, _)              => Presets.keys(send)
     case Overlay.Question(_, request, _, _) => Confirm.keys(request.style, send)
 
   /**
-   * `own` and none of the global keys: while something lies over the screen they would act on what the user is not
-   * looking at.
+   * `own` and no key of the screen below or of all screens: while something lies over the screen they would act on what
+   * the user is not looking at.
    */
   def alone(own: Vector[KeyBinding]): Vector[KeyBinding] =
     val taken = own.flatMap(_.triggers.map(_.keys.head)).toSet
-    own ++ Starts
+    val below = ScreenId.values.toVector.flatMap(screen(_)).flatMap(_.triggers.map(_.spelling.takeWhile(_ != ' ')))
+    own ++ (Starts ++ below).distinct
       .map(key => binding(key, s"no $key")(()).hidden)
       .filterNot(_.triggers.exists(trigger => taken(trigger.keys.head)))
 

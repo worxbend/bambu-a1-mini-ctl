@@ -25,8 +25,10 @@ import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.core.session.Verdict
 import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.uikit.MotionLevel
+import io.worxbend.bambu.uikit.TemperaturePreset
 import io.worxbend.tui.core.Easing
 import io.worxbend.tui.dsl.Notifications
+import io.worxbend.tui.dsl.Signal
 
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
@@ -56,6 +58,7 @@ final class Update(
     effects: Effects,
     toasts: Notifications,
     layer: Layer,
+    presets: Vector[(String, TemperaturePreset)],
     leave: FiniteDuration => Unit,
     whenOnline: () => Unit = () => (),
 ):
@@ -67,6 +70,9 @@ final class Update(
 
   /** What the printer has not answered yet. Pressing the key again meanwhile sends nothing more. */
   private val inFlight = AtomicReference(Set.empty[Action])
+
+  /** What is to follow once the printer has done an action. */
+  private val afterwards = AtomicReference(Map.empty[Action, Vector[Action]])
 
   def apply(msg: Msg): Unit =
     act(msg)
@@ -85,6 +91,12 @@ final class Update(
     case Msg.Refreshed(Right(()))          => toasts.info("asked the printer for a complete report")
     case Msg.Refreshed(Left(error))        => toasts.warn(Words.failure(error, "refresh"))
     case Msg.Intent(wish)                  => intend(wish.in(ui.printer.peek))
+    case Msg.EnterHeat(heater)             => enterHeat(heater)
+    case Msg.ChoosePreset                  => ifControlled(Wish.Heat(HeaterId.Bed, 0))(open(Overlay.Presets(presets, Signal(0))))
+    case Msg.Digit(digit)                  => typed(digit)
+    case Msg.Nudge(step)                   => nudged(step)
+    case Msg.Erase                         => erased()
+    case Msg.ChangeWindow(step)            => changeWindow(step)
     case Msg.Reconsider(action, refreshed) =>
       finished(action)
       judge(action, Some(refreshed))
@@ -155,14 +167,16 @@ final class Update(
     count(now)
     val known = state.isOnline && state.freshness.complete
     if known || ui.temps.peek.samples.nonEmpty then
-      ui.temps.update(_.add(if known then TempHistory.sample(now, state.temperatures) else TempSample(now, None, None)))
+      ui.temps.update(_.add(if known then TempHistory.sample(now, state.temperatures) else TempHistory.gap(now)))
 
   /** Too old a state is no reason: a new one is asked for first. */
-  private def isRefused(wish: Wish, state: PrinterState): Boolean =
-    session.guard.evaluate(wish.in(state).toCommand, state, GuardOverrides()) match
-      case Verdict.Refused(GuardViolation.StaleState(_)) => false
-      case Verdict.Refused(_)                            => true
-      case _                                             => false
+  private def isRefused(wish: Wish, state: PrinterState): Boolean = refusal(wish.in(state).head, state).nonEmpty
+
+  private def refusal(action: Action, state: PrinterState): Option[GuardViolation] =
+    session.guard.evaluate(action.toCommand, state, GuardOverrides()) match
+      case Verdict.Refused(GuardViolation.StaleState(_)) => None
+      case Verdict.Refused(violation)                    => Some(violation)
+      case _                                             => None
 
   // ---- the connection
 
@@ -200,9 +214,15 @@ final class Update(
 
   // ---- commands
 
-  private def intend(action: Action): Unit =
+  /** The first of `actions` now; it brings the others along. */
+  private def intend(actions: Vector[Action]): Unit = actions.headOption.foreach: action =>
     if inFlight.get.contains(action) then toasts.info(s"${action.name}: still waiting for the printer")
-    else judge(action, refreshed = None)
+    else
+      // also when nothing follows: what an earlier wish has left behind is over
+      val _ = afterwards.updateAndGet(_.updated(action, actions.tail))
+      judge(action, refreshed = None)
+
+  private def goOn(done: Action): Unit = intend(afterwards.getAndUpdate(_ - done).getOrElse(done, Vector.empty))
 
   /** @param refreshed how asking for a complete report went, if that has been tried for this action */
   private def judge(action: Action, refreshed: Option[Result[Unit]]): Unit =
@@ -243,7 +263,9 @@ final class Update(
     case Left(error)                                              => toasts.error(Words.failure(error, action.name))
     case Right(CommandOutcome.Unconfirmed(_))                     =>
       toasts.warn(s"${action.name}: sent, but the printer has not confirmed it")
-    case Right(_)                                                 => toasts.success(action.done)
+    case Right(_)                                                 =>
+      toasts.success(action.done)
+      goOn(action)
 
   private def started(action: Action): Unit  = inFlight.updateAndGet(_ + action): Unit
   private def finished(action: Action): Unit = inFlight.updateAndGet(_ - action): Unit
@@ -273,7 +295,63 @@ final class Update(
     case Some(Overlay.Question(action, _, confirm, answer)) if answer.isYes =>
       close()
       sendOff(action, confirm())
+    case Some(Overlay.Heat(heater, value, _, problem))                      => value.peek.foreach: celsius =>
+        val action = heater.to(celsius)
+        refusal(action, session.state) match
+          // the number can still be changed
+          case Some(violation) => problem.set(Some(Words.refusal(violation, action.name)))
+          case None            =>
+            close()
+            intend(Vector(action))
+    case Some(Overlay.Presets(presets, chosen))                             => preheat(presets, chosen.peek)
     case _                                                                  => ()
+
+  // ---- temperatures
+
+  /** Nobody should type a number that cannot be sent. */
+  private def ifControlled(wish: Wish)(next: => Unit): Unit =
+    val action = wish.in(ui.printer.peek).head
+    refusal(action, session.state).fold(next)(violation => toasts.warn(Words.refusal(violation, action.name)))
+
+  private def enterHeat(heater: HeaterId): Unit = ifControlled(Wish.Heat(heater, 0)):
+    val target = ui.printer.peek.temperatures.of(heater).target.map(math.round(_).toInt)
+    open(Overlay.Heat(heater, Signal(target.orElse(Some(0))), Signal(true), Signal(None)))
+
+  private def preheat(presets: Vector[(String, TemperaturePreset)], index: Int): Unit = presets
+    .lift(index)
+    .foreach: (_, preset) =>
+      close()
+      intend(Wish.Preheat(preset).in(ui.printer.peek))
+
+  private def typed(digit: Int): Unit = ui.overlay.peek match
+    case Some(Overlay.Heat(_, value, isFresh, problem)) =>
+      val before = value.peek.filterNot(_ => isFresh.peek).getOrElse(0)
+      if before < 100 then
+        value.set(Some(before * 10 + digit))
+        isFresh.set(false)
+        problem.set(None)
+    case Some(Overlay.Presets(presets, _))              => preheat(presets, digit - 1)
+    case _                                              => ()
+
+  private def nudged(step: Int): Unit = ui.overlay.peek match
+    case Some(Overlay.Heat(_, value, isFresh, problem)) =>
+      value.update(before => Some((before.getOrElse(0) + step * Nudge).max(0).min(999)))
+      isFresh.set(false)
+      problem.set(None)
+    case Some(Overlay.Presets(presets, chosen))         =>
+      if presets.nonEmpty then chosen.update(before => math.floorMod(before + step, presets.size))
+    case _                                              => ()
+
+  private def erased(): Unit = ui.overlay.peek match
+    case Some(Overlay.Heat(_, value, isFresh, problem)) =>
+      value.update(_.filterNot(before => before < 10 || isFresh.peek).map(_ / 10))
+      isFresh.set(false)
+      problem.set(None)
+    case _                                              => ()
+
+  private def changeWindow(step: Int): Unit =
+    val all = TempHistory.Windows
+    ui.window.update(before => all((all.indexOf(before) + step).max(0).min(all.size - 1)))
 
   private def tick(index: Int): Unit = ui.overlay.peek match
     case Some(Overlay.Question(_, _, _, answer)) =>
@@ -316,6 +394,9 @@ final class Update(
         case _                                   => ()
 
 object Update:
+
+  /** How far one key takes a temperature. */
+  private val Nudge = 5
 
   /** A dashboard has more to do than to show its name. */
   private val TitleTime = 1200.millis

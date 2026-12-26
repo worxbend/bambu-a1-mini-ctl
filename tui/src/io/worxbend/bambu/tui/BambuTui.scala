@@ -6,7 +6,9 @@ import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.tui.chrome.Confirm
+import io.worxbend.bambu.tui.chrome.HeatEntry
 import io.worxbend.bambu.tui.chrome.Help
+import io.worxbend.bambu.tui.chrome.Presets
 import io.worxbend.bambu.tui.chrome.Shell
 import io.worxbend.bambu.tui.chrome.Splash
 import io.worxbend.bambu.tui.keys.Keymap
@@ -48,7 +50,11 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     Motion(settings.motion, settings.frameCap),
     splash = settings.splash && !deps.launch.noSplash && settings.motion == MotionLevel.Full,
   )
-  private val running  = AtomicReference(Option.empty[Running])
+
+  /** The coolest nozzle first; the settings have no order of their own. */
+  private val presets = settings.presets.toVector.sortBy((name, preset) => (preset.nozzle, name))
+
+  private val running = AtomicReference(Option.empty[Running])
 
   /** Ends the TUI when it runs out. */
   private val farewell = AtomicReference(Option.empty[AutoCloseable])
@@ -72,7 +78,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
 
   /** Of the open screen; its keys come first, and none of them is a global one. */
   override def bindings: KeyBindings = KeyBindings(
-    (Keymap.screen(ui.screen.peek) ++ Keymap.global(dispatch, ui.hero.peek == HeroMode.Paused))*,
+    (Keymap.screen(ui.screen.peek, dispatch) ++ Keymap.global(dispatch, ui.hero.peek == HeroMode.Paused))*,
   )
 
   override def onStart(): Unit =
@@ -83,7 +89,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     def leave(after: FiniteDuration): Unit =
       if after <= Duration.Zero then quit()
       else farewell.set(Some(deps.ticker.after(after)(() => queue.post(quit()))))
-    val update                             = Update(ui, session, deps.clock, settings.session, effects, services, over, leave, online)
+    val update                             = Update(ui, session, deps.clock, settings.session, effects, services, over, presets, leave, online)
     val bridge                             = RenderBridge(session.events.subscribe(), queue, _.foreach(event => update(Msg.Printer(event))))
     val sampler                            = deps.ticker.every(1.second)(() => queue.post(update(Msg.Tick)))
     running.set(Some(Running(session, update, bridge, sampler)))
@@ -114,7 +120,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
           .onKeyEvent: _ =>
             dispatch(Msg.SplashSkipped)
             false
-      else Shell.view(ui, target.profile, settings.zone, activeBindings)
+      else Shell.view(ui, target.profile, settings.zone, presets, activeBindings)
     }
 
   /** Whatever [[UiState.overlay]] holds. Glyphora keeps the focus in it and shows it over the screen. */
@@ -129,6 +135,8 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
       given BambuTheme = look
       ui.overlay.get.fold(spacer):
         case question: Overlay.Question => Confirm.view(question, dispatch)
+        case entry: Overlay.Heat        => HeatEntry.view(ui, entry)
+        case open: Overlay.Presets      => Presets.view(open)
         case Overlay.Help               =>
           Help.view(ui, settings.zone, Keymap.explained(ui.screen.get, ui.hero.get == HeroMode.Paused))
         case Overlay.ConnectionLost     => ConnectionLost.view(ui, target.profile)

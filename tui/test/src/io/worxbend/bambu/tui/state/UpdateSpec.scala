@@ -78,10 +78,10 @@ final class UpdateSpec extends AnyFunSuite:
       rig.pass(1.second)
       rig.update(Msg.Tick)
       val sample = rig.ui.temps.peek.samples.last
-      assert(sample.nozzle == rig.session.state.temperatures.nozzle.current && sample.nozzle.exists(_ > 200))
+      assert(sample.nozzle == rig.session.state.temperatures.nozzle && sample.nozzle.current.exists(_ > 200))
       rig.session.close()
       rig.update(Msg.Tick)
-      assert(rig.ui.temps.peek.samples.map(_.nozzle.isDefined) == Vector(true, false))
+      assert(rig.ui.temps.peek.samples.map(_.nozzle.current.isDefined) == Vector(true, false))
       assert(rig.ui.staleness.peek.isInstanceOf[Staleness.Stale])
     }
 
@@ -251,6 +251,7 @@ object UpdateSpec:
       Effects(_.run(), _()),
       notifications,
       layer,
+      Vector.empty,
       wait => left.updateAndGet(_ :+ wait): Unit,
       () => starts.incrementAndGet(): Unit,
     )

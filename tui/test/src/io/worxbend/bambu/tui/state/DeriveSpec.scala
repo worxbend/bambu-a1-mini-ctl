@@ -55,14 +55,19 @@ final class DeriveSpec extends AnyFunSuite:
     assert(Derive.staleness(PrinterState.empty(identity), now, 60.seconds) == Staleness.Fresh)
 
   test("readings are the last ones of their share of the time, and a gap stays a gap"):
-    def at(seconds: Int, nozzle: Option[Double]) = TempSample(now.plusSeconds(seconds), nozzle, None)
+    def at(seconds: Int, nozzle: Option[Double]) =
+      TempSample(now.plusSeconds(seconds), Heater(nozzle, None), Heater(None, None))
     val history                                  = Vector(at(0, Some(1)), at(10, Some(2)), at(19, Some(3)), at(30, None), at(39, Some(4)))
       .foldLeft(TempHistory.Empty)(_.add(_))
     // cells of ten seconds that end at 10, 20, 30 and 40
-    assert(history.readings(now.plusSeconds(40), 40.seconds, 4)(_.nozzle) == Vector(Some(2), Some(3), None, Some(4)))
-    assert(history.readings(now.plusSeconds(60), 40.seconds, 4)(_.nozzle) == Vector(None, Some(4), Some(4), Some(4)))
-    assert(history.readings(now.plusSeconds(400), 40.seconds, 4)(_.nozzle).flatten.isEmpty, "held for too long")
-    assert(TempHistory.Empty.readings(now, 10.minutes, 3)(_.nozzle) == Vector(None, None, None))
+    assert(
+      history.readings(now.plusSeconds(40), 40.seconds, 4)(_.nozzle.current) == Vector(Some(2), Some(3), None, Some(4)),
+    )
+    assert(
+      history.readings(now.plusSeconds(60), 40.seconds, 4)(_.nozzle.current) == Vector(None, Some(4), Some(4), Some(4)),
+    )
+    assert(history.readings(now.plusSeconds(400), 40.seconds, 4)(_.nozzle.current).flatten.isEmpty, "held for too long")
+    assert(TempHistory.Empty.readings(now, 10.minutes, 3)(_.nozzle.current) == Vector(None, None, None))
     val full                                     =
       (1 to TempHistory.Capacity + 5).foldLeft(TempHistory.Empty)((all, second) => all.add(at(second, Some(second))))
-    assert(full.samples.size == TempHistory.Capacity && full.samples.head.nozzle.contains(6.0))
+    assert(full.samples.size == TempHistory.Capacity && full.samples.head.nozzle.current.contains(6.0))

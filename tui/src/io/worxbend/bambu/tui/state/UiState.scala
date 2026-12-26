@@ -9,6 +9,8 @@ import io.worxbend.tui.dsl.Signal
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 
+import scala.concurrent.duration.FiniteDuration
+
 /**
  * Everything the views read. Only [[Update]] writes to it, and only on the render thread. Setting a signal to a value
  * that equals the one it has repaints nothing.
@@ -38,6 +40,8 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
 
   val temps: Signal[TempHistory] = Signal(TempHistory.Empty)
 
+  /** How much of `temps` the temperature screen shows. */
+  val window: Signal[FiniteDuration]    = Signal(TempHistory.Windows.head)
   val progress: Signal[ProgressHistory] = Signal(ProgressHistory.Empty)
   val events: Signal[EventLog]          = Signal(EventLog.Empty)
 

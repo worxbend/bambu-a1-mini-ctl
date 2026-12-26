@@ -1,0 +1,10 @@
+ ◆ demo             │ ▂▄▆█ ● IDLE 12:00
+╭─ History ─────── [  10m  30m  2h  ] ─╮
+│╭─ Set nozzle ───────────────────────╮│
+││ New target  250█ °C    now 26.2 °C ││
+││ ▕██▊                       ┃     ▏ ││
+││ 0                        ↑ 250 300 ││
+││ + and - change it by 5             ││
+╰│ enter set   esc cancel             │╯
+ ╰────────────────────────────────────╯
+ enter set  esc cancel            dev ✔

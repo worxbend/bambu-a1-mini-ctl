@@ -1,0 +1,10 @@
+ ◆ demo             │ ▂▄▆█ ● IDLE 12:00
+╭─ History ─────── [  10m  30m  2h  ] ─╮
+│╭─ Preheat ─────────── nozzle / bed ─╮│
+││  1  PLA                  220 / 60  ││
+││  2  TPU                  230 / 35  ││
+││  3  PETG                 250 / 70  ││
+││                                    ││
+╰│ enter heat   esc cancel            │╯
+ ╰────────────────────────────────────╯
+ enter heat  esc cancel           dev ✔

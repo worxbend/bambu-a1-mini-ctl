@@ -1,5 +1,6 @@
 package io.worxbend.bambu.tui.state
 
+import io.worxbend.bambu.core.model.Heater
 import io.worxbend.bambu.core.model.Temperatures
 
 import java.time.Instant
@@ -7,8 +8,11 @@ import java.time.Instant
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
 
-/** What the heaters measured at one moment. `None`: it was not known then, which is a gap in the picture. */
-final case class TempSample(at: Instant, nozzle: Option[Double], bed: Option[Double])
+/** The heaters at one moment. What was not known then is a gap in the picture. */
+final case class TempSample(at: Instant, nozzle: Heater, bed: Heater):
+  def of(id: HeaterId): Heater = id match
+    case HeaterId.Nozzle => nozzle
+    case HeaterId.Bed    => bed
 
 /** The newest samples, oldest first. */
 final case class TempHistory(samples: Vector[TempSample]):
@@ -37,7 +41,23 @@ final case class TempHistory(samples: Vector[TempSample]):
       byCell.get(cell).orElse(before.filter(_.at.plusNanos(Hold.toNanos).isAfter(cellEnd)))
     carried.drop(1).map(_.flatMap(read)).toVector
 
+  /** Degrees a second at the end, over long enough that the noise of the sensor does not show. */
+  def rate(read: TempSample => Option[Double]): Option[Double] =
+    for
+      last   <- samples.lastOption
+      first  <- since(last.at, RateSpan).headOption
+      before <- read(first)
+      now    <- read(last)
+      seconds = java.time.Duration.between(first.at, last.at).toMillis / 1000.0
+      if seconds > 0
+    yield (now - before) / seconds
+
 object TempHistory:
+
+  /** What can be seen at once. */
+  val Windows: Vector[FiniteDuration] = Vector(10.minutes, 30.minutes, 2.hours)
+
+  private val RateSpan = 30.seconds
 
   /** Two hours at one sample a second. */
   val Capacity = 7200
@@ -48,4 +68,7 @@ object TempHistory:
   val Empty: TempHistory = TempHistory(Vector.empty)
 
   def sample(at: Instant, temperatures: Temperatures): TempSample =
-    TempSample(at, temperatures.nozzle.current, temperatures.bed.current)
+    TempSample(at, temperatures.nozzle, temperatures.bed)
+
+  /** A moment of which nothing is known. */
+  def gap(at: Instant): TempSample = TempSample(at, Heater(None, None), Heater(None, None))

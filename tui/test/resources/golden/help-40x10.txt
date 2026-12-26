@@ -3,8 +3,8 @@
 ││ X      stop       q      quit      ││
 ││ v V    speed up…  esc    back      ││
 ││ L      light      , .    screens…  ││
-╰│ ctrl+r refresh    1 2    open a…   │╯
- │ M      motion     g      then d j  │
+╰│ ctrl+r refresh    1 2 3  open a…   │╯
+ │ M      motion     g      then d j… │
  │ Sent from here, as in a shell      │
  │ 12:30 ✔ bambu speed sport          │
  ╰────────────────────────────────────╯

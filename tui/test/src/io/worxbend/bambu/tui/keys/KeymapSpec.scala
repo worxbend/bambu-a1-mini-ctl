@@ -5,6 +5,7 @@ import io.worxbend.bambu.core.session.ConfirmStyle
 import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.state.Action
 import io.worxbend.bambu.tui.state.Answer
+import io.worxbend.bambu.tui.state.HeaterId
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
@@ -42,6 +43,7 @@ final class KeymapSpec extends AnyFunSuite:
         assert(twice(over).isEmpty, name)
         val merged   = KeyBindings(over*) ++ KeyBindings(below*)
         Keymap.Reserved.foreach(key => press(merged, key))
+        specs(Keymap.screen(screen)).filterNot(specs(own).contains).foreach(key => press(merged, key))
         val expected = Keymap.Reserved.filter(key => specs(own).contains(key)).flatMap(key => meaning(own, key))
         assert(pressed.get == expected, s"$name over $screen")
 
@@ -62,7 +64,12 @@ object KeymapSpec:
       Vector(ConfirmStyle.YesNo, ConfirmStyle.TypedWord("stop"), ConfirmStyle.Checklist(Vector("the plate is empty")))
     val questions = styles.map: style =>
       Overlay.Question(Action.Stop, ConfirmRequest("", "", style), () => fail("nobody agreed"), Answer(style))
-    (questions ++ Vector(Overlay.ConnectionLost, Overlay.Help))
+    (questions ++ Vector(
+      Overlay.ConnectionLost,
+      Overlay.Help,
+      Overlay.Heat(HeaterId.Bed, Signal(None), Signal(true), Signal(None)),
+      Overlay.Presets(Vector.empty, Signal(0)),
+    ))
       .map(over => over.toString -> Keymap.overlay(over, _ => ()))
 
   private def meaning(bindings: Vector[KeyBinding], spec: String): Option[String] =

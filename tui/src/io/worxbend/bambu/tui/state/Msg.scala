@@ -28,6 +28,20 @@ enum Msg:
   /** What the keys do. */
   case Help
 
+  /** The user wants to type a target. */
+  case EnterHeat(heater: HeaterId)
+
+  /** The user wants to see the presets. */
+  case ChoosePreset
+
+  /** What is typed or chosen in the open overlay: a digit, a step up or down, a digit less. */
+  case Digit(digit: Int)
+  case Nudge(step: Int)
+  case Erase
+
+  /** A shorter or a longer part of the history. */
+  case ChangeWindow(step: Int)
+
   /** More or less motion, or none. */
   case CycleMotion
 

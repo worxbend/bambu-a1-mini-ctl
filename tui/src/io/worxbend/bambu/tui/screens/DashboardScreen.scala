@@ -1,16 +1,13 @@
 package io.worxbend.bambu.tui.screens
 
 import io.worxbend.bambu.core.model.AmsKind
-import io.worxbend.bambu.core.model.Heater
 import io.worxbend.bambu.core.model.HomeFlags
 import io.worxbend.bambu.core.model.LightMode
 import io.worxbend.bambu.core.model.SdCard
 import io.worxbend.bambu.core.model.Tray
 import io.worxbend.bambu.core.model.TrayRef
-import io.worxbend.bambu.tui.motion.Motion
-import io.worxbend.bambu.tui.state.Derive
 import io.worxbend.bambu.tui.state.EventLog
-import io.worxbend.bambu.tui.state.HeaterPhase
+import io.worxbend.bambu.tui.state.HeaterId
 import io.worxbend.bambu.tui.state.LayoutClass
 import io.worxbend.bambu.tui.state.LogEntry
 import io.worxbend.bambu.tui.state.LogKind
@@ -27,7 +24,6 @@ import io.worxbend.tui.core.Span
 import io.worxbend.tui.core.Style
 import io.worxbend.tui.core.Widget
 import io.worxbend.tui.dsl.*
-import io.worxbend.tui.widgets.ColorRamp
 
 import java.time.ZoneId
 
@@ -35,10 +31,6 @@ import scala.concurrent.duration.DurationInt
 
 /** The one screen that stays open all day (30-tui section 3.1). */
 object DashboardScreen:
-
-  /** The limits of the A1 mini. */
-  private val NozzleEnd = 300.0
-  private val BedEnd    = 80.0
 
   private val Span10 = 10.minutes
 
@@ -61,7 +53,7 @@ object DashboardScreen:
         )
       case LayoutClass.Tiny =>
         val rest = if room.height >= 5 + 1 + 4 then events else spacer
-        column(hero(room.width, 5).length(5), temperatures.length(1), rest.fill)
+        column(hero(room.width, 5).length(5), HeaterCard.both(ui).length(1), rest.fill)
       case _                =>
         // an alert and a smaller terminal each take a row: first an empty one of the job, then the codes of the colours
         val top    = if room.height >= 22 then 9 else 8
@@ -86,57 +78,18 @@ object DashboardScreen:
 
     // ---- heaters
 
-    def nozzle: Element =
-      heater("Nozzle", state.temperatures.nozzle, ui.nozzle, NozzleEnd, theme.palette.heat, _.nozzle)
-    def bed: Element    = heater("Bed", state.temperatures.bed, ui.bed, BedEnd, theme.palette.bed, _.bed)
+    def nozzle: Element = heater("Nozzle", HeaterId.Nozzle)
+    def bed: Element    = heater("Bed", HeaterId.Bed)
 
-    private def heater(
-        name: String,
-        real: Heater,
-        shown: Motion#Glide,
-        end: Double,
-        colors: ColorRamp,
-        read: TempSample => Option[Double],
-    ): Element =
-      val heater = onTheWay(real, shown)
-      val phase  = Derive.heater(real)
-      val glow   = this.glow(phase)
-      val target = heater.target.fold(Vector(unknown)): target =>
-        if target > 0 then
-          Vector(muted(s"${glyphs.arrow} "), plain(s"${math.round(target)}"), muted(s" ${glyphs.degree}C"))
-        else Vector(muted(s"${glyphs.arrow} off"))
-      val first  = split(reading(heater, end, colors), target)
-      val gauge  =
-        if ui.isAwaited then column(ghost.length(1), blank).length(2)
-        else widget(TempGauge(heater.current, heater.target, end, colors, glow)).length(2)
-      val spark  = if ui.isAwaited then ghost.fill else widget(TempSpark(readings(_, read), end, colors)).fill
-      val word   = told(phase, isBright = glow.exists(_.strength > 0.5))
-      if isWide then Card(name, word)(first, blank, gauge, blank, spark, extremes(read))
-      else Card(name, word)(first, gauge, spark)
-
-    private def onTheWay(heater: Heater, shown: Motion#Glide): Heater =
-      heater.copy(current = heater.current.map(_ => shown.now))
+    private def heater(name: String, id: HeaterId): Element =
+      val card  = HeaterCard(ui, id)
+      val read  = (sample: TempSample) => sample.of(id).current
+      val spark =
+        if ui.isAwaited then card.ghost.fill else widget(TempSpark(readings(_, read), card.end, card.colors)).fill
+      if isWide then Card(name, card.doing)(card.numbers, blank, card.gauge, blank, spark, extremes(read))
+      else Card(name, card.doing)(card.numbers, card.gauge, spark)
 
     private def ghost: WidgetElement = widget(Ghost(ui.motion.clock(80.millis)))
-
-    /** It breathes while it heats, and slower while it cools. */
-    private def glow(phase: HeaterPhase): Option[Glow] = phase match
-      case HeaterPhase.Heating if theme.blends => Some(Glow(theme.palette.shimmer, ui.motion.breath(1600.millis)))
-      case HeaterPhase.Cooling if theme.blends => Some(Glow(theme.palette.cool, ui.motion.breath(3.seconds)))
-      case _                                   => None
-
-    private def reading(heater: Heater, end: Double, colors: ColorRamp): Spans = heater.current.fold(Vector(unknown)):
-      value =>
-        Vector(Span(Fmt.decimal(value), theme.strong(theme.on(colors, value / end))), muted(s" ${glyphs.degree}C"))
-
-    private def told(phase: HeaterPhase, isBright: Boolean): Spans =
-      val (symbol, word, style) = phase match
-        case HeaterPhase.Heating => (glyphs.up, "heating", theme.accent)
-        case HeaterPhase.Holding => (glyphs.active, "holding", theme.ok)
-        case HeaterPhase.Cooling => (glyphs.down, "cooling", Style.fg(theme.palette.cool))
-        case HeaterPhase.Off     => (glyphs.idle, "off", theme.muted)
-        case HeaterPhase.Unknown => (glyphs.unknown, "", theme.faint)
-      Vector(Span(s"$symbol $word".trim, if isBright then theme.strong(style) else style))
 
     private def readings(cells: Int, read: TempSample => Option[Double]): Vector[Option[Double]] =
       val history = ui.temps.get
@@ -149,16 +102,6 @@ object DashboardScreen:
         if known.isEmpty then Vector(faint("no history yet"))
         else Vector(muted("min "), plain(Fmt.decimal(known.min)), muted("   max "), plain(Fmt.decimal(known.max)))
       split(range, Vector(faint("10 min")))
-
-    /** Both heaters on one line, for the smallest screen. */
-    def temperatures: Element =
-      def one(name: String, heater: Heater, end: Double, colors: ColorRamp): Spans =
-        val target = heater.target.filter(_ > 0).map(target => muted(s" ${glyphs.arrow} ${math.round(target)}"))
-        (muted(s" $name ") +: reading(heater, end, colors).take(1)) ++ target
-      split(
-        one("nozzle", onTheWay(state.temperatures.nozzle, ui.nozzle), NozzleEnd, theme.palette.heat),
-        one("bed", onTheWay(state.temperatures.bed, ui.bed), BedEnd, theme.palette.bed) :+ plain(" "),
-      )
 
     // ---- motion
 

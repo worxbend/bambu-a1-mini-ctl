@@ -689,10 +689,78 @@ What differs from the full design, and why:
  ? help  n nozzle  b bed  P preset  c cool  [ ] window  esc back                
 ```
 
+**As built for v0.1** (golden frames `tui/test/resources/golden/temps-*.txt`), and where a target is typed:
+
+```text
+ ◆ demo │  1  2  3 Temps  5  8                              │ ▂▄▆█ ● LIVE 12:10
+╭─ Temperature history ─────────────────────────────────── [  10m  30m  2h  ] ─╮
+│ 300 · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·              │
+│                                                                              │
+│                                                                              │
+│                   ╌╌╌╌╌╌⢰⠒⠒⠒⠒⠒⠒⠒⠒⠋⠓⠒⠒⠒⠒⠋⠓⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒ nozzle 220.1 │
+│ 200 · · · · · · · · · ·⢸⠉ · · · · · · · · · · · · · · · · · · ·              │
+│                       ⢰⠚                                                     │
+│                      ⢠⠼                                                      │
+│ 100 · · · · · · · · ⢠⠼· · · · · · · · · · · · · · · · · · · · ·              │
+│                    ⢀⣸                                                        │
+│     ╌╌╌╌⢀⣠⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤⠤ bed 59.9     │
+│     ⠠⠴⠒⠚⠉⣀⣀⣀⣀⣀⣀⣀⣀⣀⣸⠉                                                         │
+│   0 · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·              │
+│     12:00                      12:05                        now              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Nozzle ───────────────── ● holding ─╮╭─ Bed ──────────────────── ● holding ─╮
+│ 220.1 °C                    → 220 °C ││ 59.9 °C                      → 60 °C │
+│ ▕████████████████████████┃         ▏ ││ ▕█████████████████████████┃        ▏ │
+│ 0                        ↑ 220   300 ││ 0                         ↑ 60    80 │
+│ rate 0.0 °C/s                        ││ rate 0.0 °C/s                        │
+│ min 26.2   max 220.2             10m ││ min 30.5   max 60.4              10m │
+╰──────────────────────────────────────╯╰──────────────────────────────────────╯
+ n nozzle  b bed  P preset  c cool  p pause  X stop  v speed  L light  q quit
+```
+
+```text
+ ◆ demo │  1  2  3 Temps  5  8                              │ ▂▄▆█ ● IDLE 12:00
+╭─ Temperature history ─────────────────────────────────── [  10m  30m  2h  ] ─╮
+│ 300 · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ 200 · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·              │
+│                                                                              │
+│              ╭─ Set nozzle ───────────────────────────────────╮              │
+│ 100 · · · · ·│ New target  250█ °C                now 26.2 °C │              │
+│              │                                                │              │
+│              │ ▕███▉                                ┃       ▏ │ nozzle 26.2  │
+│              │ 0                                    ↑ 250 300 │ bed 25.5     │
+│   0 · · · · ·│ + and - change it by 5                         │              │
+│     11:50    │                                                │              │
+╰──────────────│ enter set   esc cancel                         │──────────────╯
+╭─ Nozzle ─────╰────────────────────────────────────────────────╯────── ○ off ─╮
+│ 26.2 °C                        → off ││ 25.5 °C                        → off │
+│ ▕███                               ▏ ││ ▕██████████▉                       ▏ │
+│ 0                                300 ││ 0                                 80 │
+│ rate 0.0 °C/s                        ││ rate 0.0 °C/s                        │
+│ min 26.2   max 26.2              10m ││ min 25.5   max 25.5              10m │
+╰──────────────────────────────────────╯╰──────────────────────────────────────╯
+ enter set  esc cancel                         A1 mini · fw 01.08.01.00 · dev ✔
+```
+
+What differs from the full design, and why:
+
+- The target is typed in a sheet over the screen (`chrome/HeatEntry.scala`), not in the panel: digits always navigate on
+  a screen (section 6.8), and there they are free. `enter` hands the number to the guard. What core refuses stays on the
+  sheet with the reason, so that it can be corrected. A printer that takes no commands does not get as far as the sheet.
+- Windows of 10 min, 30 min and 2 h, which is what the ring holds; no "all", and no CSV export (backlog).
+- No "stable for": the lines show it. The rate is that of the last 30 s.
+- A preset (`P`, then its number, or the arrows and `enter`) sends the bed first and the nozzle once the printer has
+  taken that. A no to the question about the first ends it. `c` works the same way during a job.
+- A scale of 0 to 300 °C for both lines, drawn by `widgets/TimeChart.scala` with braille dots, and with one symbol per
+  cell in ASCII. The value stands at the end of its line, so there is no legend.
+
 | Element | Source / command | Notes |
 |---|---|---|
 | History chart | UI ring buffer: 1 sample/s, 7200 samples (2 h) of nozzle, bed and both targets; older data is downsampled to 1 sample/10 s for the "all" window (job lifetime, capped at 24 h) | `chart(datasets, xBounds, yBounds, options)` with `GraphType.Line`, braille resolution [G `Chart.scala`]; time axis labels and rolling window are CUSTOM (`widgets/TimeChart.scala`; Glyphora gap 8, UPSTREAM) |
-| Window `[` `]` | UI state | cycles 10 min / 30 min / 2 h / all |
+| Window `[` `]` | UI state | 10 min / 30 min / 2 h |
 | Set nozzle / bed | capability-ordered: `print.set_nozzle_temp {extruder_index 0, target_temp}` / `print.set_bed_temp {temp}` when `fun` bit 39 says so, else `gcode_line "M104 S…\n"` / `"M140 S…\n"`; success = `*_target_temper` changes in a later delta [R03 6.4, UNVERIFIED which path current firmware honours] | input `numberInput` clamped 0..300 / 0..80 (the hard limits; core also asks y/N above the soft maximum 280 / 70 and whenever a job is active) |
 | Presets `P` | config `presets` (10-arch §14.3; defaults `pla` 220/60, `petg` 250/70, `tpu` 230/35), the same table `bambu temp preheat` uses | a list overlay; two commands, bed first |
 | Cool down `c` | core `Cooldown` (`M104 S0\nM140 S0\n`) | safe when idle; while a job is active the TUI sends the two set-temperature commands instead, which ask y/N |
@@ -2024,12 +2092,13 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
   val endedAt: Signal[Option[Instant]]    = Signal(None)
   val staleness: Signal[Staleness]        = Signal(Staleness.Fresh)         // Fresh | Aging(age) | Stale(age), in steps
   val temps: Signal[TempHistory]          = Signal(TempHistory.Empty)       // 7200 samples, 1 Hz
+  val window: Signal[FiniteDuration]      = Signal(TempHistory.Windows.head) // how much of `temps` the Temps screen shows
   val progress: Signal[ProgressHistory]   = Signal(ProgressHistory.Empty)   // stages and layers of the job, as far as they were seen
   val events: Signal[EventLog]            = Signal(EventLog.Empty)          // <= 2000
   val commands: Signal[CommandLog]        = Signal(CommandLog.Empty)        // <= 200 of (at, line, reply): what was sent, as CLI lines; Reply = Done | Refused | Unconfirmed
   val outage: Signal[Option[Outage]]      = Signal(None)                    // since, lasting, retryIn, cause; only while there is no connection
   val refused: Signal[Set[Wish]]          = Signal(Set.empty)               // keys that core would refuse now; faint on the key bar
-  val overlay: Signal[Option[Overlay]]    = Signal(None)                    // at most one at a time: Question(action, request, confirm, answer), Help, ConnectionLost
+  val overlay: Signal[Option[Overlay]]    = Signal(None)                    // at most one at a time: Question(action, request, confirm, answer), Help, Heat(heater, value, isFresh, problem), Presets(presets, chosen), ConnectionLost
   val minute: Signal[Instant]             = Signal(UiState.minuteOf(now))   // changes once a minute
   // on the way to what `printer` says (5.1); only for something to look at
   val done, nozzle, bed: motion.Glide                                       // the part of the job, degrees
@@ -2066,6 +2135,9 @@ enum Msg:
   case Help; case Quit                                    // `?`, `q`
   case Intent(wish: Wish)                                 // a key: PauseOrResume, Stop, ToggleLight, ChangeSpeed(step)
   case Reconsider(action: Action, refreshed: Result[Unit]) // the state was too old to judge by; a new report was asked for
+  case EnterHeat(heater: HeaterId); case ChoosePreset     // open the sheet for a target, the list of presets
+  case Digit(digit: Int); case Nudge(step: Int); case Erase // in the open sheet or list
+  case ChangeWindow(step: Int)                            // of the temperature history
   case Accept; case Dismiss                               // yes to the open question / close whatever lies over the screen
   case Ticked(index: Int)                                 // a box of the open checklist
   case SendReturned(action: Action, result: Either[BambuError, CommandOutcome])
@@ -2075,10 +2147,11 @@ enum Msg:
   case SwitchProfile(name: String); case Demo(control: DemoControl)
   case InternalError(error: Throwable)
 
-enum Wish:                                                // what a key asks for; `in(state)` makes the Action of it
-  case PauseOrResume, Stop, ToggleLight; case ChangeSpeed(step: Int)
+enum Wish:                                                // what a key asks for; `in(state)` makes the Actions of it, one after the other
+  case PauseOrResume, Stop, ToggleLight, CoolDown; case ChangeSpeed(step: Int)
+  case Heat(heater: HeaterId, celsius: Int); case Preheat(preset: TemperaturePreset)
 
-enum Action:                                              // each maps to one core Command (Action.toCommand); no tier. The first line is M4
+enum Action:                                              // each maps to one core Command (Action.toCommand); no tier. Built: the first line, CoolDown, SetNozzle, SetBed
   case Pause, Resume, Stop; case SetSpeed(level: SpeedLevel); case SetLight(mode: LightMode)
   case CoolDown, HomeAll, MotorsOff                       // ClearError: backlog, needs a core Command
   case SetNozzle(c: Int); case SetBed(c: Int); case SetPartFan(percent: Int)
@@ -2102,7 +2175,7 @@ enum Action:                                              // each maps to one co
 | `Printer(Lagged(_, n))` | one Log entry "UI fell behind, n events dropped"; state is still current |
 | `Raw(frame)` | append to `raw` unless capture is paused |
 | `Tick` | push a temperature sample (or a gap without a connection); update `staleness`, `minute` from the clock and from `session.state`, whose age counts messages that changed nothing |
-| `Intent(wish)` | `wish.in(printer)` gives the action. The same action again before the printer has answered sends nothing. Then `session.guard.evaluate(a.toCommand, session.state, GuardOverrides())` (pure, on this thread): `Allowed(approved)` -> `sendOff(a, approved)`; `NeedsConfirmation(request, confirm)` -> `overlay` = the question, drawn by `Confirm.scala` in the `request.style` (while another question is open: a toast, because the new one would take the keys meant for the old one); `Refused(StaleState)` -> a toast that says so, `session.refresh()` and the wait for its report on `deps.io`, then `Reconsider` judges once more; any other `Refused(violation)` -> toast with `Words.refusal` + A30 lock flash. A `Jog` intent while `jogInFlight` is dropped |
+| `Intent(wish)` | `wish.in(printer)` gives the action, or several; the next one follows when the printer has done the one before. The same action again before the printer has answered sends nothing. Then `session.guard.evaluate(a.toCommand, session.state, GuardOverrides())` (pure, on this thread): `Allowed(approved)` -> `sendOff(a, approved)`; `NeedsConfirmation(request, confirm)` -> `overlay` = the question, drawn by `Confirm.scala` in the `request.style` (while another question is open: a toast, because the new one would take the keys meant for the old one); `Refused(StaleState)` -> a toast that says so, `session.refresh()` and the wait for its report on `deps.io`, then `Reconsider` judges once more; any other `Refused(violation)` -> toast with `Words.refusal` + A30 lock flash. A `Jog` intent while `jogInFlight` is dropped |
 | `Accept` | if the answer is complete (word typed, every box ticked): close the question, `sendOff(a, confirm())`; otherwise nothing |
 | `sendOff(a, approved)` | `deps.io.execute(() => { val r = session.send(approved); queue.post(dispatch(SendReturned(a, r))) })`: `send` blocks until the outcome, so it never runs here. The TUI cannot build an `Approved`, so there is no path around the guard |
 | `SendReturned(a, result)` | `Left(Denied(StaleState))`: nothing was published and what was agreed to is no longer so -> judge again, which asks again; any other `Left` -> toast `Words.failure`; `Right(Unconfirmed)` -> toast "sent, but the printer has not confirmed it"; any other `Right` -> toast `a.done`. What went out is added to `commands` |
@@ -2284,8 +2357,8 @@ and a screen cannot reuse a global key. The rules:
 4. A text input with focus receives printable keys first; the global set then consists of the non-printable entries
    only.
 5. App bindings go on firing while a modal `Screen` is open [G `TuiApp.scala` `routeFresh`]. So an overlay binds its
-   own keys and, with no action, the first key of every other reserved one (`Keymap.overlay`): nothing reaches a screen
-   that the user is not looking at. `ctrl+c` still quits.
+   own keys and, with no action, the first key of every other reserved one and of every screen (`Keymap.alone`): nothing
+   reaches a screen that the user is not looking at. `ctrl+c` still quits.
 6. `KeymapSpec` builds the merged map for **every screen × every overlay** and asserts that construction does not
    throw, that no screen binding is in the reserved set and that no overlay lets a global key through. This is the test
    that makes the table below true.
@@ -2341,7 +2414,7 @@ Per screen (none of these is in the reserved set; checked by `KeymapSpec`):
 |---|---|
 | Dashboard | `enter` drill into the focused panel; with the alert strip focused: `e` details, `w` wiki, `c` dismiss |
 | Job | `K` skip marked objects, `i` fetch 3MF metadata, `o` show file on Files, `space` toggle option |
-| Temps | `n` nozzle entry, `b` bed entry, `+` `-` nudge 5 °C inside an entry, `P` preset picker (a list: `j` `k`, `enter`), `c` cool down, `[` `]` window, `e` export CSV |
+| Temps | `n` nozzle entry, `b` bed entry, `+` `-` nudge 5 °C inside an entry, `P` preset picker (a digit, or arrows and `enter`; not `j` `k`, which would act on `g j` there), `c` cool down, `[` `]` window; `e` export CSV is backlog |
 | Filament | `h` `l` slot, `enter` load, `u` unload, `e` edit slot, `E` edit external, `R` re-read RFID, `c` continue, `a` abort, `space` toggle option |
 | Files | `enter` open dir / preflight, `backspace` up, `u` upload, `d` download, `D` delete, `i` metadata, `x` cancel transfer |
 | Camera | `s` snapshot, `m` renderer, `z` fit, `f` full screen, `space` pause, `t` timelapse, `R` recording |

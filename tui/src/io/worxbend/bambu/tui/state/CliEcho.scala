@@ -16,6 +16,9 @@ object CliEcho:
     // whoever stops a print in the TUI has said yes there
     case Action.Stop                         => Vector("stop", "-y")
     case Action.SetSpeed(level)              => Vector("speed", level.toString.toLowerCase(Locale.ROOT))
+    case Action.SetNozzle(celsius)           => Vector("temp", "set", "--nozzle", celsius.toString)
+    case Action.SetBed(celsius)              => Vector("temp", "set", "--bed", celsius.toString)
+    case Action.CoolDown                     => Vector("temp", "off")
     case Action.SetLight(LightMode.On)       => Vector("light", "on")
     case Action.SetLight(LightMode.Off)      => Vector("light", "off")
     case Action.SetLight(LightMode.Flashing) => Vector("light", "flash")

@@ -49,6 +49,9 @@ object CliEchoContractSpec:
       (Action.Pause, Scenarios.benchy.name, """"command":"pause""""),
       (Action.Resume, Scenarios.runout.name, """"command":"resume""""),
       (Action.Stop, Scenarios.benchy.name, """"command":"stop""""),
+      (Action.SetNozzle(220), Scenarios.idle.name, """"target_temp":220"""),
+      (Action.SetBed(60), Scenarios.idle.name, """"command":"set_bed_temp","temp":60"""),
+      (Action.CoolDown, Scenarios.idle.name, "M140 S0"),
     ) ++ speeds ++ lights
 
   inline private def names[A](using mirror: Mirror.SumOf[A]): Set[String] =
