@@ -28,9 +28,22 @@ object Keymap:
   def global(send: Msg => Unit, isPaused: Boolean = false): Vector[KeyBinding] =
     actions(send, isPaused) ++ screens(send, ScreenId.values.toVector)
 
-  /** All that works on `open` and leads somewhere, for reading only. */
-  def explained(open: ScreenId, isPaused: Boolean): Vector[KeyBinding] =
-    screen(open) ++ actions(_ => (), isPaused) ++ screens(_ => (), ScreenId.values.toVector.filter(_.isBuilt))
+  /** Keys, and what they do: all that works on `open` and leads somewhere. Those that belong together share a line. */
+  def explained(open: ScreenId, isPaused: Boolean): Vector[(String, String)] =
+    val built   = ScreenId.values.toVector.filter(_.isBuilt)
+    val own     = screen(open) ++ actions(_ => (), isPaused)
+    val pairs   = Together.flatMap((keys, _) => keys.drop(1))
+    val alone   = own.filterNot(_.triggers.exists(trigger => pairs.contains(trigger.spelling)))
+    val meaning = Together.map((keys, meaning) => keys.head -> (keys.mkString(" ") -> meaning)).toMap
+    alone.map(key => meaning.getOrElse(key.triggers.head.spelling, spelled(key) -> key.description)) ++ Vector(
+      built.map(_.key).mkString(" ") -> "open a screen",
+      "g"                            -> built.map(_.letter).mkString("then ", " ", ""),
+    )
+
+  private val Together: Vector[(Vector[String], String)] =
+    Vector(Vector("v", "V") -> "speed up, down", Vector(",", ".") -> "screens before, after")
+
+  private def spelled(key: KeyBinding): String = key.triggers.map(_.spelling).mkString(" or ")
 
   private def screens(send: Msg => Unit, which: Vector[ScreenId]): Vector[KeyBinding] = which.map: screen =>
     binding(Seq(screen.key.toString, s"g ${screen.letter}"), screen.title)(send(Msg.Navigate(screen))).hidden
@@ -42,6 +55,7 @@ object Keymap:
     binding("V", "speed down")(send(Msg.Intent(Wish.ChangeSpeed(-1)))).hidden,
     binding("L", "light")(send(Msg.Intent(Wish.ToggleLight))),
     binding("ctrl+r", "refresh")(send(Msg.Refresh)).copy(label = "^R"),
+    binding("M", "motion")(send(Msg.CycleMotion)).hidden,
     binding("?", "help")(send(Msg.Help)),
     binding("q", "quit")(send(Msg.Quit)),
     binding("esc", "back")(send(Msg.Back)).hidden,

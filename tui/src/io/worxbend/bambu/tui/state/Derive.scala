@@ -90,6 +90,9 @@ object Derive:
     case (None, Some(target)) if target <= 0     => HeaterPhase.Off
     case _                                       => HeaterPhase.Unknown
 
+  /** The part of the job that is done, 0 without one. */
+  def fraction(state: PrinterState): Double = state.job.flatMap(_.percent).getOrElse(0) / 100.0
+
   /** The step that the job is in. */
   def step(mode: HeroMode, stage: Option[Stage]): JobStep = mode match
     case HeroMode.Finished                                    => JobStep.Cool

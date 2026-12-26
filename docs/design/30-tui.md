@@ -11,7 +11,7 @@ the command log (`20-cli.md`), config keys and where preferences are stored (10-
 
 **Scope note.** This is the complete design: 11 screens, three themes, 30 animations. v0.1 ships a deliberate subset
 (section 8): Dashboard, Job, Temps, Files and Log, one theme (`molten`) plus the ASCII/16-colour fallback, and at most
-six animations (A04, A07, A08, A14 spinner only, A17, A19). Everything else is backlog and must not be started before
+six animations (A04, A07, A08, A14 spinner only, A17, A19) after a splash (A01). Everything else is backlog and must not be started before
 the v0.1 gate in the roadmap.
 
 Assumptions stated up front:
@@ -1398,23 +1398,26 @@ for golden tests.
 
 ## 4. States: connecting, connection lost, idle, finished, failed
 
-**Start-up splash** (skippable with any key; replaced by the connect checklist line while the first full push is
-awaited; `SplashScreen(content, effect, minimumDuration)` [G `Screen.scala:221`]):
+**Start-up splash** (`chrome/Splash.scala`, golden `title-*`). The name is printed row by row from the bed up in 0.9 s,
+a gleam passes over it in the last 0.3 s, and the dashboard follows. It shows half way:
 
 ```text
-                                                                                
-                  ██████   █████  ███    ███ ██████  ██    ██                   
-                  ██   ██ ██   ██ ████  ████ ██   ██ ██    ██                   
-                  ██████  ███████ ██ ████ ██ ██████  ██    ██                   
-                  ██   ██ ██   ██ ██  ██  ██ ██   ██ ██    ██                   
-                  ██████  ██   ██ ██      ██ ██████   ██████                    
-                                                                                
-                              ━━━━━━━━━━━━━━━━━━━▼                              
-                            a1 mini · local control                             
-                                                                                
-        ⠋ connecting to workshop …  TLS ✓  MQTT ✓  waiting for full push        
-                                                                                
+                                 ░░░░░░      ░░░░    ░░      ░░  ░░░░░░    ░░    ░░
+                                 ░░    ░░  ░░    ░░  ░░░░  ░░░░  ░▼    ░░  ░░    ░░
+                                 ██████    ████████  ██  ██  ██  █░░░░░    ░░    ░░
+                                 ██    ██  ██    ██  ██      ██  ██    ██  ██    ██
+                                 ██████    ██    ██  ██      ██  ██████    ████████
+                               ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔
+
+                                         A1 mini  ·  local control, no cloud
+
+                                            ⠸ connecting to the printer…
 ```
+
+It holds nobody up: the connection is made meanwhile; any key ends it and still does what it does; a question, an
+outage or an alert ends it at once. Glyphora's own `SplashScreen` cannot do either: it swallows the key and never ends
+early. There is none with `--no-splash`, `ui.splash = false`, any motion level but `full`, or less than 60x16. Its time
+starts after the first frame, because a cold JVM can take longer over that than the whole splash lasts.
 
 **Connection lost** — the last known values stay on screen without colours, under a double-border modal that says why,
 for how long, and when the next attempt is (1 s doubling to 30 s [R03 8.1]). CONNACK 5 (wrong access code) and an
@@ -1748,27 +1751,43 @@ Animations are referenced elsewhere in this doc as A01..A30.
 All of our clock reads go through one gate:
 
 ```scala
-// motion/Motion.scala
-enum MotionLevel { case Full, Reduced, Off }
-final class Motion(level: Signal[MotionLevel], focused: Signal[Boolean], capFps: Signal[Int]):
-  /** Elapsed animation time for a caller that wants a frame every `every`. Returns a frozen value (and registers no
-    * frame demand) when motion is off, the terminal is unfocused, or the caller's class of motion is disabled. */
-  def clock(every: FiniteDuration, kind: MotionKind = MotionKind.Ambient)(using ReactiveScope): FiniteDuration =
-    val allowed = level.get match
-      case MotionLevel.Full    => true
-      case MotionLevel.Reduced => kind == MotionKind.Essential
-      case MotionLevel.Off     => false
-    if !allowed || !focused.get then Motion.Frozen
-    else AnimationClock.elapsedEvery(every.max((1000 / capFps.get).millis).max(if level.peek == MotionLevel.Reduced then 250.millis else 0.millis))
-  def tween(s: Signal[Double], to: Double, d: FiniteDuration, e: Easing): Unit =
-    if level.peek == MotionLevel.Off then s.set(to) else { val _ = s.animateTo(to, if level.peek == MotionLevel.Reduced then d / 2 else d, e) }
-  def effect(run: => Unit): Unit = if level.peek == MotionLevel.Full then run   // frame effects are Full-only
+// motion/Motion.scala; it belongs to UiState, so that every view can reach it
+enum MotionKind { case Essential, Ambient }
+final class Motion(start: MotionLevel, frameCap: Int = 20):
+  val level: Signal[MotionLevel]
+  val focused: Signal[Boolean]
+  /** Animation time for a caller that wants a frame every `interval`; zero, and no demand for frames, when motion is
+    * off, the terminal is unfocused, or motion of this kind is not allowed. */
+  def clock(interval: FiniteDuration, kind: MotionKind = Ambient)(using ReactiveScope): FiniteDuration
+  def spinner(still: String, kind: MotionKind = Ambient)(using ReactiveScope): String  // `still` while it may not turn
+  def breath(period: FiniteDuration)(using ReactiveScope): Double                       // 0 to 1 and back
+  /** A number on its way to where it belongs. */
+  final class Glide(start: Double):
+    def now(using ReactiveScope): Double
+    def to(target: Double, time: FiniteDuration, easing: Easing): Unit                  // at once without motion
+    def jump(target: Double): Unit
+    def flash(time: FiniteDuration): Unit                                               // up, and back to 0
 ```
 
-`MotionKind.Essential` = motion that carries state with no static equivalent nearby (connection spinner, transfer
-progress); everything else is `Ambient`. **Bursts** (`motion/Burst.scala`): a time-boxed animation is a
-`Signal[Option[Long]]` start stamp; the widget reads the clock only while `now - start < duration`, so a periodic
-flourish (the idle sweep, A24) is triggered by `deps.ticker.after(period)` and costs frames only during its 1.2 s.
+`UiState` holds one `Glide` each for the part of the job that is done, both temperatures, the heartbeat and the splash;
+only `Update` moves them. `MotionKind.Essential` = motion that carries state with no static equivalent nearby (connection
+spinner, transfer progress); everything else is `Ambient`. **Bursts** (backlog, `motion/Burst.scala`): a time-boxed
+animation is a `Signal[Option[Long]]` start stamp; the widget reads the clock only while `now - start < duration`, so a
+periodic flourish (the idle sweep, A24) is triggered by `deps.ticker.after(period)` and costs frames only during its
+1.2 s.
+
+**As built for v0.1** (`MotionSpec`, `AnimatedWidgetsSpec`, golden `moving-*`): the splash and the six animations, where
+the catalogue says more than this list, are:
+
+- A04: only the bar moves. Percent, layer and build view show the reported value at once: a number on its way would be
+  one that the printer never said. A new job starts from 0.
+- A07: the fill is mixed with `shimmer` by up to 60 %, strongest where the temperature is now; while cooling with
+  `cool`. An even 18 % was hardly to be seen. None below 256 colours.
+- A08: the first value that is known is there at once.
+- A14: the spinner stands before the stage while the printer prepares or changes filament. It does not turn while the
+  job just prints: that goes on for hours, and would cost 12 frames a second all the time.
+- A17: the dot lights up with a report; the spinner stands for it while there is an attempt to connect.
+- A19: placeholders for the job, the heaters and the spools until the first full report, not after a failure.
 
 ### 5.2 Catalogue
 
@@ -1780,7 +1799,7 @@ view itself is re-evaluated per frame, see 5.4).
 
 | ID | Name | Trigger | Duration | Easing | Interval | Implementation | Cost |
 |---|---|---|---|---|---|---|---|
-| A01 | Splash "first layer" | app start | 1.2 s minimum, any key skips | `QuadOut` | ambient 50 ms | `override def splash = Some(SplashScreen(logo, Effect.sequence(Effect.sweepIn(500.millis), Effect.coalesce(400.millis)), 1200.millis))`; the logo line under the wordmark is drawn left-to-right like a nozzle pass | full frame, once |
+| A01 | Splash "first layer" | app start | 1.2 s, any key ends it | linear | 50 ms | `chrome/Splash.scala`, section 4: `Wordmark(progress)` is printed row by row | full frame, once |
 | A02 | Screen switch | `Navigate` | 160 ms (2 frames) | `QuadOut` | effect-driven | `runEffect("nav", Effect.slideIn(dir, 160.millis), scope = "content")`; direction = sign of the tab index delta; content column has `.key("content")` | content area, 2 frames |
 | A03 | Modal in | `pushScreen` of a modal | 160 ms (2 frames) | `QuadOut` | effect-driven | `runEffect("modal", Effect.fadeIn(160.millis), scope = "modal")` | modal rect |
 | A04 | Progress fill tween | `mc_percent` change | 640 ms (8 frames) | `CubicOut` | tween | `motion.tween(shownPercent, pct / 100.0, 640.millis, Easing.CubicOut)`; hero bar and big digits read `shownPercent` (digits round down so they never show a value the printer did not report yet) | hero bar row, 8 frames |
@@ -1822,10 +1841,9 @@ global reduced-motion switch (checked: no such symbol at `v0.20.0`; UPSTREAM can
 | `reduced` | no frame effects (A02, A03, A12, A15 pulse, A18 fade, A21 confetti, A22 glitch, A25, A30), no shimmer, glow, breathing, sweeps or feed chevrons; tweens run at half duration; fans and spinners step at >= 250 ms; celebration is a static `DONE!` with the summary |
 | `off` | no clock reads at all: tweens jump to the target, spinners are their first frame, fans show a static glyph plus the percent; the UI repaints only on data and input |
 
-Automatic adjustments: `SSH_CONNECTION` or `SSH_TTY` set -> default `reduced`; terminal unfocused
+Automatic adjustments: `SSH_CONNECTION` or `SSH_TTY` set -> default `reduced` (not built yet, OPEN-QUESTIONS D10); terminal unfocused
 (`onTerminalFocus(false)` [R01 section 2]) -> all motion frozen until focus returns (data still updates); colour depth
-below 256 -> shimmer, glow and gradients disabled (they band badly); `GLYPHORA_ASCII=1` -> braille spinners replaced by
-ASCII presets (`SpinnerPreset.Line`).
+below 256 -> shimmer, glow and gradients disabled (they band badly); ASCII glyphs -> `| / - \` instead of the braille spinner.
 
 ### 5.4 Frame budget
 
@@ -1865,7 +1883,7 @@ Rules that keep it there:
 
 ```scala
 // tui/src/io/worxbend/bambu/tui/BambuTui.scala
-// the complete picture; captured output, splash, keymap and themes follow with their roadmap tasks
+// the complete picture; captured output, keymap and themes follow with their roadmap tasks
 final class BambuTui(deps: TuiDeps) extends TuiApp:
   override def config: RunnerConfig =
     val base = RunnerConfig.Default                       // no tickRate on purpose (section 5.1)
@@ -1876,12 +1894,12 @@ final class BambuTui(deps: TuiDeps) extends TuiApp:
   override def inspector: Boolean = deps.settings.experimental         // f12 inspector only for developers
   override def theme: Theme = Themes.glyphora(ui.palette.peek, ui.glyphTier.peek)
   override def bindings: KeyBindings = Keymap.global(this, ui)
-  override def splash: Option[SplashScreen] = Option.when(ui.prefs.peek.splash && !deps.launch.noSplash)(Splash.screen)
   override def onStart(): Unit = …      // section 6.4
   override def onStop(): Unit = …
   override def onResize(size: Size): Unit = ui.dispatch(Msg.Resized(size))
-  override def onTerminalFocus(focused: Boolean): Unit = ui.dispatch(Msg.Focus(focused))
-  def view(using ReactiveScope, Theme): Element = Shell.view(ui, target.profile, deps.settings.zone, activeBindings)
+  override def onTerminalFocus(focused: Boolean): Unit = ui.dispatch(Msg.Watched(focused))
+  def view(using ReactiveScope, Theme): Element =           // or Splash.view, section 4
+    Shell.view(ui, target.profile, deps.settings.zone, activeBindings)
 ```
 
 picocli owns `main` (`TuiApp.main` is final and ignores args [R01 0.3]); the `tui` subcommand builds `TuiDeps` and calls
@@ -1955,7 +1973,7 @@ Glyphora is signals + a pure `view`, not Elm. We keep an Elm-shaped discipline o
 
 ```scala
 // state/UiState.scala — all fields are created once, as fields (never inside view)
-final class UiState(nothingKnown: PrinterState, now: Instant):
+final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion, splash: Boolean = false):
   val screen: Signal[ScreenId]            = Signal(ScreenId.Dashboard)
   val printer: Signal[PrinterState]       = Signal(nothingKnown)            // link and freshness are part of it
   val hero: Signal[HeroMode]              = Signal(HeroMode.Skeleton)       // Skeleton|Idle|Preparing|Running|Paused|Finished|Failed
@@ -1969,10 +1987,13 @@ final class UiState(nothingKnown: PrinterState, now: Instant):
   val refused: Signal[Set[Wish]]          = Signal(Set.empty)               // keys that core would refuse now; faint on the key bar
   val overlay: Signal[Option[Overlay]]    = Signal(None)                    // at most one at a time: Question(action, request, confirm, answer), Help, ConnectionLost
   val minute: Signal[Instant]             = Signal(UiState.minuteOf(now))   // changes once a minute
+  // on the way to what `printer` says (5.1); only for something to look at
+  val done, nozzle, bed: motion.Glide                                       // the part of the job, degrees
+  val beat: motion.Glide                                                    // up with every report, and back to 0
+  val title: motion.Glide                                                   // the splash; at 1 it is gone
 ```
 
-These are the signals of the dashboard. The others come with what shows them: eased copies `shownPercent`, `shownNozzle`,
-`shownBed` (M9), `progress: ProgressHistory` (Job), `raw: RawRing` (MQTT, <= 2000),
+These are the signals of the dashboard. The others come with what shows them: `progress: ProgressHistory` (Job), `raw: RawRing` (MQTT, <= 2000),
 `camera: CameraView`, `files: FilesView`, `discovery: Vector[Announcement]`, `jogInFlight` (section 3.7,
 rule 4), `prefs: UiPrefs` (saved with `deps.prefs.save`, debounced, on `deps.io`), and the widget states (`ListState`,
 `DataTableState[String]`, `TextInputState`, `LogState`, …), one per widget. The layout class is no signal: `responsive`
@@ -2005,7 +2026,8 @@ enum Msg:
   case Ticked(index: Int)                                 // a box of the open checklist
   case SendReturned(action: Action, result: Either[BambuError, CommandOutcome])
   case PrefsChanged(change: UiPrefs => UiPrefs)
-  case Resized(size: Size); case Focus(focused: Boolean)
+  case Resized(size: Size); case Watched(is: Boolean)      // whether the terminal has the focus
+  case CycleMotion; case SplashBegins; case SplashSkipped
   case SwitchProfile(name: String); case Demo(control: DemoControl)
   case InternalError(error: Throwable)
 
@@ -2042,7 +2064,7 @@ enum Action:                                              // each maps to one co
 | `SendReturned(a, result)` | `Left(Denied(StaleState))`: nothing was published and what was agreed to is no longer so -> judge again, which asks again; any other `Left` -> toast `Words.failure`; `Right(Unconfirmed)` -> toast "sent, but the printer has not confirmed it"; any other `Right` -> toast `a.done`. What went out is added to `commands` |
 | `Quit` | without a connection or a job, or the second time: `quit()` at once; otherwise the toast "the print goes on without the dashboard" and `quit()` after 600 ms on `deps.ticker` |
 | `Navigate(to)` | `screen.set(to)`, A02; start/stop screen-scoped resources (camera stream, discovery listener, file listing) through that screen's `TaskScope` |
-| `Focus(f)` | `motion.focused.set(f)` |
+| `Watched(is)` | `motion.focused.set(is)` |
 
 Blocking work (`session.send`, `session.refresh`, FTPS list/transfer, camera open, discovery listen, 3MF parsing,
 image decode, CSV export, `CommandRunner.run`) always runs on **`deps.io`** (core's virtual-thread executor) and comes
@@ -2390,10 +2412,10 @@ document belongs to v0.1 and in which roadmap milestone each part lands.
 | Part | v0.1 | Backlog |
 |---|---|---|
 | Screens | Dashboard, Job, Temps, Files, Log (the tool log + events in one list) | Filament, Camera, Control, Events (full), MQTT inspector, Settings, Picker |
-| Chrome | top bar, alert strip, key bar, help `?`, confirm modals for the three core styles, connection-lost overlay, toasts | command line `:`, palette entries beyond bindings, splash |
+| Chrome | top bar, alert strip, key bar, help `?`, confirm modals for the three core styles, connection-lost overlay, toasts | command line `:`, palette entries beyond bindings |
 | Actions | pause/resume `p`, stop `X`, speed `v`, light `L`, refresh `ctrl+r`, set nozzle/bed, cool down, files list/upload/download/delete, start print (preflight) | jog, home, extrude, filament load/unload/edit, calibrate, skip objects, print options |
 | Look | theme `molten`; ASCII glyph tier and 16-colour fallback; layouts `Wide` and `Compact` | `frost`, `phosphor`, user theme files, Nerd Font tier, `Standard`/`Tiny` layouts |
-| Motion | A04 progress tween, A07 heat glow, A08 number tween, A14 spinner (stock), A17 link heartbeat, A19 skeleton; levels `full` and `off` | the other 24 animations, `reduced` level, frame HUD |
+| Motion | A04 progress tween, A07 heat glow, A08 number tween, A14 spinner (stock), A17 link heartbeat, A19 skeleton, A01 splash; levels `full`, `off` and a plain `reduced` | the other 23 animations, `reduced` over SSH, frame HUD |
 | Tests | derivations, `KeymapSpec`, widget goldens, Update + verdict matrix, bridge flood, screen goldens at both sizes, the flows of 6.9, PTY smoke | `slow` frame-budget soak in nightly CI, a11y mono goldens, SVG snapshot harness |
 
 | Roadmap milestone | TUI content |

@@ -29,7 +29,7 @@ object Help:
   def keys(send: Msg => Unit): Vector[KeyBinding] = Vector(binding(Seq("esc", "?"), "close")(send(Msg.Dismiss)))
 
   /** @param below the keys of the screen */
-  def view(ui: UiState, zone: ZoneId, below: Vector[KeyBinding])(using
+  def view(ui: UiState, zone: ZoneId, below: Vector[(String, String)])(using
       theme: BambuTheme,
   )(using ReactiveScope, Theme): Element =
     val commands = ui.commands.get.entries
@@ -37,10 +37,11 @@ object Help:
       val width = Width.min(size.width - 2)
       val cell  = (width - 4 - Gap) / 2
       // the longest key and a space, and where there is room a little more
-      val keys  = below.map(spelled(_).length).maxOption.getOrElse(0) + (if width < Width then 1 else 2)
-      val half  = (below.size + 1) / 2
-      val left  = below.take(half)
-      val right = below.drop(half).map(Some(_)).padTo(half, None)
+      val shown = below.take((size.height - 2) * 2)
+      val keys  = shown.map(_._1.length).maxOption.getOrElse(0) + (if width < Width then 1 else 2)
+      val half  = (shown.size + 1) / 2
+      val left  = shown.take(half)
+      val right = shown.drop(half).map(Some(_)).padTo(half, None)
       val table = left
         .zip(right)
         .map: (one, other) =>
@@ -53,15 +54,14 @@ object Help:
         else commands.reverseIterator.take(room).map(entry => start(told(entry, zone))).toVector
       val title = start(Vector(strong("Sent from here"), muted(", as in a shell")))
       val gap   = if size.height - 2 > table.size + 1 + sent.size then Vector(blank) else Vector.empty
-      val rows  = table ++ gap ++ (title +: sent)
+      // the keys go first: on the smallest screen there may be no room for more
+      val rows  = (table ++ gap ++ (title +: sent)).take((size.height - 2).max(1))
       centered(width, rows.size + 2)(Card("Help", frame = Card.Frame.Raised)(rows*))
     }
 
-  private def spelled(key: KeyBinding): String = key.triggers.map(_.spelling).mkString(" or ")
-
-  private def meaning(key: KeyBinding, keys: Int, width: Int)(using theme: BambuTheme): Spans = Vector(
-    Span(spelled(key).padTo(keys, ' '), theme.strong(theme.accent)),
-    muted(Paint.wrapped(key.description, width - keys, 1).mkString),
+  private def meaning(key: (String, String), keys: Int, width: Int)(using theme: BambuTheme): Spans = Vector(
+    Span(key._1.padTo(keys, ' '), theme.strong(theme.accent)),
+    muted(Paint.wrapped(key._2, width - keys, 1).mkString),
   )
 
   private def told(entry: CommandLogEntry, zone: ZoneId)(using theme: BambuTheme): Spans =

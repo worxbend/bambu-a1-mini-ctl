@@ -5,6 +5,8 @@ import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.Job
 import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrintType
+import io.worxbend.bambu.core.model.StageKind
+import io.worxbend.bambu.tui.motion.MotionKind
 import io.worxbend.bambu.tui.state.Derive
 import io.worxbend.bambu.tui.state.HeroMode
 import io.worxbend.bambu.tui.state.LayoutClass
@@ -27,6 +29,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 
+import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.DurationLong
 import scala.concurrent.duration.FiniteDuration
 
@@ -49,7 +52,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(usi
   private val unknown = faint(glyphs.unknown)
 
   def view: Element = (mode, state.job) match
-    case (HeroMode.Skeleton, _)         => skeleton
+    case (HeroMode.Skeleton, _)         => if ui.isAwaited && layout != LayoutClass.Tiny then awaited else unreached
     case (HeroMode.Finished, Some(job)) => ended(job, Frame.Done, "FINISHED", "DONE!", glyphs.ok, theme.ok)
     case (HeroMode.Failed, Some(job))   => ended(job, Frame.Failed, "FAILED", "FAILED", glyphs.failed, theme.error)
     case (HeroMode.Idle, _) | (_, None) => idle
@@ -90,7 +93,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(usi
       spacer(1),
     ).fill,
     blank,
-    widget(HeroBar(fraction(job), barColor)).length(1),
+    widget(HeroBar(ui.done.now, barColor)).length(1),
     split(Bits.steps(Derive.step(mode, state.stage), mode), received(job)),
   )
 
@@ -103,7 +106,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(usi
     if layout == LayoutClass.Tiny then
       Card("Job", stateWord)(
         heading(job, Vector(percentWord(job))),
-        widget(HeroBar(fraction(job), barColor)).length(1),
+        widget(HeroBar(ui.done.now, barColor)).length(1),
         split(count, time),
       )
     else
@@ -115,7 +118,7 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(usi
           spacer(3),
           column(
             split(count, time),
-            widget(HeroBar(fraction(job), barColor)).length(1),
+            widget(HeroBar(ui.done.now, barColor)).length(1),
             split(stage, Vector(muted("elapsed ")) ++ elapsed(job)),
           ).fill,
         ).length(3),
@@ -179,8 +182,11 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(usi
     state.stage
       .filter(_ => state.gcodeState.isBusy)
       .fold(Vector(unknown)): stage =>
+        val still  = if mode == HeroMode.Paused then glyphs.paused else glyphs.active
+        // printing goes on for hours; what leads there is over soon
+        val isStep = mode == HeroMode.Preparing || stage.kind == StageKind.FilamentChange
         Vector(
-          Span(s"${if mode == HeroMode.Paused then glyphs.paused else glyphs.active} ", style),
+          Span(s"${if isStep then ui.motion.spinner(still) else still} ", style),
           plain(stage.label.stripPrefix("paused: ")),
         )
 
@@ -247,15 +253,52 @@ final class Hero(ui: UiState, zone: ZoneId, layout: LayoutClass, room: Size)(usi
       Vector(muted(if layout == LayoutClass.Tiny then wait else s"$wait before removing the part"))
     else Vector(Span(s"${glyphs.ok} ", theme.ok), muted("the bed is cool, take the part off"))
 
-  private def skeleton: Element = state.link match
+  private def ghost(width: Int): Element = widget(Ghost(ui.motion.clock(80.millis))).length(width)
+
+  /** The places of what the first report will say. */
+  private def awaited: Element =
+    val told            = Span(ui.motion.spinner(glyphs.paused, MotionKind.Essential), theme.accent)
+    val words           = Vector(told, muted(s" ${Words.connecting(state.link)}"))
+    def one(cells: Int) = row(ghost(cells), spacer).length(1)
+    val size            = if isLarge then BlockText.Size.Large else BlockText.Size.Small
+    val letters         = BlockText("--%", size, _ => theme.faint)
+    val percent         =
+      if BlockText.isDrawable(size, glyphs) then widget(letters).length(letters.width)
+      else column(blank, start(Vector(faint("-- %")))).length(4)
+    val bar             = widget(Ghost(ui.motion.clock(80.millis))).length(1)
+    val names           = Vector("Layer", "Left", "Done at", "Elapsed", "Stage")
+    if isLarge then
+      Card("Job")(
+        one(26),
+        blank,
+        row(
+          percent,
+          spacer(4),
+          column(names.map(name => row(start(Vector(muted(name))).length(10), ghost(12), spacer).length(1))*).fill,
+          spacer(1),
+          widget(BuildView(0, 0, active = false)).length(20),
+          spacer(1),
+        ).fill,
+        blank,
+        bar,
+        start(words),
+      )
+    else
+      val rows = Vector(
+        one(26),
+        blank,
+        row(percent, spacer(3), column(one(14), bar, start(words)).fill).length(3),
+      )
+      Card("Job")(rows*)
+
+  private def unreached: Element = state.link match
     case LinkState.Failed(error) =>
       poster(Frame.Failed, Vector(Span("NO CONNECTION", theme.strong(theme.error))), "", _ => theme.error)(
         Vector.empty,
       )(Some((error.message +: error.hint.map(_.capitalize).toVector).mkString(". ") -> theme.text))
     case link                    =>
       val outage = ui.outage.get
-      val told   =
-        if outage.isEmpty && link != LinkState.Syncing then "connecting to the printer" else Words.attempt(link, outage)
+      val told   = if outage.isEmpty then Words.connecting(link) else Words.attempt(link, outage)
       poster(Frame.Normal, Vector(muted(glyphs.ellipsis)), "--%", _ => theme.faint)(Vector(muted(told)))(
         outage.map(outage => s"No connection yet: ${outage.cause}" -> theme.warning),
       )

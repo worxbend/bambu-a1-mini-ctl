@@ -7,6 +7,7 @@ import io.worxbend.bambu.core.model.LightMode
 import io.worxbend.bambu.core.model.SdCard
 import io.worxbend.bambu.core.model.Tray
 import io.worxbend.bambu.core.model.TrayRef
+import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.tui.state.Derive
 import io.worxbend.bambu.tui.state.EventLog
 import io.worxbend.bambu.tui.state.HeaterPhase
@@ -85,38 +86,57 @@ object DashboardScreen:
 
     // ---- heaters
 
-    def nozzle: Element = heater("Nozzle", state.temperatures.nozzle, NozzleEnd, theme.palette.heat, _.nozzle)
-    def bed: Element    = heater("Bed", state.temperatures.bed, BedEnd, theme.palette.bed, _.bed)
+    def nozzle: Element =
+      heater("Nozzle", state.temperatures.nozzle, ui.nozzle, NozzleEnd, theme.palette.heat, _.nozzle)
+    def bed: Element    = heater("Bed", state.temperatures.bed, ui.bed, BedEnd, theme.palette.bed, _.bed)
 
     private def heater(
         name: String,
-        heater: Heater,
+        real: Heater,
+        shown: Motion#Glide,
         end: Double,
         colors: ColorRamp,
         read: TempSample => Option[Double],
     ): Element =
+      val heater = onTheWay(real, shown)
+      val phase  = Derive.heater(real)
+      val glow   = this.glow(phase)
       val target = heater.target.fold(Vector(unknown)): target =>
         if target > 0 then
           Vector(muted(s"${glyphs.arrow} "), plain(s"${math.round(target)}"), muted(s" ${glyphs.degree}C"))
         else Vector(muted(s"${glyphs.arrow} off"))
       val first  = split(reading(heater, end, colors), target)
-      val gauge  = widget(TempGauge(heater.current, heater.target, end, colors)).length(2)
-      val spark  = widget(TempSpark(readings(_, read), end, colors)).fill
-      if isWide then Card(name, phase(heater))(first, blank, gauge, blank, spark, extremes(read))
-      else Card(name, phase(heater))(first, gauge, spark)
+      val gauge  =
+        if ui.isAwaited then column(ghost.length(1), blank).length(2)
+        else widget(TempGauge(heater.current, heater.target, end, colors, glow)).length(2)
+      val spark  = if ui.isAwaited then ghost.fill else widget(TempSpark(readings(_, read), end, colors)).fill
+      val word   = told(phase, isBright = glow.exists(_.strength > 0.5))
+      if isWide then Card(name, word)(first, blank, gauge, blank, spark, extremes(read))
+      else Card(name, word)(first, gauge, spark)
+
+    private def onTheWay(heater: Heater, shown: Motion#Glide): Heater =
+      heater.copy(current = heater.current.map(_ => shown.now))
+
+    private def ghost: WidgetElement = widget(Ghost(ui.motion.clock(80.millis)))
+
+    /** It breathes while it heats, and slower while it cools. */
+    private def glow(phase: HeaterPhase): Option[Glow] = phase match
+      case HeaterPhase.Heating if theme.blends => Some(Glow(theme.palette.shimmer, ui.motion.breath(1600.millis)))
+      case HeaterPhase.Cooling if theme.blends => Some(Glow(theme.palette.cool, ui.motion.breath(3.seconds)))
+      case _                                   => None
 
     private def reading(heater: Heater, end: Double, colors: ColorRamp): Spans = heater.current.fold(Vector(unknown)):
       value =>
         Vector(Span(Fmt.decimal(value), theme.strong(theme.on(colors, value / end))), muted(s" ${glyphs.degree}C"))
 
-    private def phase(heater: Heater): Spans =
-      val (symbol, word, style) = Derive.heater(heater) match
+    private def told(phase: HeaterPhase, isBright: Boolean): Spans =
+      val (symbol, word, style) = phase match
         case HeaterPhase.Heating => (glyphs.up, "heating", theme.accent)
         case HeaterPhase.Holding => (glyphs.active, "holding", theme.ok)
         case HeaterPhase.Cooling => (glyphs.down, "cooling", Style.fg(theme.palette.cool))
         case HeaterPhase.Off     => (glyphs.idle, "off", theme.muted)
         case HeaterPhase.Unknown => (glyphs.unknown, "", theme.faint)
-      Vector(Span(s"$symbol $word".trim, style))
+      Vector(Span(s"$symbol $word".trim, if isBright then theme.strong(style) else style))
 
     private def readings(cells: Int, read: TempSample => Option[Double]): Vector[Option[Double]] =
       val history = ui.temps.get
@@ -136,8 +156,8 @@ object DashboardScreen:
         val target = heater.target.filter(_ > 0).map(target => muted(s" ${glyphs.arrow} ${math.round(target)}"))
         (muted(s" $name ") +: reading(heater, end, colors).take(1)) ++ target
       split(
-        one("nozzle", state.temperatures.nozzle, NozzleEnd, theme.palette.heat),
-        one("bed", state.temperatures.bed, BedEnd, theme.palette.bed) :+ plain(" "),
+        one("nozzle", onTheWay(state.temperatures.nozzle, ui.nozzle), NozzleEnd, theme.palette.heat),
+        one("bed", onTheWay(state.temperatures.bed, ui.bed), BedEnd, theme.palette.bed) :+ plain(" "),
       )
 
     // ---- motion
@@ -209,7 +229,12 @@ object DashboardScreen:
       val title   = ams.units.headOption.fold("Filament")(unit => s"Filament ${glyphs.separator} ${nameOf(unit.kind)}")
       val feeding = trays.collectFirst { case (name, tray) if tray.ref == ams.active => name }
       val told    = feeding.fold(Vector(faint("none in use")))(name => Vector(muted("in use "), Span(name, theme.accent)))
-      if trays.isEmpty then Card(title)(spacer, middle(Vector(muted("no spool is known"))), spacer)
+      if trays.isEmpty && ui.isAwaited then
+        // as many as the usual printer has
+        val spools = Vector.fill(5)(if isWide then column(spacer(3), ghost.length(2)).fill
+        else column(spacer(1), ghost.length(1)).length(6))
+        Card(title)(row(spools*).gap(if isWide then 4 else 3).fill)
+      else if trays.isEmpty then Card(title)(spacer, middle(Vector(muted("no spool is known"))), spacer)
       else if isWide then
         val cards = trays.map((name, tray) => SpoolCard(name, tray, tray.ref == ams.active))
         val sized = if cards.sizeIs < 4 then cards.map(_.length(SpoolCard.Width)) :+ spacer else cards.map(_.fill)

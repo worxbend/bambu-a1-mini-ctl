@@ -408,7 +408,7 @@ is picked up, in the same table form, appended to this file.
 | M13 Filament | `filament list/load/unload/set/rfid/retry/continue/abort/profiles`, `nozzle`, TUI Filament screen, `--while-paused` | G6; H7 |
 | M14 Observability | `wait`, `events` and hooks, `hms list/explain`, `info`, job history, snapshot cache and `status --cached`, `status -o line/waybar/template`, TUI Events screen | G1 captures |
 | M15 Power tools | `gcode`, `mqtt sub/pub/version`, TUI MQTT inspector, `config get/set/unset/edit`, fish and dynamic completion, `options`, `skip` | G2; per-command hardware checks |
-| M16 Look and delight | themes `frost` and `phosphor`, user theme files, the remaining 24 animations, `reduced` motion level, splash, command line `:`, Settings and Picker screens, `Standard` and `Tiny` layouts, frame HUD | OPEN-QUESTIONS D9, D10 (reference terminal, default look) |
+| M16 Look and delight | themes `frost` and `phosphor`, user theme files, the remaining 23 animations, `reduced` as the default over SSH, command line `:`, Settings and Picker screens, `Standard` and `Tiny` layouts, frame HUD | OPEN-QUESTIONS D9, D10 (reference terminal, default look) |
 | M17 Files extras | `files tree/du/mv/mkdir/inspect`, `timelapse *`, `logs *`, `discover` with follow-IP (if M6-11 slipped) | G3 findings |
 | Commands that need a new core case first | `hms dismiss`, TUI "clear error", `filament settings` (`00-contracts.md` §6) | wire command verified on hardware |
 

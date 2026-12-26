@@ -8,7 +8,9 @@ import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.tui.chrome.Confirm
 import io.worxbend.bambu.tui.chrome.Help
 import io.worxbend.bambu.tui.chrome.Shell
+import io.worxbend.bambu.tui.chrome.Splash
 import io.worxbend.bambu.tui.keys.Keymap
+import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
 import io.worxbend.bambu.tui.state.Effects
 import io.worxbend.bambu.tui.state.HeroMode
@@ -20,6 +22,7 @@ import io.worxbend.bambu.tui.state.UiState
 import io.worxbend.bambu.tui.state.Update
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.GlyphTier
+import io.worxbend.bambu.uikit.MotionLevel
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.dsl.*
 import io.worxbend.tui.terminal.ColorDepth
@@ -39,7 +42,12 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     .find(_.profile == deps.initial)
     .getOrElse(throw IllegalArgumentException(s"no profile is called '${deps.initial}'"))
   private val look     = BambuTheme.screen(settings.colors, ascii = settings.glyphs == GlyphTier.Ascii)
-  private val ui       = UiState(nothingKnown(target), deps.clock.now())
+  private[tui] val ui  = UiState(
+    nothingKnown(target),
+    deps.clock.now(),
+    Motion(settings.motion, settings.frameCap),
+    splash = settings.splash && !deps.launch.noSplash && settings.motion == MotionLevel.Full,
+  )
   private val running  = AtomicReference(Option.empty[Running])
 
   /** Ends the TUI when it runs out. */
@@ -81,6 +89,10 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     running.set(Some(Running(session, update, bridge, sampler)))
     deps.launch.screen.flatMap(ScreenId.named).foreach(screen => update(Msg.Navigate(screen)))
     bridge.start()
+    // on the first frame a JVM can spend longer than the whole picture lasts
+    if ui.title.peek < 1 then queue.postLast(update(Msg.SplashBegins))
+
+  override def onTerminalFocus(focused: Boolean): Unit = dispatch(Msg.Watched(focused))
 
   override def onStop(): Unit = running.get.foreach: running =>
     farewell.get.foreach(_.close())
@@ -92,7 +104,18 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     given BambuTheme = look
     // the keys depend on these, and `bindings` cannot subscribe
     val _            = (ui.screen.get, ui.hero.get, ui.overlay.get)
-    Shell.view(ui, target.profile, settings.zone, activeBindings)
+    responsive { size =>
+      if ui.title.now < 1 && Splash.fits(size) then
+        // it goes with the first key, and the key still does what it does
+        Splash
+          .view(ui)
+          .focusable
+          .autofocus
+          .onKeyEvent: _ =>
+            dispatch(Msg.SplashSkipped)
+            false
+      else Shell.view(ui, target.profile, settings.zone, activeBindings)
+    }
 
   /** Whatever [[UiState.overlay]] holds. Glyphora keeps the focus in it and shows it over the screen. */
   private object over extends Screen, Layer:

@@ -28,6 +28,16 @@ enum Msg:
   /** What the keys do. */
   case Help
 
+  /** More or less motion, or none. */
+  case CycleMotion
+
+  /** Whether the user looks at this terminal, as far as it can tell. */
+  case Watched(is: Boolean)
+
+  /** The first frame is on the screen, so that nobody misses the beginning. */
+  case SplashBegins
+  case SplashSkipped
+
   /** The user wants to leave. */
   case Quit
 

@@ -10,6 +10,7 @@ import io.worxbend.bambu.core.event.PrinterEvent.JobStarted
 import io.worxbend.bambu.core.event.PrinterEvent.LinkChanged
 import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
 import io.worxbend.bambu.core.log.Log
+import io.worxbend.bambu.core.model.Heater
 import io.worxbend.bambu.core.model.HmsError
 import io.worxbend.bambu.core.model.HmsSeverity
 import io.worxbend.bambu.core.model.JobPhase
@@ -22,6 +23,9 @@ import io.worxbend.bambu.core.session.GuardOverrides
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.core.session.Verdict
+import io.worxbend.bambu.tui.motion.Motion
+import io.worxbend.bambu.uikit.MotionLevel
+import io.worxbend.tui.core.Easing
 import io.worxbend.tui.dsl.Notifications
 
 import java.time.Instant
@@ -55,10 +59,7 @@ final class Update(
     leave: FiniteDuration => Unit,
     whenOnline: () => Unit = () => (),
 ):
-
-  import Update.Farewell
-  import Update.freshReport
-  import Update.isUrgent
+  import Update.*
 
   private val waiting = AtomicBoolean(true)
 
@@ -67,7 +68,14 @@ final class Update(
   /** What the printer has not answered yet. Pressing the key again meanwhile sends nothing more. */
   private val inFlight = AtomicReference(Set.empty[Action])
 
-  def apply(msg: Msg): Unit = msg match
+  def apply(msg: Msg): Unit =
+    act(msg)
+    // nothing that has to be known or answered waits for a picture
+    if ui.title.peek < 1 && (ui.overlay.peek.nonEmpty || ui.outage.peek.nonEmpty || isAlarming) then ui.title.jump(1)
+
+  private def isAlarming: Boolean = Alert.of(ui.printer.peek, ui.staleness.peek, None).nonEmpty
+
+  private def act(msg: Msg): Unit = msg match
     case Msg.Printer(event)                => happened(event)
     case Msg.Tick                          => tick()
     case Msg.Navigate(to)                  => navigate(to)
@@ -81,6 +89,10 @@ final class Update(
       finished(action)
       judge(action, Some(refreshed))
     case Msg.Help                          => open(Overlay.Help)
+    case Msg.CycleMotion                   => cycleMotion()
+    case Msg.Watched(is)                   => ui.motion.focused.set(is)
+    case Msg.SplashBegins                  => ui.title.to(1, TitleTime, Easing.Linear)
+    case Msg.SplashSkipped                 => ui.title.jump(1)
     case Msg.Quit                          => quit()
     case Msg.Accept                        => accept()
     case Msg.Dismiss                       => close()
@@ -113,11 +125,24 @@ final class Update(
   private def isKnown: Boolean = !waiting.get
 
   private def show(state: PrinterState): Unit =
+    val before = ui.printer.peek
     ui.printer.set(state)
+    moveOn(before, state)
     ui.hero.set(Derive.heroMode(state, ui.dismissed.peek))
     ui.refused.set(Wish.Shown.map(_._2).filter(isRefused(_, state)).toSet)
     judgeAge(state)
     if state.freshness.complete && waiting.compareAndSet(true, false) then whenOnline()
+
+  private def moveOn(before: PrinterState, now: PrinterState): Unit =
+    if now.job.map(_.observedSince) != before.job.map(_.observedSince) then ui.done.jump(0)
+    ui.done.to(Derive.fraction(now), 640.millis, Easing.CubicOut)
+    follow(ui.nozzle, before.temperatures.nozzle, now.temperatures.nozzle)
+    follow(ui.bed, before.temperatures.bed, now.temperatures.bed)
+    ui.beat.flash(160.millis)
+
+  /** From nothing there is no way to the first value that would not pass wrong ones. */
+  private def follow(shown: Motion#Glide, before: Heater, now: Heater): Unit = now.current.foreach: value =>
+    if before.current.isEmpty then shown.jump(value) else shown.to(value, 400.millis, Easing.QuadOut)
 
   /** The state of the session knows best when the last message came: one that changes nothing is no event. */
   private def tick(): Unit =
@@ -254,6 +279,12 @@ final class Update(
       answer.ticked.update(ticked => if ticked(index) then ticked - index else ticked + index)
     case _                                       => ()
 
+  private def cycleMotion(): Unit =
+    val levels = MotionLevel.values
+    val next   = levels((ui.motion.level.peek.ordinal + 1) % levels.length)
+    ui.motion.level.set(next)
+    toasts.info(s"motion: ${next.toString.toLowerCase(java.util.Locale.ROOT)}")
+
   // ---- the way out
 
   /** The print does not need the TUI, and whoever closes it should know that. */
@@ -284,6 +315,9 @@ final class Update(
         case _                                   => ()
 
 object Update:
+
+  /** A dashboard has more to do than to show its name. */
+  private val TitleTime = 1200.millis
 
   /** Long enough to read a few words. */
   private val Farewell = 600.millis

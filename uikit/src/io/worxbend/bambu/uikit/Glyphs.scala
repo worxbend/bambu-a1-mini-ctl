@@ -41,6 +41,8 @@ final case class Glyphs(
     bed: String,
     /** A turning fan, one symbol per step. */
     fan: Vector[String],
+    /** Something is under way, one symbol per step. */
+    spinner: Vector[String],
     /** Between the areas of a bar of the screen. */
     rule: String,
     /** Where something could be and nothing is. */
@@ -64,7 +66,7 @@ final case class Glyphs(
   /** What pictures are made of: a picture falls apart unless each of these takes one cell. */
   def drawing: Vector[String] =
     Vector(nozzle, bed, gap, hazard, track, ghost, edgeLeft, edgeRight, marker, barDone, barLeft) ++
-      fan ++ signal ++ eighths ++ spark
+      fan ++ spinner ++ signal ++ eighths ++ spark
 
 object Glyphs:
   val Unicode: Glyphs = Glyphs(
@@ -94,6 +96,7 @@ object Glyphs:
     nozzle = "▼",
     bed = "▔",
     fan = Vector("◴", "◷", "◶", "◵"),
+    spinner = Vector("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"),
     rule = "│",
     gap = "╌",
     hazard = "▚",
@@ -133,6 +136,7 @@ object Glyphs:
     nozzle = "V",
     bed = "_",
     fan = Vector("|", "/", "-", "\\"),
+    spinner = Vector("|", "/", "-", "\\"),
     rule = "|",
     gap = "-",
     hazard = "/",

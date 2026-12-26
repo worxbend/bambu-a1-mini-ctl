@@ -28,6 +28,10 @@ object Words:
     case GuardViolation.StaleState(age)                      => s"cannot $what: the last report is ${seconds(age)} old"
     case other                                               => s"cannot $what: ${BambuError.Denied(other, what).message}"
 
+  /** Before the first report. */
+  def connecting(link: LinkState): String =
+    if link == LinkState.Syncing then attempt(link, None) else "connecting to the printer"
+
   /** What is being done about a missing connection. */
   def attempt(link: LinkState, outage: Option[Outage]): String = link match
     case LinkState.Reconnecting(failed, _, _) =>

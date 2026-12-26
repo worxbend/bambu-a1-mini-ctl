@@ -20,7 +20,12 @@ import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
 
 /** The whole TUI beside a simulated printer, on time that only the test moves. */
-final class TuiRig private (val pilot: Pilot, app: BambuTui, val simulator: SimConnector, val ticker: ManualTicker):
+final class TuiRig private (
+    val pilot: Pilot,
+    val app: BambuTui,
+    val simulator: SimConnector,
+    val ticker: ManualTicker,
+):
 
   def clock: SimClock = simulator.clock
 
@@ -46,15 +51,22 @@ final class TuiRig private (val pilot: Pilot, app: BambuTui, val simulator: SimC
     val _ = pilot.settle()
 
 object TuiRig:
+  private val RealTime = () => System.nanoTime()
 
-  /** With a printer that has been in `scenario` for `after`, by default until its cue. */
+  /**
+   * With a printer that has been in `scenario` for `after`, by default until its cue.
+   *
+   * @param frames
+   *   the time in nanoseconds that is shown to what moves
+   */
   def using[A](
       scenario: Scenario,
       size: Size = Size(120, 36),
       after: Option[FiniteDuration] = None,
       change: TuiDeps => TuiDeps = identity,
+      frames: () => Long = RealTime,
   )(body: TuiRig => A): A =
-    start(scenario, size, after.getOrElse(scenario.cue), change): (pilot, app, simulator, ticker) =>
+    start(scenario, size, after.getOrElse(scenario.cue), change, frames): (pilot, app, simulator, ticker) =>
       pilot.settle()
       val rig = TuiRig(pilot, app, simulator, ticker)
       SimTime.connect(rig.session, rig.clock)
@@ -62,18 +74,28 @@ object TuiRig:
       body(rig)
 
   /** Simulated time stands still, so no report arrives. */
-  def unconnected[A](scenario: Scenario)(body: Pilot => A): A =
-    start(scenario, Size(120, 36), Duration.Zero, identity)((pilot, _, _, _) => body(pilot))
+  def unconnected[A](
+      scenario: Scenario,
+      size: Size = Size(120, 36),
+      change: TuiDeps => TuiDeps = identity,
+      frames: () => Long = RealTime,
+  )(body: Pilot => A): A = start(scenario, size, Duration.Zero, change, frames)((pilot, _, _, _) => body(pilot))
 
   /** With a printer that ends every attempt to connect with `error`. */
-  def refused[A](error: BambuError)(body: Pilot => A): A =
+  def refused[A](error: BambuError, change: TuiDeps => TuiDeps = identity)(body: Pilot => A): A =
     val refusing = (deps: TuiDeps) =>
-      deps.copy(connector = new PrinterConnector:
+      change(deps).copy(connector = new PrinterConnector:
         export deps.connector.{camera, discovery, files}
         def mqtt(target: PrinterTarget): Result[MqttPort] = Left(error))
-    start(Scenarios.idle, Size(120, 36), Duration.Zero, refusing)((pilot, _, _, _) => body(pilot))
+    start(Scenarios.idle, Size(120, 36), Duration.Zero, refusing, RealTime)((pilot, _, _, _) => body(pilot))
 
-  private def start[A](scenario: Scenario, size: Size, after: FiniteDuration, change: TuiDeps => TuiDeps)(
+  private def start[A](
+      scenario: Scenario,
+      size: Size,
+      after: FiniteDuration,
+      change: TuiDeps => TuiDeps,
+      frames: () => Long,
+  )(
       body: (Pilot, BambuTui, SimConnector, ManualTicker) => A,
   ): A =
     val clock     = SimClock()
@@ -81,5 +103,5 @@ object TuiRig:
     val simulator = SimConnector(scenario, clock)
     clock.advance(after)
     val app       = BambuTui(change(TestDeps(simulator, clock, ticker)))
-    try Pilot.using(size)(app.runWith(_))(body(_, app, simulator, ticker))
+    try Pilot.using(size)(app.runWith(_, frames))(body(_, app, simulator, ticker))
     finally simulator.close()

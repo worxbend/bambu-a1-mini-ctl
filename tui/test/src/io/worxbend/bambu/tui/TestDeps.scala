@@ -12,8 +12,11 @@ import io.worxbend.bambu.uikit.Ticker
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.bambu.uikit.UiSettings
 import io.worxbend.bambu.uikit.UiStateStore
+import io.worxbend.tui.core.BufferExport
 import io.worxbend.tui.testsupport.Pilot
 
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.ZoneOffset
 
 import scala.concurrent.duration.DurationInt
@@ -44,4 +47,20 @@ object TestDeps:
 /** Only bounds a failure: on a busy machine the first frame alone can take many seconds. */
 val Patience: FiniteDuration = 2.minutes
 
-extension (pilot: Pilot) def settle(): Pilot = pilot.waitForIdle(Patience)
+extension (pilot: Pilot)
+  def settle(): Pilot = pilot.waitForIdle(Patience)
+
+  /**
+   * Compares the screen with a golden frame. `GLYPHORA_GOLDEN_UPDATE=<tui/test/resources>` writes the files anew, and
+   * `BAMBU_FRAMES=<directory>` leaves a picture of every frame there.
+   */
+  def looksLike(file: String, styled: Boolean = false): Unit =
+    sys.env
+      .get("BAMBU_FRAMES")
+      .foreach: dir =>
+        Files.writeString(
+          Files.createDirectories(Path.of(dir)).resolve(s"$file.svg"),
+          BufferExport.svg(pilot.lastFrame),
+        )
+    pilot.assertGolden(file)
+    if styled then pilot.assertGoldenStyled(file)

@@ -783,8 +783,8 @@ injected `TuiLauncher.launch(deps)`, which runs `BambuTui(deps).run()`
 (picocli owns `main`; `TuiApp.main` is final and ignores args [R1 §0.3]). `Left(RunnerError)` → message on
 stderr, exit 1; no tty → `error: the dashboard needs a terminal` + `› use 'bambu status --watch'`, exit 2.
 The options win over `BAMBU_MOTION` and `ui.*` of `config.conf`; `--mouse` and `--theme` are only `ui.mouse` and
-`ui.theme` so far. `--screen` takes a screen that is not built yet, too: the dashboard says so and opens. There is no
-splash and nothing that moves before M9, so `--motion` and `--no-splash` are taken and change nothing visible yet.
+`ui.theme` so far. `--screen` takes a screen that is not built yet, too: the dashboard says so and opens. The
+splash comes only with `--motion full`; what moves at which level: 30-tui §5.
 Honours `--demo` and `--replay`. Later: more names for `--screen` (filament, camera, control, mqtt, settings), and
 `--record`, which maps to `RunnerConfig.recording` (asciicast) [R1 §2].
 **Exit:** 0 on quit; R otherwise. In TUI mode stderr is redirected to the log file [R5 §A8].

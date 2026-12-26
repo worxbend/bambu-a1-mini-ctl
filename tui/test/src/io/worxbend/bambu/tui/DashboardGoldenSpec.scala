@@ -7,23 +7,15 @@ import io.worxbend.bambu.sim.SimQuirks
 import io.worxbend.bambu.sim.Step
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.GlyphTier
-import io.worxbend.tui.core.BufferExport
 import io.worxbend.tui.core.Size
 import io.worxbend.tui.terminal.ColorDepth
-import io.worxbend.tui.testsupport.Pilot
-
-import java.nio.file.Files
-import java.nio.file.Path
 
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
 
 import org.scalatest.funsuite.AnyFunSuite
 
-/**
- * The dashboard as it looks. `GLYPHORA_GOLDEN_UPDATE=<tui/test/resources>` writes the files anew, and
- * `BAMBU_FRAMES=<directory>` leaves a picture of every frame there.
- */
+/** The dashboard as it looks. */
 final class DashboardGoldenSpec extends AnyFunSuite:
   import DashboardGoldenSpec.*
 
@@ -40,7 +32,7 @@ final class DashboardGoldenSpec extends AnyFunSuite:
       rig.simulator.inject(Step.Set("gcode_state", "WARMING"))
       rig.run(3)
       rig.clearToasts()
-      compare(rig.pilot, "dashboard-unknown-state-80x24", styled = false)
+      rig.pilot.looksLike("dashboard-unknown-state-80x24")
 
   test("without Developer Mode nobody is told to use a command that will be refused"):
     val scenario = Scenarios.idle.copy(quirks = SimQuirks(developerMode = false))
@@ -58,12 +50,17 @@ final class DashboardGoldenSpec extends AnyFunSuite:
   test("connecting at 120x36"):
     TuiRig.unconnected(Scenarios.benchy): pilot =>
       pilot.waitUntil("the wait for a report", Patience)(pilot.screenText.contains("waiting for the first full report"))
-      compare(pilot.settle(), "dashboard-connecting-120x36", styled = false)
+      pilot.settle().looksLike("dashboard-connecting-120x36")
+
+  test("connecting at 80x24"):
+    TuiRig.unconnected(Scenarios.benchy, Compact): pilot =>
+      pilot.waitUntil("the wait for a report", Patience)(pilot.screenText.contains("waiting for the first full report"))
+      pilot.settle().looksLike("dashboard-connecting-80x24")
 
   test("refused at 120x36"):
     TuiRig.refused(BambuError.TrustRejected("its issuer is unknown", None)): pilot =>
       pilot.waitUntil("the refusal", Patience)(pilot.screenText.contains("NO CONNECTION"))
-      compare(pilot.settle(), "dashboard-refused-120x36", styled = false)
+      pilot.settle().looksLike("dashboard-refused-120x36")
 
   private def golden(
       name: String,
@@ -78,16 +75,9 @@ final class DashboardGoldenSpec extends AnyFunSuite:
         rig.run(run, step = 10.seconds)
         rig.clearToasts()
         val file = s"dashboard-$name-${size.width}x${size.height}"
-        compare(rig.pilot, file, styled = name == "benchy" && (size == Wide || size == Compact))
+        rig.pilot.looksLike(file, styled = name == "benchy" && (size == Wide || size == Compact))
       }
-
-  private def compare(pilot: Pilot, file: String, styled: Boolean): Unit =
-    frames.foreach(dir => Files.writeString(dir.resolve(s"$file.ansi"), BufferExport.ansi(pilot.lastFrame)))
-    pilot.assertGolden(file)
-    if styled then pilot.assertGoldenStyled(file)
 
 object DashboardGoldenSpec:
   private val Wide    = Size(120, 36)
   private val Compact = Size(80, 24)
-
-  private val frames: Option[Path] = sys.env.get("BAMBU_FRAMES").map(dir => Files.createDirectories(Path.of(dir)))

@@ -1,6 +1,7 @@
 package io.worxbend.bambu.tui.screens.modals
 
 import io.worxbend.bambu.core.model.LinkState
+import io.worxbend.bambu.tui.motion.MotionKind
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.UiState
 import io.worxbend.bambu.tui.state.Words
@@ -48,13 +49,19 @@ object ConnectionLost:
             Vector(title(theme.glyphs.offline, "CONNECTION LOST", theme.warning)),
             printer +: lasting.toVector,
             cause,
-            Vector(middle(Vector(Span(Words.attempt(link, outage), theme.accent)))),
+            Vector(middle(trying(ui, link) :+ Span(Words.attempt(link, outage), theme.accent))),
             sentence(CommonCauses, 2, theme.muted),
           )
       val apart                                                            = blocks.filter(_.nonEmpty).reduce((above, below) => (above :+ blank) ++ below)
       val rows                                                             = if apart.size <= size.height - 2 then apart else blocks.flatten.take(size.height - 2)
       centered(width, rows.size + 2)(Card("Connection", frame = Card.Frame.Lost)(rows*))
     }
+
+  /** While there is an attempt, not while it is waited for. */
+  private def trying(ui: UiState, link: LinkState)(using theme: BambuTheme)(using ReactiveScope): Spans = link match
+    case LinkState.Connecting(_) | LinkState.Syncing if ui.motion.moves(MotionKind.Essential) =>
+      Vector(Span(s"${ui.motion.spinner("", MotionKind.Essential)} ", theme.accent))
+    case _                                                                                    => Vector.empty
 
   private val CommonCauses =
     "Often the printer is off or asleep, the Wi-Fi is weak, or too many programs are connected to the printer."

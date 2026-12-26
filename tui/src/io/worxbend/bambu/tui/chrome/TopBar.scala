@@ -3,6 +3,7 @@ package io.worxbend.bambu.tui.chrome
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
+import io.worxbend.bambu.tui.motion.MotionKind
 import io.worxbend.bambu.tui.state.LayoutClass
 import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.bambu.tui.state.Staleness
@@ -13,6 +14,7 @@ import io.worxbend.bambu.tui.widgets.Paint.*
 import io.worxbend.bambu.tui.widgets.Spans
 import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.Fmt
+import io.worxbend.tui.core.Color
 import io.worxbend.tui.core.Span
 import io.worxbend.tui.core.Style
 import io.worxbend.tui.dsl.*
@@ -37,7 +39,7 @@ object TopBar:
     val time  = strong(Fmt.clock(ui.minute.get.atZone(zone), ui.minute.get.atZone(zone)))
     Paint.split(
       name ++ tabs,
-      Vector(edge) ++ wifi ++ Vector(plain(" ")) ++ health(state, ui.staleness.get) ++ Vector(
+      Vector(edge) ++ wifi ++ Vector(plain(" ")) ++ health(ui, state) ++ Vector(
         plain(" "),
         time,
         plain(" "),
@@ -56,21 +58,27 @@ object TopBar:
         Vector(Span(s" $label ", style))
 
   /** Symbol and word for the link and the printer, the more urgent of both. */
-  private def health(state: PrinterState, staleness: Staleness)(using theme: BambuTheme): Spans =
+  private def health(ui: UiState, state: PrinterState)(using theme: BambuTheme)(using ReactiveScope): Spans =
     import theme.glyphs
-    def told(symbol: String, word: String, style: Style): Spans = Vector(Span(s"$symbol $word", theme.strong(style)))
+    val staleness                                                = ui.staleness.get
+    def told(symbol: String, word: String, style: Style): Spans  = Vector(Span(s"$symbol $word", theme.strong(style)))
+    // it lights up with every report
+    def alive(symbol: String, word: String, style: Style): Spans =
+      Vector(Span(symbol, theme.strong(lit(style, ui.beat.now))), Span(s" $word", theme.strong(style)))
+    // a connection is on its way
+    def trying(word: String): Spans                              = told(ui.motion.spinner(glyphs.paused, MotionKind.Essential), word, theme.muted)
     state.link match
       case LinkState.Online if state.freshness.complete                 =>
         staleness match
           case Staleness.Stale(age) => told(glyphs.paused, s"SILENT ${Fmt.duration(age)}", theme.warning)
           case Staleness.Aging(age) => told(glyphs.paused, Fmt.duration(age), theme.muted)
           case Staleness.Fresh      => state.gcodeState match
-              case GcodeState.Finish => told(glyphs.ok, "DONE", theme.ok)
-              case GcodeState.Failed => told(glyphs.failed, "FAILED", theme.error)
-              case GcodeState.Idle   => told(glyphs.active, "IDLE", theme.ok)
-              case _                 => told(glyphs.active, "LIVE", theme.ok)
-      case LinkState.Online | LinkState.Syncing                         => told(glyphs.paused, "SYNCING", theme.muted)
-      case LinkState.Disconnected | LinkState.Connecting(_)             => told(glyphs.paused, "CONNECTING", theme.muted)
+              case GcodeState.Finish => alive(glyphs.ok, "DONE", theme.ok)
+              case GcodeState.Failed => alive(glyphs.failed, "FAILED", theme.error)
+              case GcodeState.Idle   => alive(glyphs.active, "IDLE", theme.ok)
+              case _                 => alive(glyphs.active, "LIVE", theme.ok)
+      case LinkState.Online | LinkState.Syncing                         => trying("SYNCING")
+      case LinkState.Disconnected | LinkState.Connecting(_)             => trying("CONNECTING")
       case LinkState.Reconnecting(_, _, _) if !state.freshness.complete =>
         told(glyphs.offline, "OFFLINE", theme.warning)
       case LinkState.Reconnecting(_, _, _)                              =>
@@ -79,3 +87,7 @@ object TopBar:
           case _                                         => ""
         told(glyphs.offline, s"LOST$age", theme.warning)
       case LinkState.Failed(_) | LinkState.Closed                       => told(glyphs.offline, "OFFLINE", theme.error)
+
+  private def lit(style: Style, beat: Double)(using theme: BambuTheme): Style = style.fg match
+    case Some(color) if theme.blends && beat > 0 => style.withFg(Color.mix(color, theme.palette.shimmer, beat))
+    case _                                       => style

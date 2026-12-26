@@ -105,6 +105,11 @@ final case class BambuTheme(
   /** `style` for the few words that matter most. */
   def strong(style: Style): Style = if plain then style else style.bold
 
+  /** Whether there is anything between two colours: only the terminal knows what a named one looks like. */
+  val blends: Boolean = palette.bgSurface match
+    case Color.Rgb(_, _, _) | Color.Indexed(_) => colored
+    case _                                     => false
+
   /** In the colour of `ramp` at `fraction`; plain text where there are no colours. */
   def on(ramp: ColorRamp, fraction: Double): Style =
     if !colored then text

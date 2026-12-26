@@ -7,6 +7,10 @@ import io.worxbend.tui.core.Rect
 import io.worxbend.tui.core.Style
 import io.worxbend.tui.core.Widget
 import io.worxbend.tui.widgets.ColorRamp
+import io.worxbend.tui.widgets.Skeleton
+
+import scala.concurrent.duration.DurationInt
+import scala.concurrent.duration.FiniteDuration
 
 /** How far the print is: the widest thing on the screen, from edge to edge. */
 final case class HeroBar(fraction: Double, color: Double => Style)(using theme: BambuTheme) extends Widget:
@@ -27,23 +31,52 @@ final case class ThinBar(fraction: Double, style: Style)(using theme: BambuTheme
     buffer.setString(area.x, area.y, theme.glyphs.barLeft * area.width, theme.faint)
     buffer.setString(area.x, area.y, theme.glyphs.barDone * done, style)
 
+/** What is on its way, with a light band that wanders over it. At zero there is no band. */
+final case class Ghost(elapsed: FiniteDuration)(using theme: BambuTheme) extends Widget:
+  def render(area: Rect, buffer: Buffer): Unit =
+    val symbol = theme.glyphs.ghost
+    Skeleton(elapsed, theme.faint, theme.muted, symbol, symbol, period = Ghost.Period).render(area, buffer)
+
+object Ghost:
+  private val Period = 1600.millis
+
+/** `tint` shines through a colour, by 0 to 1. */
+final case class Glow(tint: Color, strength: Double)
+
 /**
  * A temperature on its scale, with a mark at the target. A second row, where there is one, names the ends of the scale
  * and the target.
  *
  * @param end
  *   the end of the scale, which starts at 0
+ * @param glow
+ *   strongest where the temperature is now
  */
-final case class TempGauge(current: Option[Double], target: Option[Double], end: Double, colors: ColorRamp)(using
+final case class TempGauge(
+    current: Option[Double],
+    target: Option[Double],
+    end: Double,
+    colors: ColorRamp,
+    glow: Option[Glow] = None,
+)(using
     theme: BambuTheme,
 ) extends Widget:
 
   def render(area: Rect, buffer: Buffer): Unit = if area.width > 2 && area.height > 0 then
     val width = area.width - 2
-    FramedBar(current.getOrElse(0.0) / end, Paint.ramp(colors)).render(Rect(area.x, area.y, area.width, 1), buffer)
+    val done  = current.getOrElse(0.0) / end
+    FramedBar(done, color(done)).render(Rect(area.x, area.y, area.width, 1), buffer)
     val mark  = target.filter(_ > 0).map(value => (value / end * width).toInt.min(width - 1).max(0))
     mark.foreach(at => buffer.setString(area.x + 1 + at, area.y, theme.glyphs.marker, theme.strong(theme.text)))
     if area.height > 1 then scale(area, buffer, mark)
+
+  private def color(done: Double)(fraction: Double): Style =
+    val base = theme.on(colors, fraction)
+    (glow, base.fg) match
+      case (Some(glow), Some(color)) if theme.blends && done > 0 =>
+        val near = (fraction / done).min(1)
+        base.withFg(Color.mix(color, glow.tint, glow.strength * near * near * TempGauge.Most))
+      case _                                                     => base
 
   private def scale(area: Rect, buffer: Buffer, mark: Option[Int]): Unit =
     val y   = area.y + 1
@@ -54,6 +87,11 @@ final case class TempGauge(current: Option[Double], target: Option[Double], end:
       val label = s"${theme.glyphs.up} ${math.round(value)}"
       val x     = (area.x + 1 + at).min(area.right - top.length - 1 - label.length).max(area.x + 2)
       buffer.setString(x, y, label, theme.muted)
+
+object TempGauge:
+
+  /** With more, the colour would no longer say how hot it is. */
+  private val Most = 0.6
 
 /**
  * The temperature of the last minutes, one column for each share of the time. The scale is that of the gauge above it,

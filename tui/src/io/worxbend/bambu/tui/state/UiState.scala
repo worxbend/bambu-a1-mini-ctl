@@ -1,6 +1,9 @@
 package io.worxbend.bambu.tui.state
 
+import io.worxbend.bambu.core.model.LinkState
 import io.worxbend.bambu.core.model.PrinterState
+import io.worxbend.bambu.tui.motion.Motion
+import io.worxbend.tui.dsl.ReactiveScope
 import io.worxbend.tui.dsl.Signal
 
 import java.time.Instant
@@ -14,8 +17,10 @@ import java.time.temporal.ChronoUnit
  *   the printer before anything is heard of it
  * @param now
  *   the time that the printer lives in
+ * @param splash
+ *   whether the title picture comes first
  */
-final class UiState(nothingKnown: PrinterState, now: Instant):
+final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion, splash: Boolean = false):
 
   val screen: Signal[ScreenId] = Signal(ScreenId.Dashboard)
 
@@ -47,6 +52,28 @@ final class UiState(nothingKnown: PrinterState, now: Instant):
 
   /** The time without its seconds: with them the screen would never be still. */
   val minute: Signal[Instant] = Signal(UiState.minuteOf(now))
+
+  // ---- on the way to what `printer` says; only for something to look at
+
+  /** The part of the job that is done. */
+  val done: motion.Glide = motion.Glide(0)
+
+  /** Degrees, and of no meaning while the temperature is not known. */
+  val nozzle: motion.Glide = motion.Glide(0)
+  val bed: motion.Glide    = motion.Glide(0)
+
+  /** Up with every report, and back to 0. */
+  val beat: motion.Glide = motion.Glide(0)
+
+  /** How much of the title picture is over; at 1 it is gone. */
+  val title: motion.Glide = motion.Glide(if splash then 0 else 1)
+
+  /** The first complete report is on its way, as far as anybody can tell. */
+  def isAwaited(using ReactiveScope): Boolean =
+    val hasFailed = printer.get.link match
+      case LinkState.Failed(_) | LinkState.Closed => true
+      case _                                      => false
+    hero.get == HeroMode.Skeleton && outage.get.isEmpty && !hasFailed
 
 object UiState:
   def minuteOf(time: Instant): Instant = time.truncatedTo(ChronoUnit.MINUTES)

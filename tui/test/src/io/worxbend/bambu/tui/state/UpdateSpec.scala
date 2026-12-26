@@ -22,6 +22,8 @@ import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.SimClock
 import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.tui.SimTime
+import io.worxbend.bambu.tui.motion.Motion
+import io.worxbend.bambu.uikit.MotionLevel
 import io.worxbend.tui.dsl.Notifications
 import io.worxbend.tui.widgets.NoticeLevel
 
@@ -226,7 +228,7 @@ final class UpdateSpec extends AnyFunSuite:
 object UpdateSpec:
 
   final private class Rig(val session: PrinterSession, val clock: SimClock):
-    val ui: UiState                                            = UiState(PrinterState.empty(session.state.identity), clock.now())
+    val ui: UiState                                            = UiState(PrinterState.empty(session.state.identity), clock.now(), Motion(MotionLevel.Off))
     val starts: AtomicInteger                                  = AtomicInteger(0)
     val left: AtomicReference[Vector[FiniteDuration]]          = AtomicReference(Vector.empty)
     val toasts: AtomicReference[Vector[(NoticeLevel, String)]] = AtomicReference(Vector.empty)
