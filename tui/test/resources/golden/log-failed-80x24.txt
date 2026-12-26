@@ -1,8 +1,8 @@
  ◆ demo │  1  2  3  5  8 Log                              │ ▂▄▆█ ✘ FAILED 12:13
  ✘ The nozzle is covered with filament, or the build plate is installed…
 ╭─ Log ─────────────────────────────── f  all  problems  printer  sent  tool  ─╮
-│ ▸ 12:08:00 ✘ printer The nozzle is covered with filament, or the build plat… │
-│   12:08:00 ⚠ printer The nozzle is covered with filament, or the build plat… │
+│ ▸ 12:08:00 ✘ printer The nozzle is covered with filament, or the…  0300_8014 │
+│   12:08:00 ⚠ printer The nozzle is covered with…     HMS_0300_1A00_0002_0001 │
 │   12:08:00 ● printer connected                                               │
 │                                                                              │
 │                                                                              │

@@ -1437,8 +1437,8 @@ what the tool says of itself (`deps.log`, info and worse). At 120x36, and at 80x
  ◆ demo │  1  2  3  5  8 Log                              │ ▂▄▆█ ✘ FAILED 12:13
  ✘ The nozzle is covered with filament, or the build plate is installed…
 ╭─ Log ─────────────────────────────── f  all  problems  printer  sent  tool  ─╮
-│ ▸ 12:08:00 ✘ printer The nozzle is covered with filament, or the build plat… │
-│   12:08:00 ⚠ printer The nozzle is covered with filament, or the build plat… │
+│ ▸ 12:08:00 ✘ printer The nozzle is covered with filament, or the…  0300_8014 │
+│   12:08:00 ⚠ printer The nozzle is covered with…     HMS_0300_1A00_0002_0001 │
 │   12:08:00 ● printer connected                                               │
 │                                                                              │
 │                                                                              │
@@ -1456,6 +1456,8 @@ what the tool says of itself (`deps.log`, info and worse). At 120x36, and at 80x
 
 - The rule of the entry card: the longest text of the bundled error table fits into it at 80x24, so nothing an error says
   needs another key. `enter` opens a reader that scrolls, for the smallest layout (which has the list only) and stack traces.
+- The printer often reports one failure twice, in a longer and a shorter text that begin alike. Rows that would read the
+  same because their texts are cut end with their codes.
 - The alert strip has one line. When it must cut the text of a problem, it ends with `8 full text`: opening the screen
   chooses the entry of the problem that the strip tells of; without one, the newest.
 - `f` goes through all, problems (warnings, errors, commands that were not done), printer, sent and tool. `/` looks for a

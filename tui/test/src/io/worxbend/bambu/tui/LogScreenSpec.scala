@@ -57,6 +57,12 @@ final class LogScreenSpec extends AnyFunSuite:
       assert(told(rig, FullText), rig.pilot.screenText)
       rig.pilot.looksLike("log-failed-80x24")
 
+  test("two problems whose texts begin alike can be told apart in the list"):
+    failed(Compact): rig =>
+      rig.pilot.press("8").settle()
+      val rows = rig.pilot.screenText.linesIterator.filter(_.contains("The nozzle is")).drop(1).take(2).toVector
+      assert(rows.exists(_.contains("0300_8014")) && rows.exists(_.contains("HMS_0300_1A00_0002_0001")), rows)
+
   test("on the smallest screen it is one key more, and arrows lead to the end"):
     failed(Size(40, 10)): rig =>
       rig.pilot.press("8", "enter").settle()

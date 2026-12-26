@@ -47,14 +47,21 @@ final case class LogTable(rows: Vector[LogRow], index: Int, now: Instant, zone: 
           buffer,
           area.x,
           area.y + line,
-          cells(row, time.reverse.padTo(wide, ' ').reverse, isChosen, isRoomy, width),
+          cells(row, shown, time.reverse.padTo(wide, ' ').reverse, isChosen, isRoomy, width),
           width,
         ): Unit
         if isChosen && theme.blends then
           buffer.mapStyle(Rect(area.x, area.y + line, width, 1))(_.withBg(theme.palette.bgRaised))
     if isLong then Rail(rows.size, first).render(Rect(area.right - 1, area.y, 1, area.height), buffer)
 
-  private def cells(row: LogRow, time: String, isChosen: Boolean, isRoomy: Boolean, width: Int): Spans =
+  private def cells(
+      row: LogRow,
+      shown: Vector[LogRow],
+      time: String,
+      isChosen: Boolean,
+      isRoomy: Boolean,
+      width: Int,
+  ): Spans =
     val (symbol, color) = markOf(row.kind)
     val from            = if isRoomy then s"${row.origin.label.take(OriginWidth).padTo(OriginWidth, ' ')} " else ""
     val start           = Vector(
@@ -65,7 +72,15 @@ final case class LogTable(rows: Vector[LogRow], index: Int, now: Instant, zone: 
     )
     val isQuiet         = row.kind == LogKind.Info && row.origin.isInstanceOf[LogOrigin.Tool]
     val style           = if isChosen then theme.strong(theme.text) else if isQuiet then theme.muted else theme.text
-    start :+ Span(wrapped(headline(row.text), width - start.cells, 1).mkString, style)
+    val room            = width - start.cells
+    // the printer often reports one failure twice, and the texts differ only where they have been cut off
+    val isAmbiguous     = shown.exists(other => other.text != row.text && line(other, room) == line(row, room))
+    val code            = row.code.filter(code => isAmbiguous && room - code.length > LeastText)
+    code.fold(start :+ Span(line(row, room), style)): code =>
+      val left = room - code.length - 1
+      start ++ Vector(Span(line(row, left).padTo(left, ' '), style), muted(s" $code"))
+
+  private def line(row: LogRow, width: Int): String = wrapped(headline(row.text), width, 1).mkString
 
   /** Of a stack trace, what went wrong. */
   private def headline(text: String): String =
@@ -86,6 +101,9 @@ object LogTable:
   private val Roomy = 50
 
   private val OriginWidth = 7
+
+  /** So much of a text has to stay beside its code. */
+  private val LeastText = 12
 
   private val ToTheSecond = DateTimeFormatter.ofPattern("HH:mm:ss", Locale.ROOT)
   private val ToTheMinute = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
