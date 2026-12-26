@@ -99,6 +99,9 @@ final class Update(
   /** What is in `inFlight`, but was overtaken by a later wish: if it has not gone out yet, it does not go out at all. */
   private val overtaken = AtomicReference(Set.empty[Action])
 
+  /** What is in `inFlight`, but has not gone out: the printer is asked for its state first. */
+  private val unsent = AtomicReference(Set.empty[Action])
+
   /** What waits for the complete report that the printer was asked for. */
   private val awaiting = AtomicReference(Vector.empty[Result[Unit] => Unit])
 
@@ -172,7 +175,9 @@ final class Update(
     case Msg.Toggle                        => prints.edit(_.toggled)
     case Msg.PrintPicked                   => printPicked()
     case Msg.ChangeWindow(step)            => changeWindow(step)
-    case Msg.Reconsider(action, refreshed) => if !finished(action) then judge(action, Some(refreshed))
+    case Msg.Reconsider(action, refreshed) =>
+      val _ = unsent.updateAndGet(_ - action)
+      if !finished(action) then judge(action, Some(refreshed))
     case Msg.Help                          => open(Overlay.Help(ScrollViewState()))
     case Msg.CycleMotion                   => cycleMotion()
     case Msg.Watched(is)                   => ui.motion.focused.set(is)
@@ -302,6 +307,9 @@ final class Update(
     val heaters                = actions.flatMap(_.heaters).toSet
     def isOver(before: Action) = before.heaters.exists(heaters)
     val _                      = afterwards.updateAndGet(_.view.mapValues(_.filterNot(isOver)).toMap)
+    // what is wanted again after something else has to go out again, after that
+    val again                  = actions.headOption.filter(overtaken.get -- unsent.get)
+    val _                      = inFlight.updateAndGet(_ -- again)
     val _                      = overtaken.updateAndGet(_ ++ inFlight.get.filter(isOver) -- actions.headOption)
     intend(actions)
 
@@ -327,6 +335,7 @@ final class Update(
 
   private def reconsider(action: Action): Unit =
     started(action)
+    val _ = unsent.updateAndGet(_ + action)
     toasts.info(s"${action.name}: asking the printer for its state first")
     front.fresh(refreshed => apply(Msg.Reconsider(action, refreshed)))
 
@@ -343,6 +352,8 @@ final class Update(
     case Left(BambuError.Denied(GuardViolation.StaleState(_), _)) =>
       if !isOvertaken then judge(action, refreshed = None)
     case Left(error)                                              => toasts.error(Words.failure(error, action.name))
+    // the printer has confirmed what came after it instead
+    case Right(CommandOutcome.Unconfirmed(_)) if isOvertaken      => ()
     case Right(CommandOutcome.Unconfirmed(_))                     =>
       toasts.warn(s"${action.name}: sent, but the printer has not confirmed it")
     case Right(_)                                                 =>

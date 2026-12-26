@@ -106,6 +106,29 @@ final class TempsScreenSpec extends AnyFunSuite:
       rig.tui.run(10)
       assert(rig.unexpected().isEmpty)
 
+  test("back to the target before last while both are on their way: the last word counts all the same"):
+    withRig(Scenarios.idle): rig =>
+      rig.pilot.press("n", "2", "0", "0", "enter")
+      assert(rig.sent() == Command.SetNozzleTemp(200))
+      rig.pilot.press("n", "2", "1", "0", "enter")
+      assert(rig.sent() == Command.SetNozzleTemp(210))
+      rig.pilot.press("n", "2", "0", "0", "enter").settle()
+      rig.tui.run(10)
+      assert(rig.unexpected() == Vector(Command.SetNozzleTemp(200)))
+      assert(rig.tui.session.state.temperatures.nozzle.target.contains(200.0))
+
+  test("nobody is warned about a target that has been replaced by another one"):
+    withRig(Scenarios.idle): rig =>
+      rig.pilot.press("n", "2", "0", "0", "enter")
+      assert(rig.sent() == Command.SetNozzleTemp(200))
+      rig.pilot.press("n", "2", "1", "0", "enter")
+      assert(rig.sent() == Command.SetNozzleTemp(210))
+      rig.pilot.waitUntil("the end of both", Patience):
+        rig.tui.run(1)
+        rig.tui.app.ui.commands.peek.entries.size == 2
+      rig.pilot.settle()
+      assert(!rig.pilot.screenText.contains("not confirmed"), rig.pilot.screenText)
+
   test("a preset that is chosen again before the printer has answered still heats both"):
     withRig(Scenarios.idle): rig =>
       rig.pilot.press("P", "1")
