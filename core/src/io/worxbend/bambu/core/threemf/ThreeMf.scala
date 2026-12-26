@@ -67,6 +67,9 @@ object ThreeMf:
   private val ThumbnailLimit = 8 * 1024 * 1024
   private val Md5Limit       = 256
 
+  /** Far more than a print of this size of printer has: only a file made to keep the reader busy gets there. */
+  private val GcodeLimit = 1024L * 1024 * 1024
+
   private val PngSignature = Array(0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n').map(_.toByte)
 
   /** The first 200 lines or so. */
@@ -108,7 +111,9 @@ object ThreeMf:
     val gcode = s"Metadata/plate_$index.gcode"
     for
       header <- archive.beginning(gcode, HeaderLimit).map(GcodeHeader.parse)
-      md5    <- archive.entry(s"$gcode.md5", Md5Limit)
+      stated <- archive.entry(s"$gcode.md5", Md5Limit)
+      md5     = stated.map(String(_, "US-ASCII").trim).filter(_.matches("[0-9A-Fa-f]{32}"))
+      _      <- md5.fold(Right(()))(undamaged(archive, index, gcode, _))
     yield
       val sliced = info.plates.find(_.index == index)
       PlateInfo(
@@ -121,11 +126,17 @@ object ThreeMf:
         supportUsed = sliced.flatMap(_.supportUsed),
         labelObjects = sliced.flatMap(_.labelObjects),
         gcodeBytes = archive.declaredSize(gcode),
-        gcodeMd5 = md5.map(String(_, "US-ASCII").trim).filter(_.matches("[0-9A-Fa-f]{32}")),
+        gcodeMd5 = md5,
         filaments = sliced.fold(Vector.empty)(_.filaments),
         objects = sliced.fold(Vector.empty)(_.objects),
         warnings = sliced.fold(Vector.empty)(_.warnings),
       ) -> header
+
+  private def undamaged(archive: Archive, index: Int, gcode: String, md5: String): Either[String, Unit] =
+    archive
+      .md5(gcode, GcodeLimit)
+      .filterOrElse(_.equalsIgnoreCase(md5), s"the G-code of plate $index is damaged: it does not have its checksum")
+      .map(_ => ())
 
   /** The G-code names the program; the other source calls every one of them "slicer". */
   private def slicer(info: SliceInfo, headers: Vector[GcodeHeader]): Slicer =

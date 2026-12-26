@@ -2702,7 +2702,9 @@ refuses it. `isSessionResumed` is for `doctor --ftp`.
 and external entities disabled. Plates are enumerated from entries matching `^Metadata/plate_([1-9]\d{0,3})\.gcode$` that are not empty; metadata
 from `Metadata/slice_info.config` (`prediction` seconds, `weight` grams, per-filament `id`/`type`/`color`/`used_g`,
 `printer_model_id`, objects with `identify_id`), fallback to the G-code header block. Entry reads are capped
-(config 4 MiB, thumbnail 8 MiB). Opening a file
+(config 4 MiB, thumbnail 8 MiB). A plate with a checksum (`plate_N.gcode.md5`) must have it, or the file is refused as
+damaged: its G-code is read once for that, up to 1 GiB. A plate without one is taken as it is, and the preflight says so.
+Opening a file
 without a sliced plate → `NotPrintable` (exit 6). A file that says two different things is refused as damaged: two
 entries with one name, a plate, a filament or a key that is there twice with different values. The reader used here and
 the one in the printer might not pick the same.

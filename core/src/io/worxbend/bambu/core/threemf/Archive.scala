@@ -3,6 +3,8 @@ package io.worxbend.bambu.core.threemf
 import java.io.IOException
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import java.security.MessageDigest
+import java.util.HexFormat
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 
@@ -27,10 +29,28 @@ final private[threemf] class Archive private (zip: ZipFile, entries: Map[String,
   def beginning(name: String, length: Int): Either[String, Array[Byte]] =
     Right(entries.get(name).fold(Array.emptyByteArray)(beginningOf(_, length)))
 
+  /** The MD5 of the whole entry, which is read piece by piece. */
+  def md5(name: String, limit: Long): Either[String, String] = entries
+    .get(name)
+    .toRight(s"it has no $name")
+    .flatMap: found =>
+      val digest = MessageDigest.getInstance("MD5")
+      val length = Using.resource(zip.getInputStream(found)): in =>
+        Iterator
+          .continually(in.readNBytes(Archive.PieceSize))
+          .takeWhile(_.nonEmpty)
+          .scanLeft(0L): (length, piece) =>
+            digest.update(piece)
+            length + piece.length
+          .find(_ > limit)
+      Either.cond(length.isEmpty, HexFormat.of.formatHex(digest.digest()), s"$name is larger than $limit bytes")
+
   private def beginningOf(entry: ZipEntry, length: Int): Array[Byte] =
     Using.resource(zip.getInputStream(entry))(_.readNBytes(length))
 
 private[threemf] object Archive:
+
+  private val PieceSize = 64 * 1024
 
   /** Hands the archive to `use` and closes it. `Left` says what is wrong with the file. */
   def read[A](path: Path)(use: Archive => Either[String, A]): Either[String, A] =

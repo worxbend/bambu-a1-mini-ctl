@@ -7,6 +7,7 @@ import io.worxbend.bambu.core.model.Rgba
 import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Locale
 
 import scala.concurrent.duration.DurationInt
 import scala.util.Random
@@ -81,12 +82,20 @@ final class ThreeMfSpec extends AnyFunSuite:
     assert(found.printerModelId.isEmpty && found.nozzleDiameters.isEmpty && found.objects.isEmpty)
     assert(found.filaments == Vector(FilamentUse(1, None, None, None, None, None)))
 
+  /** A plate with the G-code `G28` and this checksum. */
+  private def summed(md5: String): Path =
+    file("x.3mf")("Metadata/plate_1.gcode" -> "G28\n", "Metadata/plate_1.gcode.md5" -> md5)
+
   test("a checksum counts only when it is one"):
-    def md5(text: String) = opened(
-      file("x.3mf")("Metadata/plate_1.gcode" -> "G28\n", "Metadata/plate_1.gcode.md5" -> text),
-    ).plates.head.gcodeMd5
-    assert(md5("0123456789ABCDEF0123456789ABCDEF\n").contains("0123456789ABCDEF0123456789ABCDEF"))
-    assert(md5("none").isEmpty)
+    val right = "BED3F671261EA5ABC6BE16B782D1C47B"
+    for md5 <- Vector(right, right.toLowerCase(Locale.ROOT), s"$right\n") do
+      assert(opened(summed(md5)).plates.head.gcodeMd5.contains(md5.trim))
+    assert(opened(summed("none")).plates.head.gcodeMd5.isEmpty)
+
+  test("G-code that is not what its checksum says is refused"):
+    val error = refusal(summed("0123456789ABCDEF0123456789ABCDEF"))
+    assert(error.isInstanceOf[BambuError.FileFailure])
+    assert(error.message.contains("the G-code of plate 1 is damaged: it does not have its checksum"), error.message)
 
   test("a file without a sliced plate cannot be printed"):
     val project = file("model.3mf")("3D/3dmodel.model" -> "<model/>", "Metadata/plate_1.png" -> "")
