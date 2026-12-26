@@ -166,6 +166,8 @@ object desktop extends BambuModule:
   def moduleDeps = Seq(app)
   def mainClass  = Some("io.worxbend.bambu.desktop.JvmMain")
   def forkArgs   = Seq("--enable-native-access=ALL-UNNAMED")
+  // the same for a plain `java -jar`, which otherwise begins with a warning about JLine's terminal library
+  def manifest   = Task { super.manifest().add("Enable-Native-Access" -> "ALL-UNNAMED") }
 
   def writeAssembly(dest: String = "dist/bambu.jar") = Task.Command:
     val out = os.Path(dest, mill.api.BuildCtx.workspaceRoot)

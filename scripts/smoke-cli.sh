@@ -9,7 +9,7 @@ usage() {
   exit 2
 }
 case "${1:-}:${2:+set}" in
-  --jar:set) run=(java --enable-native-access=ALL-UNNAMED -jar "$(realpath "$2")") ;;
+  --jar:set) run=(java -jar "$(realpath "$2")") ;;
   --bin:set) run=("$(realpath "$2")") ;;
   *) usage ;;
 esac
@@ -57,6 +57,12 @@ check() { # check <expected exit code> <stream: out|err> <expected text> [argume
 check 0 out 'bambu 0.' --version
 check 0 out 'tui' --help
 check 0 out 'glyphora' version
+check 0 out '22' status --demo --field job.percent
+if [[ -s "${work}/err" ]]; then
+  echo "FAIL Java or the tool has printed more than the answer:"
+  sed 's/^/     /' "${work}/err"
+  failed=1
+fi
 check 0 out 'Usage: bambu tui' tui --help
 check 2 err 'bogus-flag' --bogus-flag
 check 2 err 'no command given'
