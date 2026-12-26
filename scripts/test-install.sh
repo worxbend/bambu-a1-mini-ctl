@@ -172,6 +172,8 @@ for package in "${packages[@]}"; do
   grep -qx IDLE "${work}/out" || fail "$(basename "${package}") does not know the demo printer"
   # shellcheck disable=SC1090,SC1091
   (source "${prefix}/share/bash-completion/completions/bambu" && complete -p bambu >/dev/null) || fail "no completion"
+  diff -r THIRD-PARTY-LICENSES "${home}/THIRD-PARTY-LICENSES" >"${work}/out" 2>&1 || fail "the licences are not all there"
   run 0 'removed' --uninstall
+  [[ ! -e "${home}" ]] || fail "it left ${home}"
   ok "$(basename "${package}")"
 done

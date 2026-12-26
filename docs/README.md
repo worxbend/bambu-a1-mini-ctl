@@ -23,7 +23,7 @@ by number (`[R1]`..`[R5]`, or "research 03 §4.13").
 | File | What it is | Read it when |
 |---|---|---|
 | [`ROADMAP.md`](ROADMAP.md) | Milestones M0..M10 and backlog; every task with id, files, acceptance command, dependencies, parallel lanes; owner-run hardware gates G1..G6; frozen v0.1 scope | before every task |
-| [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) | Owner decisions D1..D16 with recommended defaults; printer facts H1..H14 with read-only checks; gated write checks W1..W7 | owner: now; implementers: when a default matters |
+| [`OPEN-QUESTIONS.md`](OPEN-QUESTIONS.md) | Owner decisions D1..D17 with recommended defaults; printer facts H1..H14 with read-only checks; gated write checks W1..W7 | owner: now; implementers: when a default matters |
 | [`design/00-contracts.md`](design/00-contracts.md) | Ownership table, type glossary (type → module → defining section), retired names, decisions of the review pass, known gaps | first; whenever two documents seem to disagree |
 | [`design/10-architecture.md`](design/10-architecture.md) | Modules and boundaries, ADRs, the **compiled** domain model and contracts (§5), report pipeline, session, safety rules (§8), error model and exit codes, TLS/FTPS/camera/discovery services, event bus, simulator (§13), configuration (§14), testing, packaging and CI, ready-to-paste build files (§17) | the reference for every type, rule, key and file name |
 | [`design/20-cli.md`](design/20-cli.md) | The command contract: global options, output formats, prompts, exit-code examples, every command with flags, wire mapping and mock output, picocli implementation notes, completion, CLI tests | implementing or changing any command |

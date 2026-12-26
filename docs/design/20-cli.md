@@ -2196,7 +2196,7 @@ MVP = usable daily for one A1 mini in LAN + Developer Mode. v1 = complete contro
 
 ## 13. Open questions and hardware-verify list
 
-`docs/OPEN-QUESTIONS.md` is the working list (owner decisions D1..D16 with defaults, hardware facts H1..H14 with
+`docs/OPEN-QUESTIONS.md` is the working list (owner decisions D1..D17 with defaults, hardware facts H1..H14 with
 the exact read-only check for each). The items below are this document's view; the ones settled by the review pass
 are marked.
 

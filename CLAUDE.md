@@ -1,9 +1,9 @@
 # bambu-a1-mini-ctl — agent guide
 
 Local-network (no cloud) control for a Bambu Lab A1 mini: a rich picocli CLI and an animated Glyphora TUI in one
-binary, `bambu`. Status: M0 to M6, M8, M9 and M10-01..04 are done in software, without M6-11 (`discover`); no printer has
-been contacted yet. Gate G1 is the owner's next step; M7, M6-12, M8-09, M9-09, the rest of M10-05 and the v0.1.0 tag
-wait for gates. M10-07 (licences in the tarballs) does not.
+binary, `bambu`. Status: M0 to M6, M8, M9, M10-01..04 and M10-07 are done in software, without M6-11 (`discover`); no
+printer has been contacted yet. Gate G1 is the owner's next step; M7, M6-12, M8-09, M9-09, the rest of M10-05 and the
+v0.1.0 tag wait for gates. The licence of a new or updated library goes into `THIRD-PARTY-LICENSES/`.
 `git log --oneline` shows the last finished task id, `docs/ROADMAP.md` what comes next.
 
 ## Hard rules

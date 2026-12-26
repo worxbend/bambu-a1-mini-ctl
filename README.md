@@ -163,4 +163,5 @@ belongs, and `bambu config validate` checks it.
 `./mill __.compile` and `./mill __.test` need no Java of your own. No test talks to a printer or leaves the computer.
 [docs/README.md](docs/README.md) indexes the documents, [docs/ROADMAP.md](docs/ROADMAP.md) has the plan and
 [docs/OPEN-QUESTIONS.md](docs/OPEN-QUESTIONS.md) what only a real printer can answer. Security problems:
-[SECURITY.md](SECURITY.md). Licence: [MIT](LICENSE).
+[SECURITY.md](SECURITY.md). Licence: [MIT](LICENSE); what the releases contain of others is listed in
+[THIRD-PARTY-LICENSES](THIRD-PARTY-LICENSES/README.md).

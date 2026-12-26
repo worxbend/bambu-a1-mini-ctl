@@ -2791,7 +2791,7 @@ gate makes it additive.
 10. OPEN-QUESTIONS D6: should bare `bambu` on a tty open the TUI, and should `q` ask before quitting while a transfer is running (current
     answer: yes, y/N only when an upload is in flight)?
 
-`docs/OPEN-QUESTIONS.md` is the working list for all of the above (owner decisions D1..D16, hardware facts H1..H14).
+`docs/OPEN-QUESTIONS.md` is the working list for all of the above (owner decisions D1..D17, hardware facts H1..H14).
 
 ---
 

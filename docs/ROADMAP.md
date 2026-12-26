@@ -294,7 +294,7 @@ Software tasks M8-01..M8-08 need no printer and can start after M3, beside M6.
 | M10-04 | Nightly `slow` suite (frame-budget soak) | `.github/workflows/nightly.yml`, `tui/test/src/io/worxbend/bambu/tui/FrameBudgetSpec.scala` | `./mill tui.test.testOnly '*FrameBudgetSpec'` | M9-06 | C |
 | M10-05 | README: install, quick start, Developer Mode guide with its consequences, supported-firmware line from G1, screenshots from M10-01, simulator results reported separately from hardware results | `README.md`, `docs/assets/` | `scripts/check-docs.sh && scripts/check-snapshots.sh` | M10-01, M8-09 | A |
 | M10-06 | Changelog and tag | `CHANGELOG.md`, `build.mill` (`Versions.project = "0.1.0"`) | `git tag v0.1.0 && git push origin v0.1.0 && gh release view v0.1.0` | M10-03, M10-05, M10-07, M9-09 | A |
-| M10-07 | Licences of what the tarballs contain (Scala, Glyphora, JLine, picocli, ujson, Paho, Commons Net and IO, Typesafe Config, the JDK in the native image) in each of them; the assembly drops those of the jars | `scripts/package.sh`, `THIRD-PARTY-LICENSES/` | `scripts/package.sh --jvm && tar -tzf dist/*_jvm.tar.gz \| grep -q THIRD-PARTY` | M10-02 | B |
+| M10-07 | Licences of what the tarballs contain (Scala, Glyphora, JLine, picocli, ujson, Paho, Commons Net and IO, Typesafe Config, the JDK in the native image) in each of them; the assembly drops those of the jars | `scripts/{package.sh,check-licences.py,test-install.sh}`, `THIRD-PARTY-LICENSES/` | `scripts/package.sh --jvm && tar -tzf dist/*_jvm.tar.gz \| grep -q THIRD-PARTY` | M10-02 | B |
 
 ---
 

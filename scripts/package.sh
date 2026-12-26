@@ -24,6 +24,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "${work}"' EXIT
 stage="${work}/${name}"
 mkdir -p "${stage}/completions" dist
+if [[ "${target}" == jvm ]]; then scripts/check-licences.py --jvm; else scripts/check-licences.py --native; fi
 
 if [[ "${target}" == jvm ]]; then
   ./mill --ticker false desktop.writeAssembly --dest "${work}/bambu.jar"
@@ -52,6 +53,7 @@ tool completion bash >"${stage}/completions/bambu.bash"
 tool completion zsh >"${stage}/completions/_bambu"
 bash -n "${stage}/completions/bambu.bash"
 install -m 644 LICENSE README.md CHANGELOG.md config.example.conf "${stage}/"
+cp -R THIRD-PARTY-LICENSES "${stage}/"
 
 # the directory of the build names a person, as often as not
 python3 - "${PWD}" "${stage}" <<'EOF' || die "it tells where it was built (see above)"

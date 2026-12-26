@@ -482,7 +482,7 @@ bambu-a1-mini-ctl/
 ├── .mill-version                   1.3.0
 ├── .mill-jvm-version               temurin:25
 ├── .scalafmt.conf  .scalafix.conf  section 17.2
-├── .gitignore  LICENSE (MIT)  README.md  CLAUDE.md (agent guide; AGENTS.md points to it)  CHANGELOG.md  SECURITY.md
+├── .gitignore  LICENSE (MIT)  THIRD-PARTY-LICENSES/ (of what the tarballs contain)  README.md  CLAUDE.md (agent guide; AGENTS.md points to it)  CHANGELOG.md  SECURITY.md
 ├── config.example.conf             section 14.3; used by CI smokes
 ├── core/
 │   ├── resources/
@@ -566,7 +566,7 @@ bambu-a1-mini-ctl/
 │   └── src/io/worxbend/bambu/desktop/  JvmMain.scala ImageIoJpegDecoder.scala
 ├── native/                          (no sources)
 ├── scripts/
-│   package.sh  test-install.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  pty_run.py  capture-snapshots.sh  check-snapshots.sh
+│   package.sh  check-licences.py  test-install.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  pty_run.py  capture-snapshots.sh  check-snapshots.sh
 │   sim-tls.sh  sim-camera.sh  spike-native.sh  gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt (pyte==0.8.2)
 ├── docs/
 │   research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
@@ -3407,7 +3407,7 @@ README (house rule, research 02 §8.5).
 | `bambu` native binary | `native` (image of `app`, entry `io.worxbend.bambu.app.Main`) | `./mill show native.nativeImage` | single file, about 40 MB, no JVM needed; camera pane limited (ADR-13) |
 | `bambu.jar` | `desktop` assembly (entry `io.worxbend.bambu.desktop.JvmMain`) | `./mill desktop.writeAssembly` | about 23 MB; needs Java 25; full camera pane |
 | `bambu` launcher for the jar | `scripts/bambu` | — | runs the `bambu.jar` beside it with `java --enable-native-access=ALL-UNNAMED ${BAMBU_JAVA_OPTS:-}` of `JAVA_HOME` or `PATH`; exit 127 if there is none, or one older than 25 |
-| release tarballs | `scripts/package.sh` | `scripts/package.sh --target linux-amd64` or `linux-arm64` (on that machine), `--jvm` | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `README.md`, `CHANGELOG.md`, `config.example.conf`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (the same with jar + launcher), a `.sha256` for each; `checksums.txt` joins them in the release. It refuses to pack what contains the path of the build directory |
+| release tarballs | `scripts/package.sh` | `scripts/package.sh --target linux-amd64` or `linux-arm64` (on that machine), `--jvm` | `bambu-a1-mini-ctl_<version>_linux-amd64.tar.gz`, `…_linux-arm64.tar.gz` (binary, `LICENSE`, `THIRD-PARTY-LICENSES/`, `README.md`, `CHANGELOG.md`, `config.example.conf`, completions), `bambu-a1-mini-ctl_<version>_jvm.tar.gz` (the same with jar + launcher), a `.sha256` for each; `checksums.txt` joins them in the release. It refuses to pack what contains the path of the build directory, and a library that `THIRD-PARTY-LICENSES/README.md` does not list in that version (`scripts/check-licences.py --jvm` or `--native`) |
 | installer | `scripts/install.sh` | `scripts/test-install.sh` tries it in a temporary `HOME` | `~/.local/lib/bambu-a1-mini-ctl` and links from `~/.local/bin` and the completion directories (`--prefix`); no sudo, SHA-256 always checked, the tarball's `bambu --version` must run before anything is replaced, files that it did not make are never touched, `--uninstall` |
 
 Optional later: a JDK 25 AOT cache for the jar (`java -XX:AOTCacheOutput=bambu.aot -jar bambu.jar --version`, about
@@ -4193,7 +4193,7 @@ gate G1 needs a printer.
 
 Everything below is UNVERIFIED in the research; each has a safe behaviour already designed in.
 `docs/OPEN-QUESTIONS.md` is the working list: it carries these items with the exact read-only check for each (ids
-H1..H14), the owner decisions (D1..D16) with defaults, and the gated write checks. This table stays as the
+H1..H14), the owner decisions (D1..D17) with defaults, and the gated write checks. This table stays as the
 architecture's view of the same facts.
 
 | # | Question | Designed fallback | How the first session answers it |
@@ -4218,7 +4218,7 @@ architecture's view of the same facts.
 | 15 | `pixelImage` at 1 fps: flicker, CPU, tmux | half-block baseline, `ui.camera.renderer = "off"` | visual check in the owner's terminal |
 | 16 | `linux-arm64` native build | amd64 + jar ship regardless | first release workflow run |
 
-Decisions that need the owner: `docs/OPEN-QUESTIONS.md` D1..D16, each with a recommended default so that no
+Decisions that need the owner: `docs/OPEN-QUESTIONS.md` D1..D17, each with a recommended default so that no
 milestone before gate G1 is blocked.
 
 ## 20. Sources

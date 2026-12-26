@@ -2,8 +2,8 @@
 
 Status: 2026-12-25. Two lists and one appendix:
 
-- **D1..D16 — decisions only the owner can take.** Each has a recommended default; the plan proceeds on the default
-  until the owner says otherwise, so nothing before hardware gate G1 is blocked.
+- **D1..D17 — decisions only the owner can take.** Each but D17 has a recommended default; the plan proceeds on
+  the default until the owner says otherwise, so nothing before hardware gate G1 is blocked.
 - **H1..H14 — facts to verify on the real printer**, each with a read-only check. None of them changes anything on
   the printer.
 - **W1..W7 — facts that can only be learned by sending something.** They are not checks to "just run"; each belongs to
@@ -40,7 +40,8 @@ design works around (`ImageIoLoader`, `framework.`-prefixed keymap ids, `KeyBind
 ### D3. Licence
 
 - **Default: MIT** (matches the reference projects and lets fixtures derived from MIT sources stay as they are). The
-  bundled HMS text table and CA certificates carry their own notices (`SOURCE.txt` beside each).
+  bundled HMS text table (`source` in the file) and CA certificates (`SOURCE.txt` beside them) name their origin; what
+  the release archives contain of others is in `THIRD-PARTY-LICENSES/`. See D17.
 
 ### D4. Default artifact, and the camera in it
 
@@ -142,6 +143,20 @@ reduced-motion switch, no JPEG decoder without AWT, no time-series chart helper 
 
 - **Default: build locally now, upstream later; nothing in this project waits for Glyphora.**
 - If the owner prefers to fix one upstream first, the two with the most leverage are the mailbox and the test ticker.
+
+### D17. Licence duties that a file in the tarball does not settle
+
+`THIRD-PARTY-LICENSES/` holds the licences and notices (M10-07). Three things are left, and nobody has decided them:
+
+- **Source code of the Java runtime in the native binary.** GraalVM CE and OpenJDK are under GPL-2.0 with the Classpath
+  Exception; section 3 of that licence asks whoever passes on a binary for the source code or an offer of it. The index
+  names the upstream repositories and tags. Is that enough, or shall the release carry a copy or a written offer?
+- **Five certificates of Bambu Lab in `bbl-ca.pem`.** They were copied from OpenBambuAPI, whose licence is the GNU Free
+  Documentation License 1.3; its text is in the tarball. No terms of Bambu Lab for them are known.
+- **The fault texts in `hms_en.json`** are by Bambu Lab, from its public endpoint. No licence for them is known.
+
+There is no default: decide before the tag `v0.1.0`. Alternatives for the last one: ship codes without texts, or ask
+Bambu Lab. The JVM tarball is not concerned by the first one.
 
 ---
 
