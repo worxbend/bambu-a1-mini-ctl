@@ -3148,7 +3148,7 @@ profiles {
       # pin = "sha256:<64 hex of the leaf SubjectPublicKeyInfo>"    # required for mode = pin
     }
 
-    follow-ip = true                          # accept a new IP from discovery if the pinned key matches
+    follow-ip = true                          # accept a new IP from discovery if the pinned key matches (no effect yet)
 
     limits {                                  # may only LOWER the model's hard limits (300 / 80 on the A1 mini)
       nozzle-max = 300
@@ -3174,8 +3174,8 @@ connection {
   backoff { initial = 1s, max = 30s }
   helper-timeout { keyring = 3s, command = 5s }   # access-code helpers (14.4)
   ftps    { data-timeout = 30s, idle-close = 30s, noop-keepalive = off }
-  camera  { stall-timeout = 30s, max-fps = 1 }
-  discovery { window = 8s, ports = [2021, 1990] }
+  camera  { stall-timeout = 30s, max-fps = 1 }    # no effect yet: the camera is not built
+  discovery { window = 8s, ports = [2021, 1990] } # no effect yet: `bambu discover` is not built
 }
 
 safety {
@@ -3187,7 +3187,7 @@ safety {
   extrude-min-nozzle-c         = 170          # may only be raised
   extrude-max-length-mm        = 10           # hard cap 50
   allow-upload-while-printing  = false
-  idle-heater-warning          = 10m
+  idle-heater-warning          = 10m          # no effect yet: nothing warns of a heater that was left on
   gcode-blocklist-extra        = []           # extra G/M words to refuse, e.g. ["M900"]
 }
 
@@ -3206,7 +3206,7 @@ ui {
   mouse        = false                        # capture disables the terminal's own text selection
   splash       = true
   experimental = false                        # shows controls that rest on UNVERIFIED protocol facts (M84, ext load)
-  camera {
+  camera {                                    # no effect yet: the camera is not built
     renderer   = "auto"                       # auto | pixel | blocks | braille | external | off
     thumbnail  = "onscreen"                   # live | onscreen | off
     # command  = ["chafa", "-f", "symbols", "-s", "{cols}x{rows}", "-"]   # for renderer = external
@@ -3225,7 +3225,7 @@ logging {
   keep               = 3
 }
 
-wait   { reconnect-grace = 2m, cool-nozzle = 50, cool-bed = 35 }   # `bambu wait`
+wait   { reconnect-grace = 2m, cool-nozzle = 50, cool-bed = 35 }   # `bambu wait` (backlog)
 status { line-template = "", waybar-icon = "●" }                   # `status -o line|waybar` (backlog)
 
 hooks {
