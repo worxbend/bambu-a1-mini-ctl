@@ -1,5 +1,7 @@
 # 01 — Glyphora developer reference (for the bambu-a1-mini-ctl TUI)
 
+> **History**, from before the code: Glyphora 0.20.0 as it was then. The tool is called `bambu` today.
+
 Research date: 2026-12-25. Source of truth: a clone of `https://github.com/worxbend/glyphora` at
 `main` = `eaf677bc85410463202cc35fb088a526b8c91da4` (2026-12-12, `git describe` = `v0.21.1-120-geaf677bc`).
 All `path:line` references below are relative to that clone

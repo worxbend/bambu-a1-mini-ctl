@@ -1,5 +1,8 @@
 # 02 — Reference projects: house conventions for `bambu-a1-mini-ctl`
 
+> **History**, from before the code: what other projects did, and what this one took from them. The tool is called
+> `bambu` today.
+
 Research date: 2026-12-25. Every claim below was read from a local clone unless tagged **UNVERIFIED**.
 Nothing was sent to any printer or to the LAN. Clones live outside the repo at
 `$REFS = $SCRATCH/refs/` (ephemeral; re-clone with `gh repo clone worxbend/<name>`).

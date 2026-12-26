@@ -1,5 +1,8 @@
 # 03 - Bambu Lab local MQTT protocol (A1 mini, model code N1)
 
+> **Research, in use**, from before the code: still the source for every message that the tool sends or reads. What a
+> real printer shows will be added here. The tool is called `bambu` today.
+
 Research date: 2026-12-25. Nothing in this doc was tested against a real printer; it is derived from
 reading source code and docs. Every section carries a confidence mark:
 

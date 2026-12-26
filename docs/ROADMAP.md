@@ -1,6 +1,9 @@
 # Roadmap
 
-Status: plan, 2026-12-25. Done tasks are the commits on `main` (`git log --oneline`). This file owns the **order of work**: milestones, tasks, acceptance
+> **What is done:** everything of v0.1 that needs no printer. **What is next:** the owner tries it with a real printer
+> (gates G1 to G6), which no agent or test may do. Then follow the tasks that depend on it, and the first release.
+
+Written as a plan on 2026-12-25. Done tasks are the commits on `main` (`git log --oneline`). This file owns the **order of work**: milestones, tasks, acceptance
 checks, dependencies, what may run in parallel, and the hardware gates. The design documents say *what* to build
 (`docs/design/`); when they mention a build order they point here.
 

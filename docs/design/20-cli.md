@@ -1,8 +1,11 @@
 # 20 — CLI specification (`bambu`)
 
-Status: design, 2026-12-25, revised after the adversarial review (see "Review resolutions" at the end). Nothing
-here was run against a printer. Ground truth is `docs/research/01..05`; this doc turns it into a command contract
-an implementer can code from without redoing the research.
+> **Reference.** Every command to the last flag, also those that are not built. What is built has the scope `v0.1` in
+> [commands.tsv](commands.tsv). To use the tool read [Commands](../guide/commands.md); to add a command read
+> [Adding things](../develop/extending.md). Never run against a printer.
+
+Written 2026-12-25 before the code and kept in step with it since. Ground truth is `docs/research/01..05`; this doc turns
+it into a command contract an implementer can code from without redoing the research.
 
 **What this document owns:** command names, flags, value syntaxes, output formats, prompts, help, completion.
 **What it does not own, and only links to:** types and signatures (`10-architecture.md` §5 and §3.1), tier and

@@ -1,5 +1,8 @@
 # 04 — Non-MQTT local interfaces: FTPS files, camera, discovery, 3MF, timelapse/logs, security
 
+> **Research, in use**, from before the code: still the source for files and trust; camera and discovery are not
+> built. The tool is called `bambu` today.
+
 Scope: everything the A1 mini exposes on the LAN besides MQTT (8883), written for a JVM implementation
 (JDK 25, picocli CLI + Glyphora TUI). Research date: 2026-12-25. No printer was contacted; facts come from
 community code, Bambu Studio sources, and loopback experiments on this machine.

@@ -1,5 +1,8 @@
 # 05 — JVM stack, picocli from Scala 3, and prior art
 
+> **History**, from before the code: how the libraries were chosen. What is used today is in `build.mill`. The tool is
+> called `bambu` today.
+
 Research date: 2026-12-25. Scope: library/toolchain choices (Part A) and prior-art survey with a feature wishlist (Part B).
 No printer or LAN host was contacted. All placeholders: `<PRINTER_IP>`, `<SERIAL>`, `<ACCESS_CODE>`.
 `bctl` is used below as a **placeholder binary name** (final name is an open decision).

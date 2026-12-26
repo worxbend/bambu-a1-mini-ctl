@@ -29,7 +29,7 @@ Changed against the source:
 ## `streams/`: recordings, one JSON object per line
 
 Format: `docs/design/10-architecture.md` section 13.2. `StreamReplaySpec` replays every file here. The `sim-*.jsonl` files
-are **synthetic**: `bambu __sim` wrote them, with the arguments listed in `cli/test/.../SimCmdSpec.scala`. After a change
+are **synthetic**: `bambu __sim` wrote them, with the arguments listed in `cli/test/.../StreamCmdSpec.scala`. After a change
 of the simulator that test fails; `BAMBU_GOLDEN_UPDATE=1` writes them again.
 
 ## `golden/commands/`: request payloads

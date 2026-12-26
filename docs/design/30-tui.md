@@ -1,7 +1,10 @@
 # 30 — TUI design spec: the "Molten Graphite" dashboard
 
-Status: design, 2026-12-25, revised after the adversarial review (see "Review resolutions" at the end). Nothing here
-was run against a printer or a real terminal. Lane: the full-screen TUI only.
+> **Reference.** All screens that were ever planned; five of them are built (see the scope note). What there is today:
+> [the dashboard in pictures](../guide/dashboard.md) and [its keys](../guide/keys.md). To add a screen read
+> [Adding things](../develop/extending.md). Never run against a printer; in CI it runs in a pseudo-terminal.
+
+Written 2026-12-25 before the code; the parts of v0.1 are kept in step with it. Lane: the full-screen TUI only.
 
 **What this document owns:** screens, layout, visual identity, key bindings, animation. **What it only links to:**
 types and signatures (`10-architecture.md` §5 and the seams of §3.1; section 6.2 here lists what the TUI uses and
