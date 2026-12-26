@@ -11,12 +11,10 @@ import io.worxbend.bambu.core.port.Progress
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
-import io.worxbend.bambu.sim.SimConnector
 import io.worxbend.bambu.uikit.GlyphTier
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.core.Size
 
-import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.net.URI
 import java.nio.file.FileSystems
@@ -28,7 +26,6 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.DurationInt
-import scala.util.Using
 
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -97,7 +94,7 @@ final class FilesScreenSpec extends AnyFunSuite:
 
   test("ctrl+r shows what has changed on the card"):
     withCard(Scenarios.idle): rig =>
-      rig.store("/new.gcode.3mf", 1000)
+      rig.store("/new.gcode.3mf", new Array[Byte](1000))
       rig.pilot.press("ctrl+r")
       rig.pilot.waitUntil("the new file", Patience)(rig.pilot.screenText.contains("new.gcode.3mf"))
 
@@ -281,23 +278,7 @@ object FilesScreenSpec:
       rig.pilot.press("u")
       rig.pilot.waitUntil("the files of this computer", Patience)(rig.pilot.screenText.contains(file))
 
-    private def onCard[A](use: FileStore => Result[A]): A = rig.simulator
-      .files(SimConnector.target)
-      .flatMap(files => Using.resource(files)(use))
-      .fold(error => throw AssertionError(error.message), identity)
-
-    private def size(path: String): Option[Long] = onCard(_.size(pathOf(path)))
-
-    /** As somebody else would. */
-    private def store(path: String, length: Int): Unit =
-      val written = Thread
-        .ofVirtual()
-        .unstarted(() =>
-          onCard(_.upload(ByteArrayInputStream(new Array[Byte](length)), length, pathOf(path), (_, _) => ())),
-        )
-      rig.transfer(written.start())
-      SimTime.pass(rig.session, rig.clock, 1.second)
-      written.join()
+    private def size(path: String): Option[Long] = rig.onCard(_.size(TuiRig.path(path)))
 
   /** Its connection ends in the middle of every upload. */
   final private class Breaking(real: FileStore) extends FileStore:
@@ -313,9 +294,6 @@ object FilesScreenSpec:
       val _ = from.readNBytes(1000)
       isLost.set(true)
       reachable(Right(()))
-
-  private def pathOf(path: String): RemotePath =
-    RemotePath.parse(path).fold(why => throw IllegalArgumentException(why), identity)
 
   /** On the Files screen, with the listing. */
   private def withCard(scenario: Scenario, size: Size = Wide, change: TuiDeps => TuiDeps = identity)(

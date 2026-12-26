@@ -1,7 +1,9 @@
 package io.worxbend.bambu.tui
 
+import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.PrinterTarget
+import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.MqttPort
 import io.worxbend.bambu.core.port.PrinterConnector
 import io.worxbend.bambu.core.port.Result
@@ -15,9 +17,12 @@ import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.core.Size
 import io.worxbend.tui.testsupport.Pilot
 
+import java.io.ByteArrayInputStream
+
 import scala.concurrent.duration.Duration
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
+import scala.util.Using
 
 /** The whole TUI beside a simulated printer, on time that only the test moves. */
 final class TuiRig private (
@@ -46,6 +51,22 @@ final class TuiRig private (
     start
     pilot.waitUntil("the beginning of a transfer", Patience)(clock.attached > before)
 
+  /** The memory card of the printer, past the TUI. */
+  def onCard[A](use: FileStore => Result[A]): A = simulator
+    .files(SimConnector.target)
+    .flatMap(files => Using.resource(files)(use))
+    .fold(error => throw AssertionError(error.message), identity)
+
+  /** Puts a file on the card, as somebody else would. */
+  def store(path: String, content: Array[Byte]): Unit =
+    val written = Thread
+      .ofVirtual()
+      .unstarted: () =>
+        onCard(_.upload(ByteArrayInputStream(content), content.length, TuiRig.path(path), (_, _) => ()))
+    transfer(written.start())
+    SimTime.pass(session, clock, 1.second)
+    written.join()
+
   /** Lets time pass until `text` is on the screen. */
   def passUntil(text: String): Unit =
     pilot.waitUntil(s"'$text'", Patience):
@@ -65,6 +86,8 @@ final class TuiRig private (
 
 object TuiRig:
   private val RealTime = () => System.nanoTime()
+
+  def path(text: String): RemotePath = RemotePath.parse(text).fold(why => throw IllegalArgumentException(why), identity)
 
   /**
    * With a printer that has been in `scenario` for `after`, by default until its cue.

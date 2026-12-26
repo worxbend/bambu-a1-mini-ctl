@@ -6,7 +6,6 @@ import io.worxbend.bambu.core.command.ProjectFile
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.TrayRef
-import io.worxbend.bambu.core.port.FileStore
 import io.worxbend.bambu.core.port.PrinterConnector
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.threemf.TinyThreeMf
@@ -158,7 +157,7 @@ final class PreflightFlowSpec extends AnyFunSuite:
     withCard(): rig =>
       rig.openBenchy()
       rig.tickAll()
-      rig.store("/benchy.gcode.3mf", new Array[Byte](1000))
+      rig.tui.store("/benchy.gcode.3mf", new Array[Byte](1000))
       rig.tui.pilot.press("enter")
       rig.tui.pilot.waitUntil("the reason", Patience)(rig.sheet.problem.exists(_.contains("was changed meanwhile")))
       assert(rig.unexpected().isEmpty)
@@ -223,11 +222,11 @@ final class PreflightFlowSpec extends AnyFunSuite:
   test("P uploads a file and starts it"):
     withFile(benchy()): (rig, name) =>
       rig.pickToPrint(name)
-      assert(rig.onCard(_.size(pathOf(s"/$name"))).isEmpty, "nothing is uploaded before the start")
+      assert(rig.tui.onCard(_.size(TuiRig.path(s"/$name"))).isEmpty, "nothing is uploaded before the start")
       rig.tui.transfer(rig.startPressed())
       rig.passUntilSent()
       val Command.StartProject(file) = rig.sent(): @unchecked
-      assert(file.path.value == s"/$name" && rig.onCard(_.size(file.path)).isDefined)
+      assert(file.path.value == s"/$name" && rig.tui.onCard(_.size(file.path)).isDefined)
       rig.until(GcodeState.Prepare)
       rig.tui.pilot.waitUntil("the command line", Patience)(rig.echo.nonEmpty)
       assert(rig.echo.head.startsWith(s"bambu print $name --ams-map "))
@@ -240,7 +239,7 @@ final class PreflightFlowSpec extends AnyFunSuite:
       rig.tui.pilot.waitUntil("the end of the upload", Patience):
         SimTime.pass(rig.tui.session, rig.tui.clock, 100.millis)
         rig.sheet.problem.exists(_.contains("stopped"))
-      assert(rig.onCard(_.size(pathOf(s"/$name"))).isEmpty && rig.unexpected().isEmpty)
+      assert(rig.tui.onCard(_.size(TuiRig.path(s"/$name"))).isEmpty && rig.unexpected().isEmpty)
       // and it can be tried again
       rig.tui.transfer(rig.tui.pilot.press("enter"): Unit)
       rig.passUntilSent()
@@ -271,7 +270,7 @@ final class PreflightFlowSpec extends AnyFunSuite:
         rig.tui.pilot.waitUntil("the reason", Patience):
           SimTime.pass(rig.tui.session, rig.tui.clock, 100.millis)
           rig.sheet.problem.nonEmpty
-        assert(rig.onCard(_.size(pathOf(s"/$name"))).isEmpty && rig.unexpected().isEmpty)
+        assert(rig.tui.onCard(_.size(TuiRig.path(s"/$name"))).isEmpty && rig.unexpected().isEmpty)
 
 object PreflightFlowSpec:
 
@@ -359,20 +358,6 @@ object PreflightFlowSpec:
       rig.tui.simulator.inject(Step.Spool(slot, Some(spool)))
       rig.tui.run(2)
 
-    private def onCard[A](use: FileStore => Result[A]): A = rig.tui.simulator
-      .files(SimConnector.target)
-      .flatMap(files => Using.resource(files)(use))
-      .fold(error => throw AssertionError(error.message), identity)
-
-    /** As somebody else would. */
-    private def store(path: String, content: Array[Byte]): Unit =
-      val written = Thread
-        .ofVirtual()
-        .unstarted(() => onCard(_.upload(ByteArrayInputStream(content), content.length, pathOf(path), (_, _) => ())))
-      rig.tui.transfer(written.start())
-      SimTime.pass(rig.tui.session, rig.tui.clock, 1.second)
-      written.join()
-
   /** A card that can be reached while nothing else of the printer can, with a file that takes a while to fetch. */
   private def withFilesApart(deps: TuiDeps): TuiDeps =
     val clock   = deps.clock match
@@ -387,16 +372,13 @@ object PreflightFlowSpec:
           .files(SimConnector.target)
           .flatMap: files =>
             Using.resource(files):
-              _.upload(ByteArrayInputStream(content), content.length, pathOf("/long.3mf"), (_, _) => ())
+              _.upload(ByteArrayInputStream(content), content.length, TuiRig.path("/long.3mf"), (_, _) => ())
     while written.isAlive do
       clock.advance(1.second)
       Thread.onSpinWait()
     deps.copy(connector = new PrinterConnector:
       export deps.connector.{camera, discovery, mqtt}
       export other.files)
-
-  private def pathOf(path: String): RemotePath =
-    RemotePath.parse(path).fold(why => throw IllegalArgumentException(why), identity)
 
   /** On the Files screen, with the listing. */
   private def withCard(
@@ -419,7 +401,7 @@ object PreflightFlowSpec:
           rig.simulator
             .files(SimConnector.target)
             .flatMap(files =>
-              Using.resource(files)(_.download(pathOf("/benchy.gcode.3mf"), content, (_, _) => ())),
+              Using.resource(files)(_.download(TuiRig.path("/benchy.gcode.3mf"), content, (_, _) => ())),
             ): Unit,
         )
       rig.transfer(fetched.start())
