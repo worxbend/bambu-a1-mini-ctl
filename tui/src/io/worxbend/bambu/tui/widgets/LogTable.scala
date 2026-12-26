@@ -37,48 +37,44 @@ final case class LogTable(rows: Vector[LogRow], index: Int, now: Instant, zone: 
     val isRoomy = area.width >= Roomy
     val times   = shown.map(row => time(row.at, isRoomy))
     val wide    = times.map(_.length).maxOption.getOrElse(0)
-    shown
+    val starts  = shown
       .zip(times)
       .zipWithIndex
-      .foreach: (entry, line) =>
-        val (row, time) = entry
-        val isChosen    = first + line == index
-        put(
-          buffer,
-          area.x,
-          area.y + line,
-          cells(row, shown, time.reverse.padTo(wide, ' ').reverse, isChosen, isRoomy, width),
-          width,
-        ): Unit
-        if isChosen && theme.blends then
-          buffer.mapStyle(Rect(area.x, area.y + line, width, 1))(_.withBg(theme.palette.bgRaised))
+      .map { case ((row, time), line) =>
+        start(row, time.reverse.padTo(wide, ' ').reverse, first + line == index, isRoomy)
+      }
+    // as wide in every row
+    val room    = width - starts.headOption.fold(0)(_.cells)
+    val texts   = shown.map(line(_, room))
+    // the printer often reports one failure twice, and the texts differ only where they have been cut off
+    val unclear = texts.zip(shown.map(_.text)).distinct.groupBy(_._1).filter(_._2.sizeIs > 1).keySet
+    shown.indices.foreach: at =>
+      val isChosen = first + at == index
+      val spans    = starts(at) ++ told(shown(at), texts(at), unclear(texts(at)), isChosen, room)
+      put(buffer, area.x, area.y + at, spans, width): Unit
+      if isChosen && theme.blends then
+        buffer.mapStyle(Rect(area.x, area.y + at, width, 1))(_.withBg(theme.palette.bgRaised))
     if isLong then Rail(rows.size, first).render(Rect(area.right - 1, area.y, 1, area.height), buffer)
 
-  private def cells(
-      row: LogRow,
-      shown: Vector[LogRow],
-      time: String,
-      isChosen: Boolean,
-      isRoomy: Boolean,
-      width: Int,
-  ): Spans =
+  private def start(row: LogRow, time: String, isChosen: Boolean, isRoomy: Boolean): Spans =
     val (symbol, color) = markOf(row.kind)
     val from            = if isRoomy then s"${row.origin.label.take(OriginWidth).padTo(OriginWidth, ' ')} " else ""
-    val start           = Vector(
+    Vector(
       Span(if isChosen then s"${glyphs.selected} " else "  ", theme.strong(theme.accent)),
       muted(s"$time "),
       Span(symbol, color),
       muted(" " * (SymbolWidth - CharWidth.of(symbol)) + " " + from),
     )
-    val isQuiet         = row.kind == LogKind.Info && row.origin.isInstanceOf[LogOrigin.Tool]
-    val style           = if isChosen then theme.strong(theme.text) else if isQuiet then theme.muted else theme.text
-    val room            = width - start.cells
-    // the printer often reports one failure twice, and the texts differ only where they have been cut off
-    val isAmbiguous     = shown.exists(other => other.text != row.text && line(other, room) == line(row, room))
-    val code            = row.code.filter(code => isAmbiguous && room - code.length > LeastText)
-    code.fold(start :+ Span(line(row, room), style)): code =>
-      val left = room - code.length - 1
-      start ++ Vector(Span(line(row, left).padTo(left, ' '), style), muted(s" $code"))
+
+  /** `text` is that of `row` as far as it fits; the code of an unclear one says which it is. */
+  private def told(row: LogRow, text: String, isUnclear: Boolean, isChosen: Boolean, room: Int): Spans =
+    val isQuiet = row.kind == LogKind.Info && row.origin.isInstanceOf[LogOrigin.Tool]
+    val style   = if isChosen then theme.strong(theme.text) else if isQuiet then theme.muted else theme.text
+    row.code
+      .filter(code => isUnclear && room - code.length > LeastText)
+      .fold(Vector(Span(text, style))): code =>
+        val left = room - code.length - 1
+        Vector(Span(line(row, left).padTo(left, ' '), style), muted(s" $code"))
 
   private def line(row: LogRow, width: Int): String = wrapped(headline(row.text), width, 1).mkString
 
