@@ -1,5 +1,6 @@
 package io.worxbend.bambu.tui
 
+import io.worxbend.bambu.core.event.PrinterEvent
 import io.worxbend.bambu.core.log.LogLevel
 import io.worxbend.bambu.core.log.LogRecord
 import io.worxbend.bambu.core.log.RingSink
@@ -18,6 +19,7 @@ import java.nio.file.Files
 import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.FiniteDuration
 import scala.jdk.StreamConverters.*
+import scala.util.Using
 
 import org.scalatest.funsuite.AnyFunSuite
 
@@ -169,12 +171,19 @@ object LogScreenSpec:
     val ring = RingSink()
     TuiRig.using(scenario, size, after, deps => change(deps.copy(log = () => ring.content))): rig =>
       (1 to 40).foreach(_ => rig.run(1))
-      Seq("v", "v").foreach: key =>
+      // the time of the answer is on the screen, so it must not depend on how fast the threads are
+      Seq("v" -> 2.seconds, "v" -> 3.seconds).foreach: (key, untilAnswered) =>
         val before = rig.app.ui.commands.peek.entries.size
-        rig.pilot.press(key)
-        rig.pilot.waitUntil("the answer", Patience):
-          rig.run(1)
-          rig.app.ui.commands.peek.entries.size > before
+        Using.resource(rig.session.events.subscribe()): events =>
+          rig.pilot.press(key)
+          val _ = Iterator
+            .continually(events.take(Patience).getOrElse(throw AssertionError("nothing was sent")))
+            .collectFirst { case PrinterEvent.CommandSent(_, command, _) => command }
+        // it is told before it is out
+        val _      = rig.session.rawDocument()
+        rig.pilot.readOnRenderThread(SimTime.pass(rig.session, rig.clock, untilAnswered))
+        rig.pilot.waitUntil("the answer", Patience)(rig.app.ui.commands.peek.entries.size > before)
+      rig.run(1)
       tool.foreach((level, text) => ring.write(LogRecord(rig.clock.now(), level, "session", text)))
       rig.simulator.inject(Step.Hms(0x03000100L, (3L << 16) | 8))
       (1 to 5).foreach(_ => rig.run(1))
