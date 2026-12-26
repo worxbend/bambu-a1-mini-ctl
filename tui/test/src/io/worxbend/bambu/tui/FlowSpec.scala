@@ -90,6 +90,33 @@ final class FlowSpec extends AnyFunSuite:
       rig.tui.pilot.press("X").settle()
       rig.tui.pilot.assertGolden("confirm-stop-40x10")
 
+  test("where the terminal is too small to show anything, keys do nothing, and a question waits unanswered"):
+    withRig(Scenarios.benchy, Size(39, 10)): rig =>
+      val pilot = rig.tui.pilot
+      assert(pilot.screenText.contains("too small"))
+      pilot.press("p", "L", "v", "X", "8", "?", "ctrl+r").settle()
+      pilot.resize(80, 24).settle()
+      assert(pilot.screenText.contains("Dash") && rig.tui.app.ui.overlay.peek.isEmpty, pilot.screenText)
+      pilot.press("X").typeText("sto").settle()
+      pilot.resize(80, 9).settle()
+      assert(pilot.screenText.contains("a question is waiting"), pilot.screenText)
+      assert(!pilot.screenText.contains("confirm"), pilot.screenText)
+      pilot.press("p", "enter", "esc", "tab", "space", "y").settle()
+      pilot.resize(80, 24).settle()
+      assert(pilot.screenText.contains("to confirm: sto"), pilot.screenText)
+      assert(rig.unexpected().isEmpty)
+      pilot.typeText("p").press("enter")
+      assert(rig.sent() == Command.Stop, "it has only waited")
+
+  test("where nothing can be shown, q leaves, with an open question too"):
+    Seq(false, true).foreach: isAsked =>
+      withRig(Scenarios.idle, Size(80, 24)): rig =>
+        if isAsked then rig.tui.pilot.press("?").settle()
+        rig.tui.pilot.resize(30, 8).settle()
+        assert(rig.tui.pilot.screenText.contains("q quits"), rig.tui.pilot.screenText)
+        rig.tui.pilot.press("q")
+        assert(rig.tui.pilot.awaitTermination(Patience))
+
   test("a yes to a question about a job that has ended meanwhile is asked again about the new one"):
     withRig(Scenarios.benchy): rig =>
       val pilot = rig.tui.pilot

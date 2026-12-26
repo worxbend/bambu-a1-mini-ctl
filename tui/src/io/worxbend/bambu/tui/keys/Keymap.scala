@@ -5,10 +5,13 @@ import io.worxbend.bambu.tui.chrome.HeatEntry
 import io.worxbend.bambu.tui.chrome.Help
 import io.worxbend.bambu.tui.chrome.Presets
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
+import io.worxbend.bambu.tui.screens.modals.LogFinder
+import io.worxbend.bambu.tui.screens.modals.LogReader
 import io.worxbend.bambu.tui.screens.modals.Preflight
 import io.worxbend.bambu.tui.screens.modals.UploadPicker
 import io.worxbend.bambu.tui.state.FileWish
 import io.worxbend.bambu.tui.state.HeaterId
+import io.worxbend.bambu.tui.state.LogWish
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
@@ -36,20 +39,20 @@ object Keymap:
 
   /** Keys, and what they do: all that works on `open` and leads somewhere. Those that belong together share a line. */
   def explained(open: ScreenId, isPaused: Boolean): Vector[(String, String)] =
-    val built   = ScreenId.values.toVector.filter(_.isBuilt)
+    val screens = ScreenId.values.toVector
     val own     = (screen(open) ++ actions(_ => (), isPaused))
       .filterNot(_.triggers.exists(trigger => Guessed(trigger.spelling)))
     val pairs   = Together.flatMap((keys, _) => keys.drop(1))
     val alone   = own.filterNot(_.triggers.exists(trigger => pairs.contains(trigger.spelling)))
     val meaning = Together.map((keys, meaning) => keys.head -> (keys.mkString(" ") -> meaning)).toMap
     alone.map(key => meaning.getOrElse(key.triggers.head.spelling, spelled(key) -> key.description)) ++ Vector(
-      built.map(_.key).mkString(" ") -> "open a screen",
-      "g"                            -> built.map(_.letter).mkString("then ", " ", ""),
+      screens.map(_.key).mkString(" ") -> "open a screen",
+      "g"                              -> screens.map(_.letter).mkString("then ", " ", ""),
     )
 
   private val Together: Vector[(Vector[String], String)] = Vector(
     Vector("[", "]")     -> "less, more history",
-    Vector("up", "down") -> "previous, next file",
+    Vector("up", "down") -> "line up, down",
     Vector("v", "V")     -> "speed up, down",
     Vector(",", ".")     -> "screens before, after",
   )
@@ -87,6 +90,21 @@ object Keymap:
       key("end", "last file")(FileWish.Move(Far)).hidden,
     )
 
+  private def log(send: Msg => Unit): Vector[KeyBinding] =
+    def key(spec: String, what: String)(wish: LogWish) = binding(spec, what)(send(Msg.Log(wish)))
+    Vector(
+      key("enter", "read")(LogWish.Read),
+      key("f", "filter")(LogWish.NextFilter),
+      key("/", "find")(LogWish.Find),
+      key("e", "export")(LogWish.Export),
+      key("up", "newer entry")(LogWish.Move(-1)).hidden,
+      key("down", "older entry")(LogWish.Move(1)).hidden,
+      key("pageup", "a page up")(LogWish.Move(-Page)).hidden,
+      key("pagedown", "a page down")(LogWish.Move(Page)).hidden,
+      key("home", "newest entry")(LogWish.Move(-Far)).hidden,
+      key("end", "oldest entry")(LogWish.Move(Far)).hidden,
+    )
+
   private val Page = 10
 
   /** More than there can be in a list. */
@@ -112,9 +130,13 @@ object Keymap:
 
   /** What `screen` adds to the global keys. */
   def screen(screen: ScreenId, send: Msg => Unit = _ => ()): Vector[KeyBinding] = screen match
-    case ScreenId.Temps                                   => temps(send)
-    case ScreenId.Files                                   => files(send)
-    case ScreenId.Dashboard | ScreenId.Job | ScreenId.Log => Vector.empty
+    case ScreenId.Temps                    => temps(send)
+    case ScreenId.Files                    => files(send)
+    case ScreenId.Log                      => log(send)
+    case ScreenId.Dashboard | ScreenId.Job => Vector.empty
+
+  /** What works where the terminal is too small to show what a key would do. */
+  def unseen(send: Msg => Unit): Vector[KeyBinding] = Vector(binding("q", "quit")(send(Msg.Quit)))
 
   /** What works while `overlay` is open. */
   def overlay(overlay: Overlay, send: Msg => Unit): Vector[KeyBinding] = overlay match
@@ -124,6 +146,8 @@ object Keymap:
     case Overlay.Presets(_, _)           => Presets.keys(send)
     case Overlay.PickFile(_, _)          => UploadPicker.keys(send)
     case Overlay.Print(_)                => Preflight.keys(send)
+    case Overlay.ReadEntry(_, _)         => LogReader.keys(send)
+    case Overlay.Find(_)                 => LogFinder.keys(send)
     case Overlay.Question(request, _, _) => Confirm.keys(request.style, send)
 
   /**

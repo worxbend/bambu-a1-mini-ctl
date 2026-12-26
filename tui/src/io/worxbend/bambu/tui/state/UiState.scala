@@ -47,6 +47,12 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
 
   val commands: Signal[CommandLog] = Signal(CommandLog.Empty)
 
+  /** What the tool says of itself, oldest first. */
+  val tool: Signal[Vector[LogRow]] = Signal(Vector.empty)
+
+  /** How the Log screen shows all three. */
+  val log: Signal[LogView] = Signal(LogView())
+
   /** The SD card, as far as somebody has looked at it. */
   val files: Signal[FileView] = Signal(FileView())
 

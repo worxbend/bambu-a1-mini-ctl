@@ -53,9 +53,7 @@ object TopBar:
       val label =
         if layout == LayoutClass.Wide || screen == open then s"${screen.key} ${screen.title}" else s"${screen.key}"
       if screen == open then Vector(Bits.chip(s" $label "))
-      else
-        val style = if screen.isBuilt then theme.muted else theme.faint
-        Vector(Span(s" $label ", style))
+      else Vector(Span(s" $label ", theme.muted))
 
   /** Symbol and word for the link and the printer, the more urgent of both. */
   private def health(ui: UiState, state: PrinterState)(using theme: BambuTheme)(using ReactiveScope): Spans =

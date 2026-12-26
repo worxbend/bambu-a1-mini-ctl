@@ -1,0 +1,10 @@
+ ◆ demo           │ ▂▄▆█ ✘ FAILED 12:13
+ ╭─ Entry ─ ✘ Thu 12:08:00 · printer ─╮
+╭│ The nozzle is covered with       █ │╮
+││ filament, or the build plate is  █ ││
+││ installed incorrectly. Please    █ ││
+││ cancel this print and clean the  │ ││
+││ nozzle or adjust the build plate │ ││
+││                                    ││
+╰│ up down scroll   esc close         │╯
+ ╰────────────────────────────────────╯

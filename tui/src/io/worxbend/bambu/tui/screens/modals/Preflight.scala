@@ -72,7 +72,7 @@ object Preflight:
       val rows    = if all.size + 1 <= room then all else all.filterNot(_.isGap)
       val height  = rows.size.min(if rows.size < room then rows.size else room)
       val focus   = rows.indexWhere(_.field.contains(sheet.focused)).max(0)
-      val first   = if focus < height - 1 then 0 else RemoteFileTable.firstRow(focus, rows.size, height)
+      val first   = if focus < height - 1 then 0 else Rail.firstRow(focus, rows.size, height)
       val shown   = rows.slice(first, first + height).map(_.element)
       val side    = lines.side(picture)
       val tall    = if isWide then height.max(side.map(_._2).sum) else height

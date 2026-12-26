@@ -14,11 +14,14 @@ import io.worxbend.bambu.tui.chrome.Splash
 import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
+import io.worxbend.bambu.tui.screens.modals.LogFinder
+import io.worxbend.bambu.tui.screens.modals.LogReader
 import io.worxbend.bambu.tui.screens.modals.Preflight
 import io.worxbend.bambu.tui.screens.modals.UploadPicker
 import io.worxbend.bambu.tui.state.Effects
 import io.worxbend.bambu.tui.state.HeroMode
 import io.worxbend.bambu.tui.state.Layer
+import io.worxbend.bambu.tui.state.LayoutClass
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
@@ -28,9 +31,11 @@ import io.worxbend.bambu.uikit.BambuTheme
 import io.worxbend.bambu.uikit.GlyphTier
 import io.worxbend.bambu.uikit.MotionLevel
 import io.worxbend.bambu.uikit.TuiDeps
+import io.worxbend.tui.core.Size
 import io.worxbend.tui.dsl.*
 import io.worxbend.tui.terminal.ColorDepth
 
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.Duration
@@ -61,6 +66,9 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
   /** Ends the TUI when it runs out. */
   private val farewell = AtomicReference(Option.empty[AutoCloseable])
 
+  /** Whether there is room for anything but the word that there is none. */
+  private val isReadable = AtomicBoolean(true)
+
   /** `None` before the start. */
   private[tui] def session: Option[PrinterSession] = running.get.map(_.session)
 
@@ -79,9 +87,11 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
   override def theme: Theme = look.glyphora
 
   /** Of the open screen; its keys come first, and none of them is a global one. */
-  override def bindings: KeyBindings = KeyBindings(
-    (Keymap.screen(ui.screen.peek, dispatch) ++ Keymap.global(dispatch, ui.hero.peek == HeroMode.Paused))*,
-  )
+  override def bindings: KeyBindings =
+    val keys =
+      if !isReadable.get then Keymap.unseen(dispatch)
+      else Keymap.screen(ui.screen.peek, dispatch) ++ Keymap.global(dispatch, ui.hero.peek == HeroMode.Paused)
+    KeyBindings(keys*)
 
   override def onStart(): Unit =
     val queue                              = RenderQueue.capture(deps.ticker)
@@ -101,6 +111,9 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
       over,
       presets,
       deps.workingDir,
+      deps.log,
+      settings.zone,
+      isSimulated = deps.launch.demo.isDefined,
       leave,
       online,
     )
@@ -111,6 +124,9 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     bridge.start()
     // on the first frame a JVM can spend longer than the whole picture lasts
     if ui.title.peek < 1 then queue.postLast(update(Msg.SplashBegins))
+
+  /** A key can come before the next frame. */
+  override def onResize(size: Size): Unit = isReadable.set(LayoutClass.of(size) != LayoutClass.TooSmall)
 
   override def onTerminalFocus(focused: Boolean): Unit = dispatch(Msg.Watched(focused))
 
@@ -123,6 +139,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
 
   def view(using ReactiveScope, Theme): Element =
     given BambuTheme = look
+    onResize(terminalSize)
     // the keys depend on these, and `bindings` cannot subscribe
     val _            = (ui.screen.get, ui.hero.get, ui.overlay.get)
     responsive { size =>
@@ -143,20 +160,27 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     def show(): Unit = pushScreen(this)
     def hide(): Unit = popScreen()
 
-    override def bindings: KeyBindings =
-      ui.overlay.peek.fold(KeyBindings.empty)(open => KeyBindings(Keymap.alone(Keymap.overlay(open, dispatch))*))
+    override def bindings: KeyBindings = ui.overlay.peek
+      .filter(_ => isReadable.get)
+      .fold(KeyBindings.empty)(open => KeyBindings(Keymap.alone(Keymap.overlay(open, dispatch))*))
 
     def view(using ReactiveScope, Theme): Element =
       given BambuTheme = look
-      ui.overlay.get.fold(spacer):
-        case question: Overlay.Question => Confirm.view(question, dispatch)
-        case entry: Overlay.Heat        => HeatEntry.view(ui, entry)
-        case open: Overlay.Presets      => Presets.view(open)
-        case Overlay.Help               =>
-          Help.view(ui, settings.zone, Keymap.explained(ui.screen.get, ui.hero.get == HeroMode.Paused))
-        case pick: Overlay.PickFile     => UploadPicker.view(ui, pick, settings.zone)
-        case sheet: Overlay.Print       => Preflight.view(ui, sheet, settings.zone)
-        case Overlay.ConnectionLost     => ConnectionLost.view(ui, target.profile)
+      val _            = terminalSize
+      // it waits below the word that there is no room, and gets no keys meanwhile
+      ui.overlay.get
+        .filter(_ => isReadable.get)
+        .fold(spacer):
+          case question: Overlay.Question => Confirm.view(question, dispatch)
+          case entry: Overlay.Heat        => HeatEntry.view(ui, entry)
+          case open: Overlay.Presets      => Presets.view(open)
+          case Overlay.Help               =>
+            Help.view(ui, settings.zone, Keymap.explained(ui.screen.get, ui.hero.get == HeroMode.Paused))
+          case pick: Overlay.PickFile     => UploadPicker.view(ui, pick, settings.zone)
+          case sheet: Overlay.Print       => Preflight.view(ui, sheet, settings.zone)
+          case entry: Overlay.ReadEntry   => LogReader.view(entry, settings.zone)
+          case find: Overlay.Find         => LogFinder.view(find)
+          case Overlay.ConnectionLost     => ConnectionLost.view(ui, target.profile)
 
   private def dispatch(msg: Msg): Unit = running.get.foreach(_.update(msg))
 

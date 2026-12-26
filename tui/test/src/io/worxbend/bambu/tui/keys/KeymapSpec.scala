@@ -8,13 +8,19 @@ import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.state.Answer
 import io.worxbend.bambu.tui.state.HeaterId
 import io.worxbend.bambu.tui.state.LocalView
+import io.worxbend.bambu.tui.state.LogKind
+import io.worxbend.bambu.tui.state.LogOrigin
+import io.worxbend.bambu.tui.state.LogRow
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.tui.core.KeyEvent
 import io.worxbend.tui.dsl.*
+import io.worxbend.tui.widgets.ScrollViewState
+import io.worxbend.tui.widgets.TextInputState
 
 import java.nio.file.Path
+import java.time.Instant
 import java.util.concurrent.atomic.AtomicReference
 
 import org.scalatest.funsuite.AnyFunSuite
@@ -70,6 +76,8 @@ object KeymapSpec:
     (questions ++ Vector(
       Overlay.ConnectionLost,
       Overlay.Help,
+      Overlay.ReadEntry(LogRow(Instant.EPOCH, LogKind.Info, LogOrigin.Printer, ""), ScrollViewState()),
+      Overlay.Find(TextInputState()),
       Overlay.Heat(HeaterId.Bed, Signal(None), Signal(true), Signal(None)),
       Overlay.Presets(Vector.empty, Signal(0)),
       Overlay.Print(Signal(PrintSheets.empty)),

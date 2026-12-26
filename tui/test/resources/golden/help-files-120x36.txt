@@ -9,16 +9,16 @@
 │                    ││                                                                  ││ enter prints it            │
 │                    ││                                                                  ││ i looks inside             │
 │                    ││ ╭─ Help ───────────────────────────────────────────────────────────────╮kB to fetch            │
-│                    ││ │ enter      open, print             v V      speed up, down           │                       │
-│                    ││ │ u          upload                  L        light                    │                       │
-│                    ││ │ d          download                ctrl+r   refresh                  │                       │
-│                    ││ │ D          delete                  M        motion                   │                       │
-│                    ││ │ i          look inside             ?        help                     │                       │
-│                    ││ │ s          sort                    q        quit                     │                       │
-│                    ││ │ x          stop transfer           esc      back                     │                       │
-│                    ││ │ backspace  directory above         , .      screens before, after    │                       │
-│                    ││ │ up down    previous, next file     1 2 3 5  open a screen            │                       │
-│                    ││ │ p          pause                   g        then d j t f             │                       │
+│                    ││ │ enter      open, print             v V        speed up, down         │                       │
+│                    ││ │ u          upload                  L          light                  │                       │
+│                    ││ │ d          download                ctrl+r     refresh                │                       │
+│                    ││ │ D          delete                  M          motion                 │                       │
+│                    ││ │ i          look inside             ?          help                   │                       │
+│                    ││ │ s          sort                    q          quit                   │                       │
+│                    ││ │ x          stop transfer           esc        back                   │                       │
+│                    ││ │ backspace  directory above         , .        screens before, after  │                       │
+│                    ││ │ up down    line up, down           1 2 3 5 8  open a screen          │                       │
+│                    ││ │ p          pause                   g          then d j t f e         │                       │
 │                    ││ │ X          stop                                                      │                       │
 │                    ││ │                                                                      │                       │
 │                    ││ │ Sent from here, as in a shell                                        │                       │

@@ -1,0 +1,24 @@
+ ◆ demo │  1  2  3  5  8 Log                                │ ▂▄▆█ ● LIVE 12:30
+ ⚠ The temperature of the heated bed exceeds the limit and automatically…
+╭─ Log ─────────────────────────────── f  all  problems  printer  sent  tool  ─╮
+│ ▸ 12:30:45 ✔ sent    bambu speed ludicrous                                   │
+│   12:30:42 ✔ sent    bambu speed sport                                       │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ 1 of 2 · with "speed"                                           newest first │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Entry ──────────────────────────────────────────────── Thu 12:30:45 · sent ─╮
+│ bambu speed ludicrous                                                        │
+│                                                                              │
+│         ╭─ Find ───────────────────────────────────────────────────╮         │
+│         │ / speed                                                  │         │
+│         │ enter keep   esc show all                                │         │
+╰─────────╰──────────────────────────────────────────────────────────╯─────────╯
+ enter keep  esc show all                      A1 mini · fw 01.08.01.00 · dev ✔

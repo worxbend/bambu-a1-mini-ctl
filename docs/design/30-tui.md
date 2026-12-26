@@ -359,7 +359,7 @@ Shared chrome (all screens):
 | Alert strip | highest-severity active HMS, or banner: monitor-only (Developer Mode off), stale, SD abnormal, update available | `print.hms[]` decoded to `HMS_xxxx_xxxx_xxxx_xxxx`, severity `code >> 16` [R03 4.6]; `fun` bit 29 / `flag3 & 0x10` [R03 4.13]; `home_flag` bits 8-9 [R03 4.12] | CUSTOM `chrome/AlertStrip.scala`; text via bundled `hms_en.json` |
 | Key bar | active bindings of the top screen merged over app bindings; right: model, firmware (`get_version` module `ota` `sw_ver` [R03 5]), dev-mode mark | `activeBindings` | `statusBar(activeBindings)` [G `Chrome.scala`], right part CUSTOM |
 
-Help (`?`, golden `help-*`) lies over any screen: every key that works there (only screens that are built), and below
+Help (`?`, golden `help-*`) lies over any screen: every key that works there, and below
 "Sent from here" the last five entries of the command log, newest first, each with its time, how the printer took it and
 the CLI line that does the same. The panel of the Control screen will show the same log with the MQTT details.
 
@@ -1406,6 +1406,67 @@ Design rules for this screen:
 | Filter | `/` text, `1`-`7` kinds: state, stage, layer, filament, hms, command, transfer/conn | `searchBar` + `lazyList` |
 | Export `e` | JSONL, redacted | |
 
+**As built for v0.1** (golden frames `tui/test/resources/golden/log-*.txt`; empty rows are left out here): the screen is
+called Log and has one list, newest first, of what the printer reported, what was sent (as the CLI line that does the same) and
+what the tool says of itself (`deps.log`, info and worse). At 120x36, and at 80x24 after a print has failed:
+
+```text
+╭─ Log ───────────────────────────── f  all  problems  printer  sent  tool  ─╮╭─ Active ───────────────────────────────╮
+│ ▸ 12:30:47 ⚠ printer The temperature of the heated bed exceeds the limit…  ││ ⚠ HMS_0300_0100_0003_0008              │
+│   12:30:46 ● session demo: online                                          ││   The temperature of the heated bed    │
+│   12:30:45 ✔ sent    bambu speed ludicrous                                 ││   exceeds the limit and automatically… │
+│   12:30:42 ✔ sent    bambu speed sport                                     │╰────────────────────────────────────────╯
+│   12:30:32 ● printer layer 52 / 225                                        │╭─ Entry ──────────────────────────── ⚠ ─╮
+│   12:30:00 ● printer connected                                             ││ When  Thu 12:30:47                     │
+│                                                                            ││ From  printer                          │
+│                                                                            ││ Code  HMS_0300_0100_0003_0008          │
+│                                                                            ││                                        │
+│                                                                            ││ The temperature of the heated bed      │
+│                                                                            ││ exceeds the limit and automatically    │
+│                                                                            ││ adjusts to the limit temperature.      │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│                                                                            ││                                        │
+│ 1 of 6                                                        newest first ││                                        │
+╰────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────────╯
+```
+
+```text
+ ◆ demo │  1  2  3  5  8 Log                              │ ▂▄▆█ ✘ FAILED 12:13
+ ✘ The nozzle is covered with filament, or the build plate is installed…
+╭─ Log ─────────────────────────────── f  all  problems  printer  sent  tool  ─╮
+│ ▸ 12:08:00 ✘ printer The nozzle is covered with filament, or the build plat… │
+│   12:08:00 ⚠ printer The nozzle is covered with filament, or the build plat… │
+│   12:08:00 ● printer connected                                               │
+│                                                                              │
+│                                                                              │
+│ 1 of 3                                                          newest first │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Entry ───────────────────────────────── Thu 12:08:00 · printer · 0300_8014 ─╮
+│ The nozzle is covered with filament, or the build plate is installed         │
+│ incorrectly. Please cancel this print and clean the nozzle or adjust the     │
+│ build plate according to the actual status. You can also select "Resume" to  │
+│ resume the print job.                                                        │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+ enter read  f filter  / find  e export  p pause  X stop  v speed  q quit
+```
+
+- The rule of the entry card: the longest text of the bundled error table fits into it at 80x24, so nothing an error says
+  needs another key. `enter` opens a reader that scrolls, for the smallest layout (which has the list only) and stack traces.
+- The alert strip has one line. When it must cut the text of a problem, it ends with `8 full text`: opening the screen
+  chooses the entry of the problem that the strip tells of; without one, the newest.
+- `f` goes through all, problems (warnings, errors, commands that were not done), printer, sent and tool. `/` looks for a
+  text in what can be seen of an entry and in its error code, while it is typed; `enter` keeps it, `esc` shows all again.
+- The newest entry stays chosen while others come, until the arrows choose one; then that one stays.
+- `e` writes the entries that are listed, oldest first, to `bambu-log-<date>-<time>.jsonl` in the working directory
+  (`core.log.LogExport`: `at`, `from`, `kind`, `text`, `code`). It replaces no file, and access codes, serials and addresses
+  are taken out whatever `logging.redact-identifiers` says, because such a file is made to be shown to others.
+- "Active" is there from 120x36 on; on smaller screens the alert strip names the worst problem and how many more there are.
+- The log of the tool uses the clock of the computer. A simulated printer lives in a time of its own, so that with
+  `--demo` a line of the tool gets the time of the printer at which it was picked up, at most a second later.
+- Backlog: `history.jsonl`, wiki links, clearing and ignoring errors, stage and filament events, `y`.
+
 ### 3.9 Raw MQTT inspector (`9`, `g m`)
 
 ```text
@@ -2310,7 +2371,7 @@ enum Action:                                              // each maps to one co
 |---|---|
 | `Printer(StateUpdated(_, s, changed, full))` | `printer.set(s)`; tween `shownPercent/Nozzle/Bed` (A04, A08); recompute `hero`; heartbeat burst (A17) |
 | `Printer(JobEnded(_, job, phase))` | `endedAt`, a toast ("finished", or "ended early": a job that was stopped ends as `Failed` too). Later: `JobSummary`, A21 / A22, `notifyDesktop`, taskbar state. No toast for what the first complete report already says |
-| `Printer(HmsRaised(_, e))` / `HmsCleared` | append log entries; toast for severity <= 2, again not for the first report; A15 on new severity <= 3 (later) |
+| `Printer(HmsRaised(_, e))` / `HmsCleared` | append log entries; toast for severity <= 2, but not for the first report, nor when the alert strip tells the same (a toast would lie over it); A15 on new severity <= 3 (later) |
 | `Printer(LinkChanged(at, _, to))` | `Reconnecting` or `Failed` begins an `Outage`, which `Tick` counts: at once the strip says "offline since", the screen loses its colours and the controls are refused; after 3 s the overlay `ConnectionLost` opens, in the place of an open question. `esc` puts it away until the next loss. `Online` ends all of it, with a toast after a long one (A18 later) |
 | `Printer(ControlAuthChanged(_, _, to))` | event log entry; the banner comes from `Alert.of(state, …)` and `refused`, which every new state brings up to date |
 | `Printer(CommandFinished(_, cmd, result))` | an event log entry when it failed; the toast comes with `SendReturned`. A30; a `Jog` clears `jogInFlight` |
@@ -2400,6 +2461,7 @@ tui/src/io/worxbend/bambu/tui/
     Derive.scala                 snapshot -> HeroMode, Staleness, HeaterPhase, JobStep
     TempHistory.scala  EventLog.scala  ProgressHistory.scala  RawRing.scala   bounded immutable rings
     CommandLog.scala             what was sent and how the printer took it
+    LogView.scala  LogDesk.scala the three logs as one list; the part of Update that is about it
     CliEcho.scala                Action -> equivalent `bambu …` line (contract-tested against the picocli tree in `app`)
   theme/                         palette, ramps, glyphs and styles are uikit.{Palette,Glyphs,BambuTheme}
     ThemeFile.scala  Borders.scala
@@ -2414,12 +2476,12 @@ tui/src/io/worxbend/bambu/tui/
     BlockText.scala  Bars.scala (HeroBar, ThinBar, TempGauge, TempSpark)  BuildView.scala  TimeChart.scala
     Card.scala (the panel)  Paint.scala (lines, bars)  Bits.scala (Wi-Fi bars, speeds, job steps, checks)
     FanGlyph.scala  SpoolCard.scala (with the colour patch)  Stepper.scala
-    JogPad.scala  CameraPane.scala  BrailleImage.scala  RemoteFileTable.scala  TransferRow.scala  JsonView.scala  Swatch.scala
+    JogPad.scala  CameraPane.scala  BrailleImage.scala  RemoteFileTable.scala  LogTable.scala  Rail.scala (scroll bar)  TransferRow.scala  JsonView.scala  Swatch.scala
   screens/
     DashboardScreen.scala  JobScreen.scala  TempsScreen.scala  FilamentScreen.scala  FilesScreen.scala
-    CameraScreen.scala  ControlScreen.scala  EventsScreen.scala  MqttScreen.scala  SettingsScreen.scala  PickerScreen.scala
+    CameraScreen.scala  ControlScreen.scala  LogScreen.scala  MqttScreen.scala  SettingsScreen.scala  PickerScreen.scala
     hero/SkeletonHero.scala  IdleHero.scala  RunningHero.scala  PausedHero.scala  FinishedHero.scala  FailedHero.scala
-    modals/StopConfirm.scala  Preflight.scala (the state behind it: state/PrintSheet.scala)  SlotEditor.scala  TempEntry.scala  UploadPicker.scala
+    modals/StopConfirm.scala  Preflight.scala (the state behind it: state/PrintSheet.scala)  SlotEditor.scala  TempEntry.scala  UploadPicker.scala  LogReader.scala
     modals/ConnectionLost.scala  TrustPrompt.scala  OutputPane.scala  CalibrateWizard.scala
   keys/Keymap.scala              every binding, global and per screen, in one file
   demo/DemoControls.scala        F5-F8 bindings and the demo badge (the simulator is the `sim` module; the TUI sees
@@ -2478,7 +2540,7 @@ like `Compact`, whose panels grow.
 | `Standard` | width >= 100 and height >= 30 | two columns, no dashboard camera thumbnail (its column is given to Motion + Events), top bar keeps tab names |
 | `Compact` | width >= 80 and height >= 23 (80x24 below the status line of tmux) | the 80x24 mockups: top bar shows only the active tab's name, one-row gauges; the alert strip and the missing 24th row cost an empty row of the job panel and the row with the colour codes, AMS as a table, previews behind `tab` |
 | `Tiny` | width >= 40 and height >= 10 | essentials: state word, percent bar, layer, time left, nozzle/bed numbers, top alert, as many keys as fit, and the events from 12 rows on; other screens show a single list each |
-| `TooSmall` | below 40x10 | centred text "terminal too small (40x10 needed)" |
+| `TooSmall` | below 40x10 | centred text "terminal too small (40x10 needed); q quits". No other key does anything, and an open question gets none at all: nobody can answer what cannot be seen. It waits until there is room; the text says so, and that `ctrl+c` quits |
 
 Rules: never scale glyph art, swap it (5-row digits -> 3-row -> plain text); panels have minimum sizes and drop in a
 fixed priority order (camera thumbnail, events, motion, AMS detail, sparklines); scrollable sections get explicit
@@ -2561,7 +2623,7 @@ Per screen (none of these is in the reserved set; checked by `KeymapSpec`):
 | Files | `enter` open dir / preflight, `backspace` up, `u` upload, `d` download, `D` delete, `i` metadata, `s` sort, `x` cancel transfer, arrows, `pageup` `pagedown` `home` `end` |
 | Camera | `s` snapshot, `m` renderer, `z` fit, `f` full screen, `space` pause, `t` timelapse, `R` recording |
 | Control | **jog pad focused** (element keys): `h` `j` `k` `l` jog X/Y, `u` `d` jog Z. Screen keys: `[` `]` step, `H` home all, `e` / `E` extrude / retract, `n` `b` `f` set nozzle / bed / fan, `c` cool down, `C` calibrate, `O` motors off (experimental), `Y` yank JSON |
-| Events | `enter` details, `w` wiki, `c` clear error, `i` ignore, `f` cycle kind filter, `e` export |
+| Log | `enter` read, `f` filter, `/` find, `e` export, arrows, `pageup` `pagedown` `home` `end`; backlog: `w` wiki, `c` clear error, `i` ignore |
 | MQTT | `space` pause capture, `d` diff, `m` merged state, `w` record JSONL |
 | Settings | `h` `l` change value, `enter` apply, `a` add profile, `e` edit, `D` delete, `t` re-trust, `d` doctor, `r` reveal code 5 s |
 | Picker | `enter` connect, `a` save as profile, `m` manual, `r` rescan, `d` demo |

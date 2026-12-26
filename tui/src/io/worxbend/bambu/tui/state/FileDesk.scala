@@ -419,7 +419,7 @@ private object FileDesk:
   private def isArchive(name: String): Boolean = name.toLowerCase(Locale.ROOT).endsWith(".3mf")
 
   /** Nothing on this computer is replaced: `clip.mp4`, `clip (2).mp4`. */
-  private def free(directory: Path, name: String): Path =
+  private[state] def free(directory: Path, name: String): Path =
     val dot         = Some(name.lastIndexOf('.')).filter(_ > 0).getOrElse(name.length)
     val (stem, end) = name.splitAt(if isArchive(name) then RemoteName.stem(name).length else dot)
     Iterator

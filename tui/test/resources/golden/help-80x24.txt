@@ -5,12 +5,12 @@
 │ ▀▀█ ▀▀█ ▀ █   Layer 50 / 225                      1h 28m left · done ≈ 13:58 │
 │ █▀▀ █▀▀ ▄▀    █████████████▋················································ │
 │ ▀▀╭─ Help ───────────────────────────────────────────────────────────────╮5m │
-│   │ p       resume                     ?        help                     │   │
-│ ✔ │ X       stop                       q        quit                     │   │
-╰───│ v V     speed up, down             esc      back                     │───╯
-╭─ N│ L       light                      , .      screens before, after    │───╮
-│ 22│ ctrl+r  refresh                    1 2 3 5  open a screen            │   │
-│ ▕█│ M       motion                     g        then d j t f             │0% │
+│   │ p       resume                     ?          help                   │   │
+│ ✔ │ X       stop                       q          quit                   │   │
+╰───│ v V     speed up, down             esc        back                   │───╯
+╭─ N│ L       light                      , .        screens before, after  │───╮
+│ 22│ ctrl+r  refresh                    1 2 3 5 8  open a screen          │   │
+│ ▕█│ M       motion                     g          then d j t f e         │0% │
 │ 0 │                                                                      │ ✔ │
 │ ··│ Sent from here, as in a shell                                        │   │
 ╰───│ 12:30 ✔ bambu speed sport                                            │───╯

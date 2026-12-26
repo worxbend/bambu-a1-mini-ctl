@@ -36,7 +36,8 @@ def expect(condition, message):
 class Run:
     """One process whose controlling terminal, if it has one, is a new pseudo-terminal."""
 
-    def __init__(self, command, env, size=(30, 100), terminal=True, stdin="terminal", stdout="pipe", stderr="pipe"):
+    def __init__(self, command, env, size=(30, 100), terminal=True, stdin="terminal", stdout="pipe", stderr="pipe",
+                 cwd=None):
         self.screen, self.out, self.err = b"", b"", b""
         self.master, self.slave = pty.openpty()
         fcntl.ioctl(self.slave, termios.TIOCSWINSZ, struct.pack("HHHH", *size, 0, 0))
@@ -60,6 +61,7 @@ class Run:
             stdout=slave if stdout == "terminal" else subprocess.PIPE,
             stderr=slave if stderr == "terminal" else subprocess.PIPE,
             env=env,
+            cwd=cwd,
             start_new_session=True,
             preexec_fn=attach,
         )

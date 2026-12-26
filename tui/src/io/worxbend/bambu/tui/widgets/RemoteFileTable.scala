@@ -41,7 +41,7 @@ final case class RemoteFileTable(files: FileView, inUse: RemotePath => Boolean, 
     val isRoomy = area.width >= Roomy
     val header  = if isRoomy && area.height > 4 then 1 else 0
     val room    = Rect(area.x, area.y + header, area.width, area.height - header)
-    val first   = firstRow(files.index, files.rows.size, room.height)
+    val first   = Rail.firstRow(files.index, files.rows.size, room.height)
     val hidden  = files.rows.size > room.height
     // the mark at the right that says where one is
     val width   = if hidden then area.width - 1 else area.width
@@ -54,7 +54,7 @@ final case class RemoteFileTable(files: FileView, inUse: RemotePath => Boolean, 
         line(buffer, room.y + row, area.x, width, isRoomy, cells(entry, isChosen, isRoomy))
         if isChosen && theme.blends then
           buffer.mapStyle(Rect(area.x, room.y + row, width, 1))(_.withBg(theme.palette.bgRaised))
-    if hidden then rail(room, first, buffer)
+    if hidden then Rail(files.rows.size, first).render(Rect(area.right - 1, room.y, 1, room.height), buffer)
 
   private def line(buffer: Buffer, y: Int, x: Int, width: Int, isRoomy: Boolean, cells: Cells): Unit =
     val right = if isRoomy then SizeWidth + 2 + DateWidth + 2 + TagWidth else SizeWidth
@@ -93,16 +93,6 @@ final case class RemoteFileTable(files: FileView, inUse: RemotePath => Boolean, 
       tag,
     )
 
-  /** How much of the list is in sight, and where. */
-  private def rail(area: Rect, first: Int, buffer: Buffer): Unit =
-    val total = files.rows.size
-    val size  = (area.height * area.height / total).max(1)
-    val from  = math.round((area.height - size) * first.toDouble / (total - area.height)).toInt
-    (0 until area.height).foreach: row =>
-      val isIn = row >= from && row < from + size
-      val mark = if isIn then glyphs.marker else glyphs.rule
-      buffer.setString(area.right - 1, area.y + row, mark, if isIn then theme.muted else theme.faint)
-
   private def Titles = Cells(Vector.empty, faint("Name"), faint("Size"), faint("Modified"), Vector.empty)
 
 object RemoteFileTable:
@@ -127,9 +117,6 @@ object RemoteFileTable:
     else if name.endsWith(".3mf") then Span(glyphs.archive, Style.fg(theme.palette.accent2))
     else if FileGuard.isPrintable(name) then Span(glyphs.gcode, theme.muted)
     else Span(glyphs.file, theme.muted)
-
-  /** The chosen row stays in the middle as long as there is something above and below. */
-  private[tui] def firstRow(chosen: Int, rows: Int, height: Int): Int = (chosen - height / 2).min(rows - height).max(0)
 
   /** `today 12:26`, `Dec 23 19:02`, `Dec 18 2024`: at most twelve letters. */
   private[tui] def modified(entry: RemoteEntry, now: ZonedDateTime)(using theme: BambuTheme): String =

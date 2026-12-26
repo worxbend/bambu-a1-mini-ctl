@@ -35,6 +35,7 @@ enum Msg:
   case ChoosePreset
 
   case Files(wish: FileWish)
+  case Log(wish: LogWish)
 
   /** What is typed or chosen in the open overlay: a digit, a step up or down, a digit less or a directory up. */
   case Digit(digit: Int)

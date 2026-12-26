@@ -1,5 +1,5 @@
  ◆ demo │  1 Dash  2  3  5  8                               │ ▂▄▆█ ● LIVE 13:10
- ✘ AMS lite filament has run out. Please insert a new filament into the same…
+ ✘ AMS lite filament has run out. Please insert a new filament…     8 full text
 ╭─ Job ───────────────────────────────────────────────────────────── ◐ PAUSED ─╮
 │ benchy                                      plate 1 · local · Standard 100 % │
 │                                                                              │

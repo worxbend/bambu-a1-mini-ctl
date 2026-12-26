@@ -58,13 +58,17 @@ object Alert:
     if Derive.hasBeenSeen(state) then candidates.flatten.headOption else None
 
   private def fault(state: PrinterState): Option[Alert] =
+    val all = faults(state)
+    all.headOption.map(worst => worst.copy(more = all.size - 1))
+
+  /** All that the printer reports as wrong, the worst first. */
+  def faults(state: PrinterState): Vector[Alert.Fault] =
     val errors = state.printError.toVector.map(error => (0, error.text.getOrElse("the print has a problem"), error.id))
     val health = state.activeErrors
       .filter(_.severity != HmsSeverity.Info)
       .map(error => (rank(error.severity), error.text.getOrElse("the printer reports a problem"), s"HMS_${error.id}"))
       .sortBy(_._1)
-    (errors ++ health).headOption.map: (rank, text, id) =>
-      Alert.Fault(text, id, isFatal = rank == 0, more = errors.size + health.size - 1)
+    (errors ++ health).map((rank, text, id) => Alert.Fault(text, id, isFatal = rank == 0, more = 0))
 
   private def rank(severity: HmsSeverity): Int = severity match
     case HmsSeverity.Fatal   => 0

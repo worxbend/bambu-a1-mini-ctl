@@ -2,9 +2,11 @@ package io.worxbend.bambu.tui.chrome
 
 import io.worxbend.bambu.core.model.SdCard
 import io.worxbend.bambu.tui.state.Alert
+import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.bambu.tui.state.UiState
 import io.worxbend.bambu.tui.widgets.Paint
 import io.worxbend.bambu.tui.widgets.Paint.*
+import io.worxbend.bambu.tui.widgets.Spans
 import io.worxbend.bambu.tui.widgets.Split
 import io.worxbend.bambu.tui.widgets.cells
 import io.worxbend.bambu.uikit.BambuTheme
@@ -36,7 +38,10 @@ object AlertStrip:
         case Alert.Fault(text, id, isFatal, more) =>
           val style = if isFatal then theme.error else theme.warning
           val also  = Option.when(more > 0)(s"$more more").toVector
-          strip(style, if isFatal then glyphs.failed else glyphs.warning, text)((id +: also)*)
+          // there it can be read to the end
+          val whole =
+            if ui.screen.get == ScreenId.Log then Vector.empty else hint(ScreenId.Log.key.toString, "full text")
+          strip(style, if isFatal then glyphs.failed else glyphs.warning, text, whole)((id +: also)*)
         case Alert.MonitorOnly                    =>
           strip(theme.warning, glyphs.warning, "monitor only: Developer Mode is off on the printer")(
             "only the light can be switched",
@@ -47,18 +52,27 @@ object AlertStrip:
           val what = if card == SdCard.ReadOnly then "the SD card is read-only" else "the SD card has an error"
           strip(theme.warning, glyphs.warning, what)("files cannot be stored")
 
-  /** The facts at the right give way to the text, the last one first. */
-  private def strip(style: Style, symbol: String, text: String)(facts: String*)(using theme: BambuTheme): Element =
-    widget: (area, buffer) =>
-      val start = Vector(Span(s" $symbol ", theme.strong(style)))
-      val room  = area.width - start.cells - CharWidth.of(text) - 3
-      val right = facts.inits
-        .map(kept => dotted(kept.map(fact => Vector(muted(fact)))*))
-        .find(_.cells <= room)
-        .getOrElse(Vector.empty)
-      val left  = area.width - start.cells - 1 - (if right.isEmpty then 0 else right.cells + 2)
-      val told  = Span(Paint.wrapped(text, left, 1).mkString, theme.strong(style))
-      Split(start :+ told, if right.isEmpty then right else right :+ plain(" ")).render(area, buffer)
-      // last, because text brings the background of its own style along
-      buffer.mapStyle(area)(_.withBg(theme.palette.bgRaised))
-    .length(1)
+  private def hint(key: String, meaning: String)(using theme: BambuTheme): Spans =
+    Vector(Span(key, theme.strong(theme.accent)), muted(s" $meaning"))
+
+  /**
+   * The facts at the right give way to the text, the last one first.
+   *
+   * @param more
+   *   is there instead of them when the text has to be cut
+   */
+  private def strip(style: Style, symbol: String, text: String, more: Spans = Vector.empty)(facts: String*)(using
+      theme: BambuTheme,
+  ): Element = widget: (area, buffer) =>
+    val start = Vector(Span(s" $symbol ", theme.strong(style)))
+    val room  = area.width - start.cells - CharWidth.of(text) - 3
+    val right = facts.inits
+      .map(kept => dotted(kept.map(fact => Vector(muted(fact)))*))
+      .find(_.cells <= room)
+      .getOrElse(if room < -2 then more else Vector.empty)
+    val left  = area.width - start.cells - 1 - (if right.isEmpty then 0 else right.cells + 2)
+    val told  = Span(Paint.wrapped(text, left, 1).mkString, theme.strong(style))
+    Split(start :+ told, if right.isEmpty then right else right :+ plain(" ")).render(area, buffer)
+    // last, because text brings the background of its own style along
+    buffer.mapStyle(area)(_.withBg(theme.palette.bgRaised))
+  .length(1)

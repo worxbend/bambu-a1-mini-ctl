@@ -1,5 +1,5 @@
  ╭─ Help ─────────────────────────────╮
-╭│ enter     open,…  up down previou… │╮
+╭│ enter     open,…  up down line up… │╮
 ││ u         upload  p       pause    ││
 ││ d         downl…  X       stop     ││
 ││ D         delete  v V     speed…   ││

@@ -509,7 +509,7 @@ bambu-a1-mini-ctl/
 │   │   ├── files/       LocalFile.scala RemoteName.scala CardFiles.scala PrintFile.scala   section 8.5
 │   │   ├── history/     JobHistory.scala
 │   │   ├── cache/       SnapshotCache.scala                                             section 10.7 (backlog)
-│   │   └── log/         Log.scala LogSink.scala FileSink.scala RingSink.scala
+│   │   └── log/         Log.scala LogSink.scala FileSink.scala RingSink.scala LogExport.scala
 │   └── test/
 │       ├── resources/fixtures/  reports/*.json  streams/*.jsonl  threemf/*.3mf  golden/*.json
 │       └── src/io/worxbend/bambu/core/…Spec.scala
@@ -2826,7 +2826,7 @@ fans out to sinks registered at startup. Levels: `Trace, Debug, Info, Warn, Erro
 | Sink | When | Notes |
 |---|---|---|
 | `FileSink` | every command that reads the settings (not `help`, `version`, `config`, `completion`), unless with `--demo` or `--replay` while nobody has set `logging.level` | `$XDG_STATE_HOME/bambu-a1-mini-ctl/bambu.log`, 5 MiB × 3 rotation, file mode 0600, one writer thread, line format `2026-12-25T10:11:12.123Z INFO  mqtt  message` |
-| `RingSink` | TUI only | last 1000 records in memory for the TUI log pane; `TuiCmd` attaches it and hands it over as `uikit.LogRingSource`, which `tui` adapts to Glyphora's `logConsole`. `bambu logs tool [--follow] [-n N]` reads the log file (20-cli §8.9) |
+| `RingSink` | TUI only | last 1000 records, info and worse, in memory for the Log screen; `TuiCmd` attaches it and hands it over as `uikit.LogRingSource`, which `tui` merges with the events (30-tui §3.8; `core.log.LogExport` writes that list to a file). `bambu logs tool [--follow] [-n N]` reads the log file (20-cli §8.9) |
 | `StderrSink` | CLI mode only | `Warn` by default, `-v` Info, `-vv` Debug, `-vvv` Trace (wire payloads); coloured only on a TTY. `-q` leaves errors only; with JSON output and no `-v` there is no such sink, so that a script finds nothing but JSON |
 
 Rules:

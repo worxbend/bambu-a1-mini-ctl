@@ -1,0 +1,50 @@
+ ◆ demo │  1 Dash  2 Job  3 Temps  5 Files  8 Log                                                                                       │ ▂▄▆█ -48 ● LIVE 12:30
+ ⚠ The temperature of the heated bed exceeds the limit and automatically adjusts to the limit temperature.                              HMS_0300_0100_0003_0008
+╭─ Log ───────────────────────────────────────────────────────────────────── f  all  problems  printer  sent  tool  ─╮╭─ Active ───────────────────────────────╮
+│ ▸ 12:30:47 ⚠ printer The temperature of the heated bed exceeds the limit and automatically adjusts to the limit…   ││ ⚠ HMS_0300_0100_0003_0008              │
+│   12:30:46 ● session demo: online                                                                                  ││   The temperature of the heated bed    │
+│   12:30:45 ✔ sent    bambu speed ludicrous                                                                         ││   exceeds the limit and automatically… │
+│   12:30:42 ✔ sent    bambu speed sport                                                                             │╰────────────────────────────────────────╯
+│   12:30:32 ● printer layer 52 / 225                                                                                │╭─ Entry ──────────────────────────── ⚠ ─╮
+│   12:30:00 ● printer connected                                                                                     ││ When  Thu 12:30:47                     │
+│                                                                                                                    ││ From  printer                          │
+│                                                                                                                    ││ Code  HMS_0300_0100_0003_0008          │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││ The temperature of the heated bed      │
+│                                                                                                                    ││ exceeds the limit and automatically    │
+│                                                                                                                    ││ adjusts to the limit temperature.      │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│                                                                                                                    ││                                        │
+│ 1 of 6                                                                                                newest first ││                                        │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────────╯
+ enter read  f filter  / find  e export  p pause  X stop  v speed  L light  ^R refresh  ? help  q quit                         A1 mini · fw 01.08.01.00 · dev ✔

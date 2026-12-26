@@ -9,12 +9,15 @@ Without an argument it builds dist/bambu.jar first. Needs the packages of script
 """
 
 import fcntl
+import json
 import re
 import signal
 import struct
 import sys
+import tempfile
 import termios
 import time
+from pathlib import Path
 
 import pyte
 
@@ -32,8 +35,9 @@ UNFINISHED = re.compile(rb"\x1b(?:\[[0-9;:<=>?$]*)?$")
 class Dashboard(Run):
     """`bambu tui` in a terminal of `size`, rows first."""
 
-    def __init__(self, command, env, size=(36, 120)):
-        super().__init__(command, env | {"TERM": "xterm-256color"}, size=size, stdout="terminal", stderr="terminal")
+    def __init__(self, command, env, size=(36, 120), cwd=None):
+        env = env | {"TERM": "xterm-256color"}
+        super().__init__(command, env, size=size, stdout="terminal", stderr="terminal", cwd=cwd)
         self.emulator = pyte.Screen(size[1], size[0])
         self.stream = pyte.ByteStream(self.emulator)
         self.read = 0
@@ -116,9 +120,7 @@ def monitor(start):
 
 
 def resized(start):
-    with start("tui", "--demo=idle", "--screen=log") as run:
-        # the toast is there for 3 s only; on a busy machine it can be gone before the first report arrives
-        run.shows("Log is not built yet")
+    with start("tui", "--demo=idle") as run:
         # wide enough for the names of all tabs
         run.shows("IDLE", "3 Temps")
         run.resize(24, 80)
@@ -140,6 +142,17 @@ def printed(start):
         run.type("?").shows("bambu print sd:/benchy.gcode.3mf --ams-map").type("?").type("q").left(0)
 
 
+def logged(start):
+    """The time zone and the names of days come from tables that a native image could lack."""
+    with tempfile.TemporaryDirectory() as folder:
+        with start("tui", "--demo=idle", "--no-splash", "--screen=log", size=(24, 80), cwd=folder) as run:
+            run.shows("connected", "newest first")
+            run.type("/").shows("enter keep").type("connected\r").shows('with "connected"')
+            run.type("e").shows("saved 1 entry").type("q").left(0)
+        saved = [json.loads(line) for file in Path(folder).iterdir() for line in file.read_text().splitlines()]
+        expect([entry["text"] for entry in saved] == ["connected"], f"saved: {saved}")
+
+
 def terminated(start):
     with start("tui", "--demo=idle") as run:
         run.shows("IDLE").process.send_signal(signal.SIGTERM)
@@ -152,6 +165,7 @@ CHECKS = {
     "monitor-only at 80x24, Ctrl+C leaves": monitor,
     "a terminal that changes its size": resized,
     "enter prints a file of the card": printed,
+    "the log is searched and saved": logged,
     "SIGTERM leaves the terminal as it was": terminated,
 }
 

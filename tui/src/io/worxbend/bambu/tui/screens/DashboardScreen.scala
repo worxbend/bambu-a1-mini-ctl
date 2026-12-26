@@ -200,7 +200,6 @@ object DashboardScreen:
 
 /** The latest events, newest first, as many as there is room for. */
 final case class EventRows(log: EventLog, zone: ZoneId)(using theme: BambuTheme) extends Widget:
-  import theme.glyphs
 
   def render(area: Rect, buffer: Buffer): Unit =
     if log.entries.isEmpty && area.height > 0 then
@@ -221,14 +220,7 @@ final case class EventRows(log: EventLog, zone: ZoneId)(using theme: BambuTheme)
 
   private def rows(entry: LogEntry, isNewest: Boolean, width: Int, lines: Int): Vector[Spans] =
     val at              = entry.at.atZone(zone)
-    val (symbol, style) = entry.kind match
-      case LogKind.Info     => (glyphs.active, theme.muted)
-      case LogKind.Layer    => (glyphs.active, theme.accent)
-      case LogKind.Started  => (glyphs.running, theme.accent)
-      case LogKind.Filament => (glyphs.appMark, Style.fg(theme.palette.accent2))
-      case LogKind.Done     => (glyphs.ok, theme.ok)
-      case LogKind.Warning  => (glyphs.warning, theme.warning)
-      case LogKind.Error    => (glyphs.failed, theme.error)
+    val (symbol, style) = LogTable.markOf(entry.kind)
     val start           = Vector(muted(s"${Fmt.clock(at, at)} "), Span(s"$symbol ", style))
     val indent          = Vector(plain(" " * start.cells))
     Paint

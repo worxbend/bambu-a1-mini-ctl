@@ -1,0 +1,24 @@
+ ◆ demo │  1  2  3  5  8 Log                              │ ▂▄▆█ ✘ FAILED 12:13
+ ✘ The nozzle is covered with filament, or the build plate is installed…
+╭─ Log ─────────────────────────────── f  all  problems  printer  sent  tool  ─╮
+│ ▸ 12:08:00 ✘ printer The nozzle is covered with filament, or the build plat… │
+│   12:08:00 ⚠ printer The nozzle is covered with filament, or the build plat… │
+│   12:08:00 ● printer connected                                               │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ 1 of 3                                                          newest first │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Entry ───────────────────────────────── Thu 12:08:00 · printer · 0300_8014 ─╮
+│ The nozzle is covered with filament, or the build plate is installed         │
+│ incorrectly. Please cancel this print and clean the nozzle or adjust the     │
+│ build plate according to the actual status. You can also select "Resume" to  │
+│ resume the print job.                                                        │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+ enter read  f filter  / find  e export  p pause  X stop  v speed  q quit

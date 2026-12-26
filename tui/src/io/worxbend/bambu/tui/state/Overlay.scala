@@ -5,6 +5,7 @@ import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
 import io.worxbend.bambu.uikit.TemperaturePreset
 import io.worxbend.tui.dsl.Signal
+import io.worxbend.tui.widgets.ScrollViewState
 import io.worxbend.tui.widgets.TextInputState
 
 /** What lies over the screen and has the keyboard. There is at most one at a time. */
@@ -37,8 +38,19 @@ enum Overlay:
   /** What is about to be printed. */
   case Print(sheet: Signal[PrintSheet])
 
+  /** All of one entry of the log. */
+  case ReadEntry(row: LogRow, scroll: ScrollViewState)
+
+  /** What the log is to be searched for; the list follows while it is typed. */
+  case Find(typed: TextInputState)
+
   /** There is no connection, for longer than a moment. */
   case ConnectionLost
+
+  /** Whether something depends on the answer. */
+  def isQuestion: Boolean = this match
+    case Question(_, _, _) => true
+    case _                 => false
 
 /** What the user has entered so far below a question. */
 final class Answer(style: ConfirmStyle):

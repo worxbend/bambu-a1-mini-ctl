@@ -7,6 +7,9 @@ import io.worxbend.bambu.core.error.GuardViolation
 import io.worxbend.bambu.core.event.PrinterEvent
 import io.worxbend.bambu.core.event.PrinterEvent.*
 import io.worxbend.bambu.core.event.Section
+import io.worxbend.bambu.core.log.LogLevel
+import io.worxbend.bambu.core.log.LogRecord
+import io.worxbend.bambu.core.log.RingSink
 import io.worxbend.bambu.core.model.HmsError
 import io.worxbend.bambu.core.model.JobPhase
 import io.worxbend.bambu.core.model.LinkState
@@ -21,6 +24,7 @@ import io.worxbend.bambu.sim.Scenario
 import io.worxbend.bambu.sim.Scenarios
 import io.worxbend.bambu.sim.SimClock
 import io.worxbend.bambu.sim.SimConnector
+import io.worxbend.bambu.sim.Step
 import io.worxbend.bambu.tui.SimTime
 import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.uikit.MotionLevel
@@ -28,6 +32,7 @@ import io.worxbend.tui.dsl.Notifications
 import io.worxbend.tui.widgets.NoticeLevel
 
 import java.nio.file.Path
+import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -130,6 +135,35 @@ final class UpdateSpec extends AnyFunSuite:
       )
     }
 
+  test("a problem that the line at the top tells of anyway does not cover that line with a toast"):
+    withRig(Scenarios.idle) { rig =>
+      rig.report()
+      val at      = rig.clock.now()
+      val clogged = HmsError(0x03000100L, (2L << 16) | 7, Some("the nozzle is clogged"))
+      val tangled = HmsError(0x07000100L, (2L << 16) | 7, Some("the filament is tangled"))
+      rig.simulator.inject(Step.Hms(clogged.attr, clogged.code))
+      rig.pass(3.seconds)
+      assert(rig.session.state.hms.map(_.id) == Vector(clogged.id))
+      rig.tell(HmsRaised(at, clogged), HmsRaised(at, tangled))
+      assert(rig.toasts.get == Vector(NoticeLevel.Error -> "the filament is tangled"))
+      assert(rig.log == Vector("the nozzle is clogged", "the filament is tangled"), "the log has both")
+    }
+
+  test("what the tool says of itself is picked up once a second, each record once"):
+    withRig(Scenarios.idle) { rig =>
+      def say(text: String): Unit = rig.toolLog.write(LogRecord(rig.clock.now(), LogLevel.Warn, "session", text))
+      say("one")
+      rig.update(Msg.Tick)
+      rig.update(Msg.Tick)
+      say("two")
+      say("three")
+      rig.update(Msg.Tick)
+      assert(rig.ui.tool.peek.map(_.text) == Vector("one", "two", "three"))
+      (1 to 1500).foreach(n => say(n.toString))
+      rig.update(Msg.Tick)
+      assert(rig.ui.tool.peek.size == 1000 && rig.ui.tool.peek.last.text == "1500")
+    }
+
   test("the command log has what was sent and how the printer took it, and nothing else"):
     withRig(Scenarios.benchy) { rig =>
       def returned(action: Action, result: Result[CommandOutcome]): Unit = rig.update(Msg.SendReturned(action, result))
@@ -218,17 +252,24 @@ final class UpdateSpec extends AnyFunSuite:
     here.get.foreach(_())
     assert(told.get.collect { case Msg.InternalError(error) => error.getMessage } == Vector("broken"))
 
-  test("a screen that does not exist yet is not opened"):
+  test("from the last screen one comes to the first, and back"):
     withRig(Scenarios.idle) { rig =>
-      ScreenId.values.filterNot(_.isBuilt).foreach(screen => rig.update(Msg.Navigate(screen)))
       rig.update(Msg.NavigateBy(-1))
+      assert(rig.ui.screen.peek == ScreenId.Log)
       rig.update(Msg.NavigateBy(1))
       assert(rig.ui.screen.peek == ScreenId.Dashboard)
+      val visited = ScreenId.values.toVector.map { _ =>
+        rig.update(Msg.NavigateBy(1))
+        rig.ui.screen.peek
+      }
+      assert(visited == ScreenId.values.toVector.tail :+ ScreenId.Dashboard)
     }
 
 object UpdateSpec:
 
-  final private class Rig(val session: PrinterSession, val clock: SimClock):
+  final private class Rig(val session: PrinterSession, val simulator: SimConnector):
+    val clock: SimClock                                        = simulator.clock
+    val toolLog: RingSink                                      = RingSink()
     val ui: UiState                                            = UiState(PrinterState.empty(session.state.identity), clock.now(), Motion(MotionLevel.Off))
     val starts: AtomicInteger                                  = AtomicInteger(0)
     val left: AtomicReference[Vector[FiniteDuration]]          = AtomicReference(Vector.empty)
@@ -254,6 +295,9 @@ object UpdateSpec:
       layer,
       Vector.empty,
       Path.of("/nonexistent"),
+      () => toolLog.content,
+      ZoneOffset.UTC,
+      isSimulated = false,
       wait => left.updateAndGet(_ :+ wait): Unit,
       () => starts.incrementAndGet(): Unit,
     )
@@ -275,7 +319,7 @@ object UpdateSpec:
       SessionLoop.start(simulator, SimConnector.target, SessionSettings(SessionMode.LongLived), simulator.clock)
     try
       SimTime.connect(session, simulator.clock)
-      body(Rig(session, simulator.clock))
+      body(Rig(session, simulator))
     finally
       session.close()
       simulator.close()

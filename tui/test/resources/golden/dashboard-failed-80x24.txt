@@ -1,5 +1,5 @@
  ◆ demo │  1 Dash  2  3  5  8                             │ ▂▄▆█ ✘ FAILED 12:13
- ✘ The nozzle is covered with filament, or the build plate is installed…
+ ✘ The nozzle is covered with filament, or the build plate is…      8 full text
 ┏━ Job ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✘ FAILED ━┓
 ┃                          █▀▀▀ ▄▀▀▄ █ █    █▀▀▀ █▀▀▄                          ┃
 ┃                          █▀▀  █▀▀█ █ █    █▀▀  █  █                          ┃

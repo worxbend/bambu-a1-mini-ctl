@@ -1,0 +1,10 @@
+ ◆ demo             │ ▂▄▆█ ● LIVE 12:30
+ ⚠ The temperature of the heated bed…
+╭─ Log ──────────────────────── all 6 ─╮
+│ ▸ 12:30 ⚠ The temperature of the…  ┃ │
+│   12:30 ● demo: online             ┃ │
+│   12:30 ✔ bambu speed ludicrous    ┃ │
+│   12:30 ✔ bambu speed sport        ┃ │
+│   12:30 ● layer 52 / 225           │ │
+╰──────────────────────────────────────╯
+ enter read  f filter  / find  q quit

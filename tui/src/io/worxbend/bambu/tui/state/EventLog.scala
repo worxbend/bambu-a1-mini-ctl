@@ -17,7 +17,14 @@ enum LogKind:
   case Info, Started, Layer, Filament, Done, Warning, Error
 
 /** One line of the event log. */
-final case class LogEntry(at: Instant, kind: LogKind, text: String)
+final case class LogEntry(
+    at: Instant,
+    kind: LogKind,
+    text: String,
+    /** Of an error, as the printer gives it. */
+    code: Option[String] = None,
+    origin: LogOrigin = LogOrigin.Printer,
+)
 
 /** What has happened since the TUI was opened, oldest first. */
 final case class EventLog(entries: Vector[LogEntry]):
@@ -62,7 +69,15 @@ object EventLog:
         Some(LogKind.Error -> Words.failure(error, spoken(command.productPrefix)))
       case Lagged(_, dropped)                                                                                    => Some(LogKind.Warning -> s"$dropped events were missed")
       case _: (StateUpdated | GcodeStateChanged | CommandSent | CommandFinished | TransferProgress | PrinterLog) => None
-    told.map((kind, text) => LogEntry(event.at, kind, text))
+    val code                            = event match
+      case HmsRaised(_, error)        => Some(s"HMS_${error.id}")
+      case HmsCleared(_, error)       => Some(s"HMS_${error.id}")
+      case PrintErrorRaised(_, error) => Some(error.id)
+      case _                          => None
+    val origin                          = event match
+      case CommandFinished(_, _, _) => LogOrigin.Sent
+      case _                        => LogOrigin.Printer
+    told.map((kind, text) => LogEntry(event.at, kind, text, code, origin))
 
   /** `SetSpeed` is "set speed". */
   private def spoken(name: String): String =

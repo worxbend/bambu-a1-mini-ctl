@@ -55,7 +55,7 @@ object UploadPicker:
       val width  = Width.min(size.width - 2)
       val inner  = width - 4
       val room   = (size.height - 7).min(MostRows).max(1)
-      val first  = RemoteFileTable.firstRow(local.index, entries.size, room)
+      val first  = Rail.firstRow(local.index, entries.size, room)
       val shown  =
         entries.zipWithIndex.slice(first, first + room).map((entry, index) => line(entry, index == local.index, now))
       val none   = local.problem.getOrElse(

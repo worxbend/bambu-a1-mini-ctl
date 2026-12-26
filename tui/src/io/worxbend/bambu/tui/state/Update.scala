@@ -27,6 +27,7 @@ import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.core.session.Verdict
 import io.worxbend.bambu.tui.motion.Motion
+import io.worxbend.bambu.uikit.LogRingSource
 import io.worxbend.bambu.uikit.MotionLevel
 import io.worxbend.bambu.uikit.TemperaturePreset
 import io.worxbend.tui.core.Easing
@@ -35,6 +36,7 @@ import io.worxbend.tui.dsl.Signal
 
 import java.nio.file.Path
 import java.time.Instant
+import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
@@ -50,6 +52,12 @@ import scala.util.Using
  *
  * @param home
  *   the directory that the TUI was started in
+ * @param toolLog
+ *   what the tool says of itself
+ * @param zone
+ *   the time zone to write times in
+ * @param isSimulated
+ *   whether the printer is
  * @param leave
  *   ends the TUI after so long
  * @param whenOnline
@@ -65,6 +73,9 @@ final class Update(
     layer: Layer,
     presets: Vector[(String, TemperaturePreset)],
     home: Path,
+    toolLog: LogRingSource,
+    zone: ZoneId,
+    isSimulated: Boolean,
     leave: FiniteDuration => Unit,
     whenOnline: () => Unit = () => (),
 ):
@@ -106,6 +117,8 @@ final class Update(
 
   private val prints = PrintDesk(ui, session, clock, limits, toasts, files, front)
 
+  private val logs = LogDesk(ui, toolLog, clock, zone, isSimulated, effects, toasts, home, front)
+
   def apply(msg: Msg): Unit =
     act(msg)
     // nothing that has to be known or answered waits for a picture
@@ -116,7 +129,7 @@ final class Update(
   private def act(msg: Msg): Unit = msg match
     case Msg.Printer(event)                => happened(event)
     case Msg.Tick                          => tick()
-    case Msg.Navigate(to)                  => navigate(to)
+    case Msg.Navigate(to)                  => show(to)
     case Msg.NavigateBy(step)              => navigateBy(step)
     case Msg.Back                          => back()
     case Msg.Refresh                       =>
@@ -126,6 +139,7 @@ final class Update(
     case Msg.Refreshed(Left(error))        => toasts.warn(Words.failure(error, "refresh"))
     case Msg.Intent(wish)                  => intend(wish.in(ui.printer.peek))
     case Msg.Files(wish)                   => files(wish)
+    case Msg.Log(wish)                     => logs(wish)
     case Msg.EnterHeat(heater)             => enterHeat(heater)
     case Msg.ChoosePreset                  => ifControlled(Wish.Heat(HeaterId.Bed, 0))(open(Overlay.Presets(presets, Signal(0))))
     case Msg.Digit(digit)                  => typed(digit)
@@ -167,10 +181,17 @@ final class Update(
             if phase == JobPhase.Finished then toasts.success("the print is finished")
             else toasts.warn("the print has ended early")
         case HmsRaised(_, error)    =>
-          if isKnown && error.isUrgent then toasts.error(error.text.getOrElse(s"HMS_${error.id}"))
+          // the line at the top tells the same, and for longer; the toast would only cover it
+          if isKnown && error.isUrgent && !isAtTheTop(error) then toasts.error(error.text.getOrElse(s"HMS_${error.id}"))
         case LinkChanged(at, _, to) => link(at, to)
         case _                      => ()
       EventLog.entry(news).foreach(entry => ui.events.update(_.add(entry)))
+
+  /** The report that it came with may not be on the screen yet. */
+  private def isAtTheTop(error: HmsError): Boolean = ui.outage.peek.isEmpty && Alert
+    .faults(session.state)
+    .headOption
+    .exists(top => top.id == s"HMS_${error.id}" || error.text.contains(top.text))
 
   /** What the first reports say is how things are, and no news. */
   private def isKnown: Boolean = !waiting.get
@@ -205,6 +226,7 @@ final class Update(
     judgeAge(state)
     catchUp(now, state.link)
     count(now)
+    logs.catchUp()
     val known = state.isOnline && state.freshness.complete
     if known || ui.temps.peek.samples.nonEmpty then
       ui.temps.update(_.add(if known then TempHistory.sample(now, state.temperatures) else TempHistory.gap(now)))
@@ -279,9 +301,7 @@ final class Update(
         val why = refreshed.flatMap(_.left.toOption).map(error => s"; ${Words.failure(error, "refresh")}")
         toasts.warn(Words.refusal(violation, action.name) + why.getOrElse(""))
 
-  private def isAsking: Boolean = ui.overlay.peek.exists:
-    case Overlay.Question(_, _, _) => true
-    case _                         => false
+  private def isAsking: Boolean = ui.overlay.peek.exists(_.isQuestion)
 
   private def reconsider(action: Action): Unit =
     started(action)
@@ -337,6 +357,7 @@ final class Update(
             close()
             intend(Vector(action))
     case Some(Overlay.Presets(presets, chosen))                    => preheat(presets, chosen.peek)
+    case Some(Overlay.Find(typed))                                 => logs.found(typed)
     case _                                                         => ()
 
   private def printPicked(): Unit = ui.overlay.peek match
@@ -379,6 +400,7 @@ final class Update(
       if presets.nonEmpty then chosen.update(before => math.floorMod(before + step, presets.size))
     case Some(Overlay.PickFile(local, _))               => local.update(_.moved(step))
     case Some(Overlay.Print(_))                         => prints.edit(_.moved(step))
+    case Some(Overlay.ReadEntry(_, scroll))             => scroll.scrollBy(step)
     case _                                              => ()
 
   private def erased(): Unit = ui.overlay.peek match
@@ -387,6 +409,7 @@ final class Update(
       isFresh.set(false)
       problem.set(None)
     case Some(Overlay.PickFile(local, _))               => files.above(local)
+    case Some(Overlay.Find(typed))                      => typed.clear(); logs.found(typed)
     case _                                              => ()
 
   private def changeWindow(step: Int): Unit =
@@ -436,15 +459,15 @@ final class Update(
 
   // ---- screens
 
-  private def navigate(to: ScreenId): Unit =
-    if to.isBuilt then show(to) else toasts.info(s"${to.title} is not built yet")
-
   private def show(screen: ScreenId): Unit =
     ui.screen.set(screen)
-    if screen == ScreenId.Files then files.reload()
+    screen match
+      case ScreenId.Files => files.reload()
+      case ScreenId.Log   => logs.open()
+      case _              => ()
 
   private def navigateBy(step: Int): Unit =
-    val open = ScreenId.values.filter(_.isBuilt)
+    val open = ScreenId.values
     show(open(math.floorMod(open.indexOf(ui.screen.peek) + step, open.size)))
 
   private def back(): Unit =

@@ -1,5 +1,5 @@
  ◆ demo                                 │ ▂▄▆█ ● LIVE 13:10
- ✘ AMS lite filament has run out. Please insert a new…
+ ✘ AMS lite filament has run out. Please…       8 full text
 ╭─ Job ───────────────────────────────────────── ◐ PAUSED ─╮
 │ benchy                                              43 % │
 │ ████████████████████████▏······························· │

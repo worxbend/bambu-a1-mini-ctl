@@ -1,5 +1,5 @@
  ◆ demo │  1 Dash  2 Job  3 Temps  5 Files  8 Log                                             │ ▂▄▆█ -53 ✘ FAILED 12:13
- ✘ The nozzle is covered with filament, or the build plate is installed incorrectly. Please cancel this print and clea…
+ ✘ The nozzle is covered with filament, or the build plate is installed incorrectly. Please cancel this…    8 full text
 ┏━ Job ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ ✘ FAILED ━┓╭─ Motion ───────────────────────────╮
 ┃ ▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚▚ ┃│ Speed       1  2  3  4   Standard  │
 ┃              ████████    ████    ██  ██        ████████  ██████                ┃│             100 % of normal        │
