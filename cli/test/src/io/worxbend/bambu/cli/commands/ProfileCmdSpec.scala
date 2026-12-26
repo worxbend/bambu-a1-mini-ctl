@@ -2,7 +2,6 @@ package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.ExitCodes
 import io.worxbend.bambu.cli.FakeTty
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.TempHome
 import io.worxbend.bambu.config.StateStore
@@ -38,9 +37,8 @@ final class ProfileCmdSpec extends AnyFunSuite, TempHome:
     result.out
 
   private def json(schema: String)(result: Shell.Result): ujson.Value =
-    val document = ujson.read(ok(result))
-    assert(JsonSchema.load(schema).violations(document) == Vector.empty)
-    document
+    assert(result.exit == 0, result)
+    result.json(schema)
 
   private def add(name: String, more: String*): Shell.Result = bambu(Seq("profile", "add", name) ++ target ++ more*)
 

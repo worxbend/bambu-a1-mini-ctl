@@ -3,7 +3,6 @@ package io.worxbend.bambu.cli.commands
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.Cli
 import io.worxbend.bambu.cli.FakeTty
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.KeptPrinter
 import io.worxbend.bambu.cli.OpenSession
 import io.worxbend.bambu.cli.SessionProvider
@@ -48,11 +47,6 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
     Using.resource(KeptPrinter(s"--demo=$scenario"))(printer => use(At(printer)))
 
   private def local(name: String, size: Int = 1000): Path = Files.write(home.resolve(name), Array.fill[Byte](size)(7))
-
-  private def json(schema: String, result: Shell.Result): ujson.Value =
-    val document = ujson.read(result.out)
-    assert(JsonSchema.load(schema).violations(document).isEmpty, document)
-    document
 
   private val seeded = Set("benchy.gcode.3mf", "bracket.3mf", "cache", "timelapse")
 
@@ -115,7 +109,7 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
       assert(result.err.contains("⚠ /bracket.3mf: exists already"))
       assert(result.err.endsWith("error: 1 succeeded, 1 failed: bracket.3mf\n"))
       val again  = bambu("upload", "bracket.3mf", "new.3mf", "--keep-existing", "--json")
-      assert(again.exit == 12 && json("transfer-result", again)("items").arr.forall(_("status").str == "failed"))
+      assert(again.exit == 12 && again.json("transfer-result")("items").arr.forall(_("status").str == "failed"))
 
   test("during a job nothing is sent unless the user insists and agrees"):
     local("part.3mf")
@@ -228,7 +222,7 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
     at("idle"): bambu =>
       val result = bambu("upload", "part.3mf", "-n")
       assert(result.out == "dry run · nothing sent\n  would send  DELE, STOR, SIZE /part.3mf  (part.3mf, 1.0 kB)\n")
-      assert(json("transfer-result", bambu("upload", "part.3mf", "-n", "--json"))("dryRun").bool)
+      assert(bambu("upload", "part.3mf", "-n", "--json").json("transfer-result")("dryRun").bool)
       assert(bambu.printer.names("/") == seeded)
     at("benchy"): bambu =>
       assert(bambu("upload", "part.3mf", "-n", "--while-printing").out.contains("  would ask  Upload \"part.3mf\"?\n"))
@@ -282,7 +276,7 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
     at("idle"): bambu =>
       val result = bambu("rm", "/bracket.3mf", "/nope.3mf", "-y", "--json")
       assert(
-        result.exit == 12 && json("removal-result", result)("items").arr.map(_("status").str) == Seq("ok", "failed"),
+        result.exit == 12 && result.json("removal-result")("items").arr.map(_("status").str) == Seq("ok", "failed"),
       )
       assert(ujson.read(result.err)("details")("failed").arr.map(_.str) == Seq("/nope.3mf"))
 
@@ -291,7 +285,7 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
       val result = bambu("rm", "--glob", "/*.3mf", "-n")
       assert(result.out.startsWith("dry run · nothing sent\n  would ask  Delete these 2 files? "), result)
       assert(result.out.endsWith("  would send  DELE /benchy.gcode.3mf\n  would send  DELE /bracket.3mf\n"))
-      assert(json("removal-result", bambu("rm", "/bracket.3mf", "-n", "--json"))("items")(0)("status").str == "planned")
+      assert(bambu("rm", "/bracket.3mf", "-n", "--json").json("removal-result")("items")(0)("status").str == "planned")
       assert(bambu.printer.names("/") == seeded)
 
   test("--redact hides the names in what goes wrong"):

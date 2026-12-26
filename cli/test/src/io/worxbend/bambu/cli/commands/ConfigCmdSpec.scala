@@ -1,7 +1,6 @@
 package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.ExitCodes
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.TempHome
 import io.worxbend.bambu.core.Golden
@@ -25,9 +24,9 @@ final class ConfigCmdSpec extends AnyFunSuite, TempHome:
     result.out
 
   private def json(schema: String)(argv: String*): ujson.Value =
-    val document = ujson.read(ok(argv :+ "--json"*))
-    assert(JsonSchema.load(schema).violations(document) == Vector.empty)
-    document
+    val result = bambu(argv :+ "--json"*)
+    assert(result.exit == 0 && result.err.isEmpty, result)
+    result.json(schema)
 
   private val Printer = "host = printer.example, serial = 03SIM0000000000"
 

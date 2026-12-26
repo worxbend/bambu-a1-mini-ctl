@@ -1,6 +1,5 @@
 package io.worxbend.bambu.cli.commands
 
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.core.Golden
 import io.worxbend.bambu.core.threemf.TinyThreeMf
@@ -19,14 +18,11 @@ final class InspectSpec extends AnyFunSuite:
 
   private val bambu    = Shell()
   private val terminal = Shell(width = 120, interactive = true)
-  private val schema   = JsonSchema.load("three-mf-info")
 
   private def json(argv: String*): ujson.Value =
-    val result   = bambu(("inspect" +: argv :+ "--json")*)
+    val result = bambu(("inspect" +: argv :+ "--json")*)
     assert(result.exit == 0 && result.err.isEmpty, result)
-    val document = ujson.read(result.out)
-    assert(schema.violations(document).isEmpty, document)
-    document
+    result.json("three-mf-info")
 
   test("one line per plate, the objects on demand, the warnings on standard error"):
     val file  = cubeAndClip().toString

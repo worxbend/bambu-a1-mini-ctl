@@ -2,7 +2,6 @@ package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.AppContext
 import io.worxbend.bambu.cli.FakeTty
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.KeptPrinter
 import io.worxbend.bambu.cli.OpenSession
 import io.worxbend.bambu.cli.PrinterAccess
@@ -94,10 +93,7 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
   private def at(scenario: String)(use: At => Unit): Unit =
     Using.resource(KeptPrinter(s"--demo=$scenario"))(printer => use(At(printer)))
 
-  private def json(result: Shell.Result): ujson.Value =
-    val document = ujson.read(result.out)
-    assert(schema.violations(document).isEmpty, document)
-    document
+  private def json(result: Shell.Result): ujson.Value = result.json("print-result")
 
   /** The only message, without its number. */
   private def payload(document: ujson.Value): ujson.Obj =
@@ -657,7 +653,6 @@ final class PrintCmdSpec extends AnyFunSuite, TempHome:
 
 private object PrintCmdSpec:
 
-  private val schema = JsonSchema.load("print-result")
   private val seeded = Set("benchy.gcode.3mf", "bracket.3mf", "cache", "timelapse")
 
   private val objects = """<object identify_id="123" name="secret.stl" skipped="false"/>

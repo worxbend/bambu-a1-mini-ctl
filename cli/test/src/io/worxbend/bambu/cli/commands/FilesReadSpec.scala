@@ -1,6 +1,5 @@
 package io.worxbend.bambu.cli.commands
 
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.KeptPrinter
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.TempHome
@@ -27,11 +26,6 @@ final class FilesReadSpec extends AnyFunSuite, TempHome:
   private val terminal = Shell(width = 80, interactive = true)
 
   private val video = "/timelapse/video_2025-12-30_18-04-11.mp4"
-
-  private def json(schema: String, result: Shell.Result): ujson.Value =
-    val document = ujson.read(result.out)
-    assert(JsonSchema.load(schema).violations(document).isEmpty, document)
-    document
 
   private def names(argv: String*): Seq[String] =
     val result = bambu((Seq("files", "ls", "--demo=idle") ++ argv)*)
@@ -75,13 +69,13 @@ final class FilesReadSpec extends AnyFunSuite, TempHome:
     assert(names("--type", "all").size == 4)
 
   test("the JSON document"):
-    val document = json("file-list", bambu("files", "ls", "--demo=benchy", "--json"))
+    val document = bambu("files", "ls", "--demo=benchy", "--json").json("file-list")
     val files    = document("items").arr.filter(_("type").str == "file")
     assert(
       files.map(file => file("name").str -> file("inUse").bool).toMap ==
         Map("benchy.gcode.3mf" -> true, "bracket.3mf" -> false),
     )
-    val hidden   = json("file-list", bambu("files", "ls", "/cache", "--demo=idle", "--json", "--redact"))("items")(0)
+    val hidden   = bambu("files", "ls", "/cache", "--demo=idle", "--json", "--redact").json("file-list")("items")(0)
     assert(hidden("name").str == "<NAME>" && hidden("path").str == "/cache/<NAME>")
 
   test("a directory that is not there is exit 6 with the words of the printer"):
@@ -137,7 +131,7 @@ final class FilesReadSpec extends AnyFunSuite, TempHome:
     assert(result.err == "⚠ /nope.3mf: Failed to open file. (FTP 550)\nerror: 2 succeeded, 1 failed: /nope.3mf\n")
     assert(listed(here) == Set("benchy.gcode.3mf", "bracket.3mf"))
     val scripted = download((argv ++ Seq("--json", "--overwrite"))*)
-    val items    = json("transfer-result", scripted)("items").arr
+    val items    = scripted.json("transfer-result")("items").arr
     assert(items.map(_("status").str) == Seq("ok", "failed", "ok") && items(1)("error")("code").str == "file")
     assert(scripted.exit == 12 && ujson.read(scripted.err)("code").str == "partial")
 
@@ -155,7 +149,7 @@ final class FilesReadSpec extends AnyFunSuite, TempHome:
     val result = download("/benchy.gcode.3mf", "-n")
     assert(result.out == "dry run · nothing sent\n  would send  SIZE, RETR /benchy.gcode.3mf  → benchy.gcode.3mf\n")
     assert(
-      json("transfer-result", download("/benchy.gcode.3mf", "-n", "--json"))("items")(0)("status").str ==
+      download("/benchy.gcode.3mf", "-n", "--json").json("transfer-result")("items")(0)("status").str ==
         "planned",
     )
     assert(listed(here).isEmpty)

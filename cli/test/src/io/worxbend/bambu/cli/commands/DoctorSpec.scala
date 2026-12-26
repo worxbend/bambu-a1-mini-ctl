@@ -1,7 +1,6 @@
 package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.FakeTty
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.NetworkPrinter
 import io.worxbend.bambu.cli.NetworkPrinter.Code
 import io.worxbend.bambu.cli.NetworkPrinter.Host
@@ -70,8 +69,7 @@ final class DoctorSpec extends AnyFunSuite, TempHome:
     CliGolden.check(s"doctor/$name.txt", text)
 
   private def json(result: Shell.Result): ujson.Value =
-    val document = ujson.read(result.out)
-    assert(JsonSchema.load("doctor-report").violations(document) == Vector.empty, result)
+    val document = result.json("doctor-report")
     assert(document("exit").num.toInt == result.exit && document("ok").bool == (result.exit == 0))
     document
 

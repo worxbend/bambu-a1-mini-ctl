@@ -1,7 +1,6 @@
 package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.ExitCodes
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.sim.Scenarios
 
@@ -10,19 +9,16 @@ import org.scalatest.funsuite.AnyFunSuite
 /** `bambu status` against the simulator. */
 final class StatusCmdSpec extends AnyFunSuite:
 
-  private val bambu  = Shell()
-  private val schema = JsonSchema.load("status")
-
+  private val bambu                            = Shell()
   private def json(argv: String*): ujson.Value =
     val result = bambu(("status" +: argv)*)
     assert(result.exit == ExitCodes.Ok && result.err.isEmpty, result)
     assert(result.out.count(_ == '\n') == 1)
-    ujson.read(result.out)
+    result.json("status")
 
   test("every scenario fits the schema"):
     Scenarios.all.foreach: scenario =>
       val document = json(s"--demo=${scenario.name}", "-o", "json")
-      assert(schema.violations(document).isEmpty, scenario.name)
       assert(document("connection")("state").str == "connected" && document("connection")("complete").bool)
 
   test("a running and an idle printer for people"):

@@ -15,6 +15,8 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.nio.file.Path
 import java.time.ZoneOffset
 
+import org.scalatest.Assertions
+
 /** Runs command lines in the test: writers are strings and nothing of the real process is read. */
 final class Shell(
     val commands: Seq[CommandDef] = Cli.commands(_ => 0),
@@ -62,7 +64,13 @@ object Shell:
   /** Does not exist, so there are no settings, and nothing can be written by accident either. */
   val nowhere: Path = Path.of("/nonexistent")
 
-  final case class Result(exit: Int, out: String, err: String)
+  final case class Result(exit: Int, out: String, err: String):
+
+    /** Standard output, which has to be one document that fits `schema`. */
+    def json(schema: String): ujson.Value =
+      val document = ujson.read(out)
+      Assertions.assert(JsonSchema.load(schema).violations(document) == Vector.empty, this)
+      document
 
 /** What somebody has who has configured nothing. */
 private object NoPrinter extends SessionProvider:

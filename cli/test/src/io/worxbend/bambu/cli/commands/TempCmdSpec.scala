@@ -1,7 +1,6 @@
 package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.FakeTty
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.StubSessions
 import io.worxbend.bambu.core.Golden
@@ -23,9 +22,7 @@ final class TempCmdSpec extends AnyFunSuite:
 
   private def json(schema: String, result: Shell.Result): ujson.Value =
     assert(result.exit == 0 && result.err.isEmpty, result)
-    val document = ujson.read(result.out)
-    assert(JsonSchema.load(schema).violations(document).isEmpty, document)
-    document
+    result.json(schema)
 
   test("temp shows both heaters, with and without 'show'"):
     val result   = bambu("temp", "--demo=idle")

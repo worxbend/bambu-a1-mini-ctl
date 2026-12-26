@@ -1,13 +1,11 @@
 package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.FakeTty
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.NetworkPrinter
 import io.worxbend.bambu.cli.NetworkPrinter.Code
 import io.worxbend.bambu.cli.NetworkPrinter.Host
 import io.worxbend.bambu.cli.NetworkPrinter.OtherSerial
 import io.worxbend.bambu.cli.NetworkPrinter.Serial
-import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.TempHome
 import io.worxbend.bambu.config.LearnedPin
 import io.worxbend.bambu.config.ProfileState
@@ -54,17 +52,12 @@ final class ProfileVerifySpec extends AnyFunSuite, TempHome:
   private def credentials: String =
     if Files.exists(paths.credentialsFile) then Files.readString(paths.credentialsFile) else ""
 
-  private def json(schema: String)(result: Shell.Result): ujson.Value =
-    val document = ujson.read(result.out)
-    assert(JsonSchema.load(schema).violations(document) == Vector.empty, result)
-    document
-
   // ---- add
 
   test("a printer that is added has worked once, and what it told is remembered"):
     withPrinter(): printer =>
       val result = add(printer, stored :+ "--json"*)(stdin = Code)
-      assert(result.exit == 0 && json("profile-change")(result)("verified").bool, result)
+      assert(result.exit == 0 && result.json("profile-change")("verified").bool, result)
       assert(pin.contains(Key) && state.lastFirmware.nonEmpty && credentials.contains(Code))
       assert(printer.shell()("status").exit == 0)
 
@@ -88,7 +81,7 @@ final class ProfileVerifySpec extends AnyFunSuite, TempHome:
   test("without a code only the certificate can be tested"):
     withPrinter(): printer =>
       val result = add(printer, "--json")()
-      val change = json("profile-change")(result)
+      val change = result.json("profile-change")
       assert(result.exit == 0 && !change("verified").bool && !printer.heardCode)
       assert(change("warnings").arr.map(_.str).exists(_.contains("only the certificate was tested")))
       assert(pin.contains(Key))
@@ -118,7 +111,7 @@ final class ProfileVerifySpec extends AnyFunSuite, TempHome:
       val wrong   = printer.shell(stdin = "99999999")("profile", "set-code", "--access-code-stdin")
       assert(wrong.exit == 5 && credentials.contains(Code) && !credentials.contains("99999999"), wrong)
       val right   = printer.shell(stdin = Code)("profile", "set-code", "--access-code-stdin", "--json")
-      assert(right.exit == 0 && json("profile-change")(right)("verified").bool)
+      assert(right.exit == 0 && right.json("profile-change")("verified").bool)
       printer.close()
       val offline = printer.shell(stdin = "n3w-c0de")("profile", "set-code", "--access-code-stdin")
       assert(offline.exit == 0 && offline.err.contains("was not tested: cannot reach"), offline)
@@ -132,7 +125,7 @@ final class ProfileVerifySpec extends AnyFunSuite, TempHome:
       val shown   = printer.shell()("profile", "trust", "--show")
       assert(shown.exit == 0 && pin.isEmpty, shown)
       CliGolden.check("profile/trust-show.txt", shown.out)
-      val before  = json("profile-trust")(printer.shell()("profile", "trust", "--show", "--json"))
+      val before  = printer.shell()("profile", "trust", "--show", "--json").json("profile-trust")
       assert(before("pinned").isNull && before("signedByBambu").bool)
       assert(before("certificate")("key").str == s"sha256:$Key")
       val hidden  = printer.shell()("profile", "trust", "--show", "--redact")
@@ -149,7 +142,7 @@ final class ProfileVerifySpec extends AnyFunSuite, TempHome:
     withPrinter(): printer =>
       assert(add(printer, "--no-verify")().exit == 0)
       val first   = printer.shell()("profile", "trust", "--json")
-      assert(first.exit == 0 && json("profile-trust")(first)("pinned").str == s"sha256:$Key" && pin.contains(Key))
+      assert(first.exit == 0 && first.json("profile-trust")("pinned").str == s"sha256:$Key" && pin.contains(Key))
       assert(printer.shell()("profile", "trust").out.contains("has not changed"))
       pinned(WrongKey)
       val changed = printer.shell()("profile", "trust", "-y")

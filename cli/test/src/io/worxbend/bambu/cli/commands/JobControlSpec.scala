@@ -1,7 +1,6 @@
 package io.worxbend.bambu.cli.commands
 
 import io.worxbend.bambu.cli.FakeTty
-import io.worxbend.bambu.cli.JsonSchema
 import io.worxbend.bambu.cli.Shell
 import io.worxbend.bambu.cli.StubSessions
 import io.worxbend.bambu.core.Golden
@@ -21,14 +20,10 @@ final class JobControlSpec extends AnyFunSuite:
 
   private object DryRuns extends Golden("cli")
 
-  private val bambu  = Shell()
-  private val schema = JsonSchema.load("command-result")
-
+  private val bambu                                   = Shell()
   private def json(result: Shell.Result): ujson.Value =
     assert(result.exit == 0 && result.err.isEmpty && result.out.count(_ == '\n') == 1, result)
-    val document = ujson.read(result.out)
-    assert(schema.violations(document).isEmpty, document)
-    document
+    result.json("command-result")
 
   /** How long something took is another number each time. */
   private def timeless(text: String): String = text.replaceAll("""after \d+\.\d s""", "after <TIME> s")
