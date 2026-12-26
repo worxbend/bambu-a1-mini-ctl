@@ -2,7 +2,17 @@ Usage: bambu tui [OPTIONS]
 
 Open the live dashboard
 
+Press ? there for the keys. A print goes on when it is closed.
+
 Options:
-  -h, --help   Show this help.
+  -h, --help           Show this help.
+      --screen NAME    Open on dashboard, job, temps, files, log
+      --motion LEVEL   How much moves: full, reduced or off
+      --no-splash      Start without the title picture
+
+Examples:
+  bambu tui                       follow the printer
+  bambu tui --demo=benchy         try it with a simulated one
+  bambu tui --demo=monitor-only   a printer with Developer Mode off
 
 Global options such as --json and --demo: 'bambu help options'

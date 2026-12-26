@@ -1,0 +1,2 @@
+# scripts/smoke-pty.py: the terminal that the screen of the dashboard is read from
+pyte==0.8.2

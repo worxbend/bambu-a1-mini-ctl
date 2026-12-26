@@ -781,8 +781,10 @@ function _picocli_bambu_tui() {
   local prev_word=${COMP_WORDS[COMP_CWORD-1]}
 
   local commands=""
-  local flag_opts="'-h' '--help' '--access-code' '--access-code-stdin' '--allow-insecure-permissions' '--json' '--no-color' '--ascii' '--redact' '-q' '--quiet' '-v' '--verbose' '--debug' '-y' '--yes' '--no-input' '-n' '--dry-run' '--offline' '--force' '--while-paused'"
-  local arg_opts="'-p' '--printer' '--profile' '--host' '--serial' '--access-code-file' '--tls' '--tls-pin' '--config' '-o' '--output' '--field' '--color' '--timeout' '--demo' '--demo-speed' '--replay'"
+  local flag_opts="'-h' '--help' '--no-splash' '--access-code' '--access-code-stdin' '--allow-insecure-permissions' '--json' '--no-color' '--ascii' '--redact' '-q' '--quiet' '-v' '--verbose' '--debug' '-y' '--yes' '--no-input' '-n' '--dry-run' '--offline' '--force' '--while-paused'"
+  local arg_opts="'--screen' '--motion' '-p' '--printer' '--profile' '--host' '--serial' '--access-code-file' '--tls' '--tls-pin' '--config' '-o' '--output' '--field' '--color' '--timeout' '--demo' '--demo-speed' '--replay'"
+  local NAME_option_args=("dashboard" "job" "temps" "files" "log") # --screen values
+  local LEVEL_option_args=("full" "reduced" "off") # --motion values
   local MODE_option_args=("ca" "pin" "insecure") # --tls values
   local FORMAT_option_args=("human" "wide" "plain" "json" "ndjson" "raw") # --output values
   local WHEN_option_args=("auto" "always" "never") # --color values
@@ -791,6 +793,16 @@ function _picocli_bambu_tui() {
   type compopt &>/dev/null && compopt +o default
 
   case ${prev_word} in
+    '--screen')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${NAME_option_args[@]}" ) )
+      return $?
+      ;;
+    '--motion')
+      local IFS=$'\n'
+      COMPREPLY=( $( compReplyArray "${LEVEL_option_args[@]}" ) )
+      return $?
+      ;;
     '-p'|'--printer'|'--profile')
       return
       ;;

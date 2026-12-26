@@ -23,3 +23,5 @@ state.json
 docs/hardware-log.local.md
 # agent worktrees
 .claude/worktrees/
+# Python
+__pycache__/

@@ -6,6 +6,7 @@ import io.worxbend.bambu.cli.dsl.Invocation
 import io.worxbend.bambu.cli.dsl.PlainCommand
 import io.worxbend.bambu.core.error.ErrorKind
 import io.worxbend.bambu.core.session.SessionMode
+import io.worxbend.bambu.uikit.MotionLevel
 import io.worxbend.bambu.uikit.TuiDeps
 import io.worxbend.tui.terminal.ColorDepth
 
@@ -105,3 +106,27 @@ final class CliSpec extends AnyFunSuite:
     assert(deps.initial == "demo" && deps.profiles.map(_.profile) == Vector("demo"))
     assert(deps.settings.colors == ColorDepth.Ansi256 && deps.settings.session.mode == SessionMode.LongLived)
     assert(deps.launch.demo.exists(demo => demo.scenario == "idle" && demo.speed == 10))
+
+  /** What the dashboard is given for `argv` in the environment `env`. */
+  private def tui(env: Map[String, String])(argv: String*): TuiDeps =
+    val received = AtomicReference(Option.empty[TuiDeps])
+    val launch   = TuiCmd: deps =>
+      received.set(Some(deps))
+      0
+    val shell    = Shell(Seq(launch), env = env, interactive = true)
+    val result   = shell(("tui" +: "--demo=idle" +: argv)*)
+    received.get.getOrElse(fail(result.err))
+
+  test("--screen, --motion and --no-splash reach the dashboard; the command line wins over the environment"):
+    val plain = tui(Map.empty)()
+    assert(plain.settings.motion == MotionLevel.Full && plain.launch.screen.isEmpty && !plain.launch.noSplash)
+    assert(plain.settings.presets.nonEmpty)
+    val quiet = Map("BAMBU_MOTION" -> "off")
+    assert(tui(quiet)().settings.motion == MotionLevel.Off)
+    val asked = tui(quiet)("--motion=reduced", "--screen", "Temps", "--no-splash")
+    assert(asked.settings.motion == MotionLevel.Reduced && asked.launch.noSplash)
+    assert(asked.launch.screen.contains("temps"))
+
+  test("a screen that does not exist is a usage error"):
+    val result = executeWith(ColorDepth.NoColor, interactive = true, Seq(TuiCmd(_ => 42)))("tui", "--screen=cinema")
+    assert(result.exit == ExitCodes.Usage && result.err.contains("'cinema' is not one of dashboard, job"), result.err)

@@ -13,6 +13,9 @@ object Wiring:
 
   /** Runs `argv` against the real process and returns the exit code; only the caller exits. */
   def run(argv: Vector[String], platform: Platform): Int =
+    // JLine's own questions to the terminal made the dashboard see an "end of input" and close in about 1 of 20 starts
+    // under load (30-tui section 6.1). Glyphora asks on its own, so nothing is lost.
+    System.setProperty("org.jline.terminal.graphemeCluster", "false")
     val ctx = context(System.out, System.err, sys.env, platform)
     // the printer frees the place of a client that says goodbye at once, and that of a lost one only after a while
     Runtime.getRuntime.addShutdownHook(Thread(() => ctx.resources.closeAll(), "bambu-shutdown"))

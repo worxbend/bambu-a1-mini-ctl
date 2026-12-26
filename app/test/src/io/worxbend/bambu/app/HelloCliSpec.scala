@@ -1,6 +1,8 @@
 package io.worxbend.bambu.app
 
 import io.worxbend.bambu.cli.BuildInfo
+import io.worxbend.bambu.cli.commands.TuiCmd
+import io.worxbend.bambu.tui.state.ScreenId
 
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets.UTF_8
@@ -48,6 +50,9 @@ final class HelloCliSpec extends AnyFunSuite:
 
   test("tui without a terminal is exit 2 and draws nothing"):
     assert(bambu("tui") == Result(2, "", "error: the dashboard needs a terminal\n› use 'bambu status --watch'\n"))
+
+  test("--screen takes the name of every screen, and no other"):
+    assert(TuiCmd.Screens.flatMap(ScreenId.named) == ScreenId.values.toVector)
 
   test("no command: help at a terminal, a usage error in a script"):
     assert(run(interactive = true)().exit == 0)

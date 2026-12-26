@@ -1889,6 +1889,12 @@ prints `error.message` to stderr and returns the internal exit code. Launch opti
 `RunnerConfig.withRecording` [G `Runner.scala:152`]). Non-TTY: `NonInteractivePolicy.Fail` (default) — the CLI's
 `status`/`watch` are the non-interactive surfaces.
 
+`Wiring.run` sets `org.jline.terminal.graphemeCluster=false`. Otherwise JLine 4.4.5 asks the terminal for its modes
+while it opens it, with reads that return at once (`VMIN=0`), and Glyphora then sometimes got an "end of input" and
+closed the dashboard a moment after it had opened (seen in about 1 of 20 starts under load, gone in 80 of 80 with the
+property; that a left-over read of the probe is the cause is inferred from JFR and `strace`). Glyphora probes on its
+own, so nothing is lost. `smoke-pty.py` checks that the terminal is asked only once.
+
 JVM flag on every launch: `--enable-native-access=ALL-UNNAMED` [R01 0.2]. Logging: nothing may write to the terminal
 while the TUI runs; captured stdio goes to a ring shown in Settings -> Diagnostics, the tool's own log is read through
 `deps.log` (`LogRingSource`), and core logs go to the state-dir log file [R05 A8].

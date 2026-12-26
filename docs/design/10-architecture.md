@@ -564,7 +564,7 @@ bambu-a1-mini-ctl/
 │   └── src/io/worxbend/bambu/desktop/  JvmMain.scala ImageIoJpegDecoder.scala
 ├── native/                          (no sources)
 ├── scripts/
-│   package.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  capture-snapshots.sh  check-snapshots.sh
+│   package.sh  check-boundaries.sh  smoke-cli.sh  pty-contract.py  smoke-pty.py  pty_run.py  capture-snapshots.sh  check-snapshots.sh
 │   sim-tls.sh  sim-camera.sh  spike-native.sh  gen-hms.py  bambu (jar launcher)  install.sh  requirements.txt (pyte==0.8.2)
 ├── docs/
 │   research/  design/  assets/ (renderer SVG + txt captures)  hardware-log.md (first-contact findings)
@@ -3465,7 +3465,7 @@ Same shape for `protocol` (`io/worxbend/bambu/protocol/**`), `config` (`io/worxb
 ### 16.5 CI gates (GitHub Actions)
 
 `checks.yml` on push to `main`, pull requests and manual dispatch (target file in 17.4; the committed file holds only
-the steps whose scripts exist, so 6 and `smoke-pty.py` join with their own tasks):
+the steps whose scripts exist, so 6 joins with its own task):
 
 1. `./mill --no-daemon mill.scalalib.scalafmt/checkFormatAll`
 2. `./mill --no-daemon __.fix --check`
@@ -3873,8 +3873,9 @@ jobs:
           export PATH="${JAVA_HOME_25_X64}/bin:${PATH}"   # the default `java` of the runner image is older
           scripts/smoke-cli.sh --jar dist/bambu.jar --loopback
           python3 scripts/pty-contract.py --jar dist/bambu.jar
-          python3 -m pip install --quiet -r scripts/requirements.txt
-          python3 scripts/smoke-pty.py --jar dist/bambu.jar
+          python3 -m venv "${RUNNER_TEMP}/python"
+          "${RUNNER_TEMP}/python/bin/pip" install --quiet -r scripts/requirements.txt
+          "${RUNNER_TEMP}/python/bin/python" scripts/smoke-pty.py --jar dist/bambu.jar
 
       - name: Upload jar
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -3920,8 +3921,9 @@ jobs:
         run: |
           scripts/smoke-cli.sh --bin "${BIN}" --loopback
           python3 scripts/pty-contract.py --bin "${BIN}"
-          python3 -m pip install --quiet -r scripts/requirements.txt
-          python3 scripts/smoke-pty.py --bin "${BIN}"
+          python3 -m venv "${RUNNER_TEMP}/python"
+          "${RUNNER_TEMP}/python/bin/pip" install --quiet -r scripts/requirements.txt
+          "${RUNNER_TEMP}/python/bin/python" scripts/smoke-pty.py --bin "${BIN}"
 
       # The loopback servers run from the jar, which needs Java 25.
       - name: Native MQTT round trip over TLS
