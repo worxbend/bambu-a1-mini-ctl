@@ -119,6 +119,7 @@ final class ErrorsSpec extends AnyFunSuite:
       assert(human.out.isEmpty && json.out.isEmpty)
       assert(human.exit == error.kind.exitCode && json.exit == error.kind.exitCode)
       assert(json.err.count(_ == '\n') == 1)
+      assert(JsonSchema.load("error").violations(ujson.read(json.err)) == Vector.empty, json)
       s"exit ${human.exit}\n${human.err}${json.err}"
     ErrorGolden.check("errors.txt", shown.mkString("\n"))
 

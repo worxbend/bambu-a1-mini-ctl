@@ -114,7 +114,7 @@ These scripts are run on every change of the tool, beside a simulated printer.
 #!/bin/sh
 # For cron: say once when the print is done.
 state=$(bambu status --field state --timeout 30s) || exit
-seen="${XDG_RUNTIME_DIR:-/tmp}/bambu-state"
+seen="$HOME/.bambu-state"
 if [ "$state" = FINISH ] && [ "$(cat "$seen" 2>/dev/null)" != FINISH ]; then
   notify-send "The print is done"
 fi

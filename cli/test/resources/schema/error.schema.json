@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "An error with -o json, on standard error",
+  "description": "`exit` is the exit code of the tool, `code` a word that stays the same. `details` depends on `code`. New keys may join in later versions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "code", "exit", "message", "hint", "details"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "Error" },
+    "code": { "type": "string", "pattern": "^[a-z_]+$" },
+    "exit": { "type": "integer", "minimum": 1, "maximum": 130 },
+    "message": { "type": "string" },
+    "hint": { "type": ["string", "null"] },
+    "details": { "type": "object" }
+  }
+}

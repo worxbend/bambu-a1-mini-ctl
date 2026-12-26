@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bambu mqtt pushall -o json",
+  "description": "How many fields the full report of the printer has, and how long it took. New keys may join in later versions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "fields", "afterMs"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "PushAll" },
+    "fields": { "type": "integer", "minimum": 1 },
+    "afterMs": { "type": "integer", "minimum": 0 }
+  }
+}

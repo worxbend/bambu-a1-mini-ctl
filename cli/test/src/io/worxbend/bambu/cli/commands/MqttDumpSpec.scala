@@ -219,7 +219,6 @@ final class MqttDumpSpec extends AnyFunSuite, TempHome:
       val result = printer.shell(Map("BAMBU_ACCESS_CODE" -> Code))("mqtt", "pushall")
       assert(result.exit == 0 && result.out.matches("✔ full report with \\d+ fields after \\d+ ms\n"), result)
       assert(printer.log.count(_.contains("publish")) == 2, printer.log)
-    val json   = ujson.read(demo("mqtt", "pushall", "--json").out)
-    assert(json("kind").str == "PushAll" && json("fields").num > 30)
+    assert(demo("mqtt", "pushall", "--json").json("push-all")("fields").num > 30)
     val dryRun = demo("mqtt", "pushall", "--dry-run")
     assert(dryRun.exit == 0 && dryRun.out.contains(""""command":"pushall","version":1,"push_target":1"""), dryRun)
