@@ -167,7 +167,7 @@ final class Update(
     case Msg.Quit                          => quit()
     case Msg.Accept                        => accept()
     case Msg.Dismiss                       => if !prints.dismissed() then close()
-    case Msg.Ticked(index)                 => tick(index)
+    case Msg.Ticked(index)                 => ticked(index)
     case Msg.SendReturned(action, result)  => commands.returned(action, result)
     case Msg.InternalError(error)          =>
       Log.error("tui", Log.stackTrace(error))
@@ -361,9 +361,9 @@ final class Update(
     val all = TempHistory.Windows
     ui.window.update(before => all((all.indexOf(before) + step).max(0).min(all.size - 1)))
 
-  private def tick(index: Int): Unit = ui.overlay.peek match
+  private def ticked(index: Int): Unit = ui.overlay.peek match
     case Some(Overlay.Question(_, answer, _)) =>
-      answer.ticked.update(ticked => if ticked(index) then ticked - index else ticked + index)
+      answer.ticked.update(before => if before(index) then before - index else before + index)
     case _                                    => ()
 
   private def cycleMotion(): Unit =
