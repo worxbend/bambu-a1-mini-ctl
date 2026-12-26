@@ -28,9 +28,10 @@ object SnapshotMain:
   private val Wide    = Size(120, 36)
   private val Compact = Size(80, 24)
 
-  private val CellWidth = 9
-  private val Text      = """<text ([^>]*)textLength="\d+"([^>]*)>([^<]*)</text>""".r
-  private val Entity    = "&[^;]+;".r
+  private val CellWidth  = 9
+  private val CellHeight = 21
+  private val Text       = """<text ([^>]*)textLength="\d+"([^>]*)>([^<]*)</text>""".r
+  private val Entity     = "&[^;]+;".r
 
   def main(args: Array[String]): Unit = args match
     case Array(folder) => drawAll(Files.createDirectories(Path.of(folder).toAbsolutePath))
@@ -64,6 +65,7 @@ object SnapshotMain:
       rig.transfer(rig.pilot.press("home", "enter"): Unit)
       rig.passUntil("The build plate is empty")
     drawLog(folder)
+    drawWholeJob(folder)
 
   private def hour(rig: TuiRig): Unit =
     rig.run(60, step = 10.seconds)
@@ -86,18 +88,34 @@ object SnapshotMain:
       rig.clearToasts()
       save(folder, "log", "Log (simulated printer)", rig)
 
+  /** From the start of a print to its end within half a minute, for the README. */
+  private def drawWholeJob(folder: Path): Unit =
+    // the preparation takes a few minutes, the print two hours
+    val pace = Vector.fill(10)(30.seconds) ++ Vector.fill(26)(270.seconds)
+    TuiRig.using(Scenarios.benchy, Wide, after = Some(1.second)): rig =>
+      val frames = pace.map: time =>
+        rig.run((time / 10.seconds).toInt, step = 10.seconds)
+        rig.clearToasts()
+        picture("A whole print on the dashboard (simulated printer)", rig)
+      // the end stays for a moment before it all begins again
+      val played = frames ++ Vector.fill(4)(frames.last)
+      Files.writeString(folder.resolve("whole-job.svg"), Animation.svg(played, 800.millis, still = 20)): Unit
+
   private def save(folder: Path, name: String, title: String, rig: TuiRig): Unit =
+    Files.writeString(folder.resolve(s"$name.svg"), picture(title, rig))
+    Files.writeString(folder.resolve(s"$name.txt"), rig.pilot.screenLines.map(_.stripTrailing + "\n").mkString): Unit
+
+  private def picture(title: String, rig: TuiRig): String =
     val palette = BambuTheme.screen(rig.app.deps.settings.colors, ascii = false).palette
     val options = ExportOptions(
       // makes the type 15 px high, and so its letters as wide as the cells: not every viewer stretches them
       cellWidth = CellWidth,
-      cellHeight = 21,
+      cellHeight = CellHeight,
       foreground = palette.text,
       background = palette.bgBase,
       title = title,
     )
-    Files.writeString(folder.resolve(s"$name.svg"), unstretched(BufferExport.svg(rig.pilot.lastFrame, options)))
-    Files.writeString(folder.resolve(s"$name.txt"), rig.pilot.screenLines.map(_.stripTrailing + "\n").mkString): Unit
+    Blocks.drawn(unstretched(BufferExport.svg(rig.pilot.lastFrame, options)), CellWidth, CellHeight)
 
   /**
    * Glyphora 0.20.0 leaves out the blanks after a text but gives it the width that it had with them, and a browser

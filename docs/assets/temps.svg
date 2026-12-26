@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="756" viewBox="0 0 1080 756" font-family="&#39;JetBrains Mono&#39;, &#39;Fira Code&#39;, Menlo, Consolas, &#39;DejaVu Sans Mono&#39;, monospace" font-size="15">
+<svg shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" width="1080" height="756" viewBox="0 0 1080 756" font-family="&#39;JetBrains Mono&#39;, &#39;Fira Code&#39;, Menlo, Consolas, &#39;DejaVu Sans Mono&#39;, monospace" font-size="15">
   <title>Temperatures (simulated printer)</title>
   <rect width="100%" height="100%" fill="#14110f"/>
   <g>
@@ -754,7 +754,10 @@
     <text x="225" y="16" textLength="72" lengthAdjust="spacingAndGlyphs" fill="#14110f" xml:space="preserve" font-weight="bold"> 3 Temps</text>
     <text x="306" y="16" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> 5 Files  8 Log</text>
     <text x="855" y="16" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve"> │</text>
-    <text x="882" y="16" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#d5b835" xml:space="preserve">▂▄▆█</text>
+    <rect x="882" y="15.75" width="9" height="5.25" fill="#d5b835"/>
+    <rect x="891" y="10.5" width="9" height="10.5" fill="#d5b835"/>
+    <rect x="900" y="5.25" width="9" height="15.75" fill="#d5b835"/>
+    <rect x="909" y="0" width="9" height="21" fill="#d5b835"/>
     <text x="918" y="16" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#9c9087" xml:space="preserve"> -53</text>
     <text x="963" y="16" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#4bd37b" xml:space="preserve" font-weight="bold">● LIVE</text>
     <text x="1026" y="16" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">12:06</text>
@@ -1075,62 +1078,62 @@
     <text x="711" y="604" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
     <text x="1071" y="604" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
-    <text x="18" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">▕</text>
-    <text x="27" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5daafb" xml:space="preserve">█</text>
-    <text x="36" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#59aef4" xml:space="preserve">█</text>
-    <text x="45" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#55b2ec" xml:space="preserve">█</text>
-    <text x="54" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#51b6e5" xml:space="preserve">█</text>
-    <text x="63" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4eb9de" xml:space="preserve">█</text>
-    <text x="72" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4abdd6" xml:space="preserve">█</text>
-    <text x="81" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#46c1cf" xml:space="preserve">█</text>
-    <text x="90" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#42c5c7" xml:space="preserve">█</text>
-    <text x="99" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3ec9c0" xml:space="preserve">█</text>
-    <text x="108" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#55c9b4" xml:space="preserve">█</text>
-    <text x="117" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#6bc9a7" xml:space="preserve">█</text>
-    <text x="126" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#82c99b" xml:space="preserve">█</text>
-    <text x="135" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#99c98f" xml:space="preserve">█</text>
-    <text x="144" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#b0c882" xml:space="preserve">█</text>
-    <text x="153" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#c6c876" xml:space="preserve">█</text>
-    <text x="162" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ddc86a" xml:space="preserve">█</text>
-    <text x="171" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#f4c85d" xml:space="preserve">█</text>
-    <text x="180" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffc455" xml:space="preserve">█</text>
-    <text x="189" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffbd52" xml:space="preserve">█</text>
-    <text x="198" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffb64f" xml:space="preserve">█</text>
-    <text x="207" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffae4c" xml:space="preserve">█</text>
-    <text x="216" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffa749" xml:space="preserve">█</text>
-    <text x="225" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ffa046" xml:space="preserve">█</text>
-    <text x="234" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ff9943" xml:space="preserve">█</text>
+    <rect x="25.875" y="609" width="1.125" height="21" fill="#5e554e"/>
+    <rect x="27" y="609" width="9" height="21" fill="#5daafb"/>
+    <rect x="36" y="609" width="9" height="21" fill="#59aef4"/>
+    <rect x="45" y="609" width="9" height="21" fill="#55b2ec"/>
+    <rect x="54" y="609" width="9" height="21" fill="#51b6e5"/>
+    <rect x="63" y="609" width="9" height="21" fill="#4eb9de"/>
+    <rect x="72" y="609" width="9" height="21" fill="#4abdd6"/>
+    <rect x="81" y="609" width="9" height="21" fill="#46c1cf"/>
+    <rect x="90" y="609" width="9" height="21" fill="#42c5c7"/>
+    <rect x="99" y="609" width="9" height="21" fill="#3ec9c0"/>
+    <rect x="108" y="609" width="9" height="21" fill="#55c9b4"/>
+    <rect x="117" y="609" width="9" height="21" fill="#6bc9a7"/>
+    <rect x="126" y="609" width="9" height="21" fill="#82c99b"/>
+    <rect x="135" y="609" width="9" height="21" fill="#99c98f"/>
+    <rect x="144" y="609" width="9" height="21" fill="#b0c882"/>
+    <rect x="153" y="609" width="9" height="21" fill="#c6c876"/>
+    <rect x="162" y="609" width="9" height="21" fill="#ddc86a"/>
+    <rect x="171" y="609" width="9" height="21" fill="#f4c85d"/>
+    <rect x="180" y="609" width="9" height="21" fill="#ffc455"/>
+    <rect x="189" y="609" width="9" height="21" fill="#ffbd52"/>
+    <rect x="198" y="609" width="9" height="21" fill="#ffb64f"/>
+    <rect x="207" y="609" width="9" height="21" fill="#ffae4c"/>
+    <rect x="216" y="609" width="9" height="21" fill="#ffa749"/>
+    <rect x="225" y="609" width="9" height="21" fill="#ffa046"/>
+    <rect x="234" y="609" width="9" height="21" fill="#ff9943"/>
     <text x="243" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">┃</text>
-    <text x="252" y="625" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">         ▏</text>
+    <rect x="333" y="609" width="1.125" height="21" fill="#5e554e"/>
     <text x="351" y="625" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
-    <text x="378" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">▕</text>
-    <text x="387" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5ea9fd" xml:space="preserve">█</text>
-    <text x="396" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5cabf9" xml:space="preserve">█</text>
-    <text x="405" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5aadf6" xml:space="preserve">█</text>
-    <text x="414" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#58aff2" xml:space="preserve">█</text>
-    <text x="423" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#56b1ee" xml:space="preserve">█</text>
-    <text x="432" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#54b3eb" xml:space="preserve">█</text>
-    <text x="441" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#52b5e7" xml:space="preserve">█</text>
-    <text x="450" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#50b7e3" xml:space="preserve">█</text>
-    <text x="459" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4fb9e0" xml:space="preserve">█</text>
-    <text x="468" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4dbadc" xml:space="preserve">█</text>
-    <text x="477" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4bbcd8" xml:space="preserve">█</text>
-    <text x="486" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#49bed4" xml:space="preserve">█</text>
-    <text x="495" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#47c0d1" xml:space="preserve">█</text>
-    <text x="504" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#45c2cd" xml:space="preserve">█</text>
-    <text x="513" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#43c4c9" xml:space="preserve">█</text>
-    <text x="522" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#41c6c6" xml:space="preserve">█</text>
-    <text x="531" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3fc8c2" xml:space="preserve">█</text>
-    <text x="540" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#44c9bd" xml:space="preserve">█</text>
-    <text x="549" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#4fc9b7" xml:space="preserve">█</text>
-    <text x="558" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#5ac9b1" xml:space="preserve">█</text>
-    <text x="567" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#66c9aa" xml:space="preserve">█</text>
-    <text x="576" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#71c9a4" xml:space="preserve">█</text>
-    <text x="585" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#7cc99e" xml:space="preserve">█</text>
-    <text x="594" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#88c998" xml:space="preserve">█</text>
-    <text x="603" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#93c992" xml:space="preserve">█</text>
+    <rect x="385.875" y="609" width="1.125" height="21" fill="#5e554e"/>
+    <rect x="387" y="609" width="9" height="21" fill="#5ea9fd"/>
+    <rect x="396" y="609" width="9" height="21" fill="#5cabf9"/>
+    <rect x="405" y="609" width="9" height="21" fill="#5aadf6"/>
+    <rect x="414" y="609" width="9" height="21" fill="#58aff2"/>
+    <rect x="423" y="609" width="9" height="21" fill="#56b1ee"/>
+    <rect x="432" y="609" width="9" height="21" fill="#54b3eb"/>
+    <rect x="441" y="609" width="9" height="21" fill="#52b5e7"/>
+    <rect x="450" y="609" width="9" height="21" fill="#50b7e3"/>
+    <rect x="459" y="609" width="9" height="21" fill="#4fb9e0"/>
+    <rect x="468" y="609" width="9" height="21" fill="#4dbadc"/>
+    <rect x="477" y="609" width="9" height="21" fill="#4bbcd8"/>
+    <rect x="486" y="609" width="9" height="21" fill="#49bed4"/>
+    <rect x="495" y="609" width="9" height="21" fill="#47c0d1"/>
+    <rect x="504" y="609" width="9" height="21" fill="#45c2cd"/>
+    <rect x="513" y="609" width="9" height="21" fill="#43c4c9"/>
+    <rect x="522" y="609" width="9" height="21" fill="#41c6c6"/>
+    <rect x="531" y="609" width="9" height="21" fill="#3fc8c2"/>
+    <rect x="540" y="609" width="9" height="21" fill="#44c9bd"/>
+    <rect x="549" y="609" width="9" height="21" fill="#4fc9b7"/>
+    <rect x="558" y="609" width="9" height="21" fill="#5ac9b1"/>
+    <rect x="567" y="609" width="9" height="21" fill="#66c9aa"/>
+    <rect x="576" y="609" width="9" height="21" fill="#71c9a4"/>
+    <rect x="585" y="609" width="9" height="21" fill="#7cc99e"/>
+    <rect x="594" y="609" width="9" height="21" fill="#88c998"/>
+    <rect x="603" y="609" width="9" height="21" fill="#93c992"/>
     <text x="612" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#ede6dd" xml:space="preserve" font-weight="bold">┃</text>
-    <text x="621" y="625" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#5e554e" xml:space="preserve">        ▏</text>
+    <rect x="693" y="609" width="1.125" height="21" fill="#5e554e"/>
     <text x="711" y="625" textLength="18" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">││</text>
     <text x="1071" y="625" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
     <text x="0" y="646" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3b332c" xml:space="preserve">│</text>
