@@ -5,15 +5,17 @@ package io.worxbend.bambu.tui.state
  *
  * @param key
  *   opens it
+ * @param letter
+ *   opens it after `g`
  * @param isBuilt
  *   whether there is something to open
  */
-enum ScreenId(val key: Char, val title: String, val isBuilt: Boolean = false):
-  case Dashboard extends ScreenId('1', "Dash", isBuilt = true)
-  case Job       extends ScreenId('2', "Job")
-  case Temps     extends ScreenId('3', "Temps")
-  case Files     extends ScreenId('5', "Files")
-  case Log       extends ScreenId('8', "Log")
+enum ScreenId(val key: Char, val letter: Char, val title: String, val isBuilt: Boolean = false):
+  case Dashboard extends ScreenId('1', 'd', "Dash", isBuilt = true)
+  case Job       extends ScreenId('2', 'j', "Job")
+  case Temps     extends ScreenId('3', 't', "Temps")
+  case Files     extends ScreenId('5', 'f', "Files")
+  case Log       extends ScreenId('8', 'e', "Log")
 
 object ScreenId:
 

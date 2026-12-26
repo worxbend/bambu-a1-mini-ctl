@@ -12,6 +12,9 @@ enum Msg:
 
   case Navigate(to: ScreenId)
 
+  /** To the next screen, or with -1 to the previous one. */
+  case NavigateBy(step: Int)
+
   /** Away from the screen, or from the report of a job that has ended. */
   case Back
 

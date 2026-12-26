@@ -135,6 +135,8 @@ final class UpdateSpec extends AnyFunSuite:
   test("a screen that does not exist yet is not opened"):
     withRig(Scenarios.idle) { rig =>
       ScreenId.values.filterNot(_.isBuilt).foreach(screen => rig.update(Msg.Navigate(screen)))
+      rig.update(Msg.NavigateBy(-1))
+      rig.update(Msg.NavigateBy(1))
       assert(rig.ui.screen.peek == ScreenId.Dashboard)
     }
 

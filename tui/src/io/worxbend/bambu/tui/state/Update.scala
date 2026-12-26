@@ -38,6 +38,7 @@ final class Update(
     case Msg.Printer(event)         => happened(event)
     case Msg.Tick                   => tick()
     case Msg.Navigate(to)           => navigate(to)
+    case Msg.NavigateBy(step)       => navigateBy(step)
     case Msg.Back                   => back()
     case Msg.Refresh                => effects.offload(session.refresh())(Msg.Refreshed(_))(apply)
     case Msg.Refreshed(Right(()))   => toasts.info("asked the printer for a complete report")
@@ -75,6 +76,10 @@ final class Update(
 
   private def navigate(to: ScreenId): Unit =
     if to.isBuilt then ui.screen.set(to) else toasts.info(s"${to.title} is not built yet")
+
+  private def navigateBy(step: Int): Unit =
+    val open = ScreenId.values.filter(_.isBuilt)
+    ui.screen.set(open(math.floorMod(open.indexOf(ui.screen.peek) + step, open.size)))
 
   private def back(): Unit =
     if ui.screen.peek != ScreenId.Dashboard then ui.screen.set(ScreenId.Dashboard)

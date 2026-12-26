@@ -1975,7 +1975,8 @@ enum Msg:
   case FilesListed(dir: String, result: Either[BambuError, Listing])
   case PreviewLoaded(path: String, result: Either[BambuError, PlateSet])
   case Tick                                               // deps.ticker.every(1.second): sampler, stale buckets, minute
-  case Navigate(to: ScreenId); case Back                  // Back also puts the report of an ended job away
+  case Navigate(to: ScreenId); case NavigateBy(step: Int) // `,` and `.` go round the screens that are built
+  case Back                                               // Back also puts the report of an ended job away
   case Refresh; case Refreshed(result: Result[Unit])      // a complete report, asked for by the user
   case Intent(action: Action)                             // user asked for something
   case Confirmed(action: Action, confirm: () => Approved) // a confirm modal said yes; `confirm` came from core's Verdict
@@ -2187,8 +2188,12 @@ and a screen cannot reuse a global key. The rules:
    [G `Grammar.scala:90-108`]), not screen bindings, so they exist only while that element has focus.
 4. A text input with focus receives printable keys first; the global set then consists of the non-printable entries
    only.
-5. `KeymapSpec` builds the merged map for **every screen × every overlay** and asserts that construction does not
-   throw and that no screen binding is in the reserved set. This is the test that makes the table below true.
+5. App bindings go on firing while a modal `Screen` is open [G `TuiApp.scala` `routeFresh`]. So an overlay binds its
+   own keys and, with no action, the first key of every other reserved one (`Keymap.overlay`): nothing reaches a screen
+   that the user is not looking at. `ctrl+c` still quits.
+6. `KeymapSpec` builds the merged map for **every screen × every overlay** and asserts that construction does not
+   throw, that no screen binding is in the reserved set and that no overlay lets a global key through. This is the test
+   that makes the table below true.
 
 Framework keys (Glyphora `FrameworkKeys.default` [G `Keymap.scala:21-31`]): `tab` / `shift+tab` focus, `ctrl+p`
 palette, `ctrl+c` quit, `esc` close modal, `f10` menu bar, `alt+m` window move, `alt+r` window resize, `f12`

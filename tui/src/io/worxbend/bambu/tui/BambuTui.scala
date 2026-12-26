@@ -6,6 +6,7 @@ import io.worxbend.bambu.core.model.PrinterTarget
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionLoop
 import io.worxbend.bambu.tui.chrome.Shell
+import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.state.Effects
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.ScreenId
@@ -50,16 +51,9 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
 
   override def theme: Theme = look.glyphora
 
+  /** Of the open screen; its keys come first, and none of them is a global one. */
   override def bindings: KeyBindings =
-    val screens = ScreenId.values.toSeq.map: screen =>
-      binding(screen.key.toString, screen.title)(dispatch(Msg.Navigate(screen))).copy(showInHints = false)
-    KeyBindings(
-      (Seq(
-        binding("ctrl+r", "refresh")(dispatch(Msg.Refresh)).copy(label = "^R"),
-        binding("esc", "back")(dispatch(Msg.Back)).copy(showInHints = false),
-        binding("q", "quit")(quit()),
-      ) ++ screens)*,
-    )
+    KeyBindings((Keymap.screen(ui.screen.peek) ++ Keymap.global(dispatch, () => quit()))*)
 
   override def onStart(): Unit =
     val queue   = RenderQueue.capture(deps.ticker)
@@ -80,6 +74,8 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
 
   def view(using ReactiveScope, Theme): Element =
     given BambuTheme = look
+    // the keys depend on it, and `bindings` cannot subscribe
+    val _            = ui.screen.get
     Shell.view(ui, target.profile, settings.zone, activeBindings)
 
   private def dispatch(msg: Msg): Unit = running.get.foreach(_.update(msg))
