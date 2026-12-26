@@ -1,5 +1,6 @@
 package io.worxbend.bambu.protocol.ftps
 
+import io.worxbend.bambu.core.Chaos
 import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.port.RemoteEntry
 
@@ -99,3 +100,11 @@ final class ListParserSpec extends AnyFunSuite:
     val all  = ListParser.parse(bad.head +: good +: bad.tail, path("/cache"), Now)
     assert(all.entries.map(_.path.value) == Vector("/cache/a.3mf"))
     assert(all.unreadable == bad)
+
+  test("whatever a server lists, every line is an entry of the directory or reported, and none leads elsewhere"):
+    val lines = fixture("list-timelapse.txt") :+ "lrwxrwxrwx 1 root root 7 Dec 01 10:00 link.3mf -> /etc/passwd"
+    Chaos.times(500): chaos =>
+      val told    = lines.map(line => chaos.broken(line).replaceAll("[\r\n]", " "))
+      val listing = ListParser.parse(told, path("/timelapse"), Now)
+      assert(listing.entries.size + listing.unreadable.size <= told.size)
+      assert(listing.entries.forall(entry => entry.path.parent == path("/timelapse") && entry.size >= 0), listing)

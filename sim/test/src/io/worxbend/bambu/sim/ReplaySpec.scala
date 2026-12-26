@@ -1,5 +1,6 @@
 package io.worxbend.bambu.sim
 
+import io.worxbend.bambu.core.Chaos
 import io.worxbend.bambu.core.error.BambuError
 import io.worxbend.bambu.core.model.GcodeState
 import io.worxbend.bambu.core.model.PrinterModel
@@ -200,3 +201,24 @@ final class ReplaySpec extends AnyFunSuite:
     assert(reason(meta, """{"t":1,"dir":"up","payload":{}}""") == "line 2: \"dir\" must be rx or tx")
     assert(reason(meta, """{"dir":"rx","payload":{}}""") == "line 2: \"t\" must be milliseconds")
     assert(reason(meta, """{"t":1,"dir":"rx"}""") == "line 2: \"payload\" must be an object")
+
+  test("a damaged recording is refused in words or can be replayed"):
+    val meta                     = """{"t":0,"dir":"meta","v":1,"model":"N1"}"""
+    val lines                    = Vector(0L, 1000L, 2000L, 1500L).map: at =>
+      s"""{"t":$at,"dir":"rx","topic":"device/<SERIAL>/report","payload":{"print":{"msg":0,"gcode_state":"IDLE"}}}"""
+    val far                      = Vector("9223372036854775807", "1000000000000000", "9223372036854", "1e300", "-1", "\"12\"", "0.5", "null")
+      .map(at => lines.head.replace("\"t\":0", s"\"t\":$at"))
+    def play(text: String): Unit = Recording
+      .parse(text)
+      .foreach: recording =>
+        val clock     = SimClock()
+        val connector = Replay(recording, clock)
+        try
+          val client = Client(connector, clock).connect()
+          client.ask()
+          clock.advance(1.hour)
+        finally connector.close()
+    far.foreach(line => withClue(line)(play(s"$meta\n$line")))
+    Chaos.times(300)(chaos =>
+      play((meta +: lines).map(line => if chaos.chance(3) then chaos.broken(line) else line).mkString("\n")),
+    )

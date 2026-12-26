@@ -104,6 +104,15 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
 
   // ---- the operations
 
+  test("a listing without an end is a failure and does not fill the memory"):
+    val server = Server()
+    withStore(server): store =>
+      val card = server.printer.files(SimConnector.target).fold(error => fail(error.message), identity)
+      (1 to 18_000).foreach(n => assert(card.makeDirectory(path(f"/$n%0240d")).isRight))
+      val end  = store.list(path("/"))
+      assert(end.isLeft, end.map(_.size))
+      assert(store.list(path("/cache")).isRight, "the next operation has a connection of its own")
+
   test("files come and go unchanged, and every data connection resumes the session of the control connection"):
     val server = Server()
     withStore(server): store =>

@@ -27,6 +27,8 @@ import org.apache.commons.net.ftp.FTPSClient
  * Connect with a `String`: with an `InetAddress` the control session is stored under another host name.
  */
 final private[ftps] class PrinterFtpsClient(tls: SSLContext) extends FTPSClient(true, tls):
+  import PrinterFtpsClient.LongestListing
+
   /** The data connection opened last. */
   private val data = AtomicReference(Option.empty[Socket])
 
@@ -52,9 +54,10 @@ final private[ftps] class PrinterFtpsClient(tls: SSLContext) extends FTPSClient(
   /** What `LIST` says, line by line; `None` when the server does not begin with it. The final reply comes after that. */
   def listing(directory: String): Option[Vector[String]] =
     Option(_openDataConnection_(FTPCmd.LIST.getCommand, directory)).map: socket =>
-      val text = Using.resource(socket)(open => String(open.getInputStream.readAllBytes(), StandardCharsets.UTF_8))
+      val text = Using.resource(socket)(_.getInputStream.readNBytes(LongestListing + 1))
+      if text.length > LongestListing then throw IOException("the listing has no end")
       val _    = completePendingCommand()
-      text.linesIterator.toVector
+      String(text, StandardCharsets.UTF_8).linesIterator.toVector
 
   /** Ends whatever another thread is doing with this. */
   def cut(): Unit = (data.get ++ Option(_socket_)).foreach(socket => Try(socket.close()))
@@ -94,6 +97,9 @@ final private[ftps] class PrinterFtpsClient(tls: SSLContext) extends FTPSClient(
         throw error
 
 private[ftps] object PrinterFtpsClient:
+
+  /** In bytes: more than 40 000 files. */
+  private val LongestListing = 4 * 1024 * 1024
 
   /** Unconnected sockets that claim to be connected to `port`. Commons Net uses only the no-argument form. */
   final private class PortReportingSockets(port: Int) extends SocketFactory:

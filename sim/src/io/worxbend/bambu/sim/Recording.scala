@@ -36,6 +36,9 @@ final case class Recording(header: RecordingHeader, frames: Vector[RecordedFrame
 object Recording:
   private val Version = 1
 
+  /** Longer than any recording. */
+  private val Longest = 365.days
+
   /** `Left` names the first line that cannot be used. Blank lines do not count. */
   def parse(text: String): Either[String, Recording] =
     val lines = text.linesIterator.zipWithIndex.filterNot(_._1.isBlank).map((line, index) => index + 1 -> line).toVector
@@ -82,7 +85,11 @@ object Recording:
 
   private def frame(fields: ujson.Obj): Either[String, RecordedFrame] =
     for
-      at        <- fields.at("t").flatMap(long).filter(_ >= 0).toRight("\"t\" must be milliseconds")
+      at        <- fields
+                     .at("t")
+                     .flatMap(long)
+                     .filter(at => at >= 0 && at <= Longest.toMillis)
+                     .toRight("\"t\" must be milliseconds")
       direction <-
         Direction.values.find(way => fields.text("dir").contains(way.wire)).toRight("\"dir\" must be rx or tx")
       payload   <- fields.at("payload").flatMap(_.objOpt).toRight("\"payload\" must be an object")
