@@ -53,6 +53,9 @@ enum NozzleKind(val wire: String):
 opaque type RemotePath = String
 
 object RemotePath:
+
+  val Root: RemotePath = "/"
+
   def parse(raw: String): Either[String, RemotePath] =
     if raw.exists(c => c == '\r' || c == '\n' || c == '\u0000') then Left("path contains control characters")
     else

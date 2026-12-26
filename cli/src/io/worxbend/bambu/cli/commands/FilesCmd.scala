@@ -54,7 +54,7 @@ object FilesCmd extends CommandDef:
 
   private val Pattern: Conv[NamePattern] = Conv(NamePattern.parse)
 
-  private[commands] val Root = RemotePath.parse("/").fold(reason => throw IllegalStateException(reason), identity)
+  private[commands] val Root = RemotePath.Root
 
   // ---- files ls
 

@@ -1,0 +1,10 @@
+ ╭─ Help ─────────────────────────────╮
+╭│ enter     open    up down previou… │╮
+││ u         upload  p       pause    ││
+││ d         downl…  X       stop     ││
+││ D         delete  v V     speed…   ││
+││ i         look…   L       light    ││
+││ s         sort    ctrl+r  refresh  ││
+││ x         stop…   M       motion   ││
+╰│ backspace direc…  ?       help     │╯
+ ╰────────────────────────────────────╯

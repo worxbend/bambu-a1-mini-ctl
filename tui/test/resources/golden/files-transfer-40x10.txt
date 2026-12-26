@@ -1,0 +1,10 @@
+ ◆ demo             │ ▂▄▆█ ● IDLE 12:00
+╭─ / (SD card) ────────────── 4 items ─╮
+│ ▸ ▣ benchy.gcode.3mf          3.3 kB │
+│   ▣ bracket.3mf                932 B │
+│   › cache/                         — │
+│   › timelapse/                     — │
+│                                      │
+╰──────────────────────────────────────╯
+↓ video_…11.mp4  ▕█████          ▏  33 %
+ enter open  u upload  q quit     dev ✔

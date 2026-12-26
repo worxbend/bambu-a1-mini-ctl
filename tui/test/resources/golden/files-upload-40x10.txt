@@ -1,0 +1,10 @@
+ ◆ demo             │ ▂▄▆█ ● IDLE 12:00
+╭╭─ Upload a file ────────────────────╮╮
+││ /home/me/models                    ││
+││   part.gcode.3mf          400.0 kB ││
+││ ▸ bracket.3mf              48.0 kB ││
+││   old/                             ││
+││ ⚠ replaces the one on the card     ││
+││ enter upload   esc cancel          ││
+╰╰────────────────────────────────────╯╯
+ enter upload  esc cancel         dev ✔

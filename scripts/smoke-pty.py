@@ -116,9 +116,9 @@ def monitor(start):
 
 
 def resized(start):
-    with start("tui", "--demo=idle", "--screen=files") as run:
+    with start("tui", "--demo=idle", "--screen=log") as run:
         # the toast is there for 3 s only; on a busy machine it can be gone before the first report arrives
-        run.shows("Files is not built yet")
+        run.shows("Log is not built yet")
         # wide enough for the names of all tabs
         run.shows("IDLE", "3 Temps")
         run.resize(24, 80)

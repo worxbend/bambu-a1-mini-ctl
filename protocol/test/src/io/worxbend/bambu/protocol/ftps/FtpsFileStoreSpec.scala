@@ -231,7 +231,7 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
           .ofVirtual()
           .start: () =>
             started.await()
-            left.set(Some(card.stopUpload(20.seconds)))
+            left.set(Some(card.stop(20.seconds)))
         val local   = Files.write(Files.createTempFile("bambu", ".3mf"), bytes(30_000_000))
         val result  = LocalFile
           .open(local, "a.3mf")
@@ -248,7 +248,7 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
     val store      = server.store(FtpsOptions(second, second, second))
     val card       = CardFiles(store, SimClock())
     val left       = AtomicReference(Option.empty[RemotePath])
-    val stopper    = Thread.ofVirtual().unstarted(() => left.set(card.stopUpload(5.seconds)))
+    val stopper    = Thread.ofVirtual().unstarted(() => left.set(card.stop(5.seconds)))
     val hasStopped = AtomicBoolean(false)
 
     /** The printer goes away in the middle of it, and then somebody stops the upload. */
@@ -264,14 +264,32 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
     store.close()
     assert(result.isLeft && left.get.contains(path("/a.3mf")))
 
-  test("nothing is stopped when nothing is under way, and an upload that is complete stays"):
+  test("an upload that is complete stays when it is stopped, and none begins afterwards"):
     withStore(Server()): store =>
-      val card  = CardFiles(store, SimClock())
-      assert(card.stopUpload(1.second).isEmpty)
-      val local = Files.write(Files.createTempFile("bambu", ".3mf"), bytes(1000))
-      assert(LocalFile.open(local, "a.3mf").flatMap(card.upload(_, path("/a.3mf"), keep = false)).isRight)
+      val card               = CardFiles(store, SimClock())
+      val local              = Files.write(Files.createTempFile("bambu", ".3mf"), bytes(1000))
+      def send(name: String) = LocalFile.open(local, "a.3mf").flatMap(card.upload(_, path(name), keep = false))
+      assert(send("/a.3mf").isRight)
+      assert(card.stop(1.second).isEmpty && store.size(path("/a.3mf")) == Right(Some(1000L)))
+      assert(send("/b.3mf").left.exists(_.message.contains("was stopped")))
       Files.delete(local)
-      assert(card.stopUpload(1.second).isEmpty && store.size(path("/a.3mf")) == Right(Some(1000L)))
+      assert(store.size(path("/b.3mf")) == Right(None) && card.stop(1.second).isEmpty)
+
+  test("a download that is stopped leaves no file, not even a part of one"):
+    withStore(Server()): store =>
+      assert(upload(store, bytes(30_000_000), "/a.3mf") == Right(()))
+      val card      = CardFiles(store, SimClock())
+      val directory = Files.createTempDirectory("bambu")
+      val result    = card.download(
+        path("/a.3mf"),
+        directory.resolve("a.3mf"),
+        overwrite = false,
+        verify = true,
+        (_, _) => assert(card.stop(1.second).isEmpty),
+      )
+      assert(result.left.exists(_.message.contains("the download was stopped")), result)
+      assert(directory.toFile.list.isEmpty)
+      Files.delete(directory)
 
   test("without installReuse a server that requires it refuses, and an empty listing is not mistaken for success"):
     val server = Server()

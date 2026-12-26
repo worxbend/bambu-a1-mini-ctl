@@ -5,6 +5,8 @@ import io.worxbend.bambu.tui.chrome.HeatEntry
 import io.worxbend.bambu.tui.chrome.Help
 import io.worxbend.bambu.tui.chrome.Presets
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
+import io.worxbend.bambu.tui.screens.modals.UploadPicker
+import io.worxbend.bambu.tui.state.FileWish
 import io.worxbend.bambu.tui.state.HeaterId
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
@@ -34,7 +36,8 @@ object Keymap:
   /** Keys, and what they do: all that works on `open` and leads somewhere. Those that belong together share a line. */
   def explained(open: ScreenId, isPaused: Boolean): Vector[(String, String)] =
     val built   = ScreenId.values.toVector.filter(_.isBuilt)
-    val own     = screen(open) ++ actions(_ => (), isPaused)
+    val own     = (screen(open) ++ actions(_ => (), isPaused))
+      .filterNot(_.triggers.exists(trigger => Guessed(trigger.spelling)))
     val pairs   = Together.flatMap((keys, _) => keys.drop(1))
     val alone   = own.filterNot(_.triggers.exists(trigger => pairs.contains(trigger.spelling)))
     val meaning = Together.map((keys, meaning) => keys.head -> (keys.mkString(" ") -> meaning)).toMap
@@ -44,10 +47,14 @@ object Keymap:
     )
 
   private val Together: Vector[(Vector[String], String)] = Vector(
-    Vector("[", "]") -> "less, more history",
-    Vector("v", "V") -> "speed up, down",
-    Vector(",", ".") -> "screens before, after",
+    Vector("[", "]")     -> "less, more history",
+    Vector("up", "down") -> "previous, next file",
+    Vector("v", "V")     -> "speed up, down",
+    Vector(",", ".")     -> "screens before, after",
   )
+
+  /** They do in every list what they always do, and would push others out of the help. */
+  private val Guessed = Set("pageup", "pagedown", "home", "end")
 
   private def spelled(key: KeyBinding): String = key.triggers.map(_.spelling).mkString(" or ")
 
@@ -59,6 +66,30 @@ object Keymap:
     binding("[", "shorter history")(send(Msg.ChangeWindow(-1))).hidden,
     binding("]", "longer history")(send(Msg.ChangeWindow(1))).hidden,
   )
+
+  private def files(send: Msg => Unit): Vector[KeyBinding] =
+    def key(spec: String, what: String)(wish: FileWish) = binding(spec, what)(send(Msg.Files(wish)))
+    Vector(
+      key("enter", "open")(FileWish.Open),
+      key("u", "upload")(FileWish.PickUpload),
+      key("d", "download")(FileWish.Download),
+      key("D", "delete")(FileWish.Delete),
+      key("i", "look inside")(FileWish.Look).copy(label = "i"),
+      key("s", "sort")(FileWish.NextSort),
+      key("x", "stop transfer")(FileWish.Stop).hidden,
+      key("backspace", "directory above")(FileWish.Up).hidden,
+      key("up", "previous file")(FileWish.Move(-1)).hidden,
+      key("down", "next file")(FileWish.Move(1)).hidden,
+      key("pageup", "a page up")(FileWish.Move(-Page)).hidden,
+      key("pagedown", "a page down")(FileWish.Move(Page)).hidden,
+      key("home", "first file")(FileWish.Move(-Far)).hidden,
+      key("end", "last file")(FileWish.Move(Far)).hidden,
+    )
+
+  private val Page = 10
+
+  /** More than there can be in a list. */
+  private val Far = 1_000_000
 
   private def screens(send: Msg => Unit, which: Vector[ScreenId]): Vector[KeyBinding] = which.map: screen =>
     binding(Seq(screen.key.toString, s"g ${screen.letter}"), screen.title)(send(Msg.Navigate(screen))).hidden
@@ -80,16 +111,18 @@ object Keymap:
 
   /** What `screen` adds to the global keys. */
   def screen(screen: ScreenId, send: Msg => Unit = _ => ()): Vector[KeyBinding] = screen match
-    case ScreenId.Temps                                                    => temps(send)
-    case ScreenId.Dashboard | ScreenId.Job | ScreenId.Files | ScreenId.Log => Vector.empty
+    case ScreenId.Temps                                   => temps(send)
+    case ScreenId.Files                                   => files(send)
+    case ScreenId.Dashboard | ScreenId.Job | ScreenId.Log => Vector.empty
 
   /** What works while `overlay` is open. */
   def overlay(overlay: Overlay, send: Msg => Unit): Vector[KeyBinding] = overlay match
-    case Overlay.ConnectionLost             => ConnectionLost.keys(send)
-    case Overlay.Help                       => Help.keys(send)
-    case Overlay.Heat(_, _, _, _)           => HeatEntry.keys(send)
-    case Overlay.Presets(_, _)              => Presets.keys(send)
-    case Overlay.Question(_, request, _, _) => Confirm.keys(request.style, send)
+    case Overlay.ConnectionLost          => ConnectionLost.keys(send)
+    case Overlay.Help                    => Help.keys(send)
+    case Overlay.Heat(_, _, _, _)        => HeatEntry.keys(send)
+    case Overlay.Presets(_, _)           => Presets.keys(send)
+    case Overlay.PickFile(_, _)          => UploadPicker.keys(send)
+    case Overlay.Question(request, _, _) => Confirm.keys(request.style, send)
 
   /**
    * `own` and no key of the screen below or of all screens: while something lies over the screen they would act on what

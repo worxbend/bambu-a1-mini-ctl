@@ -1,6 +1,6 @@
 package io.worxbend.bambu.tui.state
 
-import io.worxbend.bambu.core.session.Approved
+import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
 import io.worxbend.bambu.uikit.TemperaturePreset
@@ -10,8 +10,8 @@ import io.worxbend.tui.widgets.TextInputState
 /** What lies over the screen and has the keyboard. There is at most one at a time. */
 enum Overlay:
 
-  /** @param confirm turns a yes into what the session takes; `core` made it together with the request */
-  case Question(action: Action, request: ConfirmRequest, confirm: () => Approved, answer: Answer)
+  /** @param agreed what a yes leads to */
+  case Question(request: ConfirmRequest, answer: Answer, agreed: () => Unit)
 
   /** What the keys do, and what they have sent. */
   case Help
@@ -30,6 +30,9 @@ enum Overlay:
 
   /** @param chosen the position of the one that `enter` takes */
   case Presets(presets: Vector[(String, TemperaturePreset)], chosen: Signal[Int])
+
+  /** A file of this computer is to go to the card, into `to`. */
+  case PickFile(local: Signal[LocalView], to: RemotePath)
 
   /** There is no connection, for longer than a moment. */
   case ConnectionLost

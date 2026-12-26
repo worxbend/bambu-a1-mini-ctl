@@ -1,5 +1,9 @@
 package io.worxbend.bambu.tui.state
 
+import io.worxbend.bambu.core.error.BambuError
+import io.worxbend.bambu.core.log.Log
+import io.worxbend.bambu.core.port.Result
+
 import java.util.concurrent.Executor
 
 import scala.util.control.NonFatal
@@ -19,3 +23,18 @@ final class Effects(io: Executor, post: (() => Unit) => Unit):
       try done(work)
       catch case NonFatal(error) => Msg.InternalError(error)
     post(() => dispatch(message))
+
+  /** Does `work` elsewhere and hands `done` the result on the render thread, whatever happens. */
+  def attempt[A](work: => Result[A])(done: Result[A] => Unit): Unit = io.execute: () =>
+    val result = Effects.safely(work)
+    post(() => done(result))
+
+object Effects:
+
+  /** A bug must not look like something that is still under way. */
+  def safely[A](work: => Result[A]): Result[A] =
+    try work
+    catch
+      case NonFatal(error) =>
+        Log.error("tui", Log.stackTrace(error))
+        Left(BambuError.Unexpected("tui", error))

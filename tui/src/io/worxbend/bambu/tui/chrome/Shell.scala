@@ -1,6 +1,7 @@
 package io.worxbend.bambu.tui.chrome
 
 import io.worxbend.bambu.tui.screens.DashboardScreen
+import io.worxbend.bambu.tui.screens.FilesScreen
 import io.worxbend.bambu.tui.screens.JobScreen
 import io.worxbend.bambu.tui.screens.TempsScreen
 import io.worxbend.bambu.tui.state.LayoutClass
@@ -31,6 +32,7 @@ object Shell:
           val room    = Size(size.width, size.height - 2 - alert.size)
           val screen  = ui.screen.get match
             case ScreenId.Job   => JobScreen.view(ui, zone, layout, room)
+            case ScreenId.Files => FilesScreen.view(ui, zone, layout)
             case ScreenId.Temps => TempsScreen.view(ui, zone, layout, presets)
             case _              => DashboardScreen.view(ui, zone, layout, room)
           val content = if ui.outage.get.isEmpty then screen else layers(screen, widget(Veil()))

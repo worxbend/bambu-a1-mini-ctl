@@ -61,6 +61,11 @@ final case class Glyphs(
     eighths: Vector[String],
     /** A cell that is filled from below, from the least to all of it. */
     spark: Vector[String],
+    /** Kinds of files: one that can be printed, a 3MF that was not sliced, G-code, any other. */
+    archive: String,
+    unsliced: String,
+    gcode: String,
+    file: String,
 ):
 
   /** What pictures are made of: a picture falls apart unless each of these takes one cell. */
@@ -107,6 +112,10 @@ object Glyphs:
     marker = "┃",
     eighths = Vector("▏", "▎", "▍", "▌", "▋", "▊", "▉", "█"),
     spark = Vector("▁", "▂", "▃", "▄", "▅", "▆", "▇", "█"),
+    archive = "▣",
+    unsliced = "▢",
+    gcode = "◇",
+    file = "▫",
   )
 
   val Ascii: Glyphs = Glyphs(
@@ -147,4 +156,8 @@ object Glyphs:
     marker = "|",
     eighths = Vector("#"),
     spark = Vector("_", ".", "-", "=", "^"),
+    archive = "#",
+    unsliced = "o",
+    gcode = "%",
+    file = "-",
   )

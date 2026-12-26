@@ -1,14 +1,43 @@
 package io.worxbend.bambu.tui.state
 
 import io.worxbend.bambu.core.AppInfo
+import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.model.LightMode
 
 import java.util.Locale
 
+/** What was done with files, in the directory that the TUI was started in. */
+enum FileCommand:
+
+  /** @param whilePrinting whether the user has agreed to it during a job */
+  case Upload(file: String, to: RemotePath, whilePrinting: Boolean)
+
+  /** @param as the name on this computer, if it is another one */
+  case Download(from: RemotePath, as: Option[String])
+  case Delete(path: RemotePath)
+
 /** The command line that does the same as an action of the TUI. The tests of `app` have the real commands parse it. */
 object CliEcho:
 
-  def line(action: Action): String = (AppInfo.Binary +: arguments(action)).mkString(" ")
+  def line(action: Action): String       = typed(arguments(action))
+  def line(command: FileCommand): String = typed(arguments(command))
+
+  private def typed(arguments: Vector[String]): String = (AppInfo.Binary +: arguments.map(quoted)).mkString(" ")
+
+  /** For a shell, which would take a name with a space for two. */
+  private def quoted(argument: String): String =
+    if argument.nonEmpty && argument.forall(c => c.isLetterOrDigit || ":/._-+=,".contains(c)) then argument
+    else s"'${Words.clean(argument).replace("'", "'\\''")}'"
+
+  def arguments(command: FileCommand): Vector[String] = command match
+    case FileCommand.Upload(file, to, whilePrinting) => Vector("files", "upload", unlikeAnOption(file)) ++
+        (if to == RemotePath.Root then Vector.empty else Vector("--to", s"${to.value}/")) ++
+        (if whilePrinting then Vector("--while-printing", "-y") else Vector.empty)
+    case FileCommand.Download(from, as)              =>
+      Vector("files", "download", from.value) ++ as.toVector.flatMap(name => Vector("--to", unlikeAnOption(name)))
+    case FileCommand.Delete(path)                    => Vector("files", "rm", path.value, "-y")
+
+  private def unlikeAnOption(file: String): String = if file.startsWith("-") then s"./$file" else file
 
   def arguments(action: Action): Vector[String] = action match
     case Action.Pause                        => Vector("pause")

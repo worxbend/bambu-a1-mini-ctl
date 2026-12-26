@@ -84,8 +84,3 @@ object Confirm:
           row(button("go on")(send(Msg.Accept)).key("go").length(11), spacer).length(1)
         else start(Vector(muted("tick every box to go on")))
       boxes ++ Seq(blank, go, blank, hints("space" -> "tick", "tab" -> "next", "esc" -> "cancel"))
-
-/** What the keys of an overlay do, below what it says. */
-private[chrome] def hints(keys: (String, String)*)(using theme: BambuTheme): Element = start(
-  keys.toVector.flatMap((key, meaning) => Vector(Span(key, theme.strong(theme.accent)), muted(s" $meaning   "))),
-)

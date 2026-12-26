@@ -10,6 +10,9 @@ import scala.concurrent.duration.FiniteDuration
 /** Errors in the one line that a toast or the event log has for them. */
 object Words:
 
+  /** Names come from files and from the printer: nothing in them may mislead the reader or control the terminal. */
+  def clean(name: String): String = name.filterNot(c => c.isControl || Character.getType(c) == Character.FORMAT)
+
   /** @param what what was tried, such as "pause" */
   def failure(error: BambuError, what: String): String = error match
     case BambuError.Denied(violation, _)          => refusal(violation, what)

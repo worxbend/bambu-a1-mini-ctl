@@ -24,6 +24,14 @@ final class HelpSpec extends AnyFunSuite:
         rig.pilot.press("p", "X", "?").settle()
         assert(!rig.pilot.screenText.contains("Sent from here"), "? closes it, and the other keys do nothing")
 
+  Seq(Size(120, 36), Size(40, 10)).foreach: size =>
+    test(s"? on the Files screen, which has the most keys, at ${size.width}x${size.height}"):
+      TuiRig.using(Scenarios.idle, size): rig =>
+        rig.pilot.press("5", "?")
+        rig.pilot.waitUntil("the listing", Patience)(rig.app.ui.files.peek.rows.nonEmpty)
+        rig.pilot.settle()
+        rig.pilot.looksLike(s"help-files-${size.width}x${size.height}")
+
   test("q with a job says that the print goes on, and leaves a moment later"):
     TuiRig.using(Scenarios.benchy): rig =>
       rig.pilot.press("q").settle()

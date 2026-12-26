@@ -20,6 +20,7 @@ import io.worxbend.tui.core.Span
 
 import java.io.OutputStream
 import java.nio.file.Path
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
 import scala.concurrent.duration.DurationInt
@@ -70,15 +71,18 @@ private[cli] object Transfers:
 
   /** Ctrl+C and `--timeout` stop an upload of `use` and have its remains removed, or name the file. */
   def tidy[A](ctx: AppContext, card: CardFiles)(use: CardFiles => A): A =
+    val isOver              = AtomicBoolean(false)
     val stop: AutoCloseable = () =>
-      card
-        .stopUpload(TidyWithin)
+      // closed at the end of `use`, too, and the next one may want the same card
+      (if isOver.get then None else card.stop(TidyWithin))
         .foreach: path =>
           val view = FilesView(ctx)
           if ctx.globals.output.isForPeople then
             Output.print(ctx, Note.Warning(s"a part of ${view.name(path)} may have stayed on the SD card"))
             Output.print(ctx, Note.Hint(s"remove it: bambu files rm ${view.name(path)}"))
-    ctx.resources.using(stop)(_ => use(card))
+    ctx.resources.using(stop): _ =>
+      try use(card)
+      finally isOver.set(true)
 
   /** One line on the terminal that is written over and over. */
   final private class Display(ctx: AppContext, clock: Clock, kind: TransferKind, name: String):

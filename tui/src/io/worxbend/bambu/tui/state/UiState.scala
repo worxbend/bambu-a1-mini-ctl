@@ -47,6 +47,12 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
 
   val commands: Signal[CommandLog] = Signal(CommandLog.Empty)
 
+  /** The SD card, as far as somebody has looked at it. */
+  val files: Signal[FileView] = Signal(FileView())
+
+  /** Oldest first. */
+  val transfers: Signal[Vector[Transfer]] = Signal(Vector.empty)
+
   /** Set while there is no connection. */
   val outage: Signal[Option[Outage]] = Signal(None)
 
@@ -66,6 +72,9 @@ final class UiState(nothingKnown: PrinterState, now: Instant, val motion: Motion
   /** Degrees, and of no meaning while the temperature is not known. */
   val nozzle: motion.Glide = motion.Glide(0)
   val bed: motion.Glide    = motion.Glide(0)
+
+  /** The part of the running transfer that is done. */
+  val moved: motion.Glide = motion.Glide(0)
 
   /** Up with every report, and back to 0. */
   val beat: motion.Glide = motion.Glide(0)

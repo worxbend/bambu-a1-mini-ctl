@@ -38,24 +38,27 @@ object Help:
       val cell  = (width - 4 - Gap) / 2
       // the longest key and a space, and where there is room a little more
       val shown = below.take((size.height - 2) * 2)
-      val keys  = shown.map(_._1.length).maxOption.getOrElse(0) + (if width < Width then 1 else 2)
       val half  = (shown.size + 1) / 2
       val left  = shown.take(half)
       val right = shown.drop(half).map(Some(_)).padTo(half, None)
-      val table = left
+
+      def keys(column: Vector[(String, String)]): Int =
+        column.map(_._1.length).maxOption.getOrElse(0) + (if width < Width then 1 else 2)
+      val (one, two)                                  = (keys(left), keys(right.flatten))
+      val table                                       = left
         .zip(right)
-        .map: (one, other) =>
-          row(start(meaning(one, keys, cell)).fill, start(other.fold(Vector.empty)(meaning(_, keys, cell))).fill)
+        .map: (key, other) =>
+          row(start(meaning(key, one, cell)).fill, start(other.fold(Vector.empty)(meaning(_, two, cell))).fill)
             .gap(Gap)
             .length(1)
-      val room  = (size.height - table.size - Around).max(1).min(MostLines)
-      val sent  =
+      val room                                        = (size.height - table.size - Around).max(1).min(MostLines)
+      val sent                                        =
         if commands.isEmpty then Vector(start(Vector(faint("nothing yet"))))
         else commands.reverseIterator.take(room).map(entry => start(told(entry, zone))).toVector
-      val title = start(Vector(strong("Sent from here"), muted(", as in a shell")))
-      val gap   = if size.height - 2 > table.size + 1 + sent.size then Vector(blank) else Vector.empty
+      val title                                       = start(Vector(strong("Sent from here"), muted(", as in a shell")))
+      val gap                                         = if size.height - 2 > table.size + 1 + sent.size then Vector(blank) else Vector.empty
       // the keys go first: on the smallest screen there may be no room for more
-      val rows  = (table ++ gap ++ (title +: sent)).take((size.height - 2).max(1))
+      val rows                                        = (table ++ gap ++ (title +: sent)).take((size.height - 2).max(1))
       centered(width, rows.size + 2)(Card("Help", frame = Card.Frame.Raised)(rows*))
     }
 

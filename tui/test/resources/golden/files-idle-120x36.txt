@@ -1,0 +1,36 @@
+ ◆ demo │  1 Dash  2 Job  3 Temps  5 Files  8 Log                                               │ ▂▄▆█ -52 ● IDLE 12:00
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+╭─ Places ───────────╮╭─ / (SD card) ────────────────────────────────────────── 4 items ─╮╭─ Preview ──────────── 3MF ─╮
+│ ▸ /              4 ││     Name                          Size  Modified                 ││ benchy.gcode.3mf           │
+│     cache          ││ ▸ ▣ benchy.gcode.3mf            3.3 kB  Dec 30 12:00             ││                            │
+│     timelapse      ││   ▣ bracket.3mf                  932 B  Dec 27 12:00             ││ Size      3.3 kB           │
+│                    ││   › cache/                           —  Oct 03 12:00             ││ Modified  Dec 30 12:00     │
+│                    ││   › timelapse/                       —  Oct 03 12:00             ││                            │
+│                    ││                                                                  ││ i looks inside             │
+│                    ││                                                                  ││ 3.3 kB to fetch            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││                            │
+│ SD card ✔ ready    ││ 4.2 kB in files                             newest first  s sort ││                            │
+╰────────────────────╯╰──────────────────────────────────────────────────────────────────╯╰────────────────────────────╯
+╭─ Transfers ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ u uploads a file     d downloads the chosen file into the directory of this terminal                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ enter open  u upload  d download  D delete  i look inside  s sort  p pause  X stop  v speed  L light  q quit     dev ✔

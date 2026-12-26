@@ -84,6 +84,7 @@ final class TuiCmd(launcher: TuiLauncher) extends CommandDef:
       ctx.globals.demo.map(demo => DemoRun(demo.scenario, demo.speed, whenOnline = access.whenOnline)),
     ),
     runner = None,
+    workingDir = ctx.workingDir,
     jpeg = ctx.jpeg,
     log = log,
     prefs = UiStateStore.inMemory(),

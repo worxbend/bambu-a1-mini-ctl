@@ -1,0 +1,24 @@
+ ◆ demo │  1  2  3  5 Files  8                              │ ▂▄▆█ ● IDLE 12:00
+╭─ / (SD card) ────────────────────────────────────────────────────── 4 items ─╮
+│     Name                                      Size  Modified                 │
+│ ▸ ▣ benchy.gcode.3mf                        3.3 kB  Dec 30 12:00             │
+│   ▣ bracket.3mf                              932 B  Dec 27 12:00             │
+│   › cache/                                       —  Oct 03 12:00             │
+│   › timelapse/                                   —  Oct 03 12:00             │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ 4.2 kB in files                                         newest first  s sort │
+╰──────────────────────────────────────────────────────────────────────────────╯
+╭─ Transfers ───────────────────────────────────── 2 under way, one at a time ─╮
+│ ↓ video_2025-1…18-04-11.mp4  ▕███▍      ▏  33 %  4s left  150.0 kB/s  x stop │
+│ ○ benchy.gcode.3mf   waits                                                   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+ enter open  u upload  d download  D delete  i look inside  s sort  q quit

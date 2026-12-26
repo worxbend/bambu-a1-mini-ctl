@@ -4,7 +4,6 @@ import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
 import io.worxbend.bambu.tui.Patience
 import io.worxbend.bambu.tui.settle
-import io.worxbend.bambu.tui.state.Action
 import io.worxbend.bambu.tui.state.Answer
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
@@ -29,7 +28,7 @@ final class ConfirmSpec extends AnyFunSuite:
     val style    = ConfirmStyle.Checklist(items)
     val request  = ConfirmRequest("Print \"benchy\", plate 1?", "The build plate must be empty.", style)
     val answer   = Answer(style)
-    val question = new Overlay.Question(Action.Stop, request, () => fail("not the view's business"), answer)
+    val question = new Overlay.Question(request, answer, () => fail("not the view's business"))
     val accepted = AtomicBoolean(false)
     val looks    = BambuTheme.screen(ColorDepth.TrueColor, ascii = false)
 

@@ -1,5 +1,6 @@
 package io.worxbend.bambu.tui.widgets
 
+import io.worxbend.bambu.core.model.SdCard
 import io.worxbend.bambu.core.model.SpeedLevel
 import io.worxbend.bambu.tui.state.HeroMode
 import io.worxbend.bambu.tui.state.JobStep
@@ -41,6 +42,15 @@ object Bits:
             case _               => (glyphs.running, theme.accent, theme.strong(theme.accent))
       Vector(Span("   ", theme.text), Span(s"$symbol ", mark), Span(step.label, label))
     all.drop(1)
+
+  /** Whether there is a card that can be written to. */
+  def sdCard(card: Option[SdCard])(using theme: BambuTheme): Spans =
+    import theme.glyphs
+    card.fold(Vector(Span(glyphs.unknown, theme.faint))):
+      case SdCard.Normal   => Vector(Span(glyphs.ok, theme.ok), Span(" ready", theme.text))
+      case SdCard.Absent   => Vector(Span(s"${glyphs.warning} none", theme.warning))
+      case SdCard.Abnormal => Vector(Span(s"${glyphs.warning} error", theme.warning))
+      case SdCard.ReadOnly => Vector(Span(s"${glyphs.warning} read-only", theme.warning))
 
   /** `✔` or `○` after a name, or that nobody knows. */
   def check(name: String, is: Option[Boolean])(using theme: BambuTheme): Spans =

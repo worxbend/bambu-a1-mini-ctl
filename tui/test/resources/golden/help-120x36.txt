@@ -11,12 +11,12 @@
 │                                                          ▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔▔  ││ SD card    ✔ ready                 │
 │                                                                                ││ Nozzle     0.4 mm                  │
 │ █████████████████▏····╭─ Help ───────────────────────────────────────────────────────────────╮ ✔ Y ✔ Z ✔             │
-│ ✔ heat   ✔ level   ◐ p│ p       resume                     ?       help                      │                       │
-╰───────────────────────│ X       stop                       q       quit                      │───────────────────────╯
-╭─ Nozzle ──────────────│ v V     speed up, down             esc     back                      │───────────────────────╮
-│ 220.2 °C              │ L       light                      , .     screens before, after     │ed by user             │
-│                       │ ctrl+r  refresh                    1 2 3   open a screen             │ected                  │
-│ ▕█████████████████████│ M       motion                     g       then d j t                │                       │
+│ ✔ heat   ✔ level   ◐ p│ p       resume                     ?        help                     │                       │
+╰───────────────────────│ X       stop                       q        quit                     │───────────────────────╯
+╭─ Nozzle ──────────────│ v V     speed up, down             esc      back                     │───────────────────────╮
+│ 220.2 °C              │ L       light                      , .      screens before, after    │ed by user             │
+│                       │ ctrl+r  refresh                    1 2 3 5  open a screen            │ected                  │
+│ ▕█████████████████████│ M       motion                     g        then d j t f             │                       │
 │ 0                     │                                                                      │                       │
 │                       │ Sent from here, as in a shell                                        │                       │
 │                       │ 12:30 ✔ bambu speed sport                                            │                       │

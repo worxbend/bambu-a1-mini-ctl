@@ -164,6 +164,8 @@ final case class TuiDeps(
     launch: LaunchOptions,
     /** `None` where no command line can be run inside the TUI. */
     runner: Option[CommandRunner],
+    /** The directory that the user has started the tool in: uploads come from there, downloads go there. */
+    workingDir: Path,
     /** `None` in the native binary. */
     jpeg: Option[JpegDecoder],
     log: LogRingSource,

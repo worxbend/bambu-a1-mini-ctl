@@ -27,6 +27,7 @@ import io.worxbend.bambu.uikit.MotionLevel
 import io.worxbend.tui.dsl.Notifications
 import io.worxbend.tui.widgets.NoticeLevel
 
+import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -170,7 +171,7 @@ final class UpdateSpec extends AnyFunSuite:
       rig.report()
       rig.update(Msg.Intent(Wish.Stop))
       val open = rig.ui.overlay.peek
-      assert(open.exists { case Overlay.Question(Action.Stop, _, _, _) => true; case _ => false })
+      assert(open.exists { case Overlay.Question(request, _, _) => request.title.startsWith("Stop"); case _ => false })
       // the answer to a key that was pressed before
       rig.update(Msg.Reconsider(Action.Resume, Right(())))
       assert(rig.ui.overlay.peek == open)
@@ -252,6 +253,7 @@ object UpdateSpec:
       notifications,
       layer,
       Vector.empty,
+      Path.of("/nonexistent"),
       wait => left.updateAndGet(_ :+ wait): Unit,
       () => starts.incrementAndGet(): Unit,
     )

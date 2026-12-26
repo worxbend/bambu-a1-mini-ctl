@@ -39,7 +39,8 @@ final class CardFiles(files: FileStore, clock: Clock):
 
   export files.{delete, list, size}
 
-  private val running = AtomicReference(Option.empty[Upload])
+  private val running   = AtomicReference(Option.empty[Upload])
+  private val isStopped = AtomicBoolean(false)
 
   /**
    * `to` gets its name only when the file is complete.
@@ -80,13 +81,16 @@ final class CardFiles(files: FileStore, clock: Clock):
       name: String,
       progress: Progress = Unwatched,
   ): Result[Moved] = timed:
-    val out = Watched(to)
+    val out = Watched(to, isStopped)
     for
+      _        <- if isStopped.get then Left(Stopped(from, "download")) else Right(())
       size     <- files.size(from)
       bytes    <- files
                     .download(from, out, progress)
                     .left
-                    .map(error => out.failure.fold(error)(why => BambuError.FileFailure(name, reason(why), None)))
+                    .map: error =>
+                      if isStopped.get then Stopped(from, "download")
+                      else out.failure.fold(error)(why => BambuError.FileFailure(name, reason(why), None))
       verified <- size match
                     case Some(size) if size == bytes => Right(true)
                     case Some(size) if verify        =>
@@ -113,16 +117,17 @@ final class CardFiles(files: FileStore, clock: Clock):
     yield from.size -> true
 
   /**
-   * Ends the upload that runs, from another thread, and has what arrived of it removed. That takes a new connection to
-   * the printer, so it waits for `patience` at most.
+   * Ends the transfer that runs, from another thread; none can begin afterwards. What arrived of an upload is removed.
+   * That takes a new connection to the printer, so it waits for `patience` at most.
    *
    * @return
    *   the file of which a part may have stayed on the card
    */
-  def stopUpload(patience: FiniteDuration): Option[RemotePath] = running.get.flatMap: upload =>
-    upload.isStopped.set(true)
-    val isClean = Try(upload.isClean.get(patience.toMillis, TimeUnit.MILLISECONDS)).getOrElse(false)
-    Option.unless(isClean)(upload.to)
+  def stop(patience: FiniteDuration): Option[RemotePath] =
+    isStopped.set(true)
+    running.get.flatMap: upload =>
+      val isClean = Try(upload.isClean.get(patience.toMillis, TimeUnit.MILLISECONDS)).getOrElse(false)
+      Option.unless(isClean)(upload.to)
 
   /** What the card has under this name, with the date that the listing gives, if it gives one. */
   def find(path: RemotePath): Result[Option[RemoteEntry]] = files
@@ -158,9 +163,9 @@ final class CardFiles(files: FileStore, clock: Clock):
     running.set(Some(upload))
     try
       val result = send(upload)
-      if result.isLeft && upload.isStopped.get then
+      if result.isLeft && isStopped.get then
         val _ = upload.isClean.complete(!upload.hasBegun.get || isRemoved(to))
-        Left(Stopped(to))
+        Left(Stopped(to, "upload"))
       else result
     finally
       running.set(None)
@@ -168,7 +173,7 @@ final class CardFiles(files: FileStore, clock: Clock):
       val _ = upload.isClean.complete(true)
 
   private def sent(upload: Upload, from: InputStream, length: Long, progress: Progress): Result[Unit] =
-    def goOn(): Unit = if upload.isStopped.get then throw StoppedException()
+    def goOn(): Unit = if isStopped.get then throw StoppedException()
     val source       = new FilterInputStream(from):
       override def read(): Int                                             =
         begin()
@@ -179,7 +184,7 @@ final class CardFiles(files: FileStore, clock: Clock):
       private def begin(): Unit                                            =
         upload.hasBegun.set(true)
         goOn()
-    if upload.isStopped.get then Left(Stopped(upload.to))
+    if isStopped.get then Left(Stopped(upload.to, "upload"))
     else
       try
         files.upload(
@@ -190,7 +195,7 @@ final class CardFiles(files: FileStore, clock: Clock):
             progress(bytes, total)
             goOn(),
         )
-      catch case _: StoppedException => Left(Stopped(upload.to))
+      catch case _: StoppedException => Left(Stopped(upload.to, "upload"))
 
   /** Most of the time the store has done it already. */
   private def isRemoved(path: RemotePath): Boolean = files.size(path) match
@@ -219,15 +224,15 @@ object CardFiles:
   private val Unwatched: Progress = (_, _) => ()
 
   final private class Upload(val to: RemotePath):
-    val isStopped: AtomicBoolean = AtomicBoolean(false)
-    val hasBegun: AtomicBoolean  = AtomicBoolean(false)
+    val hasBegun: AtomicBoolean = AtomicBoolean(false)
 
     /** Completed when nothing more is done about it. */
     val isClean: CompletableFuture[Boolean] = CompletableFuture()
 
   final private class StoppedException extends IOException("stopped")
 
-  private def Stopped(path: RemotePath) = BambuError.FileFailure(path.value, "the upload was stopped", None)
+  private def Stopped(path: RemotePath, what: String) =
+    BambuError.FileFailure(path.value, s"the $what was stopped", None)
 
   /** Where `to` leads, if a file may be put there. */
   private def replaceable(to: Path, overwrite: Boolean): Result[Path] =
@@ -258,7 +263,7 @@ object CardFiles:
       if !Arrays.equals(wanted, 0, wanted.length, bytes, from, from + length) then equal.set(false)
 
   /** Remembers why it could not be written: the transfer knows only that it has failed. */
-  final private class Watched(to: OutputStream) extends OutputStream:
+  final private class Watched(to: OutputStream, isStopped: AtomicBoolean) extends OutputStream:
     private val broken                                                   = AtomicReference(Option.empty[IOException])
     def failure: Option[IOException]                                     = broken.get
     def write(byte: Int): Unit                                           = write(Array(byte.toByte), 0, 1)
@@ -267,6 +272,7 @@ object CardFiles:
 
     private def attempt(action: => Unit): Unit =
       try
+        if isStopped.get then throw StoppedException()
         action
         to match
           // the only way in which standard output tells that nobody reads it any more

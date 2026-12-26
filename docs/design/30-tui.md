@@ -920,6 +920,73 @@ No chamber series: the A1 mini has no chamber sensor (the A1 mock reports a cons
  ? help  enter print  u upload  d download  D delete  / filter  tab preview     
 ```
 
+**As built for v0.1** (golden frames `tui/test/resources/golden/files-*.txt`; empty rows are left out here), and where a
+file to upload is picked:
+
+```text
+ ◆ demo │  1 Dash  2 Job  3 Temps  5 Files  8 Log                                               │ ▂▄▆█ -52 ● IDLE 12:00
+ ╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌
+╭─ Places ───────────╮╭─ / (SD card) ────────────────────────────────────────── 4 items ─╮╭─ Preview ──────── plate 1 ─╮
+│ ▸ /              4 ││     Name                          Size  Modified                 ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│     cache          ││ ▸ ▣ benchy.gcode.3mf            3.3 kB  Dec 30 12:00  1h 52m     ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│     timelapse      ││   ▢ bracket.3mf                  932 B  Dec 27 12:00  not sliced ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│                    ││   › cache/                           —  Oct 03 12:00             ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│                    ││   › timelapse/                       —  Oct 03 12:00             ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│                    ││                                                                  ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│                    ││                                                                  ││ ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀ │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││ benchy.gcode.3mf           │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││ Time      1h 52m           │
+│                    ││                                                                  ││ Weight    12.60 g          │
+│                    ││                                                                  ││ Layers    225              │
+│                    ││                                                                  ││ Nozzle    0.4 mm           │
+│                    ││                                                                  ││ For       A1 mini ✔        │
+│                    ││                                                                  ││                            │
+│                    ││                                                                  ││ 1 ██ PLA            4.20 g │
+│                    ││                                                                  ││ 2 ██ PLA            4.20 g │
+│                    ││                                                                  ││ 3 ██ PLA            4.20 g │
+│                    ││                                                                  ││                            │
+│ SD card ✔ ready    ││ 4.2 kB in files                             newest first  s sort ││                            │
+╰────────────────────╯╰──────────────────────────────────────────────────────────────────╯╰────────────────────────────╯
+╭─ Transfers ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ u uploads a file     d downloads the chosen file into the directory of this terminal                                 │
+│                                                                                                                      │
+│                                                                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+ enter open  u upload  d download  D delete  i look inside  s sort  p pause  X stop  v speed  L light  q quit     dev ✔
+```
+
+```text
+ ╭─ Upload a file ──────────────────────────────────────────────────────────╮
+ │ /home/me/models                                                          │
+ │                                                                          │
+ │   part.gcode.3mf                                  400.0 kB  today 11:40  │
+ │ ▸ bracket.3mf                                      48.0 kB  today 11:20  │
+ │   old/                                                                   │
+ │                                                                          │
+ │ ⚠ replaces the one on the card                                           │
+ │ enter upload   backspace up   esc cancel                                 │
+ ╰──────────────────────────────────────────────────────────────────────────╯
+```
+
+What differs from the full design, and why:
+
+- One connection for files at a time (`state/FileDesk.scala`): it is opened for an errand and closed after it, and what
+  comes meanwhile waits. A listing goes before the transfers that wait. A directory that was open once is shown from
+  memory until its new listing is there; `ctrl+r`, opening the screen and a new connection ask for one.
+- `i` fetches the whole file, looks into it and forgets it; what was seen (`plate`, time, filaments, picture) is kept for
+  the last six files and holds as long as size and date in the listing do. Nothing is fetched without being asked for: no
+  automatic preview, no cache on this computer (backlog).
+- A picker of our own instead of Glyphora's `filePicker`, so that the disk is read off the thread that draws. It starts
+  in the directory that the TUI was started in, shows only what a printer can use (3MF, G-code), the newest first, and says when
+  a file on the card would be replaced. Downloads go to that directory and replace nothing (`clip (2).mp4`).
+- `x` ends the transfer that runs. What arrived of an upload is removed from the card; if that fails, a toast names the
+  file. `q` during a transfer asks first.
+- `s` goes through three orders (newest, name, largest). Directories come last. No filter `/`, no marks, so one file at a
+  time is deleted (backlog); no count of the free space, which the printer does not tell.
+- Uploads during a job ask y/N; what core refuses, such as the file that is being printed, is told in a toast.
+
 Print preflight sheet (opens on `enter` on a sliced 3MF, or after an upload; a three-step wizard collapsed to one sheet
 when the terminal is at least 80x24):
 
@@ -952,11 +1019,11 @@ when the terminal is at least 80x24):
 | Element | Source / command | Notes |
 |---|---|---|
 | Places | FTPS `LIST /`; every directory optional (`550` = not present) [R04 1.4] | counts appear after the directory was listed once |
-| File table | FTPS `LIST <dir>` parsed (Unix format); `NLST` gives bare names on A1 [R04 1.2] | CUSTOM `RemoteFileTable` on `dataTable` (keyed rows, sort, filter) [R01 5.2]; Glyphora's `filePicker`/`directoryTree` are local-only [R01 gap 11] |
+| File table | FTPS `LIST <dir>` parsed (Unix format); `NLST` gives bare names on A1 [R04 1.2] | CUSTOM `RemoteFileTable`, a `Widget` that scrolls with the chosen row; Glyphora's `filePicker`/`directoryTree` are local-only [R01 gap 11] |
 | "printing" tag | name equals `subtask_name` / `gcode_file` | delete and overwrite are blocked for it [R03 8.2] |
 | "not sliced" tag | after metadata fetch: no `Metadata/plate_N.gcode` | cannot print [R04 4.1] |
 | Preview | whole-file download to the cache dir keyed `<size>-<name>` (FTP has no verified `REST`), then ZIP + `slice_info.config` + `plate_N.png` via `ImageLoader.decodePng` (AWT-free) [R04 4.3-4.4] | explicit (`i`), shows the size first; automatic only below `ui.files.auto-preview-max` (default 4 MiB) and never while RUNNING |
-| Upload `u` | local picker = Glyphora `filePicker(state)` (local FS is exactly right here) -> FTPS `DELE` (ignore 550), `STOR`, `SIZE` verify, `426` tolerated when sizes match [R04 1.3] | blocked while RUNNING unless confirmed; one transfer at a time (queue) |
+| Upload `u` | local picker (`modals/UploadPicker.scala`) -> FTPS `DELE` (ignore 550), `STOR`, `SIZE` verify, `426` tolerated when sizes match [R04 1.3] | blocked while RUNNING unless confirmed; one transfer at a time (queue) |
 | Download `d`, delete `D` | `RETR` with size check; `DELE` with y/N naming the file | timelapse: stability check (size unchanged across two listings) before download [R04 5.1] |
 | Transfers | UI transfer list fed by `TransferProgress` events | `multiProgress(tasks, columns)` with `Description, Bar, Percentage, Bytes, Rate, Eta` [G `ElementFactories.scala` `def multiProgress`] |
 | SD state | `home_flag` bits 8-9; free space is not available over LAN [R04 5.1] | shown as "n/a", not guessed |
@@ -2272,7 +2339,7 @@ tui/src/io/worxbend/bambu/tui/
     BlockText.scala  Bars.scala (HeroBar, ThinBar, TempGauge, TempSpark)  BuildView.scala  TimeChart.scala
     Card.scala (the panel)  Paint.scala (lines, bars)  Bits.scala (Wi-Fi bars, speeds, job steps, checks)
     FanGlyph.scala  SpoolCard.scala (with the colour patch)  Stepper.scala
-    JogPad.scala  CameraPane.scala  BrailleImage.scala  RemoteFileTable.scala  JsonView.scala  Swatch.scala
+    JogPad.scala  CameraPane.scala  BrailleImage.scala  RemoteFileTable.scala  TransferRow.scala  JsonView.scala  Swatch.scala
   screens/
     DashboardScreen.scala  JobScreen.scala  TempsScreen.scala  FilamentScreen.scala  FilesScreen.scala
     CameraScreen.scala  ControlScreen.scala  EventsScreen.scala  MqttScreen.scala  SettingsScreen.scala  PickerScreen.scala
@@ -2405,7 +2472,7 @@ Lists and tables: `j` `k` / arrows, `ctrl+d` / `ctrl+u` half page, `/` filter, `
 `space` mark, `enter` open, `s` sort column. These are element-level keys of the focused list (Glyphora's built-in
 list handlers plus `.onKey`), not screen bindings. Which of a focused element's key and a screen binding wins in
 0.20.0 when both name the same key is UNVERIFIED, so the design avoids the question: a screen that contains a
-filterable list does not bind `j k n N s / space` at screen level (`KeymapSpec` asserts it), and the Control screen's
+filterable list of Glyphora does not bind `j k n N s / space` at screen level (`KeymapSpec` asserts it), and the Control screen's
 command log is a plain scroll view without filter keys, which is why Control may use `n` for the nozzle entry.
 
 Per screen (none of these is in the reserved set; checked by `KeymapSpec`):
@@ -2416,7 +2483,7 @@ Per screen (none of these is in the reserved set; checked by `KeymapSpec`):
 | Job | `K` skip marked objects, `i` fetch 3MF metadata, `o` show file on Files, `space` toggle option |
 | Temps | `n` nozzle entry, `b` bed entry, `+` `-` nudge 5 °C inside an entry, `P` preset picker (a digit, or arrows and `enter`; not `j` `k`, which would act on `g j` there), `c` cool down, `[` `]` window; `e` export CSV is backlog |
 | Filament | `h` `l` slot, `enter` load, `u` unload, `e` edit slot, `E` edit external, `R` re-read RFID, `c` continue, `a` abort, `space` toggle option |
-| Files | `enter` open dir / preflight, `backspace` up, `u` upload, `d` download, `D` delete, `i` metadata, `x` cancel transfer |
+| Files | `enter` open dir / preflight, `backspace` up, `u` upload, `d` download, `D` delete, `i` metadata, `s` sort, `x` cancel transfer, arrows, `pageup` `pagedown` `home` `end` |
 | Camera | `s` snapshot, `m` renderer, `z` fit, `f` full screen, `space` pause, `t` timelapse, `R` recording |
 | Control | **jog pad focused** (element keys): `h` `j` `k` `l` jog X/Y, `u` `d` jog Z. Screen keys: `[` `]` step, `H` home all, `e` / `E` extrude / retract, `n` `b` `f` set nozzle / bed / fan, `c` cool down, `C` calibrate, `O` motors off (experimental), `Y` yank JSON |
 | Events | `enter` details, `w` wiki, `c` clear error, `i` ignore, `f` cycle kind filter, `e` export |

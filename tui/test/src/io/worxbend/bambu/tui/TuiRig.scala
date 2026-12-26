@@ -40,6 +40,19 @@ final class TuiRig private (
       pilot.readOnRenderThread(())
     showsLatest()
 
+  /** Lets a transfer begin that `start` asks for. Simulated time stands still, so nothing has arrived afterwards. */
+  def transfer(start: => Unit): Unit =
+    val before = clock.attached
+    start
+    pilot.waitUntil("the beginning of a transfer", Patience)(clock.attached > before)
+
+  /** Lets time pass until `text` is on the screen. */
+  def passUntil(text: String): Unit =
+    pilot.waitUntil(s"'$text'", Patience):
+      SimTime.pass(session, clock, 100.millis)
+      pilot.screenText.contains(text)
+    val _ = pilot.settle()
+
   /** Toasts live in real time, so a picture of the screen must not have any. An overlay sends them away. */
   def clearToasts(): Unit =
     val _ = pilot.press("?", "esc").settle()

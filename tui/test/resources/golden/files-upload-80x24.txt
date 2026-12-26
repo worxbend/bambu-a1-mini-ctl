@@ -1,0 +1,24 @@
+ ◆ demo │  1  2  3  5 Files  8                              │ ▂▄▆█ ● IDLE 12:00
+╭─ / (SD card) ────────────────────────────────────────────────────── 4 items ─╮
+│     Name                                      Size  Modified                 │
+│ ▸ ▣ benchy.gcode.3mf                        3.3 kB  Dec 30 12:00             │
+│   ▣ bracket.3mf                              932 B  Dec 27 12:00             │
+│   › cache/                                       —  Oct 03 12:00             │
+│   › timelapse/                                   —  Oct 03 12:00             │
+│ ╭─ Upload a file ──────────────────────────────────────────────────────────╮ │
+│ │ /home/me/models                                                          │ │
+│ │                                                                          │ │
+│ │   part.gcode.3mf                                  400.0 kB  today 11:40  │ │
+│ │ ▸ bracket.3mf                                      48.0 kB  today 11:20  │ │
+│ │   old/                                                                   │ │
+│ │                                                                          │ │
+│ │ ⚠ replaces the one on the card                                           │ │
+│ │ enter upload   backspace up   esc cancel                                 │ │
+│ ╰──────────────────────────────────────────────────────────────────────────╯ │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│ 4.2 kB in files                                         newest first  s sort │
+╰──────────────────────────────────────────────────────────────────────────────╯
+ enter upload  esc cancel                      A1 mini · fw 01.08.01.00 · dev ✔

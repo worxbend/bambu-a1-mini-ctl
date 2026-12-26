@@ -33,6 +33,8 @@ object TestDeps:
     settings = settings,
     launch = LaunchOptions(),
     runner = None,
+    // nothing is there unless a test says so
+    workingDir = Path.of("/nonexistent"),
     jpeg = None,
     log = () => RingSink().content,
     prefs = UiStateStore.inMemory(),

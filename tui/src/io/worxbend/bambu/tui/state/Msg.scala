@@ -34,7 +34,9 @@ enum Msg:
   /** The user wants to see the presets. */
   case ChoosePreset
 
-  /** What is typed or chosen in the open overlay: a digit, a step up or down, a digit less. */
+  case Files(wish: FileWish)
+
+  /** What is typed or chosen in the open overlay: a digit, a step up or down, a digit less or a directory up. */
   case Digit(digit: Int)
   case Nudge(step: Int)
   case Erase

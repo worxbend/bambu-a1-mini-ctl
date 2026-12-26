@@ -3,7 +3,6 @@ package io.worxbend.bambu.tui.screens
 import io.worxbend.bambu.core.model.AmsKind
 import io.worxbend.bambu.core.model.HomeFlags
 import io.worxbend.bambu.core.model.LightMode
-import io.worxbend.bambu.core.model.SdCard
 import io.worxbend.bambu.core.model.Tray
 import io.worxbend.bambu.core.model.TrayRef
 import io.worxbend.bambu.tui.state.EventLog
@@ -155,11 +154,7 @@ object DashboardScreen:
       case LightMode.Off      => Vector(faint(glyphs.idle), muted(" off"))
       case LightMode.Flashing => Vector(Span(glyphs.paused, Style.fg(theme.palette.accent2)), plain(" flashing"))
 
-    private def sdCard: Spans = state.sdCard.fold(Vector(unknown)):
-      case SdCard.Normal   => Vector(Span(glyphs.ok, theme.ok), plain(" ready"))
-      case SdCard.Absent   => Vector(Span(s"${glyphs.warning} none", theme.warning))
-      case SdCard.Abnormal => Vector(Span(s"${glyphs.warning} error", theme.warning))
-      case SdCard.ReadOnly => Vector(Span(s"${glyphs.warning} read-only", theme.warning))
+    private def sdCard: Spans = Bits.sdCard(state.sdCard)
 
     private def sdMark: Spans = sdCard.take(1)
 

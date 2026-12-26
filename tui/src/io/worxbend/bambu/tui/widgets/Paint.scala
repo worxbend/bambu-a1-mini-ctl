@@ -37,6 +37,11 @@ object Paint:
 
   def blank: Element = spacer(1)
 
+  /** What the keys of an overlay do, below what it says. */
+  def hints(keys: (String, String)*)(using theme: BambuTheme): Element = start(
+    keys.toVector.flatMap((key, meaning) => Vector(Span(key, theme.strong(theme.accent)), muted(s" $meaning   "))),
+  )
+
   /**
    * `text` on at most `lines` lines of `width` cells; what does not fit is cut off and marked. Only a word that is
    * wider than a line is broken.

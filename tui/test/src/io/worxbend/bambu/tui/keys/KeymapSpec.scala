@@ -1,17 +1,19 @@
 package io.worxbend.bambu.tui.keys
 
+import io.worxbend.bambu.core.command.RemotePath
 import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.ConfirmStyle
 import io.worxbend.bambu.tui.keys.Keymap
-import io.worxbend.bambu.tui.state.Action
 import io.worxbend.bambu.tui.state.Answer
 import io.worxbend.bambu.tui.state.HeaterId
+import io.worxbend.bambu.tui.state.LocalView
 import io.worxbend.bambu.tui.state.Msg
 import io.worxbend.bambu.tui.state.Overlay
 import io.worxbend.bambu.tui.state.ScreenId
 import io.worxbend.tui.core.KeyEvent
 import io.worxbend.tui.dsl.*
 
+import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicReference
 
 import org.scalatest.funsuite.AnyFunSuite
@@ -63,12 +65,13 @@ object KeymapSpec:
     val styles    =
       Vector(ConfirmStyle.YesNo, ConfirmStyle.TypedWord("stop"), ConfirmStyle.Checklist(Vector("the plate is empty")))
     val questions = styles.map: style =>
-      Overlay.Question(Action.Stop, ConfirmRequest("", "", style), () => fail("nobody agreed"), Answer(style))
+      Overlay.Question(ConfirmRequest("", "", style), Answer(style), () => fail("nobody agreed"))
     (questions ++ Vector(
       Overlay.ConnectionLost,
       Overlay.Help,
       Overlay.Heat(HeaterId.Bed, Signal(None), Signal(true), Signal(None)),
       Overlay.Presets(Vector.empty, Signal(0)),
+      Overlay.PickFile(Signal(LocalView(Path.of("/"))), RemotePath.Root),
     ))
       .map(over => over.toString -> Keymap.overlay(over, _ => ()))
 

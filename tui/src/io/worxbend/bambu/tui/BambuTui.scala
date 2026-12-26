@@ -14,6 +14,7 @@ import io.worxbend.bambu.tui.chrome.Splash
 import io.worxbend.bambu.tui.keys.Keymap
 import io.worxbend.bambu.tui.motion.Motion
 import io.worxbend.bambu.tui.screens.modals.ConnectionLost
+import io.worxbend.bambu.tui.screens.modals.UploadPicker
 import io.worxbend.bambu.tui.state.Effects
 import io.worxbend.bambu.tui.state.HeroMode
 import io.worxbend.bambu.tui.state.Layer
@@ -89,7 +90,19 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     def leave(after: FiniteDuration): Unit =
       if after <= Duration.Zero then quit()
       else farewell.set(Some(deps.ticker.after(after)(() => queue.post(quit()))))
-    val update                             = Update(ui, session, deps.clock, settings.session, effects, services, over, presets, leave, online)
+    val update                             = Update(
+      ui,
+      session,
+      deps.clock,
+      settings.session,
+      effects,
+      services,
+      over,
+      presets,
+      deps.workingDir,
+      leave,
+      online,
+    )
     val bridge                             = RenderBridge(session.events.subscribe(), queue, _.foreach(event => update(Msg.Printer(event))))
     val sampler                            = deps.ticker.every(1.second)(() => queue.post(update(Msg.Tick)))
     running.set(Some(Running(session, update, bridge, sampler)))
@@ -104,6 +117,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
     farewell.get.foreach(_.close())
     running.sampler.close()
     running.bridge.close()
+    running.update.end()
     running.session.close()
 
   def view(using ReactiveScope, Theme): Element =
@@ -139,6 +153,7 @@ final class BambuTui(val deps: TuiDeps) extends TuiApp:
         case open: Overlay.Presets      => Presets.view(open)
         case Overlay.Help               =>
           Help.view(ui, settings.zone, Keymap.explained(ui.screen.get, ui.hero.get == HeroMode.Paused))
+        case pick: Overlay.PickFile     => UploadPicker.view(ui, pick, settings.zone)
         case Overlay.ConnectionLost     => ConnectionLost.view(ui, target.profile)
 
   private def dispatch(msg: Msg): Unit = running.get.foreach(_.update(msg))

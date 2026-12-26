@@ -54,6 +54,9 @@ final class SimClock(val startedAt: Instant = SimClock.Epoch) extends Clock, Aut
     if paced.compareAndSet(false, true) then
       val _ = Thread.ofVirtual().name("bambu-sim-clock").start(() => pace(System.nanoTime()))
 
+  /** How many processes take part: a test sees that something has begun by one more. */
+  private[bambu] def attached: Int = processes.get.size
+
   /** The process takes part until it is detached. */
   def attach(process: SimProcess): Unit =
     val _ = processes.updateAndGet(_ :+ process)

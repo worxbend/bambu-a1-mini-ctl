@@ -9,6 +9,7 @@ import io.worxbend.bambu.core.event.PrinterEvent.JobEnded
 import io.worxbend.bambu.core.event.PrinterEvent.JobStarted
 import io.worxbend.bambu.core.event.PrinterEvent.LinkChanged
 import io.worxbend.bambu.core.event.PrinterEvent.StateUpdated
+import io.worxbend.bambu.core.event.PrinterEvent.TransferProgress
 import io.worxbend.bambu.core.log.Log
 import io.worxbend.bambu.core.model.Heater
 import io.worxbend.bambu.core.model.HmsError
@@ -19,7 +20,9 @@ import io.worxbend.bambu.core.model.PrinterState
 import io.worxbend.bambu.core.port.Clock
 import io.worxbend.bambu.core.port.Result
 import io.worxbend.bambu.core.session.Approved
+import io.worxbend.bambu.core.session.ConfirmRequest
 import io.worxbend.bambu.core.session.GuardOverrides
+import io.worxbend.bambu.core.session.Limits
 import io.worxbend.bambu.core.session.PrinterSession
 import io.worxbend.bambu.core.session.SessionSettings
 import io.worxbend.bambu.core.session.Verdict
@@ -30,6 +33,7 @@ import io.worxbend.tui.core.Easing
 import io.worxbend.tui.dsl.Notifications
 import io.worxbend.tui.dsl.Signal
 
+import java.nio.file.Path
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -40,11 +44,12 @@ import scala.concurrent.duration.DurationInt
 import scala.concurrent.duration.DurationLong
 import scala.concurrent.duration.FiniteDuration
 import scala.util.Using
-import scala.util.control.NonFatal
 
 /**
  * The only code that changes [[UiState]], and the only code that talks to the session. Render thread only.
  *
+ * @param home
+ *   the directory that the TUI was started in
  * @param leave
  *   ends the TUI after so long
  * @param whenOnline
@@ -59,6 +64,7 @@ final class Update(
     toasts: Notifications,
     layer: Layer,
     presets: Vector[(String, TemperaturePreset)],
+    home: Path,
     leave: FiniteDuration => Unit,
     whenOnline: () => Unit = () => (),
 ):
@@ -74,6 +80,24 @@ final class Update(
   /** What is to follow once the printer has done an action. */
   private val afterwards = AtomicReference(Map.empty[Action, Vector[Action]])
 
+  private object front extends Front:
+    def open(overlay: Overlay): Unit                           = Update.this.open(overlay)
+    def close(): Unit                                          = Update.this.close()
+    def ask(request: ConfirmRequest, agreed: () => Unit): Unit =
+      open(Overlay.Question(request, Answer(request.style), agreed))
+    def record(line: String, reply: Reply): Unit               = ui.commands.update(_.add(CommandLogEntry(clock.now(), line, reply)))
+
+  private val files = FileDesk(
+    ui,
+    session,
+    clock,
+    settings.limits.getOrElse(Limits.default(session.target.model)),
+    effects,
+    toasts,
+    home,
+    front,
+  )
+
   def apply(msg: Msg): Unit =
     act(msg)
     // nothing that has to be known or answered waits for a picture
@@ -87,10 +111,13 @@ final class Update(
     case Msg.Navigate(to)                  => navigate(to)
     case Msg.NavigateBy(step)              => navigateBy(step)
     case Msg.Back                          => back()
-    case Msg.Refresh                       => effects.offload(safely(session.refresh()))(Msg.Refreshed(_))(apply)
+    case Msg.Refresh                       =>
+      if ui.screen.peek == ScreenId.Files then files.reload()
+      effects.offload(Effects.safely(session.refresh()))(Msg.Refreshed(_))(apply)
     case Msg.Refreshed(Right(()))          => toasts.info("asked the printer for a complete report")
     case Msg.Refreshed(Left(error))        => toasts.warn(Words.failure(error, "refresh"))
     case Msg.Intent(wish)                  => intend(wish.in(ui.printer.peek))
+    case Msg.Files(wish)                   => files(wish)
     case Msg.EnterHeat(heater)             => enterHeat(heater)
     case Msg.ChoosePreset                  => ifControlled(Wish.Heat(HeaterId.Bed, 0))(open(Overlay.Presets(presets, Signal(0))))
     case Msg.Digit(digit)                  => typed(digit)
@@ -118,6 +145,7 @@ final class Update(
 
   private def happened(event: PrinterEvent): Unit = event match
     case StateUpdated(at, state, _, _) => show(state, at)
+    case progress: TransferProgress    => files.progressed(progress)
     case news                          =>
       news match
         case JobStarted(_, _)       => ui.endedAt.set(None)
@@ -191,6 +219,8 @@ final class Update(
         if ui.overlay.peek.contains(Overlay.ConnectionLost) then close()
         if ui.outage.peek.exists(_.isLong) then toasts.success("connected again")
         ui.outage.set(None)
+        // the card may have been changed meanwhile
+        if ui.screen.peek == ScreenId.Files then files.reload()
       case _                                   => ()
 
   /** A flood of events may have pushed out the one about the connection. */
@@ -231,30 +261,27 @@ final class Update(
       case Verdict.NeedsConfirmation(_, _) if isAsking                        =>
         // it would take the keys that are meant for the question on the screen
         toasts.info(s"${action.name}: press the key again after this question")
-      case Verdict.NeedsConfirmation(request, confirm)                        =>
-        open(Overlay.Question(action, request, confirm, Answer(request.style)))
+      case Verdict.NeedsConfirmation(request, confirm)                        => front.ask(request, () => sendOff(action, confirm()))
       case Verdict.Refused(GuardViolation.StaleState(_)) if refreshed.isEmpty => reconsider(action)
       case Verdict.Refused(violation)                                         =>
         val why = refreshed.flatMap(_.left.toOption).map(error => s"; ${Words.failure(error, "refresh")}")
         toasts.warn(Words.refusal(violation, action.name) + why.getOrElse(""))
 
   private def isAsking: Boolean = ui.overlay.peek.exists:
-    case Overlay.Question(_, _, _, _) => true
-    case _                            => false
+    case Overlay.Question(_, _, _) => true
+    case _                         => false
 
   private def reconsider(action: Action): Unit =
     started(action)
     toasts.info(s"${action.name}: asking the printer for its state first")
-    effects.offload(safely(session.freshReport(settings.firstReportTimeout)))(Msg.Reconsider(action, _))(apply)
+    effects.offload(Effects.safely(session.freshReport(settings.firstReportTimeout)))(Msg.Reconsider(action, _))(apply)
 
   private def sendOff(action: Action, approved: Approved): Unit =
     started(action)
-    effects.offload(safely(session.send(approved)))(Msg.SendReturned(action, _))(apply)
+    effects.offload(Effects.safely(session.send(approved)))(Msg.SendReturned(action, _))(apply)
 
   private def returned(action: Action, result: Result[CommandOutcome]): Unit =
-    Update
-      .reply(result)
-      .foreach(reply => ui.commands.update(_.add(CommandLogEntry(clock.now(), CliEcho.line(action), reply))))
+    Update.reply(result).foreach(front.record(CliEcho.line(action), _))
     tell(action, result)
 
   private def tell(action: Action, result: Result[CommandOutcome]): Unit = result match
@@ -270,14 +297,6 @@ final class Update(
   private def started(action: Action): Unit  = inFlight.updateAndGet(_ + action): Unit
   private def finished(action: Action): Unit = inFlight.updateAndGet(_ - action): Unit
 
-  /** A bug must not look like a command that is still under way. */
-  private def safely[A](work: => Result[A]): Result[A] =
-    try work
-    catch
-      case NonFatal(error) =>
-        Log.error("tui", Log.stackTrace(error))
-        Left(BambuError.Unexpected("tui", error))
-
   // ---- what lies over the screen
 
   private def open(overlay: Overlay): Unit =
@@ -292,10 +311,11 @@ final class Update(
     layer.hide()
 
   private def accept(): Unit = ui.overlay.peek match
-    case Some(Overlay.Question(action, _, confirm, answer)) if answer.isYes =>
+    case Some(Overlay.Question(_, answer, agreed)) if answer.isYes =>
       close()
-      sendOff(action, confirm())
-    case Some(Overlay.Heat(heater, value, _, problem))                      => value.peek.foreach: celsius =>
+      agreed()
+    case Some(Overlay.PickFile(local, to))                         => files.picked(local, to)
+    case Some(Overlay.Heat(heater, value, _, problem))             => value.peek.foreach: celsius =>
         val action = heater.to(celsius)
         refusal(action, session.state) match
           // the number can still be changed
@@ -303,8 +323,8 @@ final class Update(
           case None            =>
             close()
             intend(Vector(action))
-    case Some(Overlay.Presets(presets, chosen))                             => preheat(presets, chosen.peek)
-    case _                                                                  => ()
+    case Some(Overlay.Presets(presets, chosen))                    => preheat(presets, chosen.peek)
+    case _                                                         => ()
 
   // ---- temperatures
 
@@ -340,6 +360,7 @@ final class Update(
       problem.set(None)
     case Some(Overlay.Presets(presets, chosen))         =>
       if presets.nonEmpty then chosen.update(before => math.floorMod(before + step, presets.size))
+    case Some(Overlay.PickFile(local, _))               => local.update(_.moved(step))
     case _                                              => ()
 
   private def erased(): Unit = ui.overlay.peek match
@@ -347,6 +368,7 @@ final class Update(
       value.update(_.filterNot(before => before < 10 || isFresh.peek).map(_ / 10))
       isFresh.set(false)
       problem.set(None)
+    case Some(Overlay.PickFile(local, _))               => files.above(local)
     case _                                              => ()
 
   private def changeWindow(step: Int): Unit =
@@ -354,9 +376,9 @@ final class Update(
     ui.window.update(before => all((all.indexOf(before) + step).max(0).min(all.size - 1)))
 
   private def tick(index: Int): Unit = ui.overlay.peek match
-    case Some(Overlay.Question(_, _, _, answer)) =>
+    case Some(Overlay.Question(_, answer, _)) =>
       answer.ticked.update(ticked => if ticked(index) then ticked - index else ticked + index)
-    case _                                       => ()
+    case _                                    => ()
 
   private def cycleMotion(): Unit =
     val levels = MotionLevel.values
@@ -366,8 +388,28 @@ final class Update(
 
   // ---- the way out
 
-  /** The print does not need the TUI, and whoever closes it should know that. */
-  private def quit(): Unit =
+  /** Before the session is closed. */
+  def end(): Unit = files.close()
+
+  /** The print does not need the TUI, but a transfer does. */
+  private def quit(): Unit = files.beforeLeaving(left) match
+    case Some((request, stop)) if !leaving.get =>
+      front.ask(
+        request,
+        () =>
+          leaving.set(true)
+          toasts.info("stopping the transfer")
+          stop(),
+      )
+    case _                                     => goodbye()
+
+  /** @param remains what the user has to know about a transfer that was stopped */
+  private def left(remains: Option[String]): Unit =
+    remains.foreach(toasts.warn(_))
+    leave(if remains.isDefined then LongFarewell else Duration.Zero)
+
+  /** Whoever closes the TUI should know that the print goes on. */
+  private def goodbye(): Unit =
     val state = ui.printer.peek
     if leaving.getAndSet(true) || !state.isOnline || !state.gcodeState.isBusy then leave(Duration.Zero)
     else
@@ -377,11 +419,15 @@ final class Update(
   // ---- screens
 
   private def navigate(to: ScreenId): Unit =
-    if to.isBuilt then ui.screen.set(to) else toasts.info(s"${to.title} is not built yet")
+    if to.isBuilt then show(to) else toasts.info(s"${to.title} is not built yet")
+
+  private def show(screen: ScreenId): Unit =
+    ui.screen.set(screen)
+    if screen == ScreenId.Files then files.reload()
 
   private def navigateBy(step: Int): Unit =
     val open = ScreenId.values.filter(_.isBuilt)
-    ui.screen.set(open(math.floorMod(open.indexOf(ui.screen.peek) + step, open.size)))
+    show(open(math.floorMod(open.indexOf(ui.screen.peek) + step, open.size)))
 
   private def back(): Unit =
     if ui.screen.peek != ScreenId.Dashboard then ui.screen.set(ScreenId.Dashboard)
@@ -403,6 +449,9 @@ object Update:
 
   /** Long enough to read a few words. */
   private val Farewell = 600.millis
+
+  /** For something that is still to be done. */
+  private val LongFarewell = 4.seconds
 
   extension (error: HmsError)
     private def isUrgent: Boolean =
