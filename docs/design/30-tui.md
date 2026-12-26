@@ -977,7 +977,8 @@ What differs from the full design, and why:
   comes meanwhile waits. A listing goes before the transfers that wait. A directory that was open once is shown from
   memory until its new listing is there; `ctrl+r`, opening the screen and a new connection ask for one.
 - `i` fetches the whole file, looks into it and forgets it; what was seen (`plate`, time, filaments, picture) is kept for
-  the last six files and holds as long as size and date in the listing do. Nothing is fetched without being asked for: no
+  the last six files and holds as long as size and date in the listing do. It does not outlive an upload over the
+  file from here, because a listing has no seconds. Nothing is fetched without being asked for: no
   automatic preview, no cache on this computer (backlog).
 - A picker of our own instead of Glyphora's `filePicker`, so that the disk is read off the thread that draws. It starts
   in the directory that the TUI was started in, shows only what a printer can use (3MF, G-code), the newest first, and says when

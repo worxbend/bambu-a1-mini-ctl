@@ -175,6 +175,7 @@ final private[state] class FileDesk(
           case Right(_)                             => TransferStage.Done((now.toEpochMilli - began.fold(now)(identity).toEpochMilli).millis, now))
       // to look into a file moves nothing from here to there
       if local.isEmpty then ui.transfers.update(_.filterNot(_.id == id))
+      if kind == TransferKind.Upload then ui.files.update(_.forgotten(path))
       if card.isStopped && result.isLeft then toasts.info(s"stopped: ${clean(path.name)}") else ended(result)
       settled()
 
@@ -332,6 +333,7 @@ final private[state] class FileDesk(
           toasts.success(s"deleted ${clean(entry.path.name)}")
           front.record(CliEcho.line(FileCommand.Delete(entry.path)), Reply.Done)
         case Left(error) => toasts.error(Words.failure(error, name))
+      ui.files.update(_.forgotten(entry.path))
       load(entry.path.parent)
 
     FileGuard.evaluate(FileOperation.Delete(Vector(entry.path)), session.state, limits) match

@@ -133,6 +133,10 @@ final case class FileView(
   def looked(look: FileLook): FileView =
     copy(looks = (looks.filterNot(_.entry.path == look.entry.path) :+ look).takeRight(FileView.MostLooks))
 
+  /** Its place may be taken by another one, which a listing cannot tell apart: it knows no seconds. */
+  def forgotten(path: RemotePath): FileView =
+    copy(looks = looks.filterNot(_.entry.path.value.equalsIgnoreCase(path.value)))
+
   private def pointedAt(row: Int): FileView =
     rows.lift(row).fold(this)(entry => copy(pointers = pointers.updated(at, entry.path)))
 

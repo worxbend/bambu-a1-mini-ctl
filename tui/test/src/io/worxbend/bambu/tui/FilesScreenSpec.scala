@@ -140,6 +140,25 @@ final class FilesScreenSpec extends AnyFunSuite:
         )
         assert(rig.sent == Vector("bambu files upload part.gcode.3mf --to /timelapse/"))
 
+  test("what was seen in a file does not hold for the one that took its place, however alike"):
+    withFolder: folder =>
+      withCard(Scenarios.idle, change = _.copy(workingDir = folder)): rig =>
+        def upload(): Unit =
+          rig.pick("part.gcode.3mf")
+          rig.transfer(rig.pilot.press("enter"): Unit)
+          rig.passUntil("part.gcode.3mf is on the card")
+          rig.pilot.waitUntil("the listing", Patience):
+            val files = rig.app.ui.files.peek
+            files.loading.isEmpty && files.named("part.gcode.3mf").isDefined
+        upload()
+        // benchy, bracket, part
+        rig.pilot.press("s", "home", "down").settle()
+        rig.look("down")
+        assert(rig.chosen == "part.gcode.3mf")
+        rig.clearToasts()
+        upload()
+        assert(rig.app.ui.files.peek.looks.isEmpty)
+
   test("x stops an upload, and nothing of it stays on the card"):
     withFolder: folder =>
       withCard(Scenarios.idle, change = _.copy(workingDir = folder)): rig =>
