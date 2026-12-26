@@ -69,10 +69,10 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
     case Source.Local(path) =>
       for
         local    <- FilesCmd.open(ctx, path)
-        sliced   <- ThreeMf.open(local.path).left.map(renamed(_, view.local(local.shown)))
+        sliced   <- ThreeMf.open(local.path).left.map(renamed(_, local.shown))
         name     <- request.remoteName
                       .map(Right(_))
-                      .getOrElse(RemoteName.of(local.name).left.map(renamed(_, view.local(local.shown))))
+                      .getOrElse(RemoteName.of(local.name).left.map(renamed(_, local.shown)))
         remote   <- remotePath(name)
         look      = if request.upload then Look.Uploaded else if request.preflight then Look.Fetched else Look.Sized
         work      = Work(Some(sliced), remote, Some(local), look)
@@ -80,7 +80,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       yield rendered
     case Source.Card(path)  =>
       if !RemoteName.isPrintable(path.name) then
-        Left(BambuError.NotPrintable(view.name(path), "is not a .3mf", Some("only sliced 3MF files can be printed")))
+        Left(BambuError.NotPrintable(path.value, "is not a .3mf", Some("only sliced 3MF files can be printed")))
       else if options.offline then offline(Work(None, path, None, Look.Unseen))
       else online(path, fromCard(_, path))
 
@@ -96,7 +96,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
       try
         for
           _      <- transfers.download(path, copy, overwrite = false, verify = true)
-          sliced <- ThreeMf.open(copy).left.map(renamed(_, view.name(path)))
+          sliced <- ThreeMf.open(copy).left.map(renamed(_, path.value))
         yield Work(Some(sliced.copy(name = path.name)), path, None, Look.Fetched)
       finally Seq(copy, directory).foreach(file => Try(Files.deleteIfExists(file)))
 
@@ -324,7 +324,7 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
         for
           same <- transfers.isSame(work.remote, local)
           _    <- if same then Right(()) else refused(s"is not the same file as ${view.local(local.shown)}")
-          _    <- local.unchanged.left.map(hideLocal(work, _))
+          _    <- local.unchanged
         yield found
       case (local, None) if local.isEmpty || !request.upload                         => refused("is not on the card")
       case _                                                                         => Right(found)
@@ -345,13 +345,6 @@ final private[commands] class PrintJob(ctx: AppContext, request: Request):
   private def upload(opened: OpenSession, work: Work, file: PrintFile, whilePrinting: Boolean): Result[Option[Moved]] =
     Transfers
       .shown(ctx, opened.clock, TransferKind.Upload, work.local.fold("")(_.name))(file.upload(whilePrinting, _))
-      .left
-      .map(hideLocal(work, _))
-
-  private def hideLocal(work: Work, error: BambuError): BambuError = (error, work.local) match
-    case (BambuError.FileFailure(name, why, code), Some(local)) if name == local.shown =>
-      BambuError.FileFailure(view.local(name), why, code)
-    case _                                                                             => error
 
   /** `--upload-while-printing` during a job. */
   private def uploadOnly(

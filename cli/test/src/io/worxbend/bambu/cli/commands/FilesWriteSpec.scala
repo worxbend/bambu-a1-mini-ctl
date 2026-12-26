@@ -294,6 +294,23 @@ final class FilesWriteSpec extends AnyFunSuite, TempHome:
       assert(json("removal-result", bambu("rm", "/bracket.3mf", "-n", "--json"))("items")(0)("status").str == "planned")
       assert(bambu.printer.names("/") == seeded)
 
+  test("--redact hides the names in what goes wrong"):
+    local("secret.txt")
+    at("idle"): bambu =>
+      Seq(
+        Seq("files", "upload", "nope/secret.3mf"),
+        Seq("print", "nope/secret.gcode.3mf"),
+        Seq("print", "secret.txt"),
+        Seq("print", "sd:/secret.txt"),
+        Seq("files", "download", "/secret.3mf"),
+        Seq("files", "download", "/secret.3mf", "/secret-too.3mf"),
+        Seq("files", "rm", "/secret.3mf", "-y"),
+      ).foreach: argv =>
+        Seq(Seq("--redact"), Seq("--redact", "--json")).foreach: options =>
+          val result = Shell(home = home, sessions = bambu.printer)((argv ++ options)*)
+          assert(result.exit != 0 && result.err.contains("<NAME>"), argv)
+          assert(!(result.out + result.err).contains("secret"), result)
+
   test("--redact hides the names, also in the question"):
     at("idle"): bambu =>
       val (result, tty) = bambu.answering("y")("rm", "/bracket.3mf", "--redact")

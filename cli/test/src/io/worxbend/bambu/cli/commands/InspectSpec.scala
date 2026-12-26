@@ -78,6 +78,19 @@ final class InspectSpec extends AnyFunSuite:
     val hidden = bambu("inspect", cubeAndClip().toString, "--objects", "--redact").out
     assert(hidden.contains("<NAME>") && !hidden.contains("clip") && !hidden.contains("cube"), hidden)
 
+  test("--redact hides the name in what goes wrong, too"):
+    val secret = simple("secret.gcode.3mf", plate(1)(Pla)).toString
+    val model  = file("secret.3mf")("3D/3dmodel.model" -> "<model/>").toString
+    Seq(
+      Seq("/nonexistent/secret.3mf"),
+      Seq(model),
+      Seq(secret, "--plate", "2"),
+      Seq(secret, "--thumbnail=/nonexistent/secret.png"),
+    ).foreach: argv =>
+      Seq(Seq("--redact"), Seq("--redact", "--json")).foreach: options =>
+        val result = bambu(("inspect" +: argv) ++ options*)
+        assert(result.exit == 6 && result.err.contains("<NAME>") && !result.err.contains("secret"), result)
+
   // ---- --printer-check
 
   test("--printer-check compares with the printer and proposes the spools"):

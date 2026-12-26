@@ -32,6 +32,13 @@ final private[cli] class FilesView(ctx: AppContext):
   /** The same for a local file. */
   def local(path: String): String = if redact then hidden(path) else path
 
+  /** What is wrong with a file, without its name when names are to stay secret. */
+  def nameless(error: BambuError): BambuError = error match
+    case BambuError.FileFailure(path, why, code) if path != FilesView.StandardOutput =>
+      BambuError.FileFailure(local(path), why, code)
+    case BambuError.NotPrintable(name, why, hint)                                    => BambuError.NotPrintable(local(name), why, hint)
+    case other                                                                       => other
+
   private def hidden(path: String): String = path.take(path.lastIndexOf('/') + 1) + Redactor.NamePlaceholder
 
   // ---- files ls
@@ -111,7 +118,7 @@ final private[cli] class FilesView(ctx: AppContext):
   /** The `code` and `message` of the document that a command ends with when it has only this one file. */
   private def error(result: Option[Result[Any]]): ujson.Value = result match
     case Some(Left(error)) =>
-      val report = Errors.describe(error)
+      val report = Errors.describe(nameless(error))
       ujson.Obj("code" -> report.code, "message" -> report.message)
     case _                 => ujson.Null
 
@@ -138,9 +145,14 @@ final private[cli] class FilesView(ctx: AppContext):
 
   /** What went wrong with one of several files. */
   def failed(path: String, error: BambuError): String = error match
-    case BambuError.FileFailure(_, _, _) => Errors.describe(error).message
+    case BambuError.FileFailure(_, _, _) => Errors.describe(nameless(error)).message
     case _                               => s"$path: ${Errors.describe(error).message}"
 
   /** `--dry-run`: `steps` in the words of FTP. */
   def dryRun(steps: Vector[String]): String =
     (s"dry run ${ctx.glyphs.separator} nothing sent" +: steps.map(step => s"  $step")).map(ctx.printable).mkString("\n")
+
+private[cli] object FilesView:
+
+  /** What a failure to write there names in place of a file. */
+  val StandardOutput = "standard output"

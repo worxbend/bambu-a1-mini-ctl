@@ -224,7 +224,7 @@ object FilesCmd extends CommandDef:
         )
       case Vector(one)                                                                                          => connected(ctx): (_, transfers) =>
           transfers
-            .receive(one, ctx.data, verify, "standard output")
+            .receive(one, ctx.data, verify, FilesView.StandardOutput)
             .map: _ =>
               ctx.data.flush()
               Rendered.Done()
