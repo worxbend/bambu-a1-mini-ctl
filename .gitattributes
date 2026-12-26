@@ -1,0 +1,13 @@
+* text=auto eol=lf
+
+*.jpg binary
+*.p12 binary
+*.png binary
+
+# drawn or made by scripts, so a review need not show them
+docs/assets/* linguist-generated
+core/resources/io/worxbend/bambu/core/hms/hms_en.json linguist-generated
+
+# made by others
+/mill linguist-vendored
+THIRD-PARTY-LICENSES/** linguist-vendored
