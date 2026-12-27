@@ -116,7 +116,8 @@ final class DeterminismSpec extends AnyFunSuite:
       val frame     = connector.camera(target).snapshot(1.second).toOption.get
       connector.close()
       frame.jpeg.toVector -> frame.rgba.get.argb.toVector
-    assert(picture == picture)
+    val first                                = picture
+    assert(picture == first)
 
   test("language and time zone of the machine do not matter"):
     val expected       = transcript(Scenarios.benchy, atOnce)

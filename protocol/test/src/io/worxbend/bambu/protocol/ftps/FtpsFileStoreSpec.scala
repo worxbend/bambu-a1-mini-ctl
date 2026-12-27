@@ -407,7 +407,7 @@ final class FtpsFileStoreSpec extends AnyFunSuite:
   test("a connection that the printer has dropped meanwhile is noticed"):
     val server = Server()
     withStore(server, FtpsOptions(checkAfter = Duration.Zero)): store =>
-      assert(store.list(path("/")).isRight && store.list(path("/")).isRight && server.connections == 1)
+      assert(Seq.fill(2)(store.list(path("/"))).forall(_.isRight) && server.connections == 1)
       server.printer.close()
       assert(store.list(path("/")).isLeft)
       assert(server.connections == 2, "it has tried again")

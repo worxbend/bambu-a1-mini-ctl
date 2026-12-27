@@ -102,7 +102,7 @@ def commented(code):
 
 def block(code):
     # what begins with a prompt shows output as well, so there is nothing to copy
-    copy = "" if re.search(r"(?m)^\$ |[│┌]", code) else " data-copy"
+    copy = "" if re.search(r"(?m)(?:^\$ )|[│┌]", code) else " data-copy"
     return f'<pre tabindex="0"{copy}><code>{commented(code.rstrip())}</code></pre>\n'
 
 

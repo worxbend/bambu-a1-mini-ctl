@@ -68,7 +68,8 @@ final class PrintFileSpec extends AnyFunSuite:
     withLocal: (_, local) =>
       using(Scenarios.idle)(card, Some(local), onCard = None): file =>
         assert(file.upload(whilePrinting = false, (_, _) => ()).exists(_.exists(_.bytes == 3)))
-        assert(file.stillThere() == Right(()) && file.stillThere() == Right(()))
+        assert(file.stillThere() == Right(()))
+        assert(file.stillThere() == Right(()), "asked again")
         card.entry.set(Some(entry(size = 4, at = None)))
         assert(refused(file.stillThere()).contains("changed meanwhile"))
 

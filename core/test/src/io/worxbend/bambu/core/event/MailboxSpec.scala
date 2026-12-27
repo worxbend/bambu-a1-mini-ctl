@@ -313,7 +313,7 @@ final class MailboxSpec extends AnyFunSuite:
     events.publish(log(2))
     assert(reader.take(1.hour).contains(log(1)) && reader.take(1.hour).isEmpty)
     val late    = events.subscribe()
-    assert(late.take(1.hour).isDefined && late.take(1.hour).isDefined && late.take(1.hour).isEmpty)
+    assert(Seq.fill(3)(late.take(1.hour).isDefined) == Seq(true, true, false))
 
   test("a subscriber whose wake-up fails harms neither the publisher nor the others"):
     val events = hub()
